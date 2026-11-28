@@ -1,7 +1,7 @@
 # Gioco evasione cooperativo 2
 
 Gioco di evasione dal carcere in terza persona, cooperativo, per 4 giocatori.
-Per ora qui dentro ci sono il **progetto del carcere** (le planimetrie) e i **primi modelli 3D** degli oggetti. Il gioco vero non è ancora cominciato.
+Per ora qui dentro ci sono il **progetto del carcere** (le planimetrie) e i **modelli 3D** degli oggetti e dei personaggi. Il gioco vero non è ancora cominciato.
 
 ## Che cosa c'è
 
@@ -33,24 +33,40 @@ contenuto della pagina accanto a sé, nella cartella `strumenti/`.
 
 ### `asset/` — gli oggetti 3D, fatti in Blender
 
-Prova di stile su quattro oggetti dell'elenco: **B1** letto a castello, **A3** porta della cella (telaio, blindo
-con sportello, cancello a sbarre), **I1** telecamera a muro, **L1** chiave con etichetta. Grafica da cartone:
-forme semplici e arrotondate, colori pieni, niente texture. Le misure sono quelle vere delle planimetrie, in metri.
+Tutti gli oggetti dell'elenco, circa 100 voci in 11 categorie, con lo stile approvato sulle prime quattro: grafica
+da cartone, forme semplici e arrotondate, colori pieni, niente texture. Le misure sono quelle vere delle
+planimetrie, in metri; gli oggetti da raccogliere più piccoli di 15 cm sono ingranditi (fino al doppio) perché si
+leggano da lontano.
+
+| Codici | Che cosa sono |
+|---|---|
+| A1–A25 | Pezzi dell'edificio: muri a moduli, pavimenti, porte, cancelli, finestre, serranda, portone, scale, ballatoi, lucernari, botole, condotti, cunicolo, scivolo, montacarichi, muro di cinta |
+| B1–B10 | Celle, isolamento, sala comune, box agenti, docce |
+| C1–C9 | Mensa, cucina, dispensa, furgone, quadro elettrico |
+| D1–D8 | Officina, sala visite, controllo visitatori, portineria |
+| E1–E8 | Infermeria, biblioteca, matricola, posta, spaccio |
+| F1–F11 | Sala controllo, armeria, spogliatoio, ristoro, comandante, archivio, direttore, uffici |
+| G1–G7 | Sotterraneo: centrale termica, quadro generale, lavanderia, deposito, gruppo elettrogeno |
+| H1–H5 | Cortile, tetti, altana con il faro, strada |
+| I1–I4 | Elementi che si ripetono: telecamere, lettori di badge, luci, estintori e cartelli |
+| L1–L13 | Oggetti da raccogliere per l'inventario |
+| M1–M3 | Personaggi: i 4 detenuti giocabili con i travestimenti, l'agente, 6 personaggi non giocanti |
 
 | Cartella | Che cosa c'è |
 |---|---|
-| `anteprime/` | Le immagini degli oggetti; `tavola.png` li mostra tutti, `insieme.png` li mette accanto a una sagoma alta 1,75 m. |
-| `modelli/` | Per ogni oggetto il file `.blend` da aprire in Blender e il `.glb` (glTF 2.0) da importare nel motore di gioco. |
-| `blender/` | Gli script che costruiscono gli oggetti: un file per oggetto, più `comune.py` con la palette e gli attrezzi. |
+| `anteprime/` | Le immagini degli oggetti. `tavola-A.png` … `tavola-M.png` mostrano una categoria per volta; `insieme.png` mette porta, letto, telecamera e chiave accanto a una sagoma alta 1,75 m. |
+| `modelli/` | Per ogni voce il `.blend` da aprire in Blender e il `.glb` (glTF 2.0) da importare nel motore di gioco. In `personaggi/` un `.fbx` per ogni personaggio, da dare all'auto-rig di Mixamo. |
+| `blender/` | Gli script che costruiscono gli oggetti, uno per voce; `comune.py` con la palette e gli attrezzi; `personaggi.py` con il corpo dei personaggi; `STILE.md` con le regole da seguire per farne di nuovi. |
 
 I contorni neri e l'ombra a bande delle anteprime imitano lo shader del gioco: nei `.glb` ci sono solo forme e
-colori, l'effetto cartone lo farà il motore. Le parti che si muovono sono oggetti separati con il perno già al posto
-giusto: il blindo e il cancello girano sulle cerniere, lo sportello si abbassa a mensola, la testa della telecamera
-ruota sullo snodo.
+colori, l'effetto cartone lo farà il motore. Le parti che si muovono (ante, cassetti, sportelli, leve, pulsanti,
+volantini, la testa delle telecamere e del faro) sono oggetti separati con il perno già al posto giusto; in testa a
+ogni script c'è scritto come si muovono. I personaggi sono in T-pose, senza scheletro.
 
 Per rifare tutto dopo una modifica serve Python 3.13 con il modulo di Blender (`pip install bpy`):
-`python asset/blender/genera.py` (oppure `python asset/blender/genera.py B1` per un oggetto solo). Con Blender
-installato: `blender -b -P asset/blender/genera.py -- B1`.
+`python asset/blender/genera.py` rifà tutto e le tavole (ci vuole circa un'ora); `python asset/blender/genera.py B1`
+una voce sola, `python asset/blender/genera.py C` una categoria. Con Blender installato:
+`blender -b -P asset/blender/genera.py -- B1`.
 
 ## Il carcere in breve
 

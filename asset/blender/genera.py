@@ -78,5 +78,5 @@ if tavole:
     for lettera in sorted({f[0] for f in png if re.match(r'^[A-Z]\d', f)}):
         fs = sorted((f for f in png if re.match(rf'^{lettera}\d+-', f)), key=lambda f: int(re.match(r'^[A-Z](\d+)', f).group(1)))
         C.tavola([os.path.join(C.DIR_ANTEPRIME, f) for f in fs], os.path.join(C.DIR_ANTEPRIME, f'tavola-{lettera}.png'),
-                 colonne=4 if len(fs) > 6 else 3, lato=600)
+                 colonne=5 if len(fs) > 12 else 4 if len(fs) > 6 else 3, lato=440)
         print(f'== tavola {lettera}: {len(fs)} immagini')

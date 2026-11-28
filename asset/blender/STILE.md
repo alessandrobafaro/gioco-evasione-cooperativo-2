@@ -78,3 +78,18 @@ Cilindri piccoli con `seg=8`–`12`, sfere piccole `seg=8`–`10`.
 python asset/blender/genera.py C4 --veloce    # prova, anteprima piccola
 python asset/blender/genera.py C4             # versione finale
 ```
+
+## Cose imparate facendo il resto dell'elenco
+
+- **Fori:** `C.buca` funziona bene solo con i fori passanti. Un foro cieco lascia una faccia bucata che il
+  triangolatore riempie (il vano sembra pieno): in quel caso si costruisce il pezzo con pannelli separati.
+  Su gusci sottili con uno smusso largo conviene mettere il foro dopo lo smusso.
+- **Peso:** `C.testo` costa 200–400 triangoli per carattere e `C.tubo` circa 270 per tre punti; uno smusso su un
+  cilindretto a 8–10 lati arrotonda anche gli spigoli lunghi e lo fa costare molto di più. Per scritte piccole e
+  numerose, viti e cavetti molti file hanno una loro versione leggera (`scritta()`, `_testo`, `_tubo`).
+- **Contorni:** reti e grigliati fitti diventano una macchia nera; si fanno a maglia più larga del vero, o con un
+  telo semitrasparente e pochi fili grossi. Sfere e tubi sotto gli 8 lati fanno disegnare righe lungo gli spigoli.
+- **Personaggi:** il modificatore che pesa le normali (messo da `unisci`) appiattisce le forme tonde con pochi
+  poligoni: per i personaggi si toglie.
+- **Anteprime:** la terra che prende le ombre sta a z = 0 e nasconde quello che c'è sotto; gli oggetti che scendono
+  sotto il pavimento (solai, botole, canaline) nell'anteprima si alzano.
