@@ -145,7 +145,7 @@ def _camion():
         p.append(C.box_da(f'sponda_{nome}', a, b, 'plastica_gialla', smussa=0.005))
     for s in (-1, 1):
         for y in (-0.095, 0.095):
-            p.append(C.cil(f'ruota{s}{y}', 0.035, 0.03, (s * 0.07, y, -0.04), 'gomma_nera', asse='X', smussa=0.008, seg=14))
+            p.append(C.cil(f'ruota{s}{y}', 0.035, 0.03, (s * 0.07, y, -0.04), 'gomma_nera', asse='X', smussa=0.008, seg=12))
             p.append(C.cil(f'mozzo{s}{y}', 0.016, 0.034, (s * 0.07, y, -0.04), 'plastica_bianca', asse='X', smussa=0.004, seg=10))
     for s in (-1, 1):
         p.append(C.sfera(f'faro{s}', 0.014, (s * 0.04, -0.15, 0.0), 'luce_gialla', seg=10, scala=(1, 0.5, 1)))
@@ -157,10 +157,10 @@ def _orsetto():
     # 0,30 m da seduto; guarda verso -Y; centro dell'oggetto all'origine
     col, chiaro = 'cartone', 'tela_grezza'
     z0 = -0.15
-    p.append(C.sfera('pancia', 0.085, (0, 0, z0 + 0.09), col, seg=16, scala=(1, 0.9, 1.1)))
+    p.append(C.sfera('pancia', 0.085, (0, 0, z0 + 0.09), col, seg=12, scala=(1, 0.9, 1.1)))
     p.append(C.sfera('pancia_chiara', 0.055, (0, -0.045, z0 + 0.085), chiaro, seg=14, scala=(1, 0.5, 1.15)))
-    p.append(C.sfera('testa', 0.07, (0, -0.005, z0 + 0.225), col, seg=16))
-    p.append(C.sfera('muso', 0.032, (0, -0.065, z0 + 0.212), chiaro, seg=12, scala=(1.1, 0.8, 0.85)))
+    p.append(C.sfera('testa', 0.07, (0, -0.005, z0 + 0.225), col, seg=12))
+    p.append(C.sfera('muso', 0.032, (0, -0.065, z0 + 0.212), chiaro, seg=10, scala=(1.1, 0.8, 0.85)))
     p.append(C.sfera('naso', 0.012, (0, -0.092, z0 + 0.222), 'inchiostro', seg=10))
     for s in (-1, 1):
         p.append(C.sfera(f'orecchio{s}', 0.026, (s * 0.055, 0.0, z0 + 0.285), col, seg=12, scala=(1, 0.6, 1)))

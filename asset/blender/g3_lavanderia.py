@@ -222,8 +222,8 @@ def costruisci(contorno=True):
             lavatrice.location = (-2.65, -0.6, 0)
             essiccatoio.location = (-1.25, -0.65, 0)
             tavolo.location = (1.2, -1.1, 0)
-            asse.location = (-0.75, -2.3, 0)
-            asse.rotation_euler.z = math.radians(12)
+            asse.location = (-0.9, -2.15, 0)
+            asse.rotation_euler.z = math.radians(-6)
             sportello.rotation_euler.z = math.radians(-115 if aperto else 0)
         return f
 

@@ -116,13 +116,23 @@ def costruisci(contorno=True):
 
     cont = []
     if contorno:
-        cont = C.plastico(-5.2, -1.2, 5.2, 0.7, muri=('N',), alto=2.6)
+        cont = C.plastico(-6.2, -1.3, 6.2, 0.7, muri=('N',), alto=2.6)
 
     def mostra(quali, spazio):
         for o in tutti.values():
             o.hide_render = o not in quali
             o.location = (0, 0, 0)
         C.in_fila(quali, spazio=spazio)
+
+    def griglia():
+        # tutti e venti: una riga per giocatore, una colonna per abito; i muri del plastico qui non servono
+        for c in cont:
+            c.hide_render = True
+        for r, colore in enumerate(GIOCATORI):
+            for c, tipo in enumerate(ABITI):
+                o = tutti[f'M1_{colore}_{tipo}']
+                o.hide_render = False
+                o.location = ((c - 2) * 1.95, r * 2.4, 0)
 
     return {
         'nome': NOME, 'radici': list(tutti.values()), 'contorno': cont, 'fbx': True,
@@ -131,5 +141,7 @@ def costruisci(contorno=True):
                  margine=0.94, lato=(2000, 820)),
             dict(nome='travestimenti', azimut=14, quota=7, lente=60, posa=lambda: mostra(varianti, 0.08), inquadra=varianti,
                  margine=0.94, lato=(2200, 760)),
+            dict(nome='tutti', azimut=8, quota=20, lente=60, posa=griglia, inquadra=list(tutti.values()),
+                 margine=0.95, lato=(2000, 1500)),
         ],
     }

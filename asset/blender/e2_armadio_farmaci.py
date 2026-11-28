@@ -68,9 +68,9 @@ def _armadio():
     # croce verde e scritta
     zc = 1.55
     q.append(C.box_da('targa', (-0.2, y0 - 0.018, zc - 0.17), (0.2, y0 - 0.008, zc + 0.17), 'bianco_smalto', smussa=0.012))
-    q.append(C.box('croce_v', (0.09, 0.012, 0.25), (0, y0 - 0.022, zc + 0.02), 'plastica_verde', smussa=0.006))
-    q.append(C.box('croce_o', (0.25, 0.012, 0.09), (0, y0 - 0.022, zc + 0.02), 'plastica_verde', smussa=0.006))
-    q.append(C.testo('scritta', 'FARMACI', 0.05, 0.006, (0, y0 - 0.02, zc - 0.13), (math.pi / 2, 0, 0), 'inchiostro', grassetto=0.002))
+    q.append(C.box('croce_v', (0.08, 0.012, 0.21), (0, y0 - 0.022, zc + 0.045), 'plastica_verde', smussa=0.006))
+    q.append(C.box('croce_o', (0.21, 0.012, 0.08), (0, y0 - 0.022, zc + 0.045), 'plastica_verde', smussa=0.006))
+    q.append(C.testo('scritta', 'FARMACI', 0.045, 0.006, (0, y0 - 0.02, zc - 0.125), (math.pi / 2, 0, 0), 'inchiostro', grassetto=0.002))
     # tastiera della serratura elettronica, con il display e il led
     xk, zk = 0.3, 1.12
     q.append(C.box_da('tastiera', (xk - 0.07, y0 - 0.03, zk - 0.11), (xk + 0.07, y0, zk + 0.11), 'plastica_nera', smussa=0.012))
@@ -88,7 +88,7 @@ def _armadio():
     q.append(C.box('toppa', (0.008, 0.01, 0.024), (xk, y0 - 0.017, 0.78), 'inchiostro', smussa=0))
     # catenacci sullo spessore libero (si vedono ad anta aperta)
     for z in (0.4, 1.0, 1.6):
-        q.append(C.cil(f'catenaccio{z}', 0.018, 0.05, (x1 - 0.005, (y0 + y1) / 2 + 0.01, z), 'acciaio_anello', asse='X', smussa=0.004, seg=10))
+        q.append(C.cil(f'catenaccio{z}', 0.018, 0.035, (x1 - 0.012, (y0 + y1) / 2 + 0.01, z), 'acciaio_anello', asse='X', seg=10))
     # dentro l'anta: il pannello chiaro e il registro dei farmaci appeso
     q.append(C.box_da('controanta', (x0 + 0.06, y1, 0.2), (x1 - 0.06, y1 + 0.006, AH - 0.14), 'e2_interno', smussa=0.004, seg=1))
     q.append(C.box_da('registro', (-0.14, y1 + 0.006, 1.05), (0.14, y1 + 0.016, 1.45), 'cartella_gialla', smussa=0.005, seg=1))

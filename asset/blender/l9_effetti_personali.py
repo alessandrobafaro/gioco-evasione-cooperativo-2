@@ -7,7 +7,7 @@
 #   L9_Orologio      orologio da polso disteso, quadrante bianco con le lancette, cinturino di pelle con la fibbia;
 #                    le ore 12 verso +Y
 #   L9_Telefono      smartphone disteso con lo schermo acceso (icone colorate) verso +Z, la testa verso +Y
-#   L9_Portafogli    portafogli di cuoio chiuso, con le cuciture, una banconota e una tessera che spuntano
+#   L9_Portafogli    portafogli di cuoio chiuso, con le cuciture, una banconota e una tessera che spuntano davanti (-Y)
 import math, random
 import bmesh
 from mathutils import Vector, Euler
@@ -214,14 +214,14 @@ def _telefono():
 def _portafogli():
     p = []
     lx, ly, sp = 0.22, 0.17, 0.034
-    # banconota e tessera che spuntano dal lato aperto (+Y)
-    p.append(C.box('banconota', (0.15, 0.06, 0.0025), (0.012, ly / 2 - 0.012, sp / 2 + 0.002), 'l9_banconota', smussa=0.0008, rot=(0, 0, math.radians(-4))))
-    p.append(scritta('banconota_n', '50', 0.018, 0.0008, (0.065, ly / 2 + 0.006, sp / 2 + 0.0034), (0, 0, math.radians(-4)), 'stoffa_verde', grassetto=0.0008))
-    p.append(C.box('tessera', (0.06, 0.05, 0.003), (-0.06, ly / 2 - 0.006, sp / 2 - 0.004), 'plastica_blu', smussa=0.002, rot=(0, 0, math.radians(6))))
-    # le due metà di cuoio, piegate a libro sul lato -Y
+    # banconota e tessera che spuntano dal lato aperto (-Y, il davanti)
+    p.append(C.box('banconota', (0.15, 0.06, 0.0025), (0.012, -ly / 2 + 0.012, sp / 2 + 0.002), 'l9_banconota', smussa=0.0008, rot=(0, 0, math.radians(4))))
+    p.append(scritta('banconota_n', '50', 0.018, 0.0008, (0.065, -ly / 2 - 0.006, sp / 2 + 0.0034), (0, 0, math.radians(4)), 'stoffa_verde', grassetto=0.0008))
+    p.append(C.box('tessera', (0.06, 0.05, 0.003), (-0.06, -ly / 2 + 0.006, sp / 2 - 0.004), 'plastica_blu', smussa=0.002, rot=(0, 0, math.radians(-6))))
+    # le due metà di cuoio, piegate a libro sul lato +Y
     p.append(prisma('meta_sotto', rett_tondo(lx, ly, 0.018), 0, sp / 2 - 0.001, 'l9_cuoio', smussa=0.006, seg=3))
     p.append(prisma('meta_sopra', rett_tondo(lx, ly, 0.018), sp / 2 - 0.001, sp, 'l9_cuoio', smussa=0.006, seg=3))
-    p.append(C.box_da('piega', (-lx / 2 + 0.012, -ly / 2 - 0.002, 0.004), (lx / 2 - 0.012, -ly / 2 + 0.012, sp - 0.004), 'l9_cuoio', smussa=0.008, seg=3))
+    p.append(C.box_da('piega', (-lx / 2 + 0.012, ly / 2 - 0.012, 0.004), (lx / 2 - 0.012, ly / 2 + 0.002, sp - 0.004), 'l9_cuoio', smussa=0.008, seg=3))
     # cucitura tratteggiata sul bordo di sopra
     m = 0.011
     xa, xb, ya, yb = -lx / 2 + m, lx / 2 - m, -ly / 2 + m, ly / 2 - m
@@ -244,7 +244,7 @@ def costruisci(contorno=True):
     sacco, orologio, telefono, portafogli = radici
 
     def posa():
-        for (o, z), r in zip(pezzi, (-10, 8, -6, 192)):
+        for (o, z), r in zip(pezzi, (-10, 8, -6, 12)):
             o.location.z = z
             o.rotation_euler.z = math.radians(r)
         C.in_fila(radici, spazio=0.08)

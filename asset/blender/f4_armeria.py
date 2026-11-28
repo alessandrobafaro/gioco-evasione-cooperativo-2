@@ -258,5 +258,6 @@ def costruisci(contorno=True):
     return {
         'nome': NOME, 'radici': [rack, armadio, leggio], 'contorno': cont,
         'pezzi': {'barra': barra, 'lucchetto': lucchetto, 'anta_sx': ante[0], 'anta_dx': ante[1], 'registro': registro},
-        'viste': [dict(nome='', azimut=24, quota=20, lente=50, posa=posa, inquadra=[rack, armadio, leggio] + cont, margine=0.95, lato=(1300, 1000))],
+        'viste': [dict(nome='', azimut=24, quota=20, lente=50, posa=posa, inquadra=[rack, armadio, leggio] + cont, margine=0.95, lato=(1300, 1000)),
+                  dict(nome='rastrelliera', azimut=32, quota=12, lente=50, posa=posa, inquadra=[rack, barra, lucchetto], margine=0.9, lato=(1200, 1000))],
     }

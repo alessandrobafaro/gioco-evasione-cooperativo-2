@@ -22,7 +22,7 @@ NOME = 'M3-personaggi-non-giocanti'
 PERSONAGGI = {
     'M3_Medico': dict(
         altezza=1.76, corporatura='media', pelle='pelle_3', capelli=('corti', 'capelli_neri'),
-        faccia=dict(barba='corta', sopracciglia='normali', naso='lungo', bocca='sorriso', mascella=0.16),
+        faccia=dict(sopracciglia='normali', naso='lungo', bocca='sorriso', mascella=0.16),
         abiti=dict(
             sopra=dict(colore='m_azzurro_divisa', maniche='lunghe', collo='colletto', orlo='dentro'),
             sotto=dict(colore='stoffa_grigia'),
@@ -71,7 +71,7 @@ PERSONAGGI = {
         ), accessori=['borsa_attrezzi']),
     'M3_Visitatrice': dict(
         altezza=1.66, corporatura='donna', pelle='pelle_2', capelli=('caschetto', 'capelli_castani'),
-        faccia=dict(occhi='grandi', sopracciglia='sottili', naso='piccolo', bocca='sorriso', labbra='m_rossetto', mascella=0.26),
+        faccia=dict(occhi='grandi', ciglia=True, sopracciglia='sottili', naso='piccolo', bocca='sorriso', labbra='m_rossetto', mascella=0.26),
         abiti=dict(
             sopra=dict(colore='m_lilla', maniche='lunghe', collo='giro', orlo='fuori'),
             sotto=dict(colore='m_blu_scuro'),
@@ -90,7 +90,7 @@ def costruisci(contorno=True):
 
     cont = []
     if contorno:
-        cont = C.plastico(-6.0, -1.2, 6.0, 0.7, muri=('N',), alto=2.6)
+        cont = C.plastico(-6.8, -1.3, 6.8, 0.7, muri=('N',), alto=2.6)
 
     def posa():
         C.in_fila(tutti, spazio=0.08)

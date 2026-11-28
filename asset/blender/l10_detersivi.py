@@ -1,5 +1,5 @@
 # L10 · Detersivi della lavanderia: flacone di candeggina e bottiglia di ammoniaca (generici, nessun marchio).
-# Oggetti da raccogliere. SCALA: grandezza vera (tanica di candeggina 13 × 7,5 × 26 cm, bottiglia di ammoniaca
+# Oggetti da raccogliere. SCALA: grandezza vera (tanica di candeggina 13 × 8 × 27 cm, bottiglia di ammoniaca
 # Ø 8,5 × 25 cm). Insieme sono la trappola chimica: le etichette hanno il rombo rosso del pericolo.
 # Due oggetti, in piedi sul piano XY con l'etichetta verso -Y; origine al centro dell'ingombro. Nessuna parte mobile
 # (i tappi sono fusi nel flacone).
@@ -97,9 +97,13 @@ def pericolo(nome, x, y, z, lato=0.03, verso=-1, ang=None):
 def scritta_curva(nome, s, alto, r, z, mat, passo=0.68):
     """Scritta che gira attorno a un cilindro di raggio r, centrata davanti (-Y)."""
     out = []
-    n = len(s)
+    largo = {'I': 0.38, 'M': 0.86, 'W': 0.9}                # le lettere non sono larghe tutte uguali
+    passi = [largo.get(ch, passo) * alto for ch in s]
+    tot = sum(passi)
+    x0 = -tot / 2
     for i, ch in enumerate(s):
-        x = (i - (n - 1) / 2) * passo * alto
+        x = x0 + passi[i] / 2
+        x0 += passi[i]
         a = -math.pi / 2 + x / r
         out.append(scritta(f'{nome}{i}', ch, alto, 0.0012, (r * math.cos(a), r * math.sin(a), z), (math.pi / 2, 0, a + math.pi / 2), mat, grassetto=0.0007))
     return out

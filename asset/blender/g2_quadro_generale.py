@@ -3,7 +3,8 @@
 # Dal quadro passano le telecamere e le serrature elettriche di tutto l'istituto: la leva lo spegne.
 #
 # Oggetti per il gioco (due radici):
-#   G2_Quadro      armadio a tre scomparti 1,80 × 0,45 × 2,13 m; origine a terra al centro, davanti verso -Y.
+#   G2_Quadro      armadio a tre scomparti 1,80 × 0,45 × 2,13 m, con la canalina dei cavi che sale fino al soffitto
+#                  (3,00 m); origine a terra al centro, davanti verso -Y.
 #   G2_Leva        figlia del quadro: la leva generale sul fianco destro (+X). Perno sul mozzo, a 1,30 m da terra.
 #                  Ruota su X: 0° = su, acceso (riposo); +180° = giù, spento (passa davanti, verso -Y).
 #   G2_Contatori   pannello a muro con tre contatori elettrici e il tubo dell'acqua con contatore e saracinesca;

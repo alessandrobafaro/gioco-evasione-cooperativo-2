@@ -350,6 +350,8 @@ def costruisci(contorno=True):
         # parete attrezzata: frigo, forno, lavello e tavolo in fila contro il muro N
         cont_muro = C.plastico(-3.4, -1.1, 3.95, 1.0, muri=('N', 'W'), alto=2.4, zoccolo=1.2)
 
+    yc0 = cassetto.location.y
+
     def posa_isola():
         for o, loc in ((forno, (-50, 0, 0)), (lavello, (-50, 4, 0)), (tavolo, (-50, 8, 0)), (frigo, (-50, 12, 0))):
             o.location = loc
@@ -372,7 +374,7 @@ def costruisci(contorno=True):
         tavolo.location = (2.7, 1.0 - 0.35, 0)
         porta_forno.rotation_euler.z = math.radians(-40)
         porta_frigo.rotation_euler.z = math.radians(-88)
-        cassetto.location.y = -0.3
+        cassetto.location.y = yc0 - 0.3
 
     return {
         'nome': NOME, 'radici': [isola, cappa, forno, lavello, tavolo, frigo], 'contorno': cont_isola + cont_muro,

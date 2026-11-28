@@ -97,17 +97,17 @@ def _agente():
         p.append(bottone(f'bott_spallina{s}', s * 0.1175, -LY / 2 + 0.03, z + 0.006, 'ottone', r=0.0045))
     # berretto con visiera, appoggiato dietro (+Y) con la visiera verso -Y
     bx, by, bz = 0.0, 0.012, z
-    corona = [(0.0, 0.0), (0.098, 0.0), (0.1, 0.04), (0.118, 0.062), (0.126, 0.072), (0.12, 0.08), (0.0, 0.082)]
+    corona = [(0.0, 0.0), (0.09, 0.0), (0.092, 0.04), (0.108, 0.06), (0.115, 0.07), (0.11, 0.078), (0.0, 0.08)]
     p.append(C.tornio('berretto', [(r, h + bz) for r, h in corona], (bx, by, 0), 'blu_agenti', seg=28))
-    p.append(C.cil('fascia', 0.1005, 0.03, (bx, by, bz + 0.017), 'plastica_nera', seg=28))
-    visiera = [(bx + 0.095 * math.cos(math.radians(a)), by - 0.06 - 0.075 * math.sin(math.radians(a))) for a in range(0, 181, 15)]
+    p.append(C.cil('fascia', 0.0925, 0.03, (bx, by, bz + 0.017), 'plastica_nera', seg=28))
+    visiera = [(bx + 0.088 * math.cos(math.radians(a)), by - 0.05 - 0.085 * math.sin(math.radians(a))) for a in range(0, 181, 15)]
     p.append(prisma('visiera', visiera, bz + 0.002, bz + 0.008, 'plastica_nera', smussa=0.0025))
-    p.append(C.tubo('soggolo', [(bx - 0.085, by - 0.052, bz + 0.03), (bx, by - 0.105, bz + 0.03), (bx + 0.085, by - 0.052, bz + 0.03)], 0.0025, 'ottone', seg=4))
-    p.append(C.sfera('fregio', 0.016, (bx, by - 0.104, bz + 0.05), 'ottone', seg=12, scala=(0.9, 0.45, 1.0)))
+    p.append(C.tubo('soggolo', [(bx - 0.078, by - 0.05, bz + 0.03), (bx, by - 0.097, bz + 0.03), (bx + 0.078, by - 0.05, bz + 0.03)], 0.0025, 'ottone', seg=4))
+    p.append(C.sfera('fregio', 0.016, (bx, by - 0.101, bz + 0.05), 'ottone', seg=12, scala=(0.9, 0.45, 1.0)))
     stella = [(0.008 * (1 if i % 2 == 0 else 0.42) * math.cos(math.pi / 2 + math.pi * i / 5),
                0.008 * (1 if i % 2 == 0 else 0.42) * math.sin(math.pi / 2 + math.pi * i / 5)) for i in range(10)]
     st = prisma('stella', stella, 0, 0.002, 'bianco_smalto')
-    st.location = (bx, by - 0.1115, bz + 0.05)
+    st.location = (bx, by - 0.1085, bz + 0.05)
     st.rotation_euler = (math.radians(75), 0, 0)
     p.append(st)
     return fondi('L13_DivisaAgente', p)

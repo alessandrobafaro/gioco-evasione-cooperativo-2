@@ -10,9 +10,36 @@
 #   B2_Mensola     mensola a muro 0,80 × 0,22 m su due squadrette: origine sul muro (y = 0), al centro, alla quota
 #                  del piano d'appoggio; sporge verso -Y. Nella cella va a 1,50 m da terra.
 import math
+import bpy
 import comune as C
 
 NOME = 'B2-armadietto-cella'
+
+
+def _tubo(nome, punti, r, mat, passi=3):
+    """Come C.tubo, ma con meno passi lungo la curva: per tubetti, ganci e cavi piccoli (un terzo dei triangoli)."""
+    cu = bpy.data.curves.new(nome, 'CURVE')
+    cu.dimensions = '3D'
+    cu.bevel_depth = r
+    cu.bevel_resolution = 2
+    cu.use_fill_caps = True
+    sp = cu.splines.new('BEZIER')
+    sp.bezier_points.add(len(punti) - 1)
+    for bp, p in zip(sp.bezier_points, punti):
+        bp.co = p
+        bp.handle_left_type = bp.handle_right_type = 'AUTO'
+    cu.resolution_u = passi
+    tmp = bpy.data.objects.new(nome + '_curva', cu)
+    C._coll.objects.link(tmp)
+    dg = bpy.context.evaluated_depsgraph_get()
+    me = bpy.data.meshes.new_from_object(tmp.evaluated_get(dg))
+    bpy.data.objects.remove(tmp)
+    bpy.data.curves.remove(cu)
+    me.materials.clear()
+    me.materials.append(C.materiale(mat))
+    ob = bpy.data.objects.new(nome, me)
+    C._coll.objects.link(ob)
+    return ob
 W, D, H = 0.55, 0.45, 1.80      # larghezza (lungo il muro), profondità, altezza
 Z0 = 0.06                        # altezza dello zoccolo
 S = 0.018                        # lamiera (più grossa del vero)
@@ -35,11 +62,11 @@ def _armadietto(suff=''):
     # dentro: ripiano, asta per le grucce, gancio sul fondo, ripiano basso
     for z in (1.42, 0.30):
         p.append(C.box_da(f'ripiano{z}' + suff, (-W / 2 + S, -D / 2 + 0.03, z - 0.012), (W / 2 - S, D / 2 - S, z + 0.012), 'grigio_armadio', smussa=0.005))
-    p.append(C.cil('asta' + suff, 0.012, W - 2 * S, (0, 0.02, 1.33), 'ferro_medio', asse='X', smussa=0.003))
-    p.append(C.tubo('gancio' + suff, [(0, D / 2 - S, 1.18), (0, D / 2 - S - 0.05, 1.18), (0, D / 2 - S - 0.07, 1.14), (0, D / 2 - S - 0.05, 1.12)], 0.007, 'ferro_scuro'))
+    p.append(C.cil('asta' + suff, 0.012, W - 2 * S, (0, 0.02, 1.33), 'ferro_medio', asse='X'))
+    p.append(_tubo('gancio' + suff, [(0, D / 2 - S, 1.18), (0, D / 2 - S - 0.05, 1.18), (0, D / 2 - S - 0.07, 1.14), (0, D / 2 - S - 0.05, 1.12)], 0.007, 'ferro_scuro'))
     # metà fisse delle cerniere
     for z in CERN:
-        p.append(C.cil(f'cern_f{z}' + suff, 0.011, 0.045, (PA[0], PA[1], z - 0.0225), 'ferro_scuro', smussa=0.003))
+        p.append(C.cil(f'cern_f{z}' + suff, 0.011, 0.045, (PA[0], PA[1], z - 0.0225), 'ferro_scuro'))
     corpo = C.unisci('B2_Armadietto' + suff, p, (0, 0, 0))
 
     q = []
@@ -50,27 +77,27 @@ def _armadietto(suff=''):
     # bordo piegato (rilievo) tutto attorno
     b = 0.035
     for n, a0, a1 in (('sx', (x0, za), (x0 + b, zb)), ('dx', (x1 - b, za), (x1, zb)), ('giu', (x0 + b, za), (x1 - b, za + b)), ('su', (x0 + b, zb - b), (x1 - b, zb))):
-        q.append(C.box_da(f'bordo_{n}' + suff, (a0[0], y0 - 0.008, a0[1]), (a1[0], y0 + 0.002, a1[1]), 'grigio_armadio', smussa=0.004))
+        q.append(C.box_da(f'bordo_{n}' + suff, (a0[0], y0 - 0.008, a0[1]), (a1[0], y0 + 0.002, a1[1]), 'grigio_armadio', smussa=0.004, seg=1))
     # rinforzo a omega sul retro dell'anta
-    q.append(C.box_da('rinforzo' + suff, (-0.035, y1 - 0.002, za + 0.12), (0.035, y1 + 0.014, zb - 0.12), 'grigio_armadio', smussa=0.005))
+    q.append(C.box_da('rinforzo' + suff, (-0.035, y1 - 0.002, za + 0.12), (0.035, y1 + 0.014, zb - 0.12), 'grigio_armadio', smussa=0.005, seg=1))
     # feritoie in alto e in basso
     for zc in (1.56, 0.30):
         for k in range(5):
             z = zc - 0.08 + k * 0.04
-            q.append(C.box(f'feritoia{zc}{k}' + suff, (0.26, 0.008, 0.014), (-0.02, y0 - 0.003, z), 'ferro_scuro', smussa=0.004))
+            q.append(C.box(f'feritoia{zc}{k}' + suff, (0.26, 0.008, 0.014), (-0.02, y0 - 0.003, z), 'ferro_scuro', smussa=0.003, seg=1))
     # portaetichetta con il cartellino bianco
-    q.append(C.box_da('portaetichetta' + suff, (-0.11, y0 - 0.01, 1.30), (0.07, y0, 1.37), 'ferro_medio', smussa=0.005))
-    q.append(C.box_da('cartellino' + suff, (-0.10, y0 - 0.013, 1.31), (0.06, y0 - 0.008, 1.36), 'targhetta', smussa=0.002))
+    q.append(C.box_da('portaetichetta' + suff, (-0.11, y0 - 0.01, 1.30), (0.07, y0, 1.37), 'ferro_medio', smussa=0.005, seg=1))
+    q.append(C.box_da('cartellino' + suff, (-0.10, y0 - 0.013, 1.31), (0.06, y0 - 0.008, 1.36), 'targhetta', smussa=0.002, seg=1))
     # maniglia a leva con la rosetta, e l'occhiello per il lucchetto sotto
     xm = W / 2 - 0.075
-    q.append(C.box_da('placca' + suff, (xm - 0.03, y0 - 0.01, 0.86), (xm + 0.03, y0, 1.08), 'ferro_medio', smussa=0.008, seg=3))
-    q.append(C.cil('perno_leva' + suff, 0.015, 0.03, (xm, y0 - 0.025, 1.02), 'ferro_scuro', asse='Y', smussa=0.004))
-    q.append(C.box_da('leva' + suff, (xm - 0.016, y0 - 0.05, 0.88), (xm + 0.016, y0 - 0.03, 1.04), 'ferro_scuro', smussa=0.008, seg=3))
+    q.append(C.box_da('placca' + suff, (xm - 0.03, y0 - 0.01, 0.86), (xm + 0.03, y0, 1.08), 'ferro_medio', smussa=0.008, seg=2))
+    q.append(C.cil('perno_leva' + suff, 0.015, 0.03, (xm, y0 - 0.025, 1.02), 'ferro_scuro', asse='Y'))
+    q.append(C.box_da('leva' + suff, (xm - 0.016, y0 - 0.05, 0.88), (xm + 0.016, y0 - 0.03, 1.04), 'ferro_scuro', smussa=0.008, seg=2))
     q.append(C._oggetto('occhiello' + suff, C._toro(0.02, 0.006, 10, 6), 'ferro_medio', (xm, y0 - 0.03, 0.825), (0, math.radians(90), math.radians(90)), 0, 1))
-    q.append(C.box_da('occhiello_base' + suff, (xm - 0.02, y0 - 0.012, 0.81), (xm + 0.02, y0, 0.84), 'ferro_medio', smussa=0.004))
+    q.append(C.box_da('occhiello_base' + suff, (xm - 0.02, y0 - 0.012, 0.81), (xm + 0.02, y0, 0.84), 'ferro_medio', smussa=0.004, seg=1))
     # metà mobili delle cerniere
     for z in CERN:
-        q.append(C.cil(f'cern_m{z}' + suff, 0.011, 0.05, (PA[0], PA[1], z + 0.025), 'ferro_scuro', smussa=0.003))
+        q.append(C.cil(f'cern_m{z}' + suff, 0.011, 0.05, (PA[0], PA[1], z + 0.025), 'ferro_scuro'))
     anta = C.unisci('B2_Anta' + suff, q, (PA[0], PA[1], 0))
     C.figlio(anta, corpo)
     return corpo, anta
@@ -80,14 +107,14 @@ def _mensola():
     p = []
     L, P, T = 0.80, 0.22, 0.025
     p.append(C.box_da('piano', (-L / 2, -P, -T), (L / 2, 0, 0), 'legno_chiaro', smussa=0.008, seg=2))
-    p.append(C.box_da('bordino', (-L / 2, -P - 0.004, -T - 0.004), (L / 2, -P + 0.016, 0.012), 'legno_scuro', smussa=0.006))
+    p.append(C.box_da('bordino', (-L / 2, -P - 0.004, -T - 0.004), (L / 2, -P + 0.016, 0.012), 'legno_scuro', smussa=0.006, seg=1))
     for x in (-0.27, 0.27):
         # squadretta: piatto a muro, braccio sotto il piano e saetta
-        p.append(C.box_da(f'piatto{x}', (x - 0.016, -0.008, -T - 0.19), (x + 0.016, 0, -T + 0.01), 'ferro_scuro', smussa=0.004))
-        p.append(C.box_da(f'braccio{x}', (x - 0.012, -P + 0.02, -T - 0.016), (x + 0.012, -0.004, -T), 'ferro_scuro', smussa=0.004))
-        p.append(C.tubo(f'saetta{x}', [(x, -0.006, -T - 0.17), (x, -0.08, -T - 0.08), (x, -P + 0.04, -T - 0.012)], 0.008, 'ferro_scuro'))
+        p.append(C.box_da(f'piatto{x}', (x - 0.016, -0.008, -T - 0.19), (x + 0.016, 0, -T + 0.01), 'ferro_scuro', smussa=0.004, seg=1))
+        p.append(C.box_da(f'braccio{x}', (x - 0.012, -P + 0.02, -T - 0.016), (x + 0.012, -0.004, -T), 'ferro_scuro', smussa=0.004, seg=1))
+        p.append(_tubo(f'saetta{x}', [(x, -0.006, -T - 0.17), (x, -0.08, -T - 0.08), (x, -P + 0.04, -T - 0.012)], 0.008, 'ferro_scuro'))
         for z in (-T - 0.04, -T - 0.15):
-            p.append(C.cil(f'vite{x}{z}', 0.009, 0.008, (x, -0.011, z), 'ferro_medio', asse='Y', smussa=0.003))
+            p.append(C.cil(f'vite{x}{z}', 0.009, 0.008, (x, -0.011, z), 'ferro_medio', asse='Y', seg=8))
     return C.unisci('B2_Mensola', p, (0, 0, 0))
 
 

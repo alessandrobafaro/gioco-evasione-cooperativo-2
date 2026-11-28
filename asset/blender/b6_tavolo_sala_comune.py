@@ -15,10 +15,10 @@ SGABELLI = [(dx, dy * (P / 2 + 0.35)) for dx in (-0.4, 0.4) for dy in (-1, 1)]
 
 
 def _flangia(nome, cx, cy, r, parti):
-    parti.append(C.cil(nome, r, 0.016, (cx, cy, 0.008), 'ferro_scuro', smussa=0.006, seg=20))
+    parti.append(C.cil(nome, r, 0.016, (cx, cy, 0.008), 'ferro_scuro', smussa=0.005, seg=16))
     for k in range(4):
         a = math.pi / 4 + k * math.pi / 2
-        parti.append(C.cil(f'{nome}_bullone{k}', 0.013, 0.014, (cx + 0.72 * r * math.cos(a), cy + 0.72 * r * math.sin(a), 0.022), 'ferro_medio', smussa=0.004, seg=8))
+        parti.append(C.cil(f'{nome}_bullone{k}', 0.013, 0.014, (cx + 0.72 * r * math.cos(a), cy + 0.72 * r * math.sin(a), 0.022), 'ferro_medio', seg=8))
 
 
 def costruisci(contorno=True):
@@ -33,18 +33,18 @@ def costruisci(contorno=True):
     for x in (-0.5, 0.5):
         p.append(C.box_da(f'traversa{x}', (x - 0.035, -P / 2 + 0.07, zt - 0.05), (x + 0.035, P / 2 - 0.07, zt), 'ferro_scuro', smussa=0.012))
         # colonna con il collare e la flangia a pavimento
-        p.append(C.cil(f'colonna{x}', 0.05, zt - 0.07, (x, 0, (zt - 0.07) / 2), 'ferro_scuro', smussa=0.008, seg=16))
+        p.append(C.cil(f'colonna{x}', 0.05, zt - 0.07, (x, 0, (zt - 0.07) / 2), 'ferro_scuro', seg=16))
         p.append(C.cil(f'collare{x}', 0.065, 0.05, (x, 0, zt - 0.095), 'ferro_scuro', smussa=0.012, seg=16))
         p.append(C.cil(f'raccordo{x}', 0.08, 0.05, (x, 0, 0.04), 'ferro_scuro', smussa=0.015, seg=16, r2=0.052))
         _flangia(f'flangia{x}', x, 0, 0.17, p)
     # sgabelli
     for i, (x, y) in enumerate(SGABELLI):
-        p.append(C.cil(f'seduta{i}', RS, 0.04, (x, y, HS - 0.02), 'legno_chiaro', smussa=0.014, seg=24))
-        p.append(C.cil(f'bordo_seduta{i}', RS + 0.005, 0.014, (x, y, HS - 0.024), 'legno_scuro', smussa=0.005, seg=24))
-        p.append(C.cil(f'piatto{i}', 0.11, 0.02, (x, y, HS - 0.05), 'ferro_scuro', smussa=0.006, seg=16))
-        p.append(C.cil(f'gambo{i}', 0.036, HS - 0.06, (x, y, (HS - 0.06) / 2), 'ferro_scuro', smussa=0.006, seg=14))
-        p.append(C.cil(f'collare_s{i}', 0.05, 0.04, (x, y, HS - 0.08), 'ferro_scuro', smussa=0.01, seg=14))
-        p.append(C.cil(f'raccordo_s{i}', 0.06, 0.04, (x, y, 0.035), 'ferro_scuro', smussa=0.012, seg=14, r2=0.04))
+        p.append(C.cil(f'seduta{i}', RS, 0.04, (x, y, HS - 0.02), 'legno_chiaro', smussa=0.014, seg=20))
+        p.append(C.cil(f'bordo_seduta{i}', RS + 0.005, 0.014, (x, y, HS - 0.024), 'legno_scuro', seg=20))
+        p.append(C.cil(f'piatto{i}', 0.11, 0.02, (x, y, HS - 0.05), 'ferro_scuro', seg=16))
+        p.append(C.cil(f'gambo{i}', 0.036, HS - 0.06, (x, y, (HS - 0.06) / 2), 'ferro_scuro', seg=14))
+        p.append(C.cil(f'collare_s{i}', 0.05, 0.04, (x, y, HS - 0.08), 'ferro_scuro', seg=14))
+        p.append(C.cil(f'raccordo_s{i}', 0.06, 0.04, (x, y, 0.035), 'ferro_scuro', seg=14, r2=0.04))
         _flangia(f'flangia_s{i}', x, y, 0.13, p)
     tavolo = C.unisci('B6_TavoloSgabelli', p, (0, 0, 0))
 

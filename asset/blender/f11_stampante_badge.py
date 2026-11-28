@@ -235,5 +235,6 @@ def costruisci(contorno=True):
     return {
         'nome': NOME, 'radici': [stampante, plast, rast, armadio], 'contorno': cont,
         'pezzi': {'coperchio': coperchio, 'anta_sx': ante[0], 'anta_dx': ante[1], **{f'badge_{i + 1:02d}': b for i, b in enumerate(badge)}},
-        'viste': [dict(nome='', azimut=26, quota=20, lente=50, posa=posa, inquadra=[stampante, rast, armadio, plast] + cont, margine=0.95, lato=(1200, 1050))],
+        'viste': [dict(nome='', azimut=26, quota=20, lente=50, posa=posa, inquadra=[stampante, rast, armadio, plast] + cont, margine=0.95, lato=(1200, 1050)),
+                  dict(nome='badge', azimut=16, quota=12, lente=50, posa=posa, inquadra=[rast, plast], margine=0.9, lato=(1100, 1000))],
     }

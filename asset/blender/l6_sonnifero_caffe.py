@@ -131,8 +131,9 @@ def _sonnifero():
     p.append(C.cil('ghiera', 0.0175, 0.024, (0, 0, 0.13), 'plastica_nera', seg=16, smussa=0.003))
     for z in (0.123, 0.13, 0.137):
         p.append(toro(f'zigrino{z}', 0.0178, 0.0018, (0, 0, z), 'plastica_nera', seg=16))
-    tett = [(0.0, 0.14), (0.011, 0.14), (0.0115, 0.15), (0.0095, 0.158), (0.0125, 0.172), (0.0125, 0.186), (0.008, 0.196), (0.0, 0.199)]
-    p.append(C.tornio('tettarella', tett, (0, 0, 0), 'gomma_nera', seg=14))
+    tett = [(0.0, 0.14), (0.011, 0.14), (0.0113, 0.147), (0.0098, 0.154), (0.0102, 0.161), (0.0118, 0.169), (0.0128, 0.178),
+            (0.0124, 0.187), (0.0104, 0.194), (0.0062, 0.1985), (0.0, 0.2)]
+    p.append(C.tornio('tettarella', tett, (0, 0, 0), 'gomma_nera', seg=16))
     return fondi('L6_Sonnifero', p)
 
 

@@ -29,7 +29,10 @@
 #     Il foro di una porta comprende il telaio (luce 0,90 → foro 1,06 × 2,18, come per la porta della cella A3).
 #     Porte e finestre (A3-A12) hanno l'origine a terra al centro del vano, sull'asse del muro: si mettono nel punto
 #     (L/2, 0, 0) del pezzo con la stessa rotazione. Le misure (tabella VANI) le usano anche i file delle porte.
-#     Un pezzo con la porta non va messo contro un nodo d'angolo: serve almeno un dritto da 0,5 m in mezzo.
+#     Le spallette sono di 22 cm (Porta090, Portone140) o meno (Porta120 7 cm, Cancello180 5 cm): se nel nodo accanto
+#     arriva un altro muro, fra il vano e il nodo ci vuole un dritto, se no il telaio ci finisce dentro.
+#     Le porte da 0,90 (A3, A5, A6, A7) sono fatte per il muro da 20: nel tramezzo T10 il telaio sporge 6 cm per parte.
+#     Uscita di sicurezza (A8), finestre (A9), serranda (A11) e portone (A12) sono fatti per il muro esterno E40.
 #
 # Nomi: A1_<spessore>_<altezza in cm>_<pezzo>, per esempio A1_E40_320_Dritto200, A1_I20_300_Porta090.
 import comune as C
@@ -89,7 +92,7 @@ def _blocco(nome, x0, x1, y0, y1, z0, z1, mat, vani=()):
     return ob
 
 
-def _muro(nome, tipo, h, L, vano=None, x0=0.0, perno=None, xc=None, vani=None):
+def _muro(nome, tipo, h, L, vano=None, x0=0.0, perno=None, xc=None, vani=None, piede=True):
     """Tratto di muro da x0 a x0 + L, con il vano (larghezza, z0, z1) centrato in xc (di solito a metà);
     oppure con più vani: vani = [(xc, (larghezza, z0, z1)), ...]."""
     s = SP[tipo]
@@ -100,7 +103,7 @@ def _muro(nome, tipo, h, L, vano=None, x0=0.0, perno=None, xc=None, vani=None):
     p = []
     if tipo == 'E40':
         p.append(_blocco('dentro', x0, x1, -s / 2, 0, 0, h, 'intonaco', v))
-        p.append(_blocco('fuori', x0, x1, 0, s / 2, -SOL, h, 'cemento', v))
+        p.append(_blocco('fuori', x0, x1, 0, s / 2, -SOL if piede else 0, h, 'cemento', v))
         facce = (-1,)
     else:
         p.append(_blocco('anima', x0, x1, -s / 2, s / 2, 0, h, 'intonaco', v))
@@ -157,10 +160,10 @@ def pezzo(tipo, h, nome_p, nome=None):
 def parete(tipo, h, x0, x1, vano=None, nome='parete', vani=None):
     """Muro da x0 a x1 con il vano (nome della tabella VANI, o (larghezza, z0, z1)) centrato in x = 0, oppure con più
     vani: vani = [(x del centro, nome o misure), ...]. Per le anteprime di porte e finestre: è fatto come i pezzi
-    del kit, ma tutto d'un pezzo (niente giunti). Origine in (0, 0, 0)."""
+    del kit, ma tutto d'un pezzo (niente giunti) e senza il piede sotto il pavimento. Origine in (0, 0, 0)."""
     mis = lambda v: VANI[v][:3] if isinstance(v, str) else v
     lista = [(c, mis(v)) for c, v in vani] if vani else ([(0.0, mis(vano))] if vano else [])
-    return _muro(nome, tipo, h, x1 - x0, None, x0, (0, 0, 0), vani=lista)
+    return _muro(nome, tipo, h, x1 - x0, None, x0, (0, 0, 0), vani=lista, piede=False)
 
 
 def _fila(oggetti, y, x0=0.0, spazio=0.35):
@@ -188,7 +191,7 @@ def costruisci(contorno=True):
     mont = []
     if contorno:
         C.collezione('Anteprima (non si esporta)')
-        cont.append(C.box_da('pavimento_kit', (-0.6, -1.4, -0.08), (17.4, 12.6, 0), 'pavimento', smussa=0.02))
+        cont.append(C.box_da('pavimento_kit', (-0.5, -0.5, -0.08), (0.5, 0.5, 0), 'pavimento', smussa=0))
         # montaggio d'esempio: angolo di un'ala con una cella, un corridoio e un ripostiglio
         def metti(tipo, h, p, x, y, rz=0):
             ob = pezzo(tipo, h, p, nome=f'mont_{tipo}_{p}_{len(mont)}')
@@ -217,7 +220,29 @@ def costruisci(contorno=True):
         metti('T10', H, 'Dritto100', 6, 3)
         metti('T10', H, 'Angolo', 6, 3, q)
         cont += mont
-        cont.append(C.box_da('pavimento_mont', (-1.0, 0.3, -0.08), (7.6, 6.0, 0), 'pavimento', smussa=0.02))
+        cont.append(C.box_da('pavimento_mont', (-1.0, -0.6, -0.08), (7.6, 6.0, 0), 'pavimento', smussa=0.02))
+        # porte e finestre vere nei vani del montaggio (A7, A8, A9): si mettono nel punto (L/2, 0, 0) del pezzo
+        import importlib
+        def nel_vano(radice, x, y, rz, L):
+            radice.location = (x + math.cos(rz) * L / 2, y + math.sin(rz) * L / 2, 0)
+            radice.rotation_euler.z = rz
+        a7 = importlib.import_module('a7_porte_ufficio').costruisci(contorno=False)
+        a8 = importlib.import_module('a8_uscita_sicurezza').costruisci(contorno=False)
+        a9 = importlib.import_module('a9_finestre').costruisci(contorno=False)
+        C.collezione('Anteprima (non si esporta)')
+        cella, mensa, ufficio = a9['radici']
+        nel_vano(cella, 0.5, 5, 0, VANI['FinCella100'][3])
+        nel_vano(ufficio, 3.5, 5, 0, VANI['FinUfficio150'][3])
+        nel_vano(a8['radici'][0], 0, 1, q, VANI['Porta120'][3])
+        nel_vano(a7['radici'][0], 3.5, 4.5, -q, VANI['Porta090'][3])
+        a7['pezzi']['anta_legno'].rotation_euler.z = math.radians(-60)
+        aperture = [cella, ufficio, a8['radici'][0], a7['radici'][0]]
+        nascoste = [mensa, a7['radici'][1]]
+        for o in nascoste:
+            for c in [o] + list(o.children_recursive):
+                c.hide_render = True
+        for o in aperture:
+            cont += [o] + list(o.children_recursive)
 
     def mostra(catalogo, montaggio):
         for o in radici:
@@ -242,7 +267,15 @@ def costruisci(contorno=True):
                         o.hide_render = False
                     _fila(fila, y)
                     y += 4.6
-            cont[0].scale = (1, 1, 1)
+            # il plastico sotto le file, con un margine
+            vis = [o for o in radici if not o.hide_render]
+            import bpy
+            bpy.context.view_layer.update()
+            pts = C._punti(vis)
+            x0, x1 = min(p.x for p in pts) - 0.6, max(p.x for p in pts) + 0.6
+            y0, y1 = min(p.y for p in pts) - 1.2, max(p.y for p in pts) + 0.8
+            cont[0].location = ((x0 + x1) / 2, (y0 + y1) / 2, 0)
+            cont[0].scale = (x1 - x0, y1 - y0, 1)
         return f
 
     def posa_montaggio():

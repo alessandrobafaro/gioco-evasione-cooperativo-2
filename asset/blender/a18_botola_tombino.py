@@ -7,7 +7,7 @@
 #
 # Oggetti per il gioco (origine a filo pavimento, al centro del foro):
 #   A18_Botola             telaio e collare
-#     A18_BotolaCoperchio  figlio; perno sull'asse delle cerniere (lato +Y: y = +0,43, z = 0). Si apre ruotando su X
+#     A18_BotolaCoperchio  figlio; perno sull'asse delle cerniere (lato +Y: y = +0,42, z = -0,005). Si apre ruotando su X
 #                          da 0 a -105° (si alza il lato davanti, quello con l'anello).
 #   A18_Tombino            chiusino, cornice e collare
 #     A18_Grata            figlio; origine al centro, a filo pavimento. Non ha cerniere: si solleva su Z (0 → +0,06)

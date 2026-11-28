@@ -4,11 +4,11 @@
 # segnati a pennarello, acciaio grezzo invece dell'ottone, niente etichetta).
 # Cinque oggetti, ognuno adagiato sul piano XY con la lunghezza lungo X (punta o lama verso +X);
 # origine al centro dell'ingombro. Nessuna parte mobile.
-#   L3_Seghetto       telaio blu ad arco, lama dentata, impugnatura a pistola, galletto per tendere la lama   43 cm
+#   L3_Seghetto       telaio blu ad arco, lama dentata, impugnatura chiusa, galletto per tendere la lama     53 cm
 #   L3_Cacciavite     a taglio, manico giallo con l'anello di gomma                                          22 cm
-#   L3_Tronchese      tronchese a leva da 45 cm: ganasce corte, piastre imbullonate, manici con le impugnature rosse
-#   L3_Lima           lima piatta con le righe del taglio e il manico di legno                               30 cm
-#   L3_ChiaveGrezza   chiave da cella non ancora limata (2:1)                                                33 cm
+#   L3_Tronchese      tronchese a leva da 47 cm: ganasce corte, piastre imbullonate, manici con le impugnature rosse
+#   L3_Lima           lima piatta con le righe del taglio e il manico di legno                               33 cm
+#   L3_ChiaveGrezza   chiave da cella non ancora limata (2:1)                                                36 cm
 import math
 import bmesh
 from mathutils import Vector

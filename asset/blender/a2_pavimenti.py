@@ -127,12 +127,12 @@ def grigliato(lx, ly, nome=None):
     n = round(lx / passo)
     for i in range(1, n):
         x = -hx + i * passo
-        p.append(C.box_da(f'portante{i}', (x - 0.013, -hy + b, -alto + 0.004), (x + 0.013, hy - b, -0.002), 'acciaio_zincato', smussa=0.003))
+        p.append(C.box_da(f'portante{i}', (x - 0.013, -hy + b, -alto + 0.004), (x + 0.013, hy - b, -0.002), 'acciaio_zincato', smussa=0))
     passo = 0.25
     n = round(ly / passo)
     for j in range(1, n):
         y = -hy + j * passo
-        p.append(C.box_da(f'tondino{j}', (-hx + b, y - 0.011, -0.014), (hx - b, y + 0.011, 0), 'acciaio_zincato', smussa=0.003))
+        p.append(C.box_da(f'tondino{j}', (-hx + b, y - 0.011, -0.014), (hx - b, y + 0.011, 0), 'acciaio_zincato', smussa=0))
     return C.unisci(nome, p, (0, 0, 0))
 
 
@@ -147,7 +147,7 @@ def soffitto(lato, nome=None):
     for i in range(n):
         for j in range(n):
             x0, y0 = -h + i * q, -h + j * q
-            p.append(C.box_da(f'quadrotto{i}{j}', (x0 + t / 2, y0 + t / 2, 0.006), (x0 + q - t / 2, y0 + q - t / 2, 0.026), 'a2_quadrotto', smussa=0.004))
+            p.append(C.box_da(f'quadrotto{i}{j}', (x0 + t / 2, y0 + t / 2, 0.006), (x0 + q - t / 2, y0 + q - t / 2, 0.026), 'a2_quadrotto', smussa=0.005, seg=1))
     for k in range(n + 1):
         c = -h + k * q
         a = t / 2 if 0 < k < n else (t / 2 if k == 0 else 0)

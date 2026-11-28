@@ -26,8 +26,8 @@ def _pila():
         h = H - 0.012 * (i % 2)            # i più vecchi sono più schiacciati
         zc = z + h / 2
         rot = (0, 0, math.radians(rz))
-        p.append(C.box(f'materasso{i}', (L - 0.02 * (i % 3), W - 0.02 * (i % 2), h), (dx, dy, zc), mat, smussa=0.045, seg=4, rot=rot))
-        p.append(C.box(f'cucitura{i}', (L - 0.02 * (i % 3) + 0.006, W - 0.02 * (i % 2) + 0.006, 0.016), (dx, dy, zc), cuc, smussa=0.007, rot=rot))
+        p.append(C.box(f'materasso{i}', (L - 0.02 * (i % 3), W - 0.02 * (i % 2), h), (dx, dy, zc), mat, smussa=0.045, seg=3, rot=rot))
+        p.append(C.box(f'cucitura{i}', (L - 0.02 * (i % 3) + 0.006, W - 0.02 * (i % 2) + 0.006, 0.016), (dx, dy, zc), cuc, smussa=0.007, seg=1, rot=rot))
         z += h - 0.008                     # si schiacciano un po' l'uno sull'altro
     # in cima, un materasso arrotolato e legato con due cinghie
     zr = z + 0.15
@@ -35,7 +35,7 @@ def _pila():
     p.append(C.cil('rotolo_spirale', 0.125, W - 0.035, (-0.25, 0.0, zr), 'righe_materasso', asse='Y', seg=20))
     p.append(C.cil('rotolo_cuore', 0.07, W - 0.03, (-0.25, 0.0, zr), 'materasso', asse='Y', seg=16))
     for y in (-0.22, 0.22):
-        p.append(C._oggetto(f'cinghia{y}', C._toro(0.165, 0.012, 20, 6, 0.5), 'gomma_nera', (-0.25, y, zr), (math.radians(90), 0, 0), 0, 1))
+        p.append(C._oggetto(f'cinghia{y}', C._toro(0.165, 0.012, 18, 5, 0.5), 'gomma_nera', (-0.25, y, zr), (math.radians(90), 0, 0), 0, 1))
     # un cuscino schiacciato contro il rotolo
     p.append(C.box('cuscino', (0.36, 0.5, 0.1), (0.22, 0.04, z + 0.05), 'lenzuolo', smussa=0.045, seg=4, rot=(0, math.radians(-6), math.radians(14))))
     return C.unisci('B10_PilaMaterassi', p, (0, 0, 0))

@@ -12,10 +12,36 @@
 #                     cerniera (bordo sinistro); si aprono ruotando su Z da 0 a -100°. La chiave con la
 #                     targhetta è nella serratura (fa parte dell'anta); il 03, il 10 e il 14 sono in uso, senza chiave.
 import math
+import bpy
 import comune as C
 
 NOME = 'D6-controllo-visitatori'
 C.colori({'d6_tenda': ('#3A3F47', 0.85, 0)})
+
+
+def _testo(nome, s, alto, spessore, loc, rot, mat, grassetto=0.0015, ris=2):
+    """Come C.testo, ma con le curve delle lettere più rade (ris): per le scritte piccole e numerose."""
+    cu = bpy.data.curves.new(nome, 'FONT')
+    cu.body = s
+    cu.size = alto
+    cu.extrude = spessore / 2
+    cu.offset = grassetto
+    cu.align_x = 'CENTER'
+    cu.align_y = 'CENTER'
+    cu.resolution_u = ris
+    tmp = bpy.data.objects.new(nome + '_t', cu)
+    C._coll.objects.link(tmp)
+    dg = bpy.context.evaluated_depsgraph_get()
+    me = bpy.data.meshes.new_from_object(tmp.evaluated_get(dg))
+    bpy.data.objects.remove(tmp)
+    bpy.data.curves.remove(cu)
+    me.materials.clear()
+    me.materials.append(C.materiale(mat))
+    ob = bpy.data.objects.new(nome, me)
+    C._coll.objects.link(ob)
+    ob.location = loc
+    ob.rotation_euler = rot
+    return ob
 
 
 # ---------------------------------------------------------------- metal detector
@@ -150,19 +176,19 @@ def _armadietti():
             xm, zm = (x0 + x1) / 2, (z0 + z1) / 2
             # feritoie d'aria in alto
             for k in range(3):
-                q.append(C.box(f'feritoia{n}{k}', (wc * 0.5, 0.008, 0.012), (xm - 0.02, y0 - 0.002, z1 - 0.05 - k * 0.03), 'ferro_scuro', smussa=0.003, seg=1))
+                q.append(C.box(f'feritoia{n}{k}', (wc * 0.5, 0.008, 0.012), (xm - 0.02, y0 - 0.002, z1 - 0.05 - k * 0.03), 'ferro_scuro', smussa=0))
             # numero su targhetta bianca
             q.append(C.box(f'numero_targa{n}', (0.09, 0.008, 0.06), (xm - 0.06, y0 - 0.003, zm - 0.04), 'targhetta', smussa=0.004, seg=1))
-            q.append(C.testo(f'numero{n}', f'{n:02d}', 0.042, 0.004, (xm - 0.06, y0 - 0.008, zm - 0.04), (math.pi / 2, 0, 0), 'inchiostro', grassetto=0.0015))
+            q.append(_testo(f'numero{n}', f'{n:02d}', 0.042, 0.004, (xm - 0.06, y0 - 0.008, zm - 0.04), (math.pi / 2, 0, 0), 'inchiostro', grassetto=0.0015))
             # serratura a cilindro sul lato libero, con la chiave e la targhetta arancione
             xs = x1 - 0.05
-            q.append(C.cil(f'serratura{n}', 0.024, 0.02, (xs, y0 - 0.008, zm), 'acciaio_anello', asse='Y', smussa=0.004, seg=12))
+            q.append(C.cil(f'serratura{n}', 0.024, 0.02, (xs, y0 - 0.008, zm), 'acciaio_anello', asse='Y', seg=12))
             q.append(C.box(f'toppa{n}', (0.006, 0.01, 0.022), (xs, y0 - 0.018, zm), 'inchiostro', smussa=0.0))
             if n not in VUOTI:
                 q.append(C.box(f'chiave_canna{n}', (0.008, 0.03, 0.02), (xs, y0 - 0.03, zm), 'ottone', smussa=0.002, seg=1))
-                q.append(C.box(f'chiave_testa{n}', (0.012, 0.016, 0.05), (xs, y0 - 0.052, zm), 'plastica_arancio', smussa=0.006, seg=2))
-                q.append(C.toro(f'chiave_anello{n}', 0.014, 0.003, (xs, y0 - 0.052, zm - 0.04), 'acciaio_anello', rot=(0, math.pi / 2, 0), seg=12))
-                q.append(C.box(f'chiave_targhetta{n}', (0.03, 0.006, 0.045), (xs, y0 - 0.052, zm - 0.08), 'plastica_arancio', smussa=0.006, seg=1))
+                q.append(C.box(f'chiave_testa{n}', (0.012, 0.016, 0.05), (xs, y0 - 0.052, zm), 'plastica_arancio', smussa=0.005, seg=1))
+                q.append(C.box(f'chiave_anello{n}', (0.006, 0.006, 0.03), (xs, y0 - 0.052, zm - 0.04), 'acciaio_anello', smussa=0.002, seg=1))
+                q.append(C.box(f'chiave_targhetta{n}', (0.03, 0.006, 0.045), (xs, y0 - 0.052, zm - 0.075), 'plastica_arancio', smussa=0.006, seg=1))
             anta = C.unisci(f'D6_Anta{n:02d}', q, (x0, y1, z0))
             C.figlio(anta, blocco)
             ante.append(anta)
@@ -182,7 +208,8 @@ def costruisci(contorno=True):
     def posa():
         blocco.location = (-1.75, 0.33, 0)
         md.location = (0.05, -0.45, 0)
-        rx.location = (1.65, -0.25, 0)
+        rx.location = (1.7, -0.3, 0)
+        rx.rotation_euler.z = math.radians(-28)      # così si vede la bocca del tunnel
         for n in (2, 7):
             ante[n - 1].rotation_euler.z = math.radians(-100)
 

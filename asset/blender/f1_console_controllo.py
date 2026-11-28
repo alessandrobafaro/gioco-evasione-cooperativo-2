@@ -238,11 +238,18 @@ def costruisci(contorno=True):
     cont = []
     if contorno:
         cont = C.plastico(-2.75, -1.55, 2.75, 0.62, muri=('N', 'W'), alto=2.4)
+    # sagoma invisibile che inquadra il leggio e la piantina, per la seconda vista
+    C.collezione('Anteprima (non si esporta)')
+    cornice = C.box_da('cornice_pulsantiera', (-1.2, -0.45, ZP - 0.02), (1.2, 0.4, 1.62), 'pavimento', smussa=0)
+    cornice.hide_render = True
+
+    riposo = pulsanti[2].location.copy()
 
     def posa():
-        pulsanti[2].location += Vector((0, math.sin(TH), -math.cos(TH))) * 0.012     # il 3 è premuto
+        pulsanti[2].location = riposo + Vector((0, math.sin(TH), -math.cos(TH))) * 0.012     # il 3 è premuto
 
     return {
         'nome': NOME, 'radici': [console], 'contorno': cont, 'pezzi': {f'pulsante_{i + 1}': b for i, b in enumerate(pulsanti)},
-        'viste': [dict(nome='', azimut=24, quota=24, lente=50, posa=posa, inquadra=[console] + cont, margine=0.95, lato=(1400, 950))],
+        'viste': [dict(nome='', azimut=24, quota=24, lente=50, posa=posa, inquadra=[console] + cont, margine=0.95, lato=(1400, 950)),
+                  dict(nome='pulsantiera', azimut=14, quota=30, lente=50, posa=posa, inquadra=[cornice], margine=0.97, lato=(1200, 900))],
     }

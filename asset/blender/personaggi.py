@@ -16,7 +16,7 @@
 #   faccia:      dict(occhi, sopracciglia, naso, bocca, barba, baffi, occhiali, mascella, peli)
 #   abiti:       dict(sopra, sotto, scarpe, giacca, grembiule, cintura, cravatta, cappello) — vedi le funzioni qui sotto
 #   accessori:   'stetoscopio', 'badge', 'badge_collo', 'radio', 'chiavi', 'borsa', 'borsa_attrezzi', 'occhiali_lavoro',
-#                'orecchini', 'penna', 'orologio', 'fazzoletto'
+#                'orecchini', 'orologio', 'fazzoletto'
 import math
 import bmesh
 from mathutils import Vector, Euler
@@ -470,7 +470,12 @@ def _occhi(k, T, faccia):
         c = T.punto(s * xe, ze * u, -0.012 * u)
         k.add(ellissoide('occhio', c, (0.027 * u * g, 0.02 * u, 0.034 * u * g), 'bianco_occhi', seg=10))
         pc = T.punto(s * (xe - 0.004 * u), ze * u - 0.003 * u, -0.002 * u)
-        k.add(ellissoide('pupilla', pc, (0.0135 * u * g, 0.011 * u, 0.018 * u * g), 'm_pupilla', seg=6))
+        k.add(ellissoide('pupilla', pc, (0.0135 * u * g, 0.011 * u, 0.018 * u * g), 'm_pupilla', seg=8))
+        if faccia.get('ciglia'):            # tre ciglia all'angolo esterno dell'occhio
+            for i, (dx, dz) in enumerate(((0.012, 0.03), (0.022, 0.024), (0.029, 0.014))):
+                p0 = T.punto(s * (xe + dx * u * g), ze * u + dz * u * g, -0.002 * u)
+                p1 = p0 + Vector((s * 0.012 * u, -0.004 * u, 0.008 * u))
+                k.add(tubo_var('ciglio', [(p0, 0.003 * u), (p1, 0.002 * u)], 'm_pupilla', seg=4))
         if faccia.get('palpebre'):          # palpebre un po' calate: aria stanca o furba
             k.add(ellissoide('palpebra', T.punto(s * xe, 0.016 * u, -0.006 * u), (0.031 * u * g, 0.022 * u, 0.018 * u), k.pelle, seg=12))
     # sopracciglia
@@ -483,7 +488,7 @@ def _occhi(k, T, faccia):
         pts = [(T.punto(s * 0.024 * u, zb + di * u, 0.006 * u), spesso * u * 0.9, spesso * u * 0.75),
                (T.punto(s * 0.052 * u, zb + 0.006 * u + dm * u, 0.007 * u), spesso * u * 1.1, spesso * u * 0.85),
                (T.punto(s * 0.08 * u, zb + do * u, 0.006 * u), spesso * u * 0.8, spesso * u * 0.65)]
-        k.add(tubo_var('sopracciglio', pts, peli, seg=6, ref=(0, -1, 0)))
+        k.add(tubo_var('sopracciglio', pts, peli, seg=8, ref=(0, -1, 0)))
 
 
 def _naso_bocca(k, T, faccia, peli):
@@ -536,7 +541,7 @@ def _naso_bocca(k, T, faccia, peli):
         'perplessa': [(-0.032, 0.004), (0.0, -0.002), (0.032, -0.006)],
     }[bocca]
     pts = [(T.punto(x * u, zb + dz * u, sporgi + 0.002 * u), 0.0065 * u) for x, dz in forme]
-    k.add(tubo_var('bocca', pts, mat, seg=6, ref=(0, -1, 0)))
+    k.add(tubo_var('bocca', pts, mat, seg=8, ref=(0, -1, 0)))
 
 
 def _capelli(k, T, taglio, col, cappello=None):
@@ -553,7 +558,7 @@ def _capelli(k, T, taglio, col, cappello=None):
         togli = lambda p: not alto(p) or p.y < -0.03 * u or p.z < -0.11 * u or (p.z < -0.005 * u and abs(p.y - 0.01 * u) < 0.05 * u)
         k.add(guscio('capelli', c, r, col, t + 0.008 * u, tagli, togli, deforma=T.deforma_con(r)))
         return
-    t = {'rasati': 0.006, 'corti': 0.014, 'pettinati': 0.016, 'ricci': 0.02, 'afro': 0.05, 'raccolti': 0.014,
+    t = {'rasati': 0.006, 'corti': 0.014, 'pettinati': 0.02, 'ricci': 0.02, 'afro': 0.032, 'raccolti': 0.014,
          'caschetto': 0.02}[taglio] * u
     zf, zb = {'rasati': (0.085, -0.10), 'afro': (0.075, -0.09), 'caschetto': (0.07, -0.14)}.get(taglio, (0.085, -0.11))
     zf, zb = zf * u, zb * u
@@ -583,13 +588,10 @@ def _capelli(k, T, taglio, col, cappello=None):
         k.add(ellissoide('ciuffo', c + Vector((0.02 * u, -0.085 * u, rz * 0.62)), (0.085 * u, 0.06 * u, 0.04 * u), col, seg=14,
                          rot=(math.radians(-25), 0, math.radians(-10))))
     elif taglio == 'pettinati':
-        k.add(ellissoide('onda', c + Vector((0, -0.01 * u, rz * 0.78)), (0.115 * u, 0.15 * u, 0.055 * u), col, seg=16,
-                         rot=(math.radians(-8), 0, 0)))
-        k.add(ellissoide('onda_davanti', c + Vector((-0.02 * u, -0.10 * u, rz * 0.62)), (0.09 * u, 0.05 * u, 0.045 * u), col, seg=14,
-                         rot=(math.radians(-30), 0, 0)))
+        k.add(ellissoide('onda_davanti', c + Vector((-0.025 * u, -0.095 * u, rz * 0.66)), (0.10 * u, 0.06 * u, 0.045 * u), col, seg=14,
+                         rot=(math.radians(-32), 0, math.radians(8))))
     elif taglio == 'ricci':
         # riccioli: palline sparse sulla calotta, sopra e dietro, più fitte in cima
-        n = 0
         for anello, (el, quanti) in enumerate(((82, 2), (52, 6), (20, 6), (-12, 5))):
             for i in range(quanti):
                 az = TAU * (i + 0.5 * (anello % 2)) / quanti
@@ -604,7 +606,19 @@ def _capelli(k, T, taglio, col, cappello=None):
                     continue
                 rr = (0.047 + 0.008 * ((i * 7 + anello * 3) % 3) / 2) * u
                 k.add(ellissoide('riccio', c + p + d * 0.004 * u, (rr, rr, rr), col, seg=8))
-                n += 1
+    elif taglio == 'afro':
+        # nuvola: grosse palle sopra, dietro e ai lati, che fanno la sagoma tonda e mossa
+        for el, quanti, rr in ((75, 3, 0.068), (40, 7, 0.064), (8, 6, 0.058)):
+            for i in range(quanti):
+                az = TAU * (i + 0.5) / quanti + (0.3 if el == 40 else 0)
+                e = math.radians(el)
+                d = Vector((math.cos(e) * math.sin(az), -math.cos(e) * math.cos(az), math.sin(e)))
+                if d.y < -0.35 and el < 60:
+                    continue            # la fronte resta libera
+                if cappello and el > 20:
+                    continue
+                p = Vector((d.x * (rx + t), d.y * (ry + t), d.z * (rz + t)))
+                k.add(ellissoide('nuvola', cc + p, (rr * u,) * 3, col, seg=8))
     elif taglio == 'raccolti':
         k.add(ellissoide('chignon', c + Vector((0, ry + 0.04 * u, 0.07 * u)), (0.065 * u, 0.055 * u, 0.06 * u), col, seg=14))
         k.add(C.toro(_id('elastico'), 0.04 * u, 0.008 * u, c + Vector((0, ry + 0.006 * u, 0.065 * u)), 'm_borsa_rossa',
@@ -670,8 +684,8 @@ def _cappello(k, T, tipo, colore=None):
         r = (rx + v + 0.012 * u, ry + v + 0.012 * u, rz + v + 0.012 * u)
         co, no = (0, 0, 0.055 * u), (0, 0.12, 1)
         k.add(guscio('cappellino', c, r, col, 0.016 * u, [(co, no)], _sotto(co, no), seg=22, anelli=14))
-        k.add(ellissoide('visiera', c + Vector((0, -(ry + 0.06 * u), 0.07 * u + v)), (0.085 * u, 0.08 * u, 0.008 * u), col, seg=16,
-                         rot=(math.radians(8), 0, 0)))
+        k.add(ellissoide('visiera', c + Vector((0, -(ry + 0.065 * u), 0.075 * u + v)), (0.095 * u, 0.095 * u, 0.01 * u), col, seg=16,
+                         rot=(math.radians(16), 0, 0)))
         k.add(ellissoide('bottone', c + Vector((0, 0, r[2])), (0.014 * u, 0.014 * u, 0.008 * u), col, seg=8))
     elif tipo == 'agente':
         col = colore or 'blu_agenti'
@@ -856,13 +870,13 @@ def _collo(k, collo, col, g, d):
         # cappuccio abbassato: un rotolo attorno al collo e il sacco appoggiato sulla schiena, coi cordini
         pts = []
         for i in range(9):
-            a = math.radians(-60 + 300 * i / 8 + 0) if False else math.radians(-130 + 260 * i / 8)
+            a = math.radians(-130 + 260 * i / 8)
             pts.append(((rc + 0.03 * u) * math.sin(a) * 1.25, (rc + 0.03 * u) * -math.cos(a) * 1.0 + 0.01 * u, zt + 0.004 * u + 0.01 * u * abs(math.cos(a))))
         pts = [(Vector(p), 0.03 * u) for p in pts][::-1]
         k.add(tubo_var('rotolo', [(p, r) for p, r in pts], col, seg=10, ref=(0, 0, 1)))
         rx, ry, cy = k.sez(1.25 * u)
-        k.add(ellissoide('sacco', (0, cy + ry + 0.025 * u, 1.24 * u), (0.12 * u * k.f['s'], 0.05 * u, 0.1 * u), col, seg=12,
-                         rot=(math.radians(-12), 0, 0)))
+        k.add(ellissoide('sacco', (0, cy + ry + 0.03 * u, 1.235 * u), (0.125 * u * k.f['s'], 0.065 * u, 0.11 * u), col, seg=12,
+                         rot=(math.radians(-14), 0, 0)))
         for s in (-1, 1):
             p0 = k.punto_tronco(zt - 0.02 * u, s * 12, g + 0.006 * u)
             p1 = k.punto_tronco(1.16 * u, s * 10, g + 0.006 * u)
@@ -1031,7 +1045,6 @@ def _giacca(k, d):
     if tipo in ('camice', 'cappotto', 'cardigan'):
         for s in (-1, 1):
             zz = 0.62 * u if tipo != 'cardigan' else 0.70 * u
-            p = k.punto_tronco(0.8 * u, s * 40, 0)
             p = Vector((s * (k.x_gamba(zz) + 0.02 * u), -(k.r_gamba(zz) + 0.05 * u + g + 0.01 * u), zz))
             if tipo == 'cardigan':
                 p = k.punto_tronco(0.82 * u, s * 32, g + 0.012 * u)
@@ -1060,15 +1073,14 @@ def _grembiule(k, d):
     zs = [z0, 0.52 * u, 0.62 * u, 0.70 * u, 0.80 * u, 0.88 * u, k.z_vita, 1.06 * u, 1.14 * u, 1.21 * u]
     zs = [z for z in zs if z <= z1] + ([z1] if zs[-1] > z1 else [])
     zs = sorted(set(zs))
-    sez, ang = [], []
+    sez = []
     for z in zs:
         rx, ry, cy = k.sez(max(z, 0.80 * u))
         if z < 0.80 * u:
             rx = max(rx, k.x_gamba(z) + k.r_gamba(z))
             ry = max(ry, k.r_gamba(z) + 0.02 * u)
         sez.append((z, rx + g, ry + g, 0, cy))
-        ang.append(70 if z <= k.z_vita + 0.04 * u else 40)
-    # settore che si stringe sul petto: lo si fa con due pezzi
+    # sotto la vita il telo avvolge il davanti delle gambe; la pettorina, più stretta, è un secondo pezzo
     basso = [s for s in sez if s[0] <= k.z_vita + 0.031 * u]
     ob = loft_z('grembiule', basso, col, seg=18, settore=(-70, 70))
     k.add(spessore(ob, 0.01 * u))
@@ -1145,7 +1157,6 @@ def _accessori(k, T, lista, g):
                 for i in range(7):
                     t = i / 6
                     z = k.z_top - 0.01 * u + (zb + 0.12 * u - k.z_top) * t
-                    ang = lato * (-60 + (-55 if lato > 0 else 55) * 0) if False else None
                     a0 = -60 if lato > 0 else -120
                     a1 = 70 if lato > 0 else 110
                     pts.append(k.punto_tronco(min(z, k.z_top - 0.01 * u), a0 + (a1 - a0) * t, g + 0.03 * u * (1 if grande else 0.7)))
@@ -1171,8 +1182,14 @@ def _accessori(k, T, lista, g):
             rx, ry, rz = T.r
             p = T.c + Vector((0, -ry * 0.62, rz * 0.72))
             k.add(ellissoide('occhialoni', p, (0.1 * u, 0.04 * u, 0.03 * u), 'vetro_lente', seg=16, rot=(math.radians(-40), 0, 0)))
-            k.add(C.toro(_id('elastico_occhialoni'), 1.0, 0.007, T.c + Vector((0, 0.0, rz * 0.62)), 'gomma_nera', rot=(math.radians(-24), 0, 0), seg=24))
-            k.p[-1].scale = ((rx + 0.02 * u), (ry + 0.02 * u), 1)
+            # elastico che gira attorno alla testa: più alto davanti, più basso dietro, aderente al cranio e ai capelli
+            pts = []
+            for i in range(16):
+                a_ = TAU * i / 16
+                zl = rz * (0.66 + 0.06 * math.cos(a_))
+                q = math.sqrt(max(0.0, 1 - (zl / rz) ** 2))
+                pts.append((T.c + Vector(((rx * q + k.vol + 0.006 * u) * math.sin(a_), -(ry * q + k.vol + 0.006 * u) * math.cos(a_), zl)), 0.007 * u, 0.012 * u))
+            k.add(tubo_var('elastico_occhialoni', pts, 'gomma_nera', seg=6, chiuso=True))
         elif a == 'orecchini':
             for s in (-1, 1):
                 k.add(ellissoide('orecchino', (s * (T.larghezza(-0.06 * u) + 0.01 * u), 0.004 * u, T.c.z - 0.075 * u), (0.009 * u,) * 3, 'ottone', seg=8))

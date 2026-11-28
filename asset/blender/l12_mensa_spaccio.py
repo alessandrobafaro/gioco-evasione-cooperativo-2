@@ -168,10 +168,7 @@ def _caffe():
     w, d, h = 0.128, 0.083, 0.195
     p.append(C.box_da('pacco', (-w / 2, -d / 2, 0), (w / 2, d / 2, h), 'l12_pacco', smussa=0.007, seg=3))
     # la piega del sottovuoto in cima
-    p.append(C.box_da('piega', (-w / 2 + 0.008, -0.006, h - 0.004), (w / 2 - 0.008, 0.006, h + 0.01), 'l12_pacco', smussa=0.004))
-    for s in (1, -1):
-        p.append(C.box(f'orecchia{s}', (0.03, d - 0.01, 0.006), (s * (w / 2 - 0.02), 0, h + 0.001), 'l12_pacco', smussa=0.0025,
-                       rot=(0, math.radians(-8 * s), 0)))
+    p.append(C.box_da('piega', (-w / 2 + 0.006, -0.005, h - 0.004), (w / 2 - 0.006, 0.005, h + 0.007), 'l12_pacco', smussa=0.0035))
     p.append(C.box_da('fascia', (-w / 2 - 0.0005, -d / 2 - 0.0005, 0.038), (w / 2 + 0.0005, d / 2 + 0.0005, 0.062), 'ottone', smussa=0.004))
     yf = -d / 2
     p.append(scritta('scritta', 'CAFFÈ', 0.027, 0.0016, (0, yf - 0.0012, 0.148), (math.pi / 2, 0, 0), 'targhetta', grassetto=0.0012))

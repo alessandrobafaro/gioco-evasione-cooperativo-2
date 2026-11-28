@@ -10,9 +10,36 @@
 #   I3_Sirena             sirena tonda con il lampeggiante in cima (led_rosso): origine sul muro al centro del corpo;
 #                         sporge verso -Y
 import math
+import bpy
 import comune as C
 
 NOME = 'I3-luci-sirena'
+
+
+def _tubo(nome, punti, r, mat, passi=3):
+    """Come C.tubo, ma con meno passi lungo la curva: per tubetti, ganci e cavi piccoli (un terzo dei triangoli)."""
+    cu = bpy.data.curves.new(nome, 'CURVE')
+    cu.dimensions = '3D'
+    cu.bevel_depth = r
+    cu.bevel_resolution = 2
+    cu.use_fill_caps = True
+    sp = cu.splines.new('BEZIER')
+    sp.bezier_points.add(len(punti) - 1)
+    for bp, p in zip(sp.bezier_points, punti):
+        bp.co = p
+        bp.handle_left_type = bp.handle_right_type = 'AUTO'
+    cu.resolution_u = passi
+    tmp = bpy.data.objects.new(nome + '_curva', cu)
+    C._coll.objects.link(tmp)
+    dg = bpy.context.evaluated_depsgraph_get()
+    me = bpy.data.meshes.new_from_object(tmp.evaluated_get(dg))
+    bpy.data.objects.remove(tmp)
+    bpy.data.curves.remove(cu)
+    me.materials.clear()
+    me.materials.append(C.materiale(mat))
+    ob = bpy.data.objects.new(nome, me)
+    C._coll.objects.link(ob)
+    return ob
 
 
 def _neon():
@@ -29,9 +56,9 @@ def _neon():
     # gabbia antivandalo: archetti e due correnti
     for k in range(6):
         x = -L / 2 + 0.12 + k * (L - 0.24) / 5
-        p.append(C.tubo(f'archetto{k}', [(x, -Wd / 2 + 0.006, -H + 0.005), (x, -Wd / 2 + 0.01, zt - 0.03), (x, 0, zt - 0.05), (x, Wd / 2 - 0.01, zt - 0.03), (x, Wd / 2 - 0.006, -H + 0.005)], 0.0045, 'ferro_medio', seg=6))
+        p.append(_tubo(f'archetto{k}', [(x, -Wd / 2 + 0.006, -H + 0.005), (x, -Wd / 2 + 0.01, zt - 0.03), (x, 0, zt - 0.05), (x, Wd / 2 - 0.01, zt - 0.03), (x, Wd / 2 - 0.006, -H + 0.005)], 0.0045, 'ferro_medio', passi=2))
     for y in (-0.055, 0.055):
-        p.append(C.cil(f'corrente{y}', 0.0045, L - 0.24, (0, y, zt - 0.043), 'ferro_medio', asse='X', seg=6))
+        p.append(C.cil(f'corrente{y}', 0.0045, L - 0.24, (0, y, zt - 0.043), 'ferro_medio', asse='X', seg=8))
     # due tasselli a soffitto
     for x in (-0.4, 0.4):
         p.append(C.cil(f'tassello{x}', 0.012, 0.006, (x, 0, -H - 0.0), 'ferro_scuro', seg=8))
@@ -49,9 +76,9 @@ def _emergenza():
     p.append(C.box_da('fascia', (W / 2 - 0.105, -D - 0.004, -H / 2 + 0.018), (W / 2 - 0.02, -D + 0.004, -H / 2 + 0.058), 'plastica_verde', smussa=0.004))
     xo, zo, yo = W / 2 - 0.08, -H / 2 + 0.038, -D - 0.006
     p.append(C.sfera('omino_testa', 0.004, (xo + 0.004, yo, zo + 0.012), 'bianco_smalto', seg=8))
-    p.append(C.tubo('omino_corpo', [(xo + 0.002, yo, zo + 0.006), (xo - 0.002, yo, zo - 0.004)], 0.0025, 'bianco_smalto', seg=4))
-    p.append(C.tubo('omino_gambe', [(xo - 0.009, yo, zo - 0.014), (xo - 0.002, yo, zo - 0.004), (xo + 0.006, yo, zo - 0.012), (xo + 0.004, yo, zo - 0.016)], 0.002, 'bianco_smalto', seg=4))
-    p.append(C.tubo('omino_braccia', [(xo - 0.008, yo, zo + 0.0), (xo + 0.001, yo, zo + 0.005), (xo + 0.01, yo, zo + 0.002)], 0.002, 'bianco_smalto', seg=4))
+    p.append(_tubo('omino_corpo', [(xo + 0.002, yo, zo + 0.006), (xo - 0.002, yo, zo - 0.004)], 0.0025, 'bianco_smalto', passi=2))
+    p.append(_tubo('omino_gambe', [(xo - 0.009, yo, zo - 0.014), (xo - 0.002, yo, zo - 0.004), (xo + 0.006, yo, zo - 0.012), (xo + 0.004, yo, zo - 0.016)], 0.002, 'bianco_smalto', passi=2))
+    p.append(_tubo('omino_braccia', [(xo - 0.008, yo, zo + 0.0), (xo + 0.001, yo, zo + 0.005), (xo + 0.01, yo, zo + 0.002)], 0.002, 'bianco_smalto', passi=2))
     p.append(C.box('freccia', (0.024, 0.004, 0.005), (xo + 0.03, yo, zo), 'bianco_smalto', smussa=0))
     p.append(C.cil('punta', 0.008, 0.004, (xo + 0.044, yo, zo), 'bianco_smalto', asse='Y', seg=3))
     p.append(C.sfera('spia', 0.006, (-W / 2 + 0.03, -0.031, -H / 2 + 0.006), 'led_verde', seg=8))
@@ -65,15 +92,15 @@ def _sirena():
     p.append(C.box_da('piastra', (-0.13, -0.02, -0.13), (0.13, 0, 0.12), 'plastica_grigia', smussa=0.02, seg=3))
     # corpo tondo rosso con la tromba a cerchi concentrici
     p.append(C.cil('corpo', R, 0.07, (0, -0.055, 0), 'rosso_sicurezza', asse='Y', smussa=0.02, seg=24))
-    p.append(C.cil('tromba', R * 0.78, 0.02, (0, -0.095, 0), 'ferro_scuro', asse='Y', smussa=0.006, seg=24))
+    p.append(C.cil('tromba', R * 0.78, 0.02, (0, -0.095, 0), 'ferro_scuro', asse='Y', seg=24))
     for k, r in enumerate((0.068, 0.044, 0.02)):
-        p.append(C._oggetto(f'cerchio{k}', C._toro(r, 0.006, 20, 6), 'rosso_sicurezza', (0, -0.104, 0), (math.radians(90), 0, 0), 0, 1))
+        p.append(C._oggetto(f'cerchio{k}', C._toro(r, 0.006, 16, 5), 'rosso_sicurezza', (0, -0.104, 0), (math.radians(90), 0, 0), 0, 1))
     p.append(C.cil('centro', 0.012, 0.02, (0, -0.105, 0), 'rosso_sicurezza', asse='Y', smussa=0.004, seg=12))
     # lampeggiante in cima
     zl = R + 0.01
-    p.append(C.cil('base_lamp', 0.045, 0.03, (0, -0.055, zl), 'plastica_grigia', smussa=0.008, seg=16))
+    p.append(C.cil('base_lamp', 0.045, 0.03, (0, -0.055, zl), 'plastica_grigia', seg=16))
     p.append(C.tornio('cupola', [(0.04, 0.0), (0.04, 0.03), (0.032, 0.06), (0.018, 0.075), (0.0, 0.08)], (0, -0.055, zl + 0.015), 'led_rosso', seg=16))
-    p.append(C.tubo('cavo', [(0, -0.01, -0.13), (0, -0.03, -0.16), (0, -0.01, -0.21), (0, 0.0, -0.23)], 0.008, 'gomma_nera'))
+    p.append(_tubo('cavo', [(0, -0.01, -0.13), (0, -0.03, -0.16), (0, -0.01, -0.21), (0, 0.0, -0.23)], 0.008, 'gomma_nera'))
     return C.unisci('I3_Sirena', p, (0, 0, 0))
 
 
@@ -99,5 +126,5 @@ def costruisci(contorno=True):
 
     return {
         'nome': NOME, 'radici': radici, 'contorno': cont,
-        'viste': [dict(nome='', azimut=24, quota=-16, lente=55, posa=posa, inquadra=radici, margine=0.84, lato=(1200, 800))],
+        'viste': [dict(nome='', azimut=24, quota=-16, lente=55, posa=posa, inquadra=radici, margine=0.93, lato=(1200, 800))],
     }

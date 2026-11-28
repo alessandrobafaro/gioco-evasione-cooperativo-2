@@ -142,7 +142,7 @@ def _armadio():
         _flacone(f'spruzzino{k}', x, 0.02, z, 0.045, 0.22, 'plastica_verde' if k % 2 else 'plastica_arancio', 'azzurro' if k % 3 else 'plastica_rossa', p)
     # targa in alto e feritoie sui fianchi
     p.append(C.box_da('targa', (-0.3, yf - 0.035, AH + 0.035), (0.3, yf + 0.03, AH + 0.14), 'giallo_sicurezza', smussa=0.012))
-    p.append(C.testo('targa_scritta', 'DETERSIVI', 0.07, 0.006, (0, yf - 0.038, AH + 0.088), (math.pi / 2, 0, 0), 'inchiostro', grassetto=0.002))
+    p.append(C.testo('targa_scritta', 'DETERSIVI', 0.07, 0.006, (0, yf - 0.038, AH + 0.088), (math.pi / 2, 0, 0), 'inchiostro', grassetto=0.0006))
     for k in range(4):
         p.append(C.box_da(f'feritoia{k}', (AW / 2 - 0.003, -0.12, 1.6 + k * 0.05), (AW / 2 + 0.004, 0.12, 1.62 + k * 0.05), 'ferro_scuro', smussa=0))
     for z in (0.35, 1.6):

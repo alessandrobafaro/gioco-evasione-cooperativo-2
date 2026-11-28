@@ -10,9 +10,36 @@
 #   B4_Muretto    origine a terra al centro; lungo 1,20 m su X, spesso 7 cm su Y, alto 1,50 m. La testa libera
 #                 (con il paraspigolo) è quella a -X; l'altra va contro il muro
 import math
+import bpy
 import comune as C
 
 NOME = 'B4-bagno-cella'
+
+
+def _tubo(nome, punti, r, mat, passi=3):
+    """Come C.tubo, ma con meno passi lungo la curva: per tubetti, ganci e cavi piccoli (un terzo dei triangoli)."""
+    cu = bpy.data.curves.new(nome, 'CURVE')
+    cu.dimensions = '3D'
+    cu.bevel_depth = r
+    cu.bevel_resolution = 2
+    cu.use_fill_caps = True
+    sp = cu.splines.new('BEZIER')
+    sp.bezier_points.add(len(punti) - 1)
+    for bp, p in zip(sp.bezier_points, punti):
+        bp.co = p
+        bp.handle_left_type = bp.handle_right_type = 'AUTO'
+    cu.resolution_u = passi
+    tmp = bpy.data.objects.new(nome + '_curva', cu)
+    C._coll.objects.link(tmp)
+    dg = bpy.context.evaluated_depsgraph_get()
+    me = bpy.data.meshes.new_from_object(tmp.evaluated_get(dg))
+    bpy.data.objects.remove(tmp)
+    bpy.data.curves.remove(cu)
+    me.materials.clear()
+    me.materials.append(C.materiale(mat))
+    ob = bpy.data.objects.new(nome, me)
+    C._coll.objects.link(ob)
+    return ob
 # WC
 YW = 0.32                   # metà profondità dell'ingombro: la cassetta tocca il muro a y = +0.32
 YC = YW - 0.41              # centro della tazza (0,41 m dal muro, come in pianta)
@@ -45,22 +72,22 @@ def _wc():
     p.append(C.box_da('cassetta', (-0.2, yc0, ZR - 0.02), (0.2, YW, 0.78), 'ceramica', smussa=0.04, seg=3))
     p.append(C.box_da('cassetta_coperchio', (-0.21, yc0 - 0.01, 0.77), (0.21, YW, 0.81), 'ceramica', smussa=0.018, seg=3))
     p.append(C.cil('pulsante_ghiera', 0.04, 0.012, (0, yc0 + 0.085, 0.815), 'inox', smussa=0.004, seg=16))
-    p.append(C.box('pulsante_a', (0.032, 0.05, 0.01), (-0.017, yc0 + 0.085, 0.824), 'inox', smussa=0.004))
-    p.append(C.box('pulsante_b', (0.032, 0.05, 0.01), (0.017, yc0 + 0.085, 0.822), 'acciaio_anello', smussa=0.004))
+    p.append(C.box('pulsante_a', (0.032, 0.05, 0.01), (-0.017, yc0 + 0.085, 0.824), 'inox', smussa=0.004, seg=1))
+    p.append(C.box('pulsante_b', (0.032, 0.05, 0.01), (0.017, yc0 + 0.085, 0.822), 'acciaio_anello', smussa=0.004, seg=1))
     # sedile nero sull'orlo e le cerniere
-    s = C._oggetto('sedile', C._toro(0.15, 0.024, 28, 8, 0.45), 'plastica_nera', (0, YC, ZR + 0.011), (0, 0, 0), 0, 1)
+    s = C._oggetto('sedile', C._toro(0.15, 0.024, 24, 6, 0.45), 'plastica_nera', (0, YC, ZR + 0.011), (0, 0, 0), 0, 1)
     s.scale = (1, SY * 0.97, 1)
     p.append(s)
     for x in (-0.07, 0.07):
-        p.append(C.box('cerniera_base' + str(x), (0.035, 0.05, 0.02), (x, CER[1] + 0.012, ZR + 0.012), 'plastica_nera', smussa=0.008))
-        p.append(C.cil('cerniera' + str(x), 0.014, 0.04, (x, CER[1], CER[2] - 0.012), 'plastica_nera', asse='X', smussa=0.004, seg=10))
+        p.append(C.box('cerniera_base' + str(x), (0.035, 0.05, 0.02), (x, CER[1] + 0.012, ZR + 0.012), 'plastica_nera', smussa=0.008, seg=1))
+        p.append(C.cil('cerniera' + str(x), 0.014, 0.04, (x, CER[1], CER[2] - 0.012), 'plastica_nera', asse='X', seg=10))
     wc = C.unisci('B4_WC', p, (0, 0, 0))
 
     # coperchio: ellisse piatta che copre il sedile, con il bordo che scende
     q = []
     q.append(_ellisse('coperchio', 0.172, 0.022, (0, YC - 0.005, ZR + 0.044), 'plastica_nera', SY, seg=28, smussa=0.009))
     q.append(_ellisse('coperchio_bordo', 0.166, 0.016, (0, YC - 0.005, ZR + 0.027), 'plastica_nera', SY, seg=28, smussa=0.005))
-    q.append(C.cil('coperchio_cerniera', 0.012, 0.09, (0, CER[1], CER[2] - 0.012), 'plastica_nera', asse='X', smussa=0.003, seg=10))
+    q.append(C.cil('coperchio_cerniera', 0.012, 0.09, (0, CER[1], CER[2] - 0.012), 'plastica_nera', asse='X', seg=10))
     coperchio = C.unisci('B4_Coperchio', q, CER)
     C.figlio(coperchio, wc)
     return wc, coperchio
@@ -88,8 +115,8 @@ def _lavabo():
     yr = 0.145
     p.append(C.cil('rosone', 0.03, 0.012, (0, yr, ZL + 0.016), 'inox', smussa=0.004, seg=16))
     p.append(C.cil('corpo_rubinetto', 0.022, 0.1, (0, yr, ZL + 0.07), 'inox', smussa=0.006, seg=14))
-    p.append(C.tubo('bocca', [(0, yr - 0.01, ZL + 0.1), (0, yr - 0.07, ZL + 0.13), (0, yr - 0.13, ZL + 0.1), (0, yr - 0.14, ZL + 0.07)], 0.013, 'inox'))
-    p.append(C.cil('rompigetto', 0.016, 0.02, (0, yr - 0.14, ZL + 0.065), 'acciaio_anello', smussa=0.004, seg=12))
+    p.append(_tubo('bocca', [(0, yr - 0.01, ZL + 0.1), (0, yr - 0.07, ZL + 0.13), (0, yr - 0.13, ZL + 0.1), (0, yr - 0.14, ZL + 0.07)], 0.013, 'inox'))
+    p.append(C.cil('rompigetto', 0.016, 0.02, (0, yr - 0.14, ZL + 0.065), 'acciaio_anello', seg=12))
     p.append(C.cil('testa_leva', 0.026, 0.035, (0, yr + 0.005, ZL + 0.13), 'inox', smussa=0.008, seg=14))
     p.append(C.box('leva', (0.02, 0.1, 0.018), (0, yr + 0.06, ZL + 0.15), 'inox', smussa=0.007, rot=(math.radians(-14), 0, 0)))
     # bollini caldo e freddo

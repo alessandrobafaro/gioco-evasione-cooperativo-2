@@ -82,13 +82,13 @@ def costruisci(contorno=True):
     xi = XS - 0.016
     for k in range(1, N):
         y, z = Y0 + (k - 1) * G - 0.02, k * A
-        p.append(C.box_da(f'pedata{k}', (-xi, y, z - 0.035), (xi, y + 0.27, z), 'ferro_medio', smussa=0.006))
-        p.append(C.box_da(f'bordo{k}', (-xi + 0.01, y - 0.006, z - 0.05), (xi - 0.01, y + 0.045, z + 0.004), 'giallo_sicurezza', smussa=0.004))
+        p.append(C.box_da(f'pedata{k}', (-xi, y, z - 0.035), (xi, y + 0.27, z), 'ferro_medio', smussa=0.006, seg=1))
+        p.append(C.box_da(f'bordo{k}', (-xi + 0.01, y - 0.006, z - 0.05), (xi - 0.01, y + 0.045, z + 0.004), 'giallo_sicurezza', smussa=0.004, seg=1))
         for r in range(3):
             yr = y + 0.09 + r * 0.06
             p.append(C.box_da(f'striatura{k}_{r}', (-xi + 0.06, yr, z), (xi - 0.06, yr + 0.018, z + 0.006), 'ferro_medio', smussa=0.0))
         for s in (-1, 1):
-            p.append(C.box_da(f'squadretta{k}{s}', (s * xi - (0.035 if s > 0 else 0), y + 0.04, z - 0.09), (s * xi + (0.035 if s < 0 else 0), y + 0.23, z - 0.035), 'ferro_scuro', smussa=0.003))
+            p.append(C.box_da(f'squadretta{k}{s}', (s * xi - (0.035 if s > 0 else 0), y + 0.04, z - 0.09), (s * xi + (0.035 if s < 0 else 0), y + 0.23, z - 0.035), 'ferro_scuro', smussa=0))
     # ringhiere sui due lati: montanti avvitati ai cosciali, corrimano, corrente basso e bacchette
     for s in (-1, 1):
         x = s * XR
@@ -121,7 +121,7 @@ def costruisci(contorno=True):
             cont.append(C.box_da(f'ring{s}', (min(x0, x1) - 0.02, Y1 - 0.02, DISL + 1.07), (max(x0, x1) + 0.02, Y1 + 0.02, DISL + 1.1), 'ferro_scuro', smussa=0.006))
             for x in (x0, s * 1.3, x1 - s * 0.02):
                 cont.append(C.box_da(f'mont{s}{x}', (x - 0.02, Y1 - 0.02, DISL), (x + 0.02, Y1 + 0.02, DISL + 1.07), 'blu_letto', smussa=0.006))
-        cont.append(C.manichino((-1.15, -1.6, 0)))
+        cont.append(C.manichino((-1.0, -2.6, 0)))
 
     return {
         'nome': NOME, 'radici': [scala], 'contorno': cont,

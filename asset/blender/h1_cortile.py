@@ -160,17 +160,17 @@ def costruisci(contorno=True):
         cont.append(C.box_da('linea_lato', (-8.0, 0.32, 0.004), (-2.0, 0.44, 0.008), 'linee_campo', smussa=0))
         for k in range(18):
             a0 = math.radians(-90 + k * 10)
-            r = 3.0
-            x, y = -6.0 + r * math.cos(a0 + math.radians(5)), -2.5 + r * math.sin(a0 + math.radians(5))
-            cont.append(C.box(f'area{k}', (0.12, 0.54, 0.004), (x, y, 0.006), 'linee_campo', smussa=0, rot=(0, 0, a0 + math.radians(5))))
+            r = 2.2
+            x, y = -6.0 + r * math.cos(a0 + math.radians(5)), -2.0 + r * math.sin(a0 + math.radians(5))
+            cont.append(C.box(f'area{k}', (0.12, 0.4, 0.004), (x, y, 0.006), 'linee_campo', smussa=0, rot=(0, 0, a0 + math.radians(5))))
         cont.append(C.box_da('muro_sud', (-8.0, 3.0, 0), (6.0, 3.3, 3.6), 'intonaco', smussa=0.01))
         cont.append(C.box_da('zoccolo_sud', (-8.0, 2.994, 0), (6.0, 3.0, 1.2), 'zoccolo', smussa=0))
 
     def posa():
-        porta.location = (-6.0 - PD / 2, -2.5, 0)
+        porta.location = (-6.0 - PD / 2, -2.0, 0)
         porta.rotation_euler.z = math.radians(90)
         tettoia.location = (2.5, 0.6, 0)
-        fontanella.location = (-0.9, 2.5, 0)
+        fontanella.location = (-1.7, 2.5, 0)
 
     return {
         'nome': NOME, 'radici': radici, 'contorno': cont,

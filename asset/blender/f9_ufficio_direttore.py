@@ -82,8 +82,8 @@ def _scrivania():
     ys = yc - 0.024
     p.append(C.box('pc_vetro', (0.57, 0.006, 0.35), (xc, ys, zs + 0.005), 'schermo_acceso', smussa=0))
     p.append(C.box('pc_foglio', (0.26, 0.004, 0.32), (xc - 0.06, ys - 0.004, zs + 0.005), 'carta', smussa=0))
-    for k in range(7):
-        p.append(C.box(f'pc_riga{k}', (0.2 if k else 0.13, 0.004, 0.012), (xc - 0.06, ys - 0.006, zs + 0.12 - k * 0.032), 'inchiostro', smussa=0))
+    for k in range(5):
+        p.append(C.box(f'pc_riga{k}', (0.18 if k else 0.12, 0.004, 0.008), (xc - 0.06, ys - 0.006, zs + 0.11 - k * 0.042), 'stoffa_grigia' if k else 'inchiostro', smussa=0))
     p.append(C.box('pc_firma', (0.08, 0.004, 0.02), (xc - 0.01, ys - 0.006, zs - 0.12), 'plastica_blu', smussa=0))
     p.append(C.box('pc_tasto', (0.13, 0.004, 0.05), (xc + 0.19, ys - 0.004, zs - 0.11), 'plastica_verde', smussa=0))
     p.append(C.box('tastiera', (0.44, 0.15, 0.02), (xc - 0.05, -0.2, DH + 0.016), 'plastica_nera', smussa=0.006))
@@ -237,7 +237,7 @@ def _cassaforte():
     for k in range(3):
         ang = math.radians(90 + 120 * k)
         q.append(C.cil(f'razza{k}', 0.011, 0.12, (xr + 0.06 * math.cos(ang), ya - 0.05, zr + 0.06 * math.sin(ang)), 'ottone', asse='X', seg=8))
-        q[-1].rotation_euler = (0, -ang, 0)
+        q[-1].rotation_euler = (0, math.pi / 2 - ang, 0)      # la razza punta verso il pomo
         q.append(C.sfera(f'pomo{k}', 0.02, (xr + 0.125 * math.cos(ang), ya - 0.05, zr + 0.125 * math.sin(ang)), 'ottone', seg=10))
     q.append(C.box_da('piastra_toppa', (a - 0.15, ya - 0.016, 0.52), (a - 0.09, ya - 0.012, 0.6), 'ottone', smussa=0.006))
     q.append(C.cil('toppa', 0.008, 0.006, (a - 0.12, ya - 0.019, 0.57), 'inchiostro', asse='Y', seg=8))
@@ -289,8 +289,10 @@ def costruisci(contorno=True):
                     c.rotation_euler.z = math.radians(rz)
                     copie.append(c)
             cassaforte.location = (2.55, 0.2, 0)
-            sportello.rotation_euler.z = math.radians(-100 if aperta else 0)
+            sportello.rotation_euler.z = math.radians(-80 if aperta else 0)
             manopola.rotation_euler.y = math.radians(40)
+            for o in [tavolo, sedia] + copie:      # nel primo piano della cassaforte il tavolo starebbe davanti
+                o.hide_render = aperta
         return f
 
     radici = [scrivania, tavolo, sedia, divano, cassaforte]
@@ -298,5 +300,5 @@ def costruisci(contorno=True):
         'nome': NOME, 'radici': radici, 'contorno': cont,
         'pezzi': {'timbro': timbro, 'sportello': sportello, 'manopola': manopola, 'chiave_generale': chiave},
         'viste': [dict(nome='', azimut=26, quota=24, lente=50, posa=stanza(False), inquadra=radici + [sportello] + cont, margine=0.95, lato=(1300, 1050)),
-                  dict(nome='cassaforte-aperta', azimut=-38, quota=18, lente=50, posa=stanza(True), inquadra=[cassaforte, sportello, manopola], margine=0.8, lato=(1000, 1000))],
+                  dict(nome='cassaforte-aperta', azimut=-15, quota=18, lente=50, posa=stanza(True), inquadra=[cassaforte, sportello, manopola], margine=0.8, lato=(1000, 1000))],
     }

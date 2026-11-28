@@ -13,6 +13,7 @@
 #     E6_Coperchio      figlio della cassetta; perno sull'asse delle cerniere (orlo di dietro, in alto);
 #                       si apre ruotando su X da 0 a -100° (il davanti si alza)
 import math
+import bpy
 import random
 import comune as C
 
@@ -21,6 +22,31 @@ SL, SP, SH = 2.20, 0.45, 2.0
 LIV = (0.12, 0.6, 1.08, 1.56)        # piani degli scaffali
 KW, KP, KH, KL = 0.90, 0.60, 0.46, 0.08   # cassetta: larghezza, profondità, altezza del corpo, coperchio
 C.colori({'e6_sacco': ('#D9CCAA', 0.95, 0), 'e6_sacco_scuro': ('#B8A57E', 0.95, 0)})
+
+def _testo(nome, s, alto, spessore, loc, rot, mat, grassetto=0.0015, ris=2):
+    """Come C.testo, ma con le curve delle lettere più rade (ris): per le scritte piccole e numerose."""
+    cu = bpy.data.curves.new(nome, 'FONT')
+    cu.body = s
+    cu.size = alto
+    cu.extrude = spessore / 2
+    cu.offset = grassetto
+    cu.align_x = 'CENTER'
+    cu.align_y = 'CENTER'
+    cu.resolution_u = ris
+    tmp = bpy.data.objects.new(nome + '_t', cu)
+    C._coll.objects.link(tmp)
+    dg = bpy.context.evaluated_depsgraph_get()
+    me = bpy.data.meshes.new_from_object(tmp.evaluated_get(dg))
+    bpy.data.objects.remove(tmp)
+    bpy.data.curves.remove(cu)
+    me.materials.clear()
+    me.materials.append(C.materiale(mat))
+    ob = bpy.data.objects.new(nome, me)
+    C._coll.objects.link(ob)
+    ob.location = loc
+    ob.rotation_euler = rot
+    return ob
+
 
 
 def _sacco(nome, x, y, z, numero, rnd, p):
@@ -33,12 +59,12 @@ def _sacco(nome, x, y, z, numero, rnd, p):
     sac.scale = (1.0, 0.78, 1.0)
     sac.rotation_euler.z = rnd.uniform(-0.3, 0.3)
     p.append(sac)
-    p.append(C.toro(nome + '_laccio', 0.05 * k, 0.011, (x, y, z + 0.322 * h), 'stoffa_rossa', seg=12, schiaccia=0.8))
+    p.append(C.cil(nome + '_laccio', 0.05 * k, 0.022, (x, y, z + 0.322 * h), 'stoffa_rossa', seg=12))
     # cartellino appeso al laccio, girato verso -Y
     xt, yt, zt = x + 0.03, y - 0.172 * k * 0.78 - 0.012, z + 0.2 * h
-    p.append(C.tubo(nome + '_spago', [(x + 0.02, y - 0.04, z + 0.322 * h), (xt, yt + 0.02, zt + 0.06), (xt, yt + 0.004, zt + 0.035)], 0.003, 'inchiostro', seg=4))
+    p.append(C.box(nome + '_spago', (0.004, 0.004, 0.32 * h - 0.22 * h), (xt, yt + 0.006, z + 0.27 * h), 'inchiostro', smussa=0, rot=(math.radians(-20), 0, 0)))
     p.append(C.box(nome + '_cartellino', (0.1, 0.008, 0.065), (xt, yt, zt), 'targhetta', smussa=0.006, seg=1, rot=(math.radians(-8), 0, 0)))
-    p.append(C.testo(nome + '_numero', str(numero), 0.042, 0.004, (xt, yt - 0.006, zt), (math.radians(82), 0, 0), 'inchiostro', grassetto=0.0015))
+    p.append(_testo(nome + '_numero', str(numero), 0.042, 0.004, (xt, yt - 0.006, zt), (math.radians(82), 0, 0), 'inchiostro', grassetto=0.0015))
 
 
 def _casellario():
@@ -50,8 +76,8 @@ def _casellario():
             x, y = sx * (SL / 2 - 0.02), sy * (SP / 2 - 0.02)
             p.append(C.box(f'montante{sx}{sy}', (0.04, 0.04, SH), (x, y, SH / 2), 'grigio_armadio', smussa=0.006))
             p.append(C.box(f'piedino{sx}{sy}', (0.07, 0.07, 0.012), (x, y, 0.006), 'gomma_nera', smussa=0.004))
-            for k in range(14):
-                p.append(C.box(f'asola{sx}{sy}{k}', (0.012, 0.006, 0.03), (x, y + sy * 0.021, 0.2 + k * 0.13), 'ferro_scuro', smussa=0))
+            for k in range(8):
+                p.append(C.box(f'asola{sx}{sy}{k}', (0.012, 0.006, 0.03), (x, y + sy * 0.021, 0.3 + k * 0.22), 'ferro_scuro', smussa=0))
     piani = list(LIV) + [SH - 0.02]
     for i, z in enumerate(piani):
         p.append(C.box_da(f'piano{i}', (-SL / 2, -SP / 2, z - 0.025), (SL / 2, SP / 2, z), 'grigio_armadio', smussa=0.006))

@@ -31,7 +31,7 @@ def libri(nome, x0, x1, y, z, verso, p, seme, hmax=0.30, prof=0.17, pieno=0.9):
             x += 0.05
             h = rnd.uniform(0.6, 0.85) * hmax
             s = rnd.uniform(0.025, 0.04)
-            a = math.radians(rnd.choice((-1, 1)) * 18)
+            a = math.radians(rnd.uniform(12, 20))      # appoggiato al libro che segue
             p.append(C.box(f'{nome}_{k}', (s, prof, h), (x + h / 2 * abs(math.sin(a)), yc, z + h / 2 * math.cos(a) + s / 2 * abs(math.sin(a))), col, smussa=0, rot=(0, a, 0)))
             x += h * abs(math.sin(a)) + s + 0.01
             continue
@@ -133,12 +133,14 @@ def _banco():
             p.append(C.box_da(f'cassettino{i}{j}', (x0, W / 2 - 0.43, z0), (x1, W / 2 - 0.415, z0 + 0.14), 'legno_chiaro', smussa=0.006))
             p.append(C.box(f'maniglietta{i}{j}', (0.06, 0.014, 0.018), ((x0 + x1) / 2, W / 2 - 0.437, z0 + 0.1), 'ottone', smussa=0.006))
             p.append(C.box(f'etichetta{i}{j}', (0.05, 0.006, 0.025), ((x0 + x1) / 2, W / 2 - 0.433, z0 + 0.06), 'carta', smussa=0.002, seg=1))
-    libri('libri_alzata', -0.2, L / 2 - 0.05, W / 2 - 0.05, za + 0.03, -1, p, seme=7, hmax=0.26, prof=0.15, pieno=0.95)
-    # cartello PRESTITO su due ritti
-    p.append(C.box_da('cartello', (0.05, W / 2 - 0.01, 1.32), (0.75, W / 2 + 0.01, 1.46), 'cartella_azzurra', smussa=0.012))
-    p.append(C.testo('scritta', 'PRESTITO', 0.085, 0.008, (0.4, W / 2 - 0.014, 1.39), (math.pi / 2, 0, 0), 'bianco_smalto', grassetto=0.003))
-    for x in (0.1, 0.7):
-        p.append(C.cil(f'ritto{x}', 0.012, 0.33, (x, W / 2 + 0.0, za + 0.03 + 0.165 + 0.04), 'ferro_medio', seg=8))
+    libri('libri_alzata', -0.2, L / 2 - 0.05, W / 2 - 0.19, za + 0.03, -1, p, seme=7, hmax=0.26, prof=0.15, pieno=0.95)
+    # cartello PRESTITO su due ritti, sopra la fila di libri
+    zc0, zc1 = 1.1, 1.3
+    p.append(C.box_da('cartello', (0.0, W / 2 - 0.035, zc0), (0.8, W / 2 - 0.015, zc1), 'cartella_azzurra', smussa=0.012))
+    p.append(C.box_da('cartello_fondo', (0.025, W / 2 - 0.039, zc0 + 0.025), (0.775, W / 2 - 0.034, zc1 - 0.025), 'targhetta', smussa=0.004, seg=1))
+    p.append(C.testo('scritta', 'PRESTITO', 0.1, 0.008, (0.4, W / 2 - 0.042, (zc0 + zc1) / 2), (math.pi / 2, 0, 0), 'inchiostro', grassetto=0.003))
+    for x in (0.08, 0.72):
+        p.append(C.cil(f'ritto{x}', 0.012, zc0 - za - 0.03 + 0.02, (x, W / 2 - 0.025, (za + 0.03 + zc0) / 2 + 0.01), 'ferro_medio', seg=8))
     # sul piano: registro aperto, timbro con il tampone, libri resi
     xr, yr = -0.05, -0.08
     for s in (-1, 1):

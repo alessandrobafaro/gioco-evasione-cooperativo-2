@@ -25,9 +25,9 @@ def costruisci(contorno=True):
 
     cont = []
     if contorno:
-        cont = C.parete(-1.3, 1.3, 0, 2.3, y=0.55)
+        cont = C.plastico(-2.4, -1.0, 2.4, 0.55, muri=('N',), alto=2.6)
 
     return {
         'nome': NOME, 'radici': [agente], 'contorno': cont, 'fbx': True,
-        'viste': [dict(nome='', azimut=15, quota=8, lente=60, inquadra=[agente], margine=0.9, lato=(1200, 1100))],
+        'viste': [dict(nome='', azimut=18, quota=8, lente=60, inquadra=[agente], margine=0.9, lato=(1200, 1100))],
     }

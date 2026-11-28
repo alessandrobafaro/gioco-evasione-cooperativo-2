@@ -10,9 +10,61 @@
 #   I4_Bacheca             bacheca di sughero 0,90 × 0,60 m con fogli e puntine: origine sul muro al centro
 #   I4_Cestino             cestino a terra con il sacco nero risvoltato: origine a terra al centro
 import math
+import bpy
 import comune as C
 
 NOME = 'I4-estintore-cartelli'
+
+
+def _tubo(nome, punti, r, mat, passi=3):
+    """Come C.tubo, ma con meno passi lungo la curva: per tubetti, ganci e cavi piccoli (un terzo dei triangoli)."""
+    cu = bpy.data.curves.new(nome, 'CURVE')
+    cu.dimensions = '3D'
+    cu.bevel_depth = r
+    cu.bevel_resolution = 2
+    cu.use_fill_caps = True
+    sp = cu.splines.new('BEZIER')
+    sp.bezier_points.add(len(punti) - 1)
+    for bp, p in zip(sp.bezier_points, punti):
+        bp.co = p
+        bp.handle_left_type = bp.handle_right_type = 'AUTO'
+    cu.resolution_u = passi
+    tmp = bpy.data.objects.new(nome + '_curva', cu)
+    C._coll.objects.link(tmp)
+    dg = bpy.context.evaluated_depsgraph_get()
+    me = bpy.data.meshes.new_from_object(tmp.evaluated_get(dg))
+    bpy.data.objects.remove(tmp)
+    bpy.data.curves.remove(cu)
+    me.materials.clear()
+    me.materials.append(C.materiale(mat))
+    ob = bpy.data.objects.new(nome, me)
+    C._coll.objects.link(ob)
+    return ob
+
+
+def _testo(nome, s, alto, spessore, loc, rot, mat, grassetto=0.001):
+    """Come C.testo, ma con le curve delle lettere più grossolane: scritte piccole, meno triangoli."""
+    cu = bpy.data.curves.new(nome, 'FONT')
+    cu.body = s
+    cu.size = alto
+    cu.extrude = spessore / 2
+    cu.offset = grassetto
+    cu.align_x = 'CENTER'
+    cu.align_y = 'CENTER'
+    cu.resolution_u = 3
+    tmp = bpy.data.objects.new(nome + '_t', cu)
+    C._coll.objects.link(tmp)
+    dg = bpy.context.evaluated_depsgraph_get()
+    me = bpy.data.meshes.new_from_object(tmp.evaluated_get(dg))
+    bpy.data.objects.remove(tmp)
+    bpy.data.curves.remove(cu)
+    me.materials.clear()
+    me.materials.append(C.materiale(mat))
+    ob = bpy.data.objects.new(nome, me)
+    C._coll.objects.link(ob)
+    ob.location = loc
+    ob.rotation_euler = rot
+    return ob
 
 
 def _estintore():
@@ -23,14 +75,14 @@ def _estintore():
     # etichetta bianca con le righe
     p.append(C.cil('etichetta', R + 0.002, 0.16, (0, 0, 0.26), 'targhetta', seg=24))
     for k, z in enumerate((0.3, 0.27, 0.24)):
-        p.append(C.box(f'riga{k}', (0.06 - 0.012 * k, 0.004, 0.009), (0, -R - 0.003, z), 'inchiostro', smussa=0.002))
-    p.append(C.box('pittogramma', (0.03, 0.004, 0.03), (0, -R - 0.003, 0.2), 'rosso_etichetta', smussa=0.002))
+        p.append(C.box(f'riga{k}', (0.06 - 0.012 * k, 0.004, 0.009), (0, -R - 0.003, z), 'inchiostro', smussa=0))
+    p.append(C.box('pittogramma', (0.03, 0.004, 0.03), (0, -R - 0.003, 0.2), 'rosso_etichetta', smussa=0))
     # valvola, leve e spina di sicurezza
     zv = H
     p.append(C.cil('collo', 0.026, 0.04, (0, 0, zv + 0.02), 'ottone', smussa=0.005, seg=14))
-    p.append(C.box('valvola', (0.07, 0.05, 0.05), (0, 0, zv + 0.06), 'ferro_medio', smussa=0.012, seg=2))
-    p.append(C.box('leva_bassa', (0.03, 0.15, 0.016), (0, 0.06, zv + 0.075), 'ferro_scuro', smussa=0.006, rot=(math.radians(-6), 0, 0)))
-    p.append(C.box('leva_alta', (0.03, 0.14, 0.016), (0, 0.055, zv + 0.115), 'ferro_scuro', smussa=0.006, rot=(math.radians(10), 0, 0)))
+    p.append(C.box('valvola', (0.07, 0.05, 0.05), (0, 0, zv + 0.06), 'ferro_medio', smussa=0.012, seg=1))
+    p.append(C.box('leva_bassa', (0.03, 0.15, 0.016), (0, 0.06, zv + 0.075), 'ferro_scuro', smussa=0.006, seg=1, rot=(math.radians(-6), 0, 0)))
+    p.append(C.box('leva_alta', (0.03, 0.14, 0.016), (0, 0.055, zv + 0.115), 'ferro_scuro', smussa=0.006, seg=1, rot=(math.radians(10), 0, 0)))
     p.append(C.cil('perno_leve', 0.01, 0.05, (0, -0.012, zv + 0.095), 'ferro_medio', asse='X', seg=8))
     p.append(C.cil('spina', 0.004, 0.09, (0, 0.0, zv + 0.09), 'acciaio_anello', asse='X', seg=6))
     p.append(C._oggetto('anello_spina', C._toro(0.014, 0.004, 14, 5), 'giallo_sicurezza', (0.055, 0.0, zv + 0.09), (0, math.radians(90), 0), 0, 1))
@@ -40,9 +92,9 @@ def _estintore():
     p.append(C.box('settore', (0.012, 0.003, 0.006), (0.004, -0.045, zv + 0.074), 'plastica_verde', smussa=0, rot=(0, math.radians(-30), 0)))
     p.append(C.box('lancetta', (0.002, 0.003, 0.014), (0.002, -0.046, zv + 0.068), 'inchiostro', smussa=0, rot=(0, math.radians(-35), 0)))
     # manichetta che scende lungo la bombola fino all'erogatore agganciato
-    p.append(C.tubo('manichetta', [(0, 0.02, zv + 0.045), (0.02, 0.07, zv + 0.02), (0.06, R + 0.02, zv - 0.08), (0.075, R + 0.01, 0.2)], 0.012, 'gomma_nera'))
-    p.append(C.cil('erogatore', 0.017, 0.07, (0.075, R + 0.01, 0.15), 'plastica_nera', smussa=0.005, seg=10, r2=0.012))
-    p.append(C.box('gancio', (0.03, 0.02, 0.025), (0.06, R - 0.002, 0.2), 'plastica_nera', smussa=0.006))
+    p.append(_tubo('manichetta', [(0, 0.02, zv + 0.045), (0.02, 0.07, zv + 0.02), (0.06, R + 0.02, zv - 0.08), (0.075, R + 0.01, 0.2)], 0.012, 'gomma_nera'))
+    p.append(C.cil('erogatore', 0.017, 0.07, (0.075, R + 0.01, 0.15), 'plastica_nera', seg=10, r2=0.012))
+    p.append(C.box('gancio', (0.03, 0.02, 0.025), (0.06, R - 0.002, 0.2), 'plastica_nera', smussa=0.006, seg=1))
     return C.unisci('I4_Estintore', p, (0, 0, 0))
 
 
@@ -59,7 +111,7 @@ def _cartello_estintore():
     p.append(C.box('corpo', (0.07, 0.004, 0.13), (-0.02, y, -0.025), b, smussa=0.02))
     p.append(C.box('testa', (0.03, 0.004, 0.03), (-0.02, y, 0.055), b, smussa=0.005))
     p.append(C.box('leva', (0.06, 0.004, 0.012), (-0.01, y, 0.076), b, smussa=0.003, rot=(0, math.radians(-12), 0)))
-    p.append(C.tubo('manichetta', [(-0.005, y, 0.06), (0.045, y, 0.05), (0.06, y, 0.0), (0.055, y, -0.06)], 0.006, b, seg=4))
+    p.append(_tubo('manichetta', [(-0.005, y, 0.06), (0.045, y, 0.05), (0.06, y, 0.0), (0.055, y, -0.06)], 0.006, b, passi=2))
     p.append(C.box('erogatore', (0.016, 0.004, 0.035), (0.055, y, -0.075), b, smussa=0.004))
     return C.unisci('I4_CartelloEstintore', p, (0, 0, 0))
 
@@ -71,12 +123,12 @@ def _cartello_fumo():
     # sigaretta con la brace e il fumo
     p.append(C.box('sigaretta', (0.1, 0.004, 0.018), (-0.005, y + 0.001, zc), 'inchiostro', smussa=0.004))
     p.append(C.box('brace', (0.014, 0.004, 0.018), (0.052, y + 0.001, zc), 'arancio', smussa=0.004))
-    p.append(C.tubo('fumo', [(0.055, y + 0.001, zc + 0.015), (0.045, y + 0.001, zc + 0.035), (0.06, y + 0.001, zc + 0.055)], 0.0035, 'inchiostro', seg=4))
+    p.append(_tubo('fumo', [(0.055, y + 0.001, zc + 0.015), (0.045, y + 0.001, zc + 0.035), (0.06, y + 0.001, zc + 0.055)], 0.0035, 'inchiostro', passi=2))
     # cerchio rosso barrato
     p.append(C._oggetto('cerchio', C._toro(0.078, 0.01, 32, 6, 0.4), 'rosso_sicurezza', (0, y - 0.001, zc), (math.radians(90), 0, 0), 0, 1))
     p.append(C.box('barra', (0.16, 0.005, 0.018), (0, y - 0.002, zc), 'rosso_sicurezza', smussa=0.002, rot=(0, math.radians(45), 0)))
-    p.append(C.testo('scritta1', 'VIETATO', 0.036, 0.004, (0, y, -0.09), (math.pi / 2, 0, 0), 'inchiostro', grassetto=0.0012))
-    p.append(C.testo('scritta2', 'FUMARE', 0.036, 0.004, (0, y, -0.135), (math.pi / 2, 0, 0), 'inchiostro', grassetto=0.0012))
+    p.append(_testo('scritta1', 'VIETATO', 0.042, 0.004, (0, y, -0.088), (math.pi / 2, 0, 0), 'inchiostro', grassetto=0.0012))
+    p.append(_testo('scritta2', 'FUMARE', 0.042, 0.004, (0, y, -0.137), (math.pi / 2, 0, 0), 'inchiostro', grassetto=0.0012))
     return C.unisci('I4_CartelloDivietoFumo', p, (0, 0, 0))
 
 
@@ -90,11 +142,11 @@ def _cartello_uscita():
     # omino che corre verso la porta
     xo, zo = 0.0, 0.0
     p.append(C.sfera('testa', 0.016, (xo + 0.02, y - 0.004, zo + 0.06), b, seg=10, scala=(1, 0.3, 1)))
-    p.append(C.tubo('busto', [(xo + 0.012, y - 0.004, zo + 0.038), (xo - 0.004, y - 0.004, zo - 0.004)], 0.011, b, seg=6))
-    p.append(C.tubo('braccio_avanti', [(xo + 0.01, y - 0.004, zo + 0.03), (xo + 0.035, y - 0.004, zo + 0.02), (xo + 0.05, y - 0.004, zo + 0.035)], 0.0065, b, seg=6))
-    p.append(C.tubo('braccio_dietro', [(xo + 0.008, y - 0.004, zo + 0.03), (xo - 0.02, y - 0.004, zo + 0.02), (xo - 0.03, y - 0.004, zo + 0.0)], 0.0065, b, seg=6))
-    p.append(C.tubo('gamba_avanti', [(xo - 0.004, y - 0.004, zo - 0.004), (xo + 0.025, y - 0.004, zo - 0.02), (xo + 0.025, y - 0.004, zo - 0.06)], 0.008, b, seg=6))
-    p.append(C.tubo('gamba_dietro', [(xo - 0.004, y - 0.004, zo - 0.004), (xo - 0.02, y - 0.004, zo - 0.035), (xo - 0.045, y - 0.004, zo - 0.045)], 0.008, b, seg=6))
+    p.append(_tubo('busto', [(xo + 0.012, y - 0.004, zo + 0.038), (xo - 0.004, y - 0.004, zo - 0.004)], 0.011, b, passi=2))
+    p.append(_tubo('braccio_avanti', [(xo + 0.01, y - 0.004, zo + 0.03), (xo + 0.035, y - 0.004, zo + 0.02), (xo + 0.05, y - 0.004, zo + 0.035)], 0.0065, b, passi=2))
+    p.append(_tubo('braccio_dietro', [(xo + 0.008, y - 0.004, zo + 0.03), (xo - 0.02, y - 0.004, zo + 0.02), (xo - 0.03, y - 0.004, zo + 0.0)], 0.0065, b, passi=2))
+    p.append(_tubo('gamba_avanti', [(xo - 0.004, y - 0.004, zo - 0.004), (xo + 0.025, y - 0.004, zo - 0.02), (xo + 0.025, y - 0.004, zo - 0.06)], 0.008, b, passi=2))
+    p.append(_tubo('gamba_dietro', [(xo - 0.004, y - 0.004, zo - 0.004), (xo - 0.02, y - 0.004, zo - 0.035), (xo - 0.045, y - 0.004, zo - 0.045)], 0.008, b, passi=2))
     # freccia a sinistra dell'omino, verso la porta
     p.append(C.box_da('freccia', (-0.16, y - 0.004, -0.009), (-0.08, y, 0.009), b, smussa=0.002))
     p.append(C.cil('punta', 0.03, 0.004, (-0.075, y - 0.002, 0.0), b, asse='Y', seg=3))
@@ -110,7 +162,7 @@ def _bacheca():
         p.append(C.box_da('cornice_' + n, (a[0], -0.03, a[1]), (b[0], 0, b[1]), 'alluminio', smussa=0.008))
     # testata con la scritta
     p.append(C.box_da('testata', (-0.14, -0.022, H / 2 - 0.085), (0.14, -0.015, H / 2 - 0.03), 'blu_agenti', smussa=0.004))
-    p.append(C.testo('scritta', 'AVVISI', 0.035, 0.004, (0, -0.024, H / 2 - 0.0575), (math.pi / 2, 0, 0), 'bianco_smalto', grassetto=0.0012))
+    p.append(_testo('scritta', 'AVVISI', 0.035, 0.004, (0, -0.024, H / 2 - 0.0575), (math.pi / 2, 0, 0), 'bianco_smalto', grassetto=0.0012))
     # fogli appesi con le puntine, qualcuno con le righe stampate
     fogli = [((-0.3, 0.05), (0.16, 0.22), 4, 'carta', 'plastica_rossa'), ((-0.08, 0.02), (0.16, 0.22), -3, 'carta', 'plastica_blu'),
              ((0.16, 0.06), (0.15, 0.2), 6, 'cartella_gialla', 'plastica_verde'), ((0.33, -0.05), (0.12, 0.16), -5, 'cartella_azzurra', 'plastica_rossa'),

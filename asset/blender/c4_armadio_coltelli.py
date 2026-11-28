@@ -9,6 +9,9 @@
 #     C4_AntaDestra     perno sulla cerniera a destra: si apre ruotando su Z da 0 a +110°
 #       C4_Lucchetto    figlio dell'anta destra, origine nel punto in cui l'arco entra nell'occhiello:
 #                       si toglie (sfilandolo lungo -Y) prima di aprire
+#     C4_Mannaia, C4_ColtelloPane, C4_ColtelloDisosso, C4_Spelucchino, C4_Forchettone, C4_Acciaino
+#                       i sei coltelli appesi, oggetti separati (si prendono): origine al centro di ciascuno.
+#                       Il coltello da cuoco manca: al suo posto resta la sagoma rossa (posto n. 2).
 import math
 import bmesh
 import comune as C
@@ -42,6 +45,8 @@ COLTELLI = [
      [(-0.009, -0.14), (0.009, -0.14), (0.008, -0.4), (0.0, -0.415), (-0.008, -0.4)]),
 ]
 VUOTO = 'cuoco'
+NOMI = {'mannaia': 'C4_Mannaia', 'cuoco': 'C4_ColtelloCuoco', 'pane': 'C4_ColtelloPane', 'disosso': 'C4_ColtelloDisosso',
+        'spelucchino': 'C4_Spelucchino', 'forchettone': 'C4_Forchettone', 'acciaino': 'C4_Acciaino'}
 MANICI = {'mannaia': 'legno_scuro', 'cuoco': 'plastica_nera', 'pane': 'plastica_blu', 'disosso': 'plastica_gialla',
           'spelucchino': 'plastica_rossa', 'forchettone': 'plastica_nera', 'acciaino': 'legno_scuro'}
 
@@ -132,14 +137,23 @@ def costruisci(contorno=True):
         for k, poli in enumerate((manico, lama)):
             p.append(_piatto(f'sagoma_{nome}{k}', _allarga(poli, 0.009), x, ZP, yp, yp - 0.002, 'c4_sagoma'))
         p.append(C.box_da(f'gancio_{nome}', (x - 0.03, yp - 0.026, ZP - 0.03), (x + 0.03, yp - 0.002, ZP - 0.012), 'ferro_medio', smussa=0.004, seg=1))
-        if nome == VUOTO:
-            continue
-        p.append(_piatto(f'manico_{nome}', manico, x, ZP, yp - 0.006, yp - 0.02, MANICI[nome], smussa=0.003))
-        p.append(_piatto(f'lama_{nome}', lama, x, ZP, yp - 0.009, yp - 0.015, 'inox', smussa=0.0015))
     # numeri dei posti
     for i, (nome, x, manico, lama) in enumerate(COLTELLI):
         p.append(C.testo(f'numero{i}', str(i + 1), 0.05, 0.002, (x, yp - 0.002, Z0 + 0.12), (math.pi / 2, 0, 0), 'inchiostro', grassetto=0.0012))
     armadio = C.unisci('C4_ArmadioColtelli', p, (0, 0, 0))
+
+    # coltelli: ognuno è un oggetto a parte, appeso al suo gancio, perché si possono prendere
+    coltelli = {}
+    for nome, x, manico, lama in COLTELLI:
+        if nome == VUOTO:
+            continue
+        us = [u for u, v in manico + lama]
+        vs = [v for u, v in manico + lama]
+        centro = (x + (min(us) + max(us)) / 2, yp - 0.0125, ZP + (min(vs) + max(vs)) / 2)
+        k = C.unisci(NOMI[nome], [_piatto(f'manico_{nome}', manico, x, ZP, yp - 0.006, yp - 0.02, MANICI[nome], smussa=0.003),
+                                  _piatto(f'lama_{nome}', lama, x, ZP, yp - 0.009, yp - 0.015, 'inox', smussa=0.0015)], centro)
+        C.figlio(k, armadio)
+        coltelli[nome] = k
 
     gap = 0.004
     sx = C.unisci('C4_AntaSinistra', _anta('anta_s', -a + 0.006, -gap, -a + 0.006) + [
@@ -173,7 +187,8 @@ def costruisci(contorno=True):
 
     tutti = [armadio, sx, dx, lucchetto] + cont
     return {
-        'nome': NOME, 'radici': [armadio], 'contorno': cont, 'pezzi': {'anta_sinistra': sx, 'anta_destra': dx, 'lucchetto': lucchetto},
+        'nome': NOME, 'radici': [armadio], 'contorno': cont,
+        'pezzi': {'anta_sinistra': sx, 'anta_destra': dx, 'lucchetto': lucchetto, **coltelli},
         'viste': [
             dict(nome='chiuso', azimut=24, quota=12, lente=50, posa=posa(False), inquadra=[armadio, sx, dx], margine=0.9, lato=(1200, 1000)),
             dict(nome='aperto', azimut=18, quota=10, lente=50, posa=posa(True), inquadra=[armadio, sx, dx], margine=0.9, lato=(1200, 1000)),

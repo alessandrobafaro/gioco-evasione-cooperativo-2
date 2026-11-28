@@ -10,9 +10,36 @@
 #                   (z = 0,62). Si può nascondere o farla scorrere su Z (fino a -0,35 m) per far posto a chi si nasconde
 import math
 import bmesh
+import bpy
 import comune as C
 
 NOME = 'B9-carrello-biancheria'
+
+
+def _tubo(nome, punti, r, mat, passi=3):
+    """Come C.tubo, ma con meno passi lungo la curva: per tubetti, ganci e cavi piccoli (un terzo dei triangoli)."""
+    cu = bpy.data.curves.new(nome, 'CURVE')
+    cu.dimensions = '3D'
+    cu.bevel_depth = r
+    cu.bevel_resolution = 2
+    cu.use_fill_caps = True
+    sp = cu.splines.new('BEZIER')
+    sp.bezier_points.add(len(punti) - 1)
+    for bp, p in zip(sp.bezier_points, punti):
+        bp.co = p
+        bp.handle_left_type = bp.handle_right_type = 'AUTO'
+    cu.resolution_u = passi
+    tmp = bpy.data.objects.new(nome + '_curva', cu)
+    C._coll.objects.link(tmp)
+    dg = bpy.context.evaluated_depsgraph_get()
+    me = bpy.data.meshes.new_from_object(tmp.evaluated_get(dg))
+    bpy.data.objects.remove(tmp)
+    bpy.data.curves.remove(cu)
+    me.materials.clear()
+    me.materials.append(C.materiale(mat))
+    ob = bpy.data.objects.new(nome, me)
+    C._coll.objects.link(ob)
+    return ob
 LX, LY = 1.10, 0.70            # ingombro del telaio
 HT = 0.92                      # tubo in alto
 RT = 0.016                     # raggio dei tubi
@@ -58,10 +85,10 @@ def _carrello():
             p.append(C.sfera(f'angolo{sx}{sy}', RT * 1.15, (sx * ax, sy * ay, HT), 'acciaio_zincato', seg=10))
             # ruota piroettante: piastra, forcella e ruota
             x, y = sx * (ax - 0.04), sy * (ay - 0.04)
-            p.append(C.box(f'piastra{sx}{sy}', (0.08, 0.07, 0.01), (x, y, zb - 0.025), 'ferro_medio', smussa=0.003))
+            p.append(C.box(f'piastra{sx}{sy}', (0.08, 0.07, 0.01), (x, y, zb - 0.025), 'ferro_medio', smussa=0.003, seg=1))
             p.append(C.cil(f'perno{sx}{sy}', 0.012, 0.03, (x, y, zb - 0.045), 'ferro_medio', seg=8))
-            p.append(C.box(f'forcella{sx}{sy}', (0.035, 0.06, 0.06), (x + 0.012, y, 0.09), 'ferro_medio', smussa=0.008))
-            p.append(C.cil(f'ruota{sx}{sy}', 0.05, 0.028, (x + 0.02, y, 0.05), 'gomma_nera', asse='Y', smussa=0.01, seg=14))
+            p.append(C.box(f'forcella{sx}{sy}', (0.035, 0.06, 0.06), (x + 0.012, y, 0.09), 'ferro_medio', smussa=0.008, seg=1))
+            p.append(C.cil(f'ruota{sx}{sy}', 0.05, 0.028, (x + 0.02, y, 0.05), 'gomma_nera', asse='Y', seg=14))
             p.append(C.cil(f'mozzo{sx}{sy}', 0.018, 0.034, (x + 0.02, y, 0.05), 'ferro_medio', asse='Y', seg=8))
     for z, r in ((HT, RT), (zb, RT * 1.2)):
         for sy in (-1, 1):
@@ -73,7 +100,7 @@ def _carrello():
     # maniglia di spinta sul lato +X, con l'impugnatura nera
     xm = ax + 0.09
     for sy in (-1, 1):
-        p.append(C.tubo(f'braccio_maniglia{sy}', [(ax, sy * (ay - 0.08), HT - 0.12), (ax + 0.05, sy * (ay - 0.08), HT - 0.06), (xm, sy * (ay - 0.08), HT + 0.04)], RT, 'acciaio_zincato'))
+        p.append(_tubo(f'braccio_maniglia{sy}', [(ax, sy * (ay - 0.08), HT - 0.12), (ax + 0.05, sy * (ay - 0.08), HT - 0.06), (xm, sy * (ay - 0.08), HT + 0.04)], RT, 'acciaio_zincato'))
     p.append(C.cil('maniglia', RT, 2 * (ay - 0.08), (xm, 0, HT + 0.04), 'acciaio_zincato', asse='Y', seg=10))
     p.append(C.cil('impugnatura', RT + 0.008, 2 * (ay - 0.08) - 0.1, (xm, 0, HT + 0.04), 'plastica_nera', asse='Y', smussa=0.006, seg=12))
     # sacco: pancia gonfia sotto i tubi, fondo che pende, interno aperto
@@ -87,7 +114,7 @@ def _carrello():
         p.append(C.box_da(f'orlo_corto{sx}', (sx * ax - o, -ay + 0.03, HT - 0.07), (sx * ax + o, ay - 0.03, HT + 0.022), 'b9_orlo', smussa=0.016, seg=3))
     for sx in (-1, 1):
         for sy in (-1, 1):
-            p.append(C.box(f'linguetta{sx}{sy}', (0.05, 0.012, 0.12), (sx * (ax - 0.14), sy * (ay + o + 0.004), HT - 0.07), 'stoffa_blu', smussa=0.005))
+            p.append(C.box(f'linguetta{sx}{sy}', (0.05, 0.012, 0.12), (sx * (ax - 0.14), sy * (ay + o + 0.004), HT - 0.07), 'stoffa_blu', smussa=0.005, seg=1))
     # scritta stampata sul fianco
     p.append(C.testo('scritta', 'LAVANDERIA', 0.075, 0.006, (0, -HY - 0.024, 0.58), (math.pi / 2, 0, 0), 'blu_agenti', grassetto=0.002))
     return C.unisci('B9_Carrello', p, (0, 0, 0))
@@ -106,9 +133,8 @@ def _biancheria():
     ]
     for i, (dim, c, rz, m) in enumerate(roba):
         p.append(C.box(f'panno{i}', dim, c, m, smussa=min(dim) * 0.45, seg=3, rot=(math.radians(6 * (-1) ** i), math.radians(4 * (-1) ** (i // 2)), math.radians(rz))))
-    # una manica e un asciugamano che pendono fuori dall'orlo
-    p.append(C.tubo('manica', [(0.12, -0.2, ZB + 0.2), (0.16, -0.3, ZB + 0.27), (0.18, -0.36, ZB + 0.2), (0.19, -0.37, ZB + 0.05)], 0.035, 'stoffa_arancio'))
-    p.append(C.box('asciugamano', (0.22, 0.03, 0.26), (-0.36, -0.37, HT - 0.06), 'lenzuolo', smussa=0.012, seg=3, rot=(math.radians(-8), 0, 0)))
+    # una manica che pende fuori dall'orlo
+    p.append(_tubo('manica', [(0.12, -0.2, ZB + 0.2), (0.16, -0.3, ZB + 0.27), (0.18, -0.36, ZB + 0.2), (0.19, -0.37, ZB + 0.05)], 0.035, 'stoffa_arancio'))
     return C.unisci('B9_Biancheria', p, (0, 0, ZB))
 
 

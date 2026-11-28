@@ -2,8 +2,8 @@
 # Sotterraneo sotto le docce, locale 10,60 × 5,60 m, h 3,00 m. In pianta: due caldaie 1,50 × 1,80 m contro il muro nord,
 # due accumuli Ø 1,40 m e un vaso Ø 0,90 m, tubi che li collegano.
 # È un kit: ogni pezzo è una radice a sé, esportata nell'origine (a terra, al centro dell'ingombro, davanti verso -Y).
-#   G1_Caldaia          1,24 × 1,84 m, h 1,55 m (con la canna fumaria fino al soffitto, 3,00 m)
-#   G1_Accumulo         Ø 1,40 m, h 2,30 m
+#   G1_Caldaia          1,20 × 1,90 m, h 1,66 m (la canna fumaria sale fino al soffitto, 3,00 m)
+#   G1_Accumulo         Ø 1,40 m, h 2,30 m (più il ritorno che sale sul fianco +X)
 #   G1_VasoEspansione   Ø 0,84 m, h 1,35 m
 #   G1_Pompe            due pompe di circolazione sullo stesso basamento, 1,40 × 0,60 m
 #   G1_Tubazione        tratto dritto di 2,00 m lungo X (mandata rossa e ritorno blu), appeso al soffitto;

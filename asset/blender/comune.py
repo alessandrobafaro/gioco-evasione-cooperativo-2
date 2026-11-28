@@ -656,7 +656,7 @@ def inquadra(oggetti, azimut, quota, lente=60, margine=0.86):
     dirz = Vector((math.sin(a) * math.cos(q), -math.cos(a) * math.cos(q), math.sin(q)))
     rot = dirz.to_track_quat('Z', 'Y').to_matrix()
     cam.rotation_euler = rot.to_euler()
-    k = cd.lens / cd.sensor_width
+    k = cd.lens / (cd.sensor_width if cd.sensor_fit == 'HORIZONTAL' else cd.sensor_height)
     mezzo_x, mezzo_y = (0.5, 0.5 * ry / rx) if rx >= ry else (0.5 * rx / ry, 0.5)
     d = (hi - lo).length * 1.5
     for _ in range(8):

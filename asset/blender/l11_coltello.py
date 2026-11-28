@@ -46,12 +46,15 @@ def fondi(nome, parti):
 def _coltello():
     p = []
     sp = 0.0045
-    # lama: dorso dritto, pancia che risale verso la punta
-    lama = [(0.0, -0.034), (0.03, -0.034), (0.1, -0.033), (0.145, -0.027), (0.175, -0.016), (0.195, -0.004), (0.206, 0.005),
-            (0.195, 0.009), (0.17, 0.013), (0.13, 0.017), (0.0, 0.018)]
+    # profilo della lama: filo dritto che poi risale con la pancia fino alla punta, dorso dritto che scende alla punta
+    xp, yp = 0.206, 0.005                                  # punta
+    filo = [(0.0, -0.034)] + [(0.08 + (xp - 0.08) * t, -0.034 + (yp + 0.034) * t ** 2.2) for t in [i / 9 for i in range(10)]]
+    dorso = [(0.12 + (xp - 0.12) * t, 0.018 - (0.018 - yp) * t ** 1.8) for t in [i / 7 for i in range(6, -1, -1)]] + [(0.0, 0.018)]
+    lama = filo + dorso                                    # in giro: filo fino alla punta, poi il dorso all'indietro
     p.append(prisma('lama', lama, -sp / 2, sp / 2, 'inox', smussa=0.0012))
     # il filo affilato: una striscia chiara lungo il taglio, sopra e sotto
-    f = lama[:7] + [(0.19, 0.0), (0.17, -0.01), (0.142, -0.021), (0.1, -0.0275), (0.03, -0.0285), (0.0, -0.0285)]
+    dentro = [(x, y + 0.0055 * (1 - (max(0.0, x - 0.08) / (xp - 0.08)) ** 3)) for x, y in filo[:-1]]
+    f = filo + dentro[::-1]
     p.append(prisma('filo_sopra', f, sp / 2 - 0.0002, sp / 2 + 0.0004, 'l11_filo'))
     p.append(prisma('filo_sotto', f, -sp / 2 - 0.0004, -sp / 2 + 0.0002, 'l11_filo'))
     # ghiera (il collo d'acciaio fra lama e manico)

@@ -162,8 +162,9 @@ def _scocca():
     for k, z in enumerate((0.69, 0.75, 0.81)):
         p.append(C.box_da(f'listello{k}', (-0.55, -L / 2 - 0.03, z - 0.01), (0.55, -L / 2 - 0.015, z + 0.01), 'c7_plastica', smussa=0.004, seg=1))
     for s in (-1, 1):
-        p.append(C.box(f'faro{s}', (0.32, 0.08, 0.17), (s * 0.78, -2.55, 0.93), 'c7_faro', smussa=0.03, seg=2, rot=(math.radians(-25), 0, 0)))
-        p.append(C.box(f'freccia{s}', (0.08, 0.08, 0.16), (s * 0.96, -2.535, 0.94), 'c7_freccia', smussa=0.02, seg=1, rot=(math.radians(-25), 0, 0)))
+        p.append(C.box(f'faro_cornice{s}', (0.38, 0.07, 0.22), (s * 0.77, -2.535, 0.93), 'plastica_nera', smussa=0.035, seg=2, rot=(math.radians(-25), 0, 0)))
+        p.append(C.box(f'faro{s}', (0.3, 0.08, 0.15), (s * 0.75, -2.55, 0.93), 'c7_faro', smussa=0.03, seg=2, rot=(math.radians(-25), 0, 0)))
+        p.append(C.box(f'freccia{s}', (0.06, 0.08, 0.14), (s * 0.93, -2.545, 0.94), 'c7_freccia', smussa=0.02, seg=1, rot=(math.radians(-25), 0, 0)))
         p.append(C.cil(f'fendinebbia{s}', 0.045, 0.02, (s * 0.75, -L / 2 - 0.085, 0.42), 'c7_faro', asse='Y', seg=12))
     p.append(C.box_da('paraurti', (-a - 0.02, -L / 2 - 0.08, 0.28), (a + 0.02, -L / 2 + 0.35, 0.6), 'c7_plastica', smussa=0.06, seg=3))
     p.append(C.box_da('targa_ant', (-0.26, -L / 2 - 0.095, 0.44), (0.26, -L / 2 - 0.08, 0.55), 'targhetta', smussa=0.006, seg=1))

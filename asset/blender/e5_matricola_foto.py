@@ -11,10 +11,36 @@
 #     E5_TamponeCoperchio  figlio, perno sulla cerniera (orlo a +Y); si apre ruotando su X da 0 a -110°
 #   E5_Scrivania     origine a terra al centro; l'impiegato siede a -Y, lo sportello rialzato è verso +Y (il pubblico)
 import math
+import bpy
 import comune as C
 
 NOME = 'E5-matricola-foto'
 C.colori({'e5_pannello': ('#E9EDEF', 0.6, 0)})
+
+
+def _testo(nome, s, alto, spessore, loc, rot, mat, grassetto=0.0015, ris=2):
+    """Come C.testo, ma con le curve delle lettere più rade (ris): per le scritte piccole e numerose."""
+    cu = bpy.data.curves.new(nome, 'FONT')
+    cu.body = s
+    cu.size = alto
+    cu.extrude = spessore / 2
+    cu.offset = grassetto
+    cu.align_x = 'CENTER'
+    cu.align_y = 'CENTER'
+    cu.resolution_u = ris
+    tmp = bpy.data.objects.new(nome + '_t', cu)
+    C._coll.objects.link(tmp)
+    dg = bpy.context.evaluated_depsgraph_get()
+    me = bpy.data.meshes.new_from_object(tmp.evaluated_get(dg))
+    bpy.data.objects.remove(tmp)
+    bpy.data.curves.remove(cu)
+    me.materials.clear()
+    me.materials.append(C.materiale(mat))
+    ob = bpy.data.objects.new(nome, me)
+    C._coll.objects.link(ob)
+    ob.location = loc
+    ob.rotation_euler = rot
+    return ob
 
 
 # ---------------------------------------------------------------- metro a muro
@@ -28,7 +54,7 @@ def _metro():
         if k % 2 == 0:
             p.append(C.box(f'riga{k}', (w - 0.36, 0.004, 0.007), (0, -0.014, z), 'inchiostro', smussa=0))
             for s in (-1, 1):
-                p.append(C.testo(f'cm{k}{s}', f'{round(z * 100)}', 0.055, 0.004, (s * (w / 2 - 0.09), -0.015, z), (math.pi / 2, 0, 0), 'inchiostro', grassetto=0.002))
+                p.append(_testo(f'cm{k}{s}', f'{round(z * 100)}', 0.055, 0.004, (s * (w / 2 - 0.09), -0.015, z), (math.pi / 2, 0, 0), 'inchiostro', grassetto=0.002))
         else:
             for s in (-1, 1):
                 p.append(C.box(f'tacca{k}{s}', (0.08, 0.004, 0.006), (s * (w / 2 - 0.22), -0.014, z), 'inchiostro', smussa=0))

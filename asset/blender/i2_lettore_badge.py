@@ -11,9 +11,36 @@
 #   I2_Citofono           piastra antivandalo con griglia dell'altoparlante e pulsante di chiamata illuminato:
 #                         origine sul muro al centro della piastra. Va a 1,40 m da terra
 import math
+import bpy
 import comune as C
 
 NOME = 'I2-lettore-badge'
+
+
+def _tubo(nome, punti, r, mat, passi=3):
+    """Come C.tubo, ma con meno passi lungo la curva: per tubetti, ganci e cavi piccoli (un terzo dei triangoli)."""
+    cu = bpy.data.curves.new(nome, 'CURVE')
+    cu.dimensions = '3D'
+    cu.bevel_depth = r
+    cu.bevel_resolution = 2
+    cu.use_fill_caps = True
+    sp = cu.splines.new('BEZIER')
+    sp.bezier_points.add(len(punti) - 1)
+    for bp, p in zip(sp.bezier_points, punti):
+        bp.co = p
+        bp.handle_left_type = bp.handle_right_type = 'AUTO'
+    cu.resolution_u = passi
+    tmp = bpy.data.objects.new(nome + '_curva', cu)
+    C._coll.objects.link(tmp)
+    dg = bpy.context.evaluated_depsgraph_get()
+    me = bpy.data.meshes.new_from_object(tmp.evaluated_get(dg))
+    bpy.data.objects.remove(tmp)
+    bpy.data.curves.remove(cu)
+    me.materials.clear()
+    me.materials.append(C.materiale(mat))
+    ob = bpy.data.objects.new(nome, me)
+    C._coll.objects.link(ob)
+    return ob
 
 
 def _lettore():
@@ -23,18 +50,18 @@ def _lettore():
     p.append(C.box_da('corpo', (-W / 2 + 0.006, -D, -H / 2 + 0.006), (W / 2 - 0.006, -0.006, H / 2 - 0.006), 'plastica_nera', smussa=0.014, seg=3))
     # zona di lettura con il simbolo "senza contatto": tessera e tre archi
     yf = -D
-    p.append(C.box_da('zona', (-0.032, yf - 0.004, 0.012), (0.032, yf + 0.002, 0.07), 'plastica_grigia', smussa=0.006))
-    p.append(C.box('tessera', (0.022, 0.004, 0.03), (-0.012, yf - 0.006, 0.04), 'bianco_smalto', smussa=0.003, rot=(0, math.radians(-15), 0)))
+    p.append(C.box_da('zona', (-0.032, yf - 0.004, 0.012), (0.032, yf + 0.002, 0.07), 'plastica_grigia', smussa=0.006, seg=1))
+    p.append(C.box('tessera', (0.022, 0.004, 0.03), (-0.012, yf - 0.006, 0.04), 'bianco_smalto', smussa=0.003, seg=1, rot=(0, math.radians(-15), 0)))
     for k, r in enumerate((0.01, 0.017, 0.024)):
         pts = [(0.004 + r * math.cos(a), yf - 0.006, 0.04 + r * math.sin(a)) for a in (math.radians(-45), 0, math.radians(45))]
-        p.append(C.tubo(f'onda{k}', pts, 0.0018, 'bianco_smalto', seg=4))
+        p.append(_tubo(f'onda{k}', pts, 0.0018, 'bianco_smalto', passi=2))
     # spie
     p.append(C.sfera('spia_rossa', 0.006, (-0.014, yf - 0.001, 0.074), 'led_rosso', seg=8))
     p.append(C.sfera('spia_verde', 0.006, (0.014, yf - 0.001, 0.074), 'led_verde', seg=8))
     # tastierino 3 × 4
     for r in range(4):
         for c in range(3):
-            p.append(C.box(f'tasto{r}{c}', (0.016, 0.006, 0.011), (-0.021 + 0.021 * c, yf - 0.002, -0.006 - 0.016 * r), 'acciaio_anello', smussa=0.002))
+            p.append(C.box(f'tasto{r}{c}', (0.016, 0.006, 0.011), (-0.021 + 0.021 * c, yf - 0.002, -0.006 - 0.016 * r), 'acciaio_anello', smussa=0))
     return C.unisci('I2_LettoreBadge', p, (0, 0, 0))
 
 
@@ -54,7 +81,7 @@ def _serratura():
     p.append(C.box_da('etichetta', (0.02, -D - 0.008, -0.045), (0.11, -D - 0.005, -0.015), 'giallo_sicurezza', smussa=0.002))
     p.append(C.cil('fulmine', 0.012, 0.004, (0.065, -D - 0.009, -0.03), 'inchiostro', asse='Y', seg=3))
     # guaina del cavo che sale dalla scatola, e la sua fascetta
-    p.append(C.tubo('guaina', [(-W / 2 + 0.05, -0.022, H / 2 - 0.01), (-W / 2 + 0.05, -0.022, H / 2 + 0.1), (-W / 2 + 0.05, -0.016, H / 2 + 0.17), (-W / 2 + 0.05, 0.0, H / 2 + 0.19)], 0.011, 'gomma_nera'))
+    p.append(_tubo('guaina', [(-W / 2 + 0.05, -0.022, H / 2 - 0.01), (-W / 2 + 0.05, -0.022, H / 2 + 0.1), (-W / 2 + 0.05, -0.016, H / 2 + 0.17), (-W / 2 + 0.05, 0.0, H / 2 + 0.19)], 0.011, 'gomma_nera'))
     p.append(C.box_da('fascetta', (-W / 2 + 0.03, -0.036, H / 2 + 0.11), (-W / 2 + 0.07, 0, H / 2 + 0.125), 'ferro_medio', smussa=0.003))
     # bocchetta da cui esce lo scrocco
     p.append(C.box_da('bocchetta', (W / 2 - 0.004, -D + 0.008, -0.03), (W / 2 + 0.008, -0.008, 0.03), 'ferro_scuro', smussa=0.004))
@@ -78,7 +105,7 @@ def _citofono():
     # griglia dell'altoparlante: fessure in un riquadro
     p.append(C.box_da('cornice_griglia', (-0.045, -0.018, 0.015), (0.045, -0.012, 0.095), 'ferro_medio', smussa=0.006))
     for k in range(5):
-        p.append(C.box(f'fessura{k}', (0.064, 0.004, 0.006), (0, -0.019, 0.027 + 0.014 * k), 'inchiostro', smussa=0.002))
+        p.append(C.box(f'fessura{k}', (0.064, 0.004, 0.006), (0, -0.019, 0.027 + 0.014 * k), 'inchiostro', smussa=0))
     # pulsante di chiamata con l'anello illuminato
     zc = -0.05
     p.append(C._oggetto('anello_luce', C._toro(0.03, 0.005, 20, 6), 'led_verde', (0, -0.016, zc), (math.radians(90), 0, 0), 0, 1))

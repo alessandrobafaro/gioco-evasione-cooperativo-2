@@ -71,7 +71,7 @@ def staffa_tubi(pref, x, p, y_muro=A):
     for r, z, _ in TUBI:
         y = y_tubo(r)
         p.append(C.box_da(f'{pref}_braccio{z}', (x - 0.02, y, z - 0.015), (x + 0.02, y_muro - 0.045, z + 0.015), 'ferro_scuro', smussa=0.004))
-        p.append(C.toro(f'{pref}_collare{z}', r + 0.012, 0.012, (x, y, z), 'ferro_scuro', rot=(0, math.pi / 2, 0), seg=16))
+        p.append(C.cil(f'{pref}_collare{z}', r + 0.012, 0.035, (x, y, z), 'ferro_scuro', asse='X', seg=12))
 
 
 def plafoniera(pref, c, verso, p):
@@ -133,8 +133,8 @@ def _dritto(nome, sezione=False):
     guscio('g', -L / 2, L / 2, -A, A, p, 'ns', not sezione, basse='s' if sezione else '')
     canaletta('c', -L / 2, L / 2, p)
     for r, z, mat in TUBI:
-        p.append(C.cil(f'tubo{z}', r, L, (0, y_tubo(r), z), mat, asse='X', seg=16))
-        p.append(C.cil(f'manicotto{z}', r + 0.014, 0.08, (0, y_tubo(r), z), mat, asse='X', seg=16))
+        p.append(C.cil(f'tubo{z}', r, L, (0, y_tubo(r), z), mat, asse='X', seg=12))
+        p.append(C.cil(f'manicotto{z}', r + 0.014, 0.08, (0, y_tubo(r), z), mat, asse='X', seg=12))
     for x in (-0.55, 0.55):
         staffa_tubi(f's{x}', x, p)
     plafoniera('luce', (0.0, A, ZL), (0, -1, 0), p)
@@ -228,7 +228,7 @@ def costruisci(contorno=True):
         sez['curva'] = _curva('sez_curva', sezione=True)
         sez['pozzetto'] = _pozzetto('sez_pozzetto', sezione=True)
         cont += list(sez.values())
-        cont.append(C.manichino((0.2, -0.1, 0)))
+        cont.append(C.manichino((-0.35, -0.3, 0)))
 
     def posa():
         for o in radici:

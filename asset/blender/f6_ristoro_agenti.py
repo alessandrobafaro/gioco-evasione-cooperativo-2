@@ -266,5 +266,6 @@ def costruisci(contorno=True):
     radici = [tavolo, divano, cucinotto, moka, bacheca]
     return {
         'nome': NOME, 'radici': radici, 'contorno': cont,
-        'viste': [dict(nome='', azimut=26, quota=22, lente=50, posa=posa, inquadra=radici + cont, margine=0.95, lato=(1250, 1050))],
+        'viste': [dict(nome='', azimut=26, quota=22, lente=50, posa=posa, inquadra=radici + cont, margine=0.95, lato=(1250, 1050)),
+                  dict(nome='moka', azimut=22, quota=24, lente=50, posa=posa, inquadra=[moka], margine=0.42, lato=(900, 900))],
     }

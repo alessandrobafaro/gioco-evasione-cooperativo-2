@@ -190,10 +190,10 @@ def _cisterna():
     yc = -RC + 0.03
     p.append(C.box_da('cartello', (-0.42, yc - 0.035, 1.42), (0.42, yc + 0.02, 1.68), 'rosso_sicurezza', smussa=0.012))
     p.append(C.testo('cartello_scritta', 'GASOLIO', 0.15, 0.006, (0, yc - 0.038, 1.55), (math.pi / 2, 0, 0), 'bianco_smalto', grassetto=0.004))
-    p.append(C.box_da('pericolo', (-0.13, yc + 0.0, 0.98), (0.13, yc + 0.06, 1.24), 'bianco_smalto', smussa=0.008, seg=1))
-    p.append(C.box('pericolo_rombo', (0.17, 0.01, 0.17), (0, yc - 0.0, 1.11), 'rosso_sicurezza', smussa=0, rot=(0, math.radians(45), 0)))
-    p.append(C.box('pericolo_dentro', (0.13, 0.01, 0.13), (0, yc - 0.004, 1.11), 'bianco_smalto', smussa=0, rot=(0, math.radians(45), 0)))
-    p.append(C.sfera('fiamma', 0.035, (0, yc - 0.012, 1.1), 'inchiostro', seg=10, scala=(0.8, 0.3, 1.4)))
+    p.append(C.box_da('pericolo', (-0.13, yc - 0.035, 0.98), (0.13, yc + 0.02, 1.24), 'bianco_smalto', smussa=0.008, seg=1))
+    p.append(C.box('pericolo_rombo', (0.17, 0.01, 0.17), (0, yc - 0.038, 1.11), 'rosso_sicurezza', smussa=0, rot=(0, math.radians(45), 0)))
+    p.append(C.box('pericolo_dentro', (0.13, 0.01, 0.13), (0, yc - 0.042, 1.11), 'bianco_smalto', smussa=0, rot=(0, math.radians(45), 0)))
+    p.append(C.sfera('fiamma', 0.035, (0, yc - 0.048, 1.1), 'inchiostro', seg=10, scala=(0.8, 0.3, 1.4)))
     # tubo del gasolio: esce davanti in basso, va avanti, passa dalla valvola e scende nel pavimento
     r = 0.035
     p.append(C.cil('uscita_flangia', 0.07, 0.04, (0, -RC + 0.01, ZU), 'ferro_scuro', asse='Y', smussa=0.008, seg=14))

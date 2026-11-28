@@ -3,7 +3,7 @@
 #
 # Oggetti per il gioco:
 #   G6_Ganci  due ganci a muro con la piastra; origine sul muro (piano y = 0) a terra, a metà fra i due ganci;
-#             sporgono verso -Y. I ganci sono alla loro quota vera (braccio a 1,47 m da terra).
+#             sporgono verso -Y. I ganci sono alla loro quota vera (piano del braccio a 1,50 m da terra).
 #   G6_Scala  oggetto da raccogliere, figlio dei ganci. La mesh è costruita distesa sul piano XY come se fosse
 #             a terra (lunga lungo X, larga lungo Y), origine al centro. Da appesa ha rotazione X = +90° e sta
 #             a (0, -0,07, 1,72) rispetto ai ganci; quando un giocatore la prende si sgancia dal padre.

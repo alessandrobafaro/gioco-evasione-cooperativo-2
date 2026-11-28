@@ -11,11 +11,37 @@
 #   E7_CasellarioPosta  a terra, origine al centro dell'ingombro, caselle verso -Y; 8 × 6 caselle numerate
 #                       con lettere e pacchetti. Nessuna parte mobile.
 import math
+import bpy
 import random
 import comune as C
 
 NOME = 'E7-telefono-posta'
 C.colori({'e7_fonoassorbente': ('#6F7780', 0.95, 0)})
+
+def _testo(nome, s, alto, spessore, loc, rot, mat, grassetto=0.0015, ris=2):
+    """Come C.testo, ma con le curve delle lettere più rade (ris): per le scritte piccole e numerose."""
+    cu = bpy.data.curves.new(nome, 'FONT')
+    cu.body = s
+    cu.size = alto
+    cu.extrude = spessore / 2
+    cu.offset = grassetto
+    cu.align_x = 'CENTER'
+    cu.align_y = 'CENTER'
+    cu.resolution_u = ris
+    tmp = bpy.data.objects.new(nome + '_t', cu)
+    C._coll.objects.link(tmp)
+    dg = bpy.context.evaluated_depsgraph_get()
+    me = bpy.data.meshes.new_from_object(tmp.evaluated_get(dg))
+    bpy.data.objects.remove(tmp)
+    bpy.data.curves.remove(cu)
+    me.materials.clear()
+    me.materials.append(C.materiale(mat))
+    ob = bpy.data.objects.new(nome, me)
+    C._coll.objects.link(ob)
+    ob.location = loc
+    ob.rotation_euler = rot
+    return ob
+
 
 # ---------------------------------------------------------------- telefono con la cuffia
 CW, CP, Z0, Z1 = 0.66, 0.44, 1.15, 1.95     # cuffia: larghezza, sporgenza, quote
@@ -26,8 +52,8 @@ def _telefono():
     p = []
     # guscio arrotondato: il vuoto si scava dopo lo smusso, con un attrezzo smussato anche lui
     # (C.buca scava prima dello smusso, e su un guscio sottile lo smusso largo chiude la bocca)
-    cuffia = C.box_da('cuffia', (-CW / 2, -CP, Z0), (CW / 2, 0.0, Z1), 'plastica_blu', smussa=0.13, seg=4)
-    vuoto = C.box('cuffia_vuoto', (CW - 0.08, CP + 0.1, Z1 - Z0 - 0.08), (0, -CP / 2 - 0.09, (Z0 + Z1) / 2), 'plastica_blu', smussa=0.09, seg=4)
+    cuffia = C.box_da('cuffia', (-CW / 2, -CP, Z0), (CW / 2, 0.0, Z1), 'plastica_blu', smussa=0.13, seg=3)
+    vuoto = C.box('cuffia_vuoto', (CW - 0.08, CP + 0.1, Z1 - Z0 - 0.08), (0, -CP / 2 - 0.09, (Z0 + Z1) / 2), 'plastica_blu', smussa=0.09, seg=3)
     vuoto.hide_render = True
     vuoto.display_type = 'WIRE'
     m = cuffia.modifiers.new('Vuoto', 'BOOLEAN')
@@ -44,8 +70,8 @@ def _telefono():
                 continue
             p.append(C.cil(f'foro{i}{j}', 0.011, 0.004, (x, -0.047, z), 'ferro_scuro', asse='Y', seg=8))
     # cartello "chiamate registrate"
-    p.append(C.box_da('cartello', (-0.2, -0.05, Z1 - 0.14), (0.2, -0.045, Z1 - 0.06), 'giallo_sicurezza', smussa=0.004))
-    p.append(C.testo('cartello_scritta', 'REGISTRATO', 0.04, 0.003, (0, -0.052, Z1 - 0.1), (math.pi / 2, 0, 0), 'inchiostro', grassetto=0.0015))
+    p.append(C.box_da('cartello', (-0.19, -0.05, Z1 - 0.2), (0.19, -0.045, Z1 - 0.12), 'giallo_sicurezza', smussa=0.004))
+    p.append(_testo('cartello_scritta', 'REGISTRATO', 0.04, 0.003, (0, -0.052, Z1 - 0.16), (math.pi / 2, 0, 0), 'inchiostro', grassetto=0.0015))
     # corpo d'acciaio con viti, display, tastiera
     p.append(C.box_da('corpo', (-0.11, -0.11, ZT - 0.2), (0.11, -0.045, ZT + 0.22), 'inox', smussa=0.02, seg=3))
     for x in (-0.085, 0.085):
@@ -55,7 +81,6 @@ def _telefono():
     for i in range(3):
         for j in range(4):
             p.append(C.cil(f'tasto{i}{j}', 0.014, 0.014, (-0.05 + i * 0.05, -0.115, ZT + 0.04 - j * 0.05), 'acciaio_anello', asse='Y', smussa=0.004, seg=10))
-            p.append(C.cil(f'tasto_segno{i}{j}', 0.005, 0.004, (-0.05 + i * 0.05, -0.123, ZT + 0.04 - j * 0.05), 'inchiostro', asse='Y', seg=6))
     # gancio a sinistra del corpo, dove sta appesa la cornetta
     p.append(C.box_da('gancio', (-0.17, -0.1, ZT + 0.05), (-0.11, -0.06, ZT + 0.2), 'inox', smussa=0.012))
     p.append(C.box_da('forcella', (-0.165, -0.13, ZT + 0.16), (-0.115, -0.09, ZT + 0.18), 'inox', smussa=0.008))

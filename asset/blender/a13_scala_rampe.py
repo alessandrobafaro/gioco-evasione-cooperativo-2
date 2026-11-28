@@ -14,7 +14,7 @@
 # Per un piano: Rampa in (-0,80, 0, 0); Pianerottolo in (0, +1,95, +1,75); seconda Rampa ruotata di 180° in
 # (+0,80, 0, +1,75); al piano sopra un Pianerottolo ruotato di 180° in (0, -1,95, +3,50).
 import math
-from mathutils import Vector, Matrix
+from mathutils import Vector
 import bmesh
 import comune as C
 
@@ -131,7 +131,7 @@ def costruisci(contorno=True):
     copie = []
     if contorno:
         C.collezione('Anteprima (non si esporta)')
-        # vano scala: pavimento, muro di fondo e muro di sinistra, alti un piano e mezzo
+        # vano scala: pavimento, muro di fondo e i due muri di fianco (dove si attaccano i corrimano a muro)
         X0, X1 = -LARGA - POZZO / 2, LARGA + POZZO / 2
         cont += C.plastico(X0, -2.4, X1, Y1 + LARGA, muri=('N', 'W', 'E'), alto=4.4, zoccolo=1.2)
         cont.append(C.manichino((0.8, -1.75, 0)))
@@ -149,6 +149,7 @@ def costruisci(contorno=True):
         rampa.location = (-0.80, 0, 0)
         rampa.rotation_euler.z = 0
         pian.location = (0, Y1 + LARGA / 2, N * ALZ)
+        pian.rotation_euler.z = 0
         copie[0].location = (0.80, 0, N * ALZ)
         copie[0].rotation_euler.z = math.pi
 
@@ -163,7 +164,7 @@ def costruisci(contorno=True):
     return {
         'nome': NOME, 'radici': [rampa, pian], 'contorno': cont, 'pezzi': {},
         'viste': [
-            dict(nome='', azimut=6, quota=46, lente=50, posa=posa, inquadra=[rampa, pian] + cont, margine=0.9, lato=(1200, 1200)),
+            dict(nome='', azimut=10, quota=58, lente=50, posa=posa, inquadra=[rampa, pian] + cont, margine=0.9, lato=(1200, 1200)),
             dict(nome='pezzi', azimut=28, quota=22, lente=50, posa=posa_pezzi, inquadra=[rampa, pian], margine=0.88, lato=(1200, 900)),
         ],
     }

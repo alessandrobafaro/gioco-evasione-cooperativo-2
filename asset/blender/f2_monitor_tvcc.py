@@ -228,5 +228,6 @@ def costruisci(contorno=True):
 
     return {
         'nome': NOME, 'radici': [parete, rack], 'contorno': cont, 'pezzi': {'anta_rack': anta},
-        'viste': [dict(nome='', azimut=22, quota=16, lente=50, posa=posa, inquadra=[parete, rack, anta] + cont, margine=0.95, lato=(1400, 950))],
+        'viste': [dict(nome='', azimut=22, quota=16, lente=50, posa=posa, inquadra=[parete, rack, anta] + cont, margine=0.95, lato=(1400, 950)),
+                  dict(nome='rack', azimut=20, quota=12, lente=50, posa=posa, inquadra=[rack, anta], margine=0.9, lato=(1000, 1100))],
     }

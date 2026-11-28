@@ -153,7 +153,7 @@ def _bocchetta():
     n = 9
     for i in range(n):
         z = -g + t + (i + 0.5) * (2 * (g - t)) / n
-        al = C.box(f'aletta{i}', (2 * (g - t), 0.012, 0.07), (0, (yb + yf) / 2, z), 'alluminio', smussa=0.003)
+        al = C.box(f'aletta{i}', (2 * (g - t), 0.012, 0.07), (0, (yb + yf) / 2, z), 'alluminio', smussa=0.003, seg=1)
         al.rotation_euler.x = math.radians(-40)
         q.append(al)
     for sx in (-1, 1):

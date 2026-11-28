@@ -2,7 +2,7 @@
 # Oggetti da raccogliere. SCALA: grandezza vera (sono tutti più grandi di 15 cm).
 # Tre oggetti, ognuno appoggiato sul piano XY; origine al centro dell'ingombro. Nessuna parte mobile.
 #   L4_CordaLenzuola   corda fatta di lenzuola bianche e azzurre annodate, arrotolata a spirale a terra:
-#                      Ø 48 cm, alta 7 cm; i nodi hanno le cocche che sporgono
+#                      Ø 50 cm, alta 9 cm; i nodi hanno le cocche che sporgono
 #   L4_FilDiFerro      matassa di fil di ferro zincato Ø 22 cm, legata in tre punti, con il capo libero
 #   L4_Vernice         latta da 2,5 l (Ø 17 × 19 cm) con il manico a filo, il coperchio, l'etichetta
 #                      e le colature di vernice verde
@@ -176,7 +176,7 @@ def _corda():
             q = percorso(t0 + (t1 - t0) * i / n)
             raggi.append(1.0 + 0.1 * math.sin(i * 2.1 + k))     # il lenzuolo attorcigliato non è un tubo perfetto
             pts.append(tuple(q))
-        p.append(tubo_var(f'tratto{k}', pts, raggi, rt, colori[k], seg=6))
+        p.append(tubo_var(f'tratto{k}', pts, raggi, rt, colori[k], seg=8))
     # nodi: un groppo, con le due cocche dei lenzuoli legati che sporgono di traverso
     for k, t in enumerate(nodi):
         q = percorso(t)

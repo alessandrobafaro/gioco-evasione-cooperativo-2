@@ -6,7 +6,6 @@
 #   A16_ScalaMarinara  origine sul muro (piano y = 0) ai piedi della scala, sul tetto basso; la scala sporge verso
 #                      -Y (pioli a 20 cm dal muro, gabbia fino a 92 cm). Il bordo del tetto alto è a z = +3,50; le
 #                      pastorali scendono sul tetto alto a y = +0,40.
-import math
 from mathutils import Vector
 import comune as C
 
@@ -54,7 +53,7 @@ def costruisci(contorno=True):
     giro = [(-XM, YM), (-0.40, -0.44), (-0.33, -0.80), (0, -0.92), (0.33, -0.80), (0.40, -0.44), (XM, YM)]
     for i, z in enumerate(anelli):
         pts = [(x, y, z) for x, y in giro]
-        p.append(C.tubo(f'anello{i}', pts, 0.016, 'acciaio_zincato'))
+        p.append(C.tubo(f'anello{i}', pts, 0.016, 'acciaio_zincato', seg=6))
     for i, (x, y) in enumerate([(-0.395, -0.50), (-0.26, -0.86), (0, -0.92), (0.26, -0.86), (0.395, -0.50)]):
         p.append(C.box_da(f'corrente{i}', (x - 0.014, y - 0.014, za - 0.03), (x + 0.014, y + 0.014, zb + 0.03), 'acciaio_zincato', smussa=0.004))
     scala = C.unisci('A16_ScalaMarinara', p)

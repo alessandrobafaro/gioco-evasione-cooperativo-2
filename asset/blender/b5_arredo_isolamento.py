@@ -16,9 +16,36 @@
 #   B5_Sportello      figlio del passavivande, perno sull'asse della cerniera in basso (lato corridoio);
 #                     si apre ruotando su X da 0 a +90° e fa da mensola per il vassoio
 import math
+import bpy
 import comune as C
 
 NOME = 'B5-arredo-isolamento'
+
+
+def _tubo(nome, punti, r, mat, passi=3):
+    """Come C.tubo, ma con meno passi lungo la curva: per tubetti, ganci e cavi piccoli (un terzo dei triangoli)."""
+    cu = bpy.data.curves.new(nome, 'CURVE')
+    cu.dimensions = '3D'
+    cu.bevel_depth = r
+    cu.bevel_resolution = 2
+    cu.use_fill_caps = True
+    sp = cu.splines.new('BEZIER')
+    sp.bezier_points.add(len(punti) - 1)
+    for bp, p in zip(sp.bezier_points, punti):
+        bp.co = p
+        bp.handle_left_type = bp.handle_right_type = 'AUTO'
+    cu.resolution_u = passi
+    tmp = bpy.data.objects.new(nome + '_curva', cu)
+    C._coll.objects.link(tmp)
+    dg = bpy.context.evaluated_depsgraph_get()
+    me = bpy.data.meshes.new_from_object(tmp.evaluated_get(dg))
+    bpy.data.objects.remove(tmp)
+    bpy.data.curves.remove(cu)
+    me.materials.clear()
+    me.materials.append(C.materiale(mat))
+    ob = bpy.data.objects.new(nome, me)
+    C._coll.objects.link(ob)
+    return ob
 ZB = 0.42                   # piano della branda
 ZT = 0.75                   # piano del tavolo
 # passavivande
@@ -71,13 +98,13 @@ def _wc_lavabo():
     for n, a, b in (('sx', (-W / 2, y0 - 0.02), (-W / 2 + 0.06, y1)), ('dx', (W / 2 - 0.06, y0 - 0.02), (W / 2, y1)),
                     ('davanti', (-W / 2 + 0.06, y0 - 0.02), (W / 2 - 0.06, y0 + 0.025)), ('dietro', (-W / 2 + 0.06, y1 - 0.085), (W / 2 - 0.06, y1))):
         p.append(C.box_da('cornice_' + n, (a[0], a[1], zl - 0.005), (b[0], b[1], zl + 0.1), 'inox', smussa=0.012, seg=2))
-    p.append(C.box_da('fondo_lavandino', (-W / 2 + 0.05, y0, zl - 0.01), (W / 2 - 0.05, y1 - 0.07, zl + 0.004), 'inox', smussa=0.004))
+    p.append(C.box_da('fondo_lavandino', (-W / 2 + 0.05, y0, zl - 0.01), (W / 2 - 0.05, y1 - 0.07, zl + 0.004), 'inox', smussa=0.004, seg=1))
     p.append(C.cil('scarico', 0.022, 0.01, (0, (y0 + y1 - 0.06) / 2, zl + 0.005), 'inchiostro', seg=12))
     p.append(C.box_da('alzatina', (-W / 2, y1 - 0.06, zl + 0.1), (W / 2, y1, zl + 0.25), 'acciaio_zincato', smussa=0.02, seg=3))
     # rubinetto a becco (anche da bere) e due pulsanti a pressione sull'alzatina
     yb = y1 - 0.06
-    p.append(C.cil('becco_base', 0.022, 0.03, (0, yb - 0.012, zl + 0.17), 'inox', asse='Y', smussa=0.006, seg=12))
-    p.append(C.tubo('becco', [(0, yb - 0.02, zl + 0.17), (0, yb - 0.06, zl + 0.17), (0, yb - 0.08, zl + 0.15)], 0.011, 'inox'))
+    p.append(C.cil('becco_base', 0.022, 0.03, (0, yb - 0.012, zl + 0.17), 'inox', asse='Y', seg=12))
+    p.append(_tubo('becco', [(0, yb - 0.02, zl + 0.17), (0, yb - 0.06, zl + 0.17), (0, yb - 0.08, zl + 0.15)], 0.011, 'inox'))
     for x in (-0.17, 0.17):
         p.append(C.cil(f'ghiera{x}', 0.032, 0.012, (x, yb - 0.004, zl + 0.175), 'ferro_medio', asse='Y', smussa=0.004, seg=16))
         p.append(C.cil(f'pulsante{x}', 0.022, 0.02, (x, yb - 0.014, zl + 0.175), 'acciaio_anello', asse='Y', smussa=0.007, seg=14))
@@ -107,25 +134,25 @@ def _passavivande():
     m, y = 0.04, SP / 2
     for n, a, b in (('sx', (VX[0] - m, VZ[0] - m), (VX[0], VZ[1] + m)), ('dx', (VX[1], VZ[0] - m), (VX[1] + m, VZ[1] + m)),
                     ('su', (VX[0], VZ[1]), (VX[1], VZ[1] + m)), ('giu', (VX[0], VZ[0] - m), (VX[1], VZ[0]))):
-        p.append(C.box_da(f'cornice_{n}', (a[0], y, a[1]), (b[0], y + 0.012, b[1]), 'ferro_scuro', smussa=0.004))
+        p.append(C.box_da(f'cornice_{n}', (a[0], y, a[1]), (b[0], y + 0.012, b[1]), 'ferro_scuro', smussa=0.004, seg=1))
     # metà fisse delle cerniere e riscontro del chiavistello, lato corridoio
     for x in (-0.12, 0.12):
-        p.append(C.cil(f'cern_f{x}', 0.013, 0.06, (x, PS[1], PS[2]), 'ferro_scuro', asse='X', smussa=0.003, seg=10))
-        p.append(C.box_da(f'bandella_f{x}', (x - 0.03, -SP / 2 - 0.006, PS[2] - 0.05), (x + 0.03, -SP / 2, PS[2]), 'ferro_scuro', smussa=0.003))
-    p.append(C.box_da('riscontro', (0.08, -SP / 2 - 0.03, VZ[1] + 0.045), (0.13, -SP / 2, VZ[1] + 0.095), 'ferro_scuro', smussa=0.006))
+        p.append(C.cil(f'cern_f{x}', 0.013, 0.06, (x, PS[1], PS[2]), 'ferro_scuro', asse='X', seg=10))
+        p.append(C.box_da(f'bandella_f{x}', (x - 0.03, -SP / 2 - 0.006, PS[2] - 0.05), (x + 0.03, -SP / 2, PS[2]), 'ferro_scuro', smussa=0.003, seg=1))
+    p.append(C.box_da('riscontro', (0.08, -SP / 2 - 0.03, VZ[1] + 0.045), (0.13, -SP / 2, VZ[1] + 0.095), 'ferro_scuro', smussa=0.006, seg=1))
     pezzo = C.unisci('B5_Passavivande', p, (0, 0, 0))
 
     q = []
     ys = -SP / 2 - 0.016
-    q.append(C.box_da('pannello', (VX[0] - 0.03, ys - 0.012, PS[2]), (VX[1] + 0.03, ys + 0.012, VZ[1] + 0.03), 'verde_blindo', smussa=0.007, seg=3))
-    q.append(C.box_da('rilievo', (VX[0] + 0.02, ys - 0.02, PS[2] + 0.05), (VX[1] - 0.02, ys - 0.012, VZ[1] + 0.0), 'verde_blindo', smussa=0.004))
+    q.append(C.box_da('pannello', (VX[0] - 0.03, ys - 0.012, PS[2]), (VX[1] + 0.03, ys + 0.012, VZ[1] + 0.03), 'verde_blindo', smussa=0.007, seg=2))
+    q.append(C.box_da('rilievo', (VX[0] + 0.02, ys - 0.02, PS[2] + 0.05), (VX[1] - 0.02, ys - 0.012, VZ[1] + 0.0), 'verde_blindo', smussa=0.004, seg=1))
     for x, l in ((-0.19, 0.07), (0.0, 0.16), (0.19, 0.07)):
-        q.append(C.cil(f'cern_m{x}', 0.013, l, (x, PS[1], PS[2]), 'ferro_scuro', asse='X', smussa=0.003, seg=10))
+        q.append(C.cil(f'cern_m{x}', 0.013, l, (x, PS[1], PS[2]), 'ferro_scuro', asse='X', seg=10))
     # chiavistello con la serratura e la presa
-    q.append(C.box_da('serratura', (0.06, ys - 0.045, VZ[1] - 0.06), (0.15, ys - 0.012, VZ[1] + 0.015), 'ferro_medio', smussa=0.008))
+    q.append(C.box_da('serratura', (0.06, ys - 0.045, VZ[1] - 0.06), (0.15, ys - 0.012, VZ[1] + 0.015), 'ferro_medio', smussa=0.008, seg=1))
     q.append(C.cil('toppa', 0.009, 0.006, (0.105, ys - 0.047, VZ[1] - 0.025), 'inchiostro', asse='Y', seg=10))
-    q.append(C.box_da('catenaccio', (0.095, ys - 0.03, VZ[1] + 0.015), (0.115, ys - 0.012, VZ[1] + 0.07), 'ferro_medio', smussa=0.004))
-    q.append(C.tubo('presa', [(-0.12, ys - 0.012, VZ[1] - 0.02), (-0.12, ys - 0.05, VZ[1] - 0.03), (-0.04, ys - 0.05, VZ[1] - 0.03), (-0.04, ys - 0.012, VZ[1] - 0.02)], 0.009, 'ferro_scuro'))
+    q.append(C.box_da('catenaccio', (0.095, ys - 0.03, VZ[1] + 0.015), (0.115, ys - 0.012, VZ[1] + 0.07), 'ferro_medio', smussa=0.004, seg=1))
+    q.append(_tubo('presa', [(-0.12, ys - 0.012, VZ[1] - 0.02), (-0.12, ys - 0.05, VZ[1] - 0.03), (-0.04, ys - 0.05, VZ[1] - 0.03), (-0.04, ys - 0.012, VZ[1] - 0.02)], 0.009, 'ferro_scuro'))
     sportello = C.unisci('B5_Sportello', q, PS)
     C.figlio(sportello, pezzo)
     return pezzo, sportello
