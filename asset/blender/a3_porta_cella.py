@@ -154,11 +154,12 @@ def costruisci(contorno=True):
             cancello.rotation_euler.z = math.radians(c)
         return f
 
-    tutti = [telaio, blindo, sportello, cancello] + cont
+    # si inquadra la porta: muro e pavimento le fanno da sfondo ed escono dai bordi
+    porta = [telaio, blindo, sportello, cancello]
     return {
         'nome': NOME, 'radici': [telaio], 'contorno': cont, 'pezzi': {'blindo': blindo, 'sportello': sportello, 'cancello': cancello},
         'viste': [
-            dict(nome='chiusa', azimut=148, quota=14, lente=50, posa=posa(0, -90, 0), inquadra=tutti, margine=0.94, lato=(1000, 1100)),
-            dict(nome='aperta', azimut=212, quota=14, lente=50, posa=posa(100, 0, 0), inquadra=tutti, margine=0.94, lato=(1000, 1100)),
+            dict(nome='chiusa', azimut=148, quota=14, lente=50, posa=posa(0, -90, 0), inquadra=porta, margine=0.88, lato=(1000, 1100)),
+            dict(nome='aperta', azimut=212, quota=14, lente=50, posa=posa(100, 0, 0), inquadra=porta, margine=0.88, lato=(1000, 1100)),
         ],
     }
