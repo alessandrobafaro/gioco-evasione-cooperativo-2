@@ -1,0 +1,187 @@
+# E2 · Infermeria: armadio blindato dei farmaci e scrivania del medico.
+# Armadio 1,00 × 0,50 × 1,95 m, con la tastiera della serratura elettronica, la croce verde e i catenacci;
+# dentro, tre ripiani di scatole e flaconi. Scrivania 1,60 × 0,70 m (come in pianta), con la cassettiera a destra.
+#
+# Oggetti per il gioco (un kit: le radici sono esportate nell'origine; origine a terra al centro dell'ingombro):
+#   E2_Armadio      davanti verso -Y, contro il muro a +Y
+#     E2_Anta       figlia dell'armadio; perno sull'asse delle cerniere (spigolo davanti a sinistra);
+#                   si apre ruotando su Z da 0 a -110°
+#   E2_Scrivania    il medico siede dal lato -Y
+#     E2_Cassetto   figlio della scrivania (il primo della cassettiera); origine al centro del frontale;
+#                   si apre scorrendo verso -Y da 0 a 0,35 m
+import math
+import comune as C
+
+NOME = 'E2-armadio-farmaci'
+AW, AP, AH = 1.00, 0.50, 1.95
+SP = 0.045            # spessore delle pareti blindate
+TA = 0.07             # spessore dell'anta
+C.colori({'e2_interno': ('#E4E8EA', 0.5, 0)})
+
+
+def _armadio():
+    p = []
+    corpo = C.box_da('corpo', (-AW / 2, -AP / 2, 0.06), (AW / 2, AP / 2, AH), 'grigio_armadio', smussa=0.012, seg=2)
+    C.buca(corpo, 'vano', (AW - 2 * SP, AP, AH - 0.06 - 2 * SP), (0, -SP, (AH + 0.06) / 2))
+    p.append(corpo)
+    p.append(C.box_da('fondo_interno', (-AW / 2 + SP, AP / 2 - SP - 0.005, 0.06 + SP), (AW / 2 - SP, AP / 2 - SP, AH - SP), 'e2_interno', smussa=0))
+    p.append(C.box_da('zoccolo', (-AW / 2 + 0.03, -AP / 2 + 0.03, 0), (AW / 2 - 0.03, AP / 2 - 0.03, 0.065), 'ferro_scuro', smussa=0.008))
+    # riscontri dei catenacci sul fianco destro del vano
+    for z in (0.4, 1.0, 1.6):
+        p.append(C.box_da(f'riscontro{z}', (AW / 2 - SP - 0.004, -AP / 2 + 0.01, z - 0.04), (AW / 2 - SP + 0.002, -AP / 2 + 0.08, z + 0.04), 'ferro_scuro', smussa=0.004))
+    # ripiani con scatole e flaconi
+    zi0, zi1 = 0.06 + SP, AH - SP
+    cols = ['plastica_bianca', 'azzurro', 'cartella_gialla', 'plastica_verde', 'carta', 'cartella_rossa', 'plastica_blu']
+    n = 0
+    for k in range(4):
+        z = zi0 + (zi1 - zi0) * k / 4
+        if k:
+            p.append(C.box_da(f'ripiano{k}', (-AW / 2 + SP, -AP / 2 + 0.06, z - 0.012), (AW / 2 - SP, AP / 2 - SP, z), 'e2_interno', smussa=0.004))
+        x = -AW / 2 + SP + 0.03
+        j = 0
+        while x < AW / 2 - SP - 0.12:
+            j += 1
+            n += 1
+            if (j + k) % 4 == 0:
+                # flacone
+                r = 0.035
+                p.append(C.tornio(f'flacone{n}', [(r, z), (r, z + 0.13), (0.016, z + 0.16), (0.016, z + 0.18)], (x + r, 0.0, 0), 'plastica_bianca' if k % 2 else 'cartone', seg=10))
+                p.append(C.cil(f'tappo{n}', 0.019, 0.025, (x + r, 0.0, z + 0.19), 'plastica_rossa' if j % 2 else 'plastica_blu', seg=8))
+                x += 2 * r + 0.02
+            else:
+                w = 0.06 + 0.03 * ((j * 7 + k * 3) % 3)
+                h = 0.1 + 0.04 * ((j * 5 + k) % 3)
+                p.append(C.box(f'scatola{n}', (w, 0.22, h), (x + w / 2, 0.02, z + h / 2), cols[(j + 2 * k) % len(cols)], smussa=0.006, seg=1))
+                x += w + 0.012
+    blindo = C.unisci('E2_Armadio', p)
+
+    # anta blindata
+    q = []
+    y0, y1 = -AP / 2 - TA + 0.012, -AP / 2 + 0.012
+    x0, x1 = -AW / 2 + 0.005, AW / 2 - 0.005
+    q.append(C.box_da('anta', (x0, y0, 0.065), (x1, y1, AH - 0.005), 'grigio_armadio', smussa=0.014, seg=3))
+    # cornice in rilievo
+    b = 0.06
+    for nome, a, c in (('sx', (x0 + 0.03, 0.095), (x0 + 0.03 + b, AH - 0.035)), ('dx', (x1 - 0.03 - b, 0.095), (x1 - 0.03, AH - 0.035)),
+                       ('basso', (x0 + 0.03 + b, 0.095), (x1 - 0.03 - b, 0.095 + b)), ('alto', (x0 + 0.03 + b, AH - 0.035 - b), (x1 - 0.03 - b, AH - 0.035))):
+        q.append(C.box_da(f'cornice_{nome}', (a[0], y0 - 0.012, a[1]), (c[0], y0 + 0.002, c[1]), 'grigio_armadio', smussa=0.006))
+    # croce verde e scritta
+    zc = 1.55
+    q.append(C.box_da('targa', (-0.2, y0 - 0.018, zc - 0.17), (0.2, y0 - 0.008, zc + 0.17), 'bianco_smalto', smussa=0.012))
+    q.append(C.box('croce_v', (0.09, 0.012, 0.25), (0, y0 - 0.022, zc + 0.02), 'plastica_verde', smussa=0.006))
+    q.append(C.box('croce_o', (0.25, 0.012, 0.09), (0, y0 - 0.022, zc + 0.02), 'plastica_verde', smussa=0.006))
+    q.append(C.testo('scritta', 'FARMACI', 0.05, 0.006, (0, y0 - 0.02, zc - 0.13), (math.pi / 2, 0, 0), 'inchiostro', grassetto=0.002))
+    # tastiera della serratura elettronica, con il display e il led
+    xk, zk = 0.3, 1.12
+    q.append(C.box_da('tastiera', (xk - 0.07, y0 - 0.03, zk - 0.11), (xk + 0.07, y0, zk + 0.11), 'plastica_nera', smussa=0.012))
+    q.append(C.box_da('display', (xk - 0.05, y0 - 0.034, zk + 0.05), (xk + 0.05, y0 - 0.028, zk + 0.09), 'schermo_verde', smussa=0.003))
+    for i in range(3):
+        for j in range(4):
+            q.append(C.box(f'tasto{i}{j}', (0.026, 0.008, 0.022), (xk - 0.034 + i * 0.034, y0 - 0.033, zk + 0.02 - j * 0.032), 'plastica_grigia', smussa=0.004, seg=1))
+    q.append(C.sfera('led', 0.007, (xk + 0.055, y0 - 0.032, zk + 0.1), 'led_rosso', seg=8))
+    # maniglione a leva e toppa di riserva
+    zm = 0.95
+    q.append(C.cil('mozzo', 0.045, 0.04, (xk, y0 - 0.02, zm), 'ferro_scuro', asse='Y', smussa=0.01, seg=16))
+    q.append(C.box('leva', (0.26, 0.035, 0.05), (xk - 0.11, y0 - 0.055, zm), 'ferro_scuro', smussa=0.018, seg=3))
+    q.append(C.sfera('leva_pomo', 0.032, (xk - 0.24, y0 - 0.055, zm), 'ferro_scuro', seg=12))
+    q.append(C.cil('toppa_ghiera', 0.022, 0.016, (xk, y0 - 0.008, 0.78), 'ottone', asse='Y', smussa=0.004, seg=12))
+    q.append(C.box('toppa', (0.008, 0.01, 0.024), (xk, y0 - 0.017, 0.78), 'inchiostro', smussa=0))
+    # catenacci sullo spessore libero (si vedono ad anta aperta)
+    for z in (0.4, 1.0, 1.6):
+        q.append(C.cil(f'catenaccio{z}', 0.018, 0.05, (x1 - 0.005, (y0 + y1) / 2 + 0.01, z), 'acciaio_anello', asse='X', smussa=0.004, seg=10))
+    # dentro l'anta: il pannello chiaro e il registro dei farmaci appeso
+    q.append(C.box_da('controanta', (x0 + 0.06, y1, 0.2), (x1 - 0.06, y1 + 0.006, AH - 0.14), 'e2_interno', smussa=0.004, seg=1))
+    q.append(C.box_da('registro', (-0.14, y1 + 0.006, 1.05), (0.14, y1 + 0.016, 1.45), 'cartella_gialla', smussa=0.005, seg=1))
+    q.append(C.box_da('registro_foglio', (-0.12, y1 + 0.016, 1.07), (0.12, y1 + 0.02, 1.4), 'carta', smussa=0.002, seg=1))
+    q.append(C.box_da('registro_molla', (-0.06, y1 + 0.016, 1.39), (0.06, y1 + 0.03, 1.43), 'ferro_medio', smussa=0.006))
+    # cerniere a cilindro, sullo spigolo sinistro
+    for z in (0.3, 1.0, 1.7):
+        q.append(C.cil(f'cerniera{z}', 0.022, 0.14, (x0 - 0.008, y0 + 0.012, z), 'ferro_scuro', smussa=0.006, seg=12))
+    anta = C.unisci('E2_Anta', q, (x0 - 0.008, y0 + 0.012, 0))
+    C.figlio(anta, blindo)
+    return blindo, anta
+
+
+# ---------------------------------------------------------------- scrivania del medico
+SW, SD, SH = 1.60, 0.70, 0.75
+
+
+def _scrivania():
+    p = []
+    p.append(C.box_da('piano', (-SW / 2, -SD / 2, SH - 0.03), (SW / 2, SD / 2, SH), 'legno_chiaro', smussa=0.01, seg=3))
+    # gambe a sinistra e pannello di fondo
+    for sy in (-1, 1):
+        p.append(C.box_da(f'gamba{sy}', (-SW / 2 + 0.03, sy * (SD / 2 - 0.05) - 0.025, 0), (-SW / 2 + 0.08, sy * (SD / 2 - 0.05) + 0.025, SH - 0.03), 'ferro_medio', smussa=0.01))
+    p.append(C.box_da('traverso', (-SW / 2 + 0.03, -SD / 2 + 0.05, 0.0), (-SW / 2 + 0.08, SD / 2 - 0.05, 0.04), 'ferro_medio', smussa=0.01))
+    p.append(C.box_da('pannello_fondo', (-SW / 2 + 0.08, SD / 2 - 0.05, 0.3), (SW / 2 - 0.45, SD / 2 - 0.03, SH - 0.03), 'grigio_armadio', smussa=0.006))
+    # cassettiera a destra
+    xc0, xc1 = SW / 2 - 0.45, SW / 2 - 0.02
+    p.append(C.box_da('cassettiera', (xc0, -SD / 2 + 0.04, 0.0), (xc1, SD / 2 - 0.03, SH - 0.03), 'grigio_armadio', smussa=0.01))
+    hc = (SH - 0.03 - 0.06) / 3
+    for k in (1, 2):
+        z0 = 0.04 + (2 - k) * hc
+        p.append(C.box_da(f'frontale{k}', (xc0 + 0.015, -SD / 2 + 0.02, z0 + 0.01), (xc1 - 0.015, -SD / 2 + 0.045, z0 + hc - 0.01), 'grigio_armadio', smussa=0.008))
+        p.append(C.box(f'maniglia{k}', (0.14, 0.025, 0.02), ((xc0 + xc1) / 2, -SD / 2 + 0.01, z0 + hc - 0.05), 'ferro_scuro', smussa=0.008))
+    # sopra: computer, tastiera, cartelle dei turni, fonendoscopio e portapenne
+    p.append(C.box('monitor_piede', (0.2, 0.14, 0.015), (-0.1, 0.18, SH + 0.008), 'plastica_nera', smussa=0.006))
+    p.append(C.box('monitor_collo', (0.05, 0.03, 0.12), (-0.1, 0.2, SH + 0.07), 'plastica_nera', smussa=0.01))
+    p.append(C.box('monitor', (0.5, 0.05, 0.32), (-0.1, 0.17, SH + 0.28), 'plastica_nera', smussa=0.015, seg=2, rot=(math.radians(-6), 0, 0)))
+    p.append(C.box('schermo', (0.45, 0.008, 0.27), (-0.1, 0.143, SH + 0.285), 'schermo_acceso', smussa=0.003, seg=1, rot=(math.radians(-6), 0, 0)))
+    p.append(C.box('schermo_riga', (0.3, 0.006, 0.03), (-0.14, 0.137, SH + 0.36), 'azzurro', smussa=0, rot=(math.radians(-6), 0, 0)))
+    p.append(C.box('schermo_riga2', (0.36, 0.006, 0.12), (-0.11, 0.137, SH + 0.25), 'bianco_smalto', smussa=0, rot=(math.radians(-6), 0, 0)))
+    p.append(C.box('tastiera', (0.42, 0.14, 0.022), (-0.1, -0.12, SH + 0.011), 'plastica_bianca', smussa=0.008, rot=(0, 0, 0.03)))
+    for r in range(3):
+        p.append(C.box(f'tasti{r}', (0.38, 0.028, 0.008), (-0.1, -0.165 + r * 0.04, SH + 0.024), 'plastica_grigia', smussa=0.002, seg=1, rot=(0, 0, 0.03)))
+    p.append(C.box('mouse', (0.06, 0.1, 0.03), (0.2, -0.12, SH + 0.015), 'plastica_bianca', smussa=0.014, seg=2))
+    for k, col in enumerate(('cartella_azzurra', 'cartella_gialla', 'cartella_rossa', 'cartella_azzurra')):
+        p.append(C.box(f'cartella{k}', (0.24, 0.32, 0.018), (-0.55, 0.05, SH + 0.009 + k * 0.019), col, smussa=0.004, seg=1, rot=(0, 0, 0.1 * ((-1) ** k))))
+    p.append(C.box('foglio_turni', (0.21, 0.29, 0.004), (-0.55, 0.05, SH + 0.08), 'carta', smussa=0.001, seg=1, rot=(0, 0, 0.1)))
+    for r in range(4):
+        p.append(C.box(f'riga_turni{r}', (0.17, 0.012, 0.002), (-0.55 - 0.01 * r * 0.1, 0.13 - r * 0.05 + 0.0, SH + 0.083), 'inchiostro', smussa=0, rot=(0, 0, 0.1)))
+    p.append(C.tubo('fonendo_tubo', [(0.3, 0.1, SH + 0.01), (0.42, 0.18, SH + 0.01), (0.55, 0.1, SH + 0.01), (0.5, -0.06, SH + 0.01), (0.38, -0.03, SH + 0.01)], 0.007, 'gomma_nera'))
+    p.append(C.cil('fonendo_testa', 0.025, 0.014, (0.37, -0.035, SH + 0.008), 'inox', smussa=0.004, seg=12))
+    p.append(C.tubo('fonendo_archetto', [(0.3, 0.1, SH + 0.01), (0.26, 0.16, SH + 0.01), (0.22, 0.12, SH + 0.01)], 0.004, 'inox'))
+    p.append(C.tornio('portapenne', [(0.035, SH), (0.035, SH + 0.1), (0.032, SH + 0.1)], (0.62, 0.22, 0), 'plastica_nera', seg=12))
+    for k, (dx, col) in enumerate(((-0.01, 'plastica_blu'), (0.012, 'plastica_rossa'), (0.0, 'inchiostro'))):
+        p.append(C.cil(f'penna{k}', 0.005, 0.15, (0.62 + dx, 0.22 + 0.01 * k - 0.01, SH + 0.12), col, seg=6))
+    scr = C.unisci('E2_Scrivania', p)
+
+    # primo cassetto, mobile
+    z0 = 0.04 + 2 * hc
+    q = [C.box_da('frontale', (xc0 + 0.015, -SD / 2 + 0.02, z0 + 0.01), (xc1 - 0.015, -SD / 2 + 0.045, z0 + hc - 0.01), 'grigio_armadio', smussa=0.008)]
+    q.append(C.box_da('scatola', (xc0 + 0.03, -SD / 2 + 0.045, z0 + 0.03), (xc1 - 0.03, SD / 2 - 0.06, z0 + hc - 0.03), 'grigio_armadio', smussa=0.004))
+    q.append(C.box('maniglia', (0.14, 0.025, 0.02), ((xc0 + xc1) / 2, -SD / 2 + 0.01, z0 + hc - 0.05), 'ferro_scuro', smussa=0.008))
+    q.append(C.box('serratura', (0.025, 0.01, 0.025), ((xc0 + xc1) / 2, -SD / 2 + 0.016, z0 + hc - 0.025), 'ottone', smussa=0.003))
+    # dentro: un badge con il cordino
+    q.append(C.box('badge', (0.06, 0.09, 0.005), ((xc0 + xc1) / 2 - 0.05, -0.05, z0 + 0.035), 'plastica_bianca', smussa=0.004, seg=1))
+    q.append(C.box('badge_foto', (0.025, 0.03, 0.003), ((xc0 + xc1) / 2 - 0.06, -0.035, z0 + 0.039), 'cartella_azzurra', smussa=0, seg=1))
+    q.append(C.tubo('cordino', [((xc0 + xc1) / 2 - 0.05, -0.01, z0 + 0.035), ((xc0 + xc1) / 2 + 0.04, 0.05, z0 + 0.035), ((xc0 + xc1) / 2 + 0.08, -0.06, z0 + 0.035), ((xc0 + xc1) / 2 - 0.05, -0.09, z0 + 0.035)], 0.004, 'plastica_rossa'))
+    cas = C.unisci('E2_Cassetto', q, ((xc0 + xc1) / 2, -SD / 2 + 0.02, z0 + hc / 2))
+    C.figlio(cas, scr)
+    return scr, cas
+
+
+def costruisci(contorno=True):
+    C.collezione('E2 Armadio dei farmaci')
+    armadio, anta = _armadio()
+    scr, cas = _scrivania()
+
+    cont = []
+    if contorno:
+        cont = C.plastico(-2.1, -0.95, 1.2, 0.55, muri=('N', 'W'), alto=2.3, zoccolo=1.2)
+
+    def posa(aperto):
+        def f():
+            armadio.location = (-1.3, 0.29, 0)
+            scr.location = (0.3, 0.18, 0)
+            anta.rotation_euler.z = math.radians(-100 if aperto else 0)
+            cas.location.y = cas0 - (0.25 if aperto else 0)
+        return f
+
+    cas0 = cas.location.y
+    tutti = [armadio, anta, scr, cas] + cont
+    return {
+        'nome': NOME, 'radici': [armadio, scr], 'contorno': cont, 'pezzi': {'anta': anta, 'cassetto': cas},
+        'viste': [dict(nome='chiuso', azimut=24, quota=16, lente=50, posa=posa(False), inquadra=tutti, margine=0.95, lato=(1300, 1000)),
+                  dict(nome='aperto', azimut=24, quota=16, lente=50, posa=posa(True), inquadra=tutti, margine=0.95, lato=(1300, 1000))],
+    }

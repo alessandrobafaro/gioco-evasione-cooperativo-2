@@ -1,0 +1,211 @@
+# F5 · Spogliatoio degli agenti (primo piano, Ala C): blocco di quattro armadietti con il lucchetto, panca e cesta
+# delle divise sporche. Dalla pianta: due file di armadietti profonde 0,45 m con la panca in mezzo (0,30 m);
+# qui un blocco da 4 armadietti (1,80 × 0,45 × 1,95 m, da ripetere), una panca da 1,80 m e un carrello-cesta
+# da 0,90 × 0,60 m. Dentro ogni armadietto: cappello sul ripiano, giacca della divisa sulla gruccia, anfibi sul fondo.
+#
+# Oggetti per il gioco (origine a terra al centro dell'ingombro, davanti verso -Y):
+#   F5_Armadietti        il blocco
+#   F5_Anta_1…4          figlie del blocco, perno sulla cerniera (spigolo sinistro); si aprono su Z da 0 a -110°
+#   F5_Lucchetto_1…4     figli delle ante, origine in cima all'arco; si tolgono (lucchetti da poco)
+#   F5_Panca             la panca
+#   F5_Cesta             il carrello delle divise sporche
+import math
+import bpy
+import comune as C
+
+NOME = 'F5-spogliatoio'
+N, LW, LD, LH = 4, 0.45, 0.45, 1.95     # armadietti: quanti, larghezza di ognuno, profondità, altezza
+Z0 = 0.1                                 # piedini
+NUMERI = ['41', '42', '43', '44']
+
+C.colori({
+    'f5_anta': ('#5B86B5', 0.45, 0),
+})
+
+
+def scritta(nome, s, alto, loc, rot, mat, res=2):
+    """Scritta piatta (una faccia sola, pochi triangoli): va staccata di un paio di millimetri dalla superficie."""
+    cu = bpy.data.curves.new(nome, 'FONT')
+    cu.body = s
+    cu.size = alto
+    cu.align_x = 'CENTER'
+    cu.align_y = 'CENTER'
+    cu.resolution_u = res
+    tmp = bpy.data.objects.new(nome + '_t', cu)
+    C._coll.objects.link(tmp)
+    dg = bpy.context.evaluated_depsgraph_get()
+    me = bpy.data.meshes.new_from_object(tmp.evaluated_get(dg))
+    bpy.data.objects.remove(tmp)
+    bpy.data.curves.remove(cu)
+    me.materials.clear()
+    me.materials.append(C.materiale(mat))
+    ob = bpy.data.objects.new(nome, me)
+    C._coll.objects.link(ob)
+    ob.location = loc
+    ob.rotation_euler = rot
+    return ob
+
+
+DAVANTI = (math.pi / 2, 0, 0)
+
+
+# ---------------------------------------------------------------- armadietti
+def _contenuto(i, x, p):
+    """Ripiano con il cappello, giacca sulla gruccia, anfibi sul fondo."""
+    y0, y1 = -LD / 2, LD / 2
+    zr = 1.6
+    p.append(C.box_da(f'ripiano{i}', (x - LW / 2 + 0.02, y0 + 0.03, zr), (x + LW / 2 - 0.02, y1 - 0.02, zr + 0.015), 'grigio_armadio', smussa=0.004))
+    # cappello: calotta, fascia e visiera
+    p.append(C.cil(f'calotta{i}', 0.11, 0.06, (x, 0.0, zr + 0.065), 'blu_agenti', smussa=0.02, seg=14))
+    p.append(C.cil(f'fascia{i}', 0.1, 0.035, (x, 0.0, zr + 0.032), 'inchiostro', smussa=0.008, seg=14))
+    p.append(C.box(f'visiera{i}', (0.15, 0.08, 0.012), (x, -0.1, zr + 0.02), 'plastica_nera', smussa=0.012, seg=2, rot=(math.radians(-12), 0, 0)))
+    # asta, gruccia e giacca
+    p.append(C.cil(f'asta{i}', 0.009, LW - 0.04, (x, 0.02, zr - 0.06), 'ferro_medio', asse='X', seg=8))
+    p.append(C.tubo(f'gancio{i}', [(x, 0.02, zr - 0.05), (x + 0.015, 0.02, zr - 0.075), (x, 0.02, zr - 0.1)], 0.004, 'ferro_medio', seg=4))
+    zg = zr - 0.12
+    p.append(C.box(f'spalle{i}', (0.36, 0.13, 0.08), (x, 0.02, zg - 0.03), 'blu_agenti', smussa=0.035, seg=3))
+    p.append(C.box(f'giacca{i}', (0.32, 0.12, 0.62), (x, 0.02, zg - 0.34), 'blu_agenti', smussa=0.04, seg=3))
+    p.append(C.box(f'abbottonatura{i}', (0.015, 0.01, 0.5), (x, -0.042, zg - 0.32), 'inchiostro', smussa=0.004, seg=1))
+    p.append(C.box(f'mostrina{i}', (0.05, 0.01, 0.035), (x - 0.08, -0.044, zg - 0.14), 'ottone', smussa=0.004, seg=1))
+    # anfibi
+    for s in (-1, 1):
+        xs = x + s * 0.075
+        p.append(C.box(f'gambale{i}{s}', (0.09, 0.1, 0.2), (xs, 0.06, Z0 + 0.04 + 0.1), 'gomma_nera', smussa=0.03, seg=1))
+        p.append(C.box(f'piede{i}{s}', (0.1, 0.24, 0.08), (xs, 0.0, Z0 + 0.03 + 0.04), 'gomma_nera', smussa=0.035, seg=1))
+
+
+def _armadietti():
+    p = []
+    W = N * LW
+    a, y0, y1 = W / 2, -LD / 2, LD / 2
+    t = 0.02
+    for s in (-1, 1):
+        for sy in (-1, 1):
+            p.append(C.cil(f'piedino{s}{sy}', 0.025, Z0, (s * (a - 0.05), sy * (LD / 2 - 0.05), Z0 / 2), 'ferro_scuro', seg=8))
+    p.append(C.box_da('fondo', (-a, y0, Z0), (a, y1, Z0 + t), 'grigio_armadio', smussa=0.006))
+    p.append(C.box_da('cielo', (-a, y0, LH - t), (a, y1, LH), 'grigio_armadio', smussa=0.008))
+    p.append(C.box_da('retro', (-a, y1 - t, Z0), (a, y1, LH), 'grigio_armadio', smussa=0.006))
+    for k in range(N + 1):
+        x = -a + k * LW
+        p.append(C.box_da(f'divisorio{k}', (x - t / 2 if 0 < k < N else (x if k == 0 else x - t), y0, Z0), (x + t / 2 if 0 < k < N else (x + t if k == 0 else x), y1, LH), 'grigio_armadio', smussa=0.006))
+    for i in range(N):
+        _contenuto(i, -a + LW * (i + 0.5), p)
+    blocco = C.unisci('F5_Armadietti', p, (0, 0, 0))
+
+    ante, lucchetti = [], []
+    yd0, yd1 = y0 - 0.02, y0
+    for i in range(N):
+        xa, xb = -a + i * LW + 0.004, -a + (i + 1) * LW - 0.004
+        pv = (xa, yd0 + 0.002)
+        q = []
+        q.append(C.box_da('anta', (xa, yd0, Z0 + 0.01), (xb, yd1, LH - 0.01), 'f5_anta', smussa=0.008))
+        xc = (xa + xb) / 2
+        # feritoie in alto e in basso
+        for k in range(4):
+            for z in (LH - 0.2 - k * 0.035, Z0 + 0.12 + k * 0.035):
+                q.append(C.box_da(f'feritoia{k}{z}', (xc - 0.1, yd0 - 0.004, z), (xc + 0.1, yd0, z + 0.014), 'inchiostro', smussa=0.003, seg=1))
+        # portanome con il numero
+        q.append(C.box_da('portanome', (xc - 0.07, yd0 - 0.006, 1.44), (xc + 0.07, yd0, 1.52), 'targhetta', smussa=0.004))
+        q.append(scritta('numero', NUMERI[i], 0.05, (xc, yd0 - 0.0085, 1.48), DAVANTI, 'inchiostro'))
+        # maniglia e occhiello per il lucchetto
+        xm = xb - 0.06
+        q.append(C.box_da('maniglia_base', (xm - 0.022, yd0 - 0.012, 0.98), (xm + 0.022, yd0, 1.14), 'ferro_medio', smussa=0.006))
+        q.append(C.box_da('maniglia', (xm - 0.014, yd0 - 0.04, 1.0), (xm + 0.014, yd0 - 0.012, 1.05), 'ferro_scuro', smussa=0.006))
+        q.append(C.box_da('occhiello', (xm - 0.006, yd0 - 0.035, 1.085), (xm + 0.006, yd0 - 0.012, 1.125), 'ferro_scuro', smussa=0.003, seg=1))
+        for z in (0.35, 1.7):
+            q.append(C.cil(f'cerniera{z}', 0.009, 0.08, (pv[0], pv[1], z), 'ferro_medio', seg=8))
+        anta = C.unisci(f'F5_Anta_{i + 1}', q, (pv[0], pv[1], 0))
+        # lucchetto appeso all'occhiello
+        yl, zl = yd0 - 0.024, 1.1
+        r = [C.tubo('arco', [(xm - 0.014, yl, zl - 0.04), (xm - 0.014, yl, zl - 0.005), (xm, yl, zl + 0.01), (xm + 0.014, yl, zl - 0.005), (xm + 0.014, yl, zl - 0.04)], 0.004, 'acciaio_anello', seg=4),
+             C.box('corpo', (0.046, 0.02, 0.045), (xm, yl, zl - 0.06), 'ottone', smussa=0.008, seg=2),
+             C.cil('toppa', 0.005, 0.004, (xm, yl - 0.011, zl - 0.068), 'inchiostro', asse='Y', seg=8)]
+        lucchetto = C.unisci(f'F5_Lucchetto_{i + 1}', r, (xm, yl, zl + 0.01))
+        C.figlio(lucchetto, anta)
+        C.figlio(anta, blocco)
+        ante.append(anta)
+        lucchetti.append(lucchetto)
+    return blocco, ante, lucchetti
+
+
+# ---------------------------------------------------------------- panca
+def _panca():
+    p = []
+    L, P, H = 1.8, 0.36, 0.45
+    for s in (-1, 1):
+        x = s * (L / 2 - 0.15)
+        for sy in (-1, 1):
+            p.append(C.box_da(f'gamba{s}{sy}', (x - 0.02, sy * 0.13 - 0.02, 0.0), (x + 0.02, sy * 0.13 + 0.02, H - 0.04), 'ferro_medio', smussa=0.008))
+        p.append(C.box_da(f'traverso{s}', (x - 0.02, -0.16, H - 0.07), (x + 0.02, 0.16, H - 0.035), 'ferro_medio', smussa=0.008))
+        p.append(C.box_da(f'traverso_basso{s}', (x - 0.02, -0.15, 0.1), (x + 0.02, 0.15, 0.13), 'ferro_medio', smussa=0.008))
+        for sy in (-1, 1):
+            p.append(C.cil(f'piedino{s}{sy}', 0.024, 0.02, (x, sy * 0.13, 0.01), 'gomma_nera', seg=8))
+    # poggiascarpe e tre listelli di legno
+    for sy in (-1, 1):
+        p.append(C.box_da(f'poggiascarpe{sy}', (-L / 2 + 0.13, sy * 0.06 - 0.03, 0.1), (L / 2 - 0.13, sy * 0.06 + 0.03, 0.13), 'legno_chiaro', smussa=0.008))
+    for k in range(3):
+        y = -P / 2 + 0.06 + k * 0.12
+        p.append(C.box_da(f'listello{k}', (-L / 2, y - 0.055, H - 0.035), (L / 2, y + 0.055, H), 'legno_chiaro', smussa=0.012, seg=2))
+    # asciugamano piegato
+    p.append(C.box('asciugamano', (0.32, 0.24, 0.07), (0.5, 0.0, H + 0.035), 'lenzuolo', smussa=0.025, seg=3, rot=(0, 0, math.radians(8))))
+    p.append(C.box('asciugamano_riga', (0.325, 0.245, 0.015), (0.5, 0.0, H + 0.035), 'stoffa_blu', smussa=0.006, seg=1, rot=(0, 0, math.radians(8))))
+    return C.unisci('F5_Panca', p, (0, 0, 0))
+
+
+# ---------------------------------------------------------------- carrello delle divise sporche
+def _cesta():
+    p = []
+    L, P, H = 0.9, 0.6, 0.9
+    zr = H                      # bordo del telaio
+    for sx in (-1, 1):
+        for sy in (-1, 1):
+            x, y = sx * (L / 2 - 0.02), sy * (P / 2 - 0.02)
+            p.append(C.cil(f'montante{sx}{sy}', 0.014, zr - 0.12, (x, y, 0.12 + (zr - 0.12) / 2), 'ferro_medio', seg=8))
+            p.append(C.box_da(f'forcella{sx}{sy}', (x - 0.02, y - 0.02, 0.085), (x + 0.02, y + 0.02, 0.13), 'ferro_scuro', smussa=0.006))
+            p.append(C.cil(f'ruota{sx}{sy}', 0.045, 0.03, (x, y, 0.045), 'gomma_nera', asse='X', smussa=0.01, seg=12))
+    for z in (zr, 0.14):
+        for sy in (-1, 1):
+            p.append(C.cil(f'lungo{z}{sy}', 0.014, L - 0.04, (0, sy * (P / 2 - 0.02), z), 'ferro_medio', asse='X', seg=8))
+        for sx in (-1, 1):
+            p.append(C.cil(f'corto{z}{sx}', 0.014, P - 0.04, (sx * (L / 2 - 0.02), 0, z), 'ferro_medio', asse='Y', seg=8))
+    # sacco di tela con il risvolto sul bordo
+    p.append(C.box_da('sacco', (-L / 2 + 0.03, -P / 2 + 0.03, 0.2), (L / 2 - 0.03, P / 2 - 0.03, zr - 0.02), 'tela_grezza', smussa=0.06, seg=3))
+    for sy in (-1, 1):
+        p.append(C.box_da(f'risvolto{sy}', (-L / 2 - 0.005, sy * (P / 2 - 0.02) - 0.022, zr - 0.12), (L / 2 + 0.005, sy * (P / 2 - 0.02) + 0.022, zr + 0.02), 'tela_grezza', smussa=0.018, seg=2))
+    for sx in (-1, 1):
+        p.append(C.box_da(f'risvolto_c{sx}', (sx * (L / 2 - 0.02) - 0.022, -P / 2 - 0.005, zr - 0.12), (sx * (L / 2 - 0.02) + 0.022, P / 2 + 0.005, zr + 0.02), 'tela_grezza', smussa=0.018, seg=2))
+    # cartellino cucito sul davanti
+    p.append(C.box_da('cartellino', (-0.17, -P / 2 - 0.03, zr - 0.3), (0.17, -P / 2 - 0.022, zr - 0.18), 'targhetta', smussa=0.006))
+    p.append(scritta('scritta', 'DIVISE', 0.06, (0, -P / 2 - 0.034, zr - 0.24), DAVANTI, 'inchiostro'))
+    # divise ammucchiate che spuntano dal sacco, e una manica che pende fuori
+    for k, (x, y, z, r, sx, sy, sz, mat) in enumerate([
+            (-0.18, -0.05, zr - 0.02, 12, 0.34, 0.3, 0.14, 'blu_agenti'), (0.15, 0.06, zr - 0.01, -20, 0.36, 0.28, 0.15, 'blu_agenti'),
+            (0.02, -0.1, zr + 0.04, 35, 0.28, 0.2, 0.1, 'stoffa_blu'), (-0.05, 0.12, zr + 0.03, -5, 0.3, 0.18, 0.1, 'azzurro')]):
+        p.append(C.box(f'divisa{k}', (sx, sy, sz), (x, y, z), mat, smussa=0.05, seg=3, rot=(math.radians(4), math.radians(-6), math.radians(r))))
+    p.append(C.tubo('manica', [(0.28, -0.12, zr + 0.03), (0.42, -0.2, zr + 0.02), (0.47, -0.3, zr - 0.08), (0.46, -0.33, zr - 0.25)], 0.04, 'blu_agenti', seg=8))
+    return C.unisci('F5_Cesta', p, (0, 0, 0))
+
+
+def costruisci(contorno=True):
+    C.collezione('F5 Spogliatoio')
+    blocco, ante, lucchetti = _armadietti()
+    panca = _panca()
+    cesta = _cesta()
+
+    cont = []
+    if contorno:
+        cont = C.plastico(-1.6, -1.7, 2.6, 0.24, muri=('N', 'W'), alto=2.4)
+
+    def posa():
+        blocco.location = (-0.45, 0.0, 0)
+        ante[0].rotation_euler.z = math.radians(-105)
+        lucchetti[0].hide_render = True          # il lucchetto dell'armadietto aperto è stato tolto
+        panca.location = (-0.45, -0.95, 0)
+        cesta.location = (1.85, -0.55, 0)
+        cesta.rotation_euler.z = math.radians(-12)
+
+    return {
+        'nome': NOME, 'radici': [blocco, panca, cesta], 'contorno': cont,
+        'pezzi': {**{f'anta_{i + 1}': a for i, a in enumerate(ante)}, **{f'lucchetto_{i + 1}': l for i, l in enumerate(lucchetti)}},
+        'viste': [dict(nome='', azimut=26, quota=20, lente=50, posa=posa, inquadra=[blocco, panca, cesta] + cont, margine=0.95, lato=(1200, 1050))],
+    }

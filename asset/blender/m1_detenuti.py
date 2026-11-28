@@ -1,0 +1,135 @@
+# M1 · I quattro detenuti giocabili, ognuno in abiti propri e nei quattro travestimenti (lavorante, cuoco, agente,
+# medico): 4 × 5 = 20 modelli. In Italia i detenuti vestono abiti propri: ognuno ha un colore dominante, una sagoma,
+# una testa e un segno suo, che restano riconoscibili anche sotto i travestimenti (taglia, pelle, capelli, barba,
+# occhiali, baffi). I nomi dei giocatori sono i loro colori:
+#   Rosso    grosso e alto (1,88), testa rasata e barba nera; felpa rossa col cappuccio, pantaloni della tuta grigi
+#   Giallo   magro e alto (1,80), ricci castani e occhiali neri squadrati; maglietta gialla, jeans
+#   Azzurro  basso e tondo (1,67), baffi e capelli grigi, coppola; camicia azzurra a maniche corte, pantaloni beige
+#   Verde    medio (1,76), capelli afro e berretto di lana arancione; giacca della tuta verde con la zip, tuta nera
+# Travestimenti: lavorante (casacca e pantaloni grigi della divisa da lavoro), cuoco (giacca doppiopetto, cappello,
+# grembiule), agente (la stessa divisa di M2), medico (camice e stetoscopio sopra gli abiti propri). Il cappello
+# proprio (coppola, berretto) si toglie sotto i travestimenti.
+#
+# Oggetti per il gioco: M1_<Colore>_<Abito>, es. M1_Rosso_Propri, M1_Rosso_Lavorante, M1_Rosso_Cuoco,
+# M1_Rosso_Agente, M1_Rosso_Medico. Ognuno è una mesh sola in T-pose per l'auto-rig di Mixamo, con l'origine a
+# terra fra i piedi, e guarda verso -Y; tutti nell'origine. Nessuna parte mobile. Ognuno è esportato anche da solo
+# in modelli/personaggi/<nome>.fbx. Il corpo lo costruisce personaggi.py.
+import os
+import bpy
+import comune as C
+import personaggi as P
+
+NOME = 'M1-detenuti'
+
+GIOCATORI = {
+    'Rosso': dict(
+        corpo=dict(altezza=1.88, corporatura='robusta', pelle='pelle_2', capelli=('rasati', 'm_rasato'),
+                   faccia=dict(barba='piena', peli='capelli_neri', sopracciglia='folte', naso='grosso', bocca='ghigno', mascella=0.08)),
+        propri=dict(
+            sopra=dict(colore='m_rosso', maniche='lunghe', collo='cappuccio', fascia=True, tasca='marsupio'),
+            sotto=dict(colore='m_grigio_tuta', tipo='tuta'),
+            scarpe=dict(colore='m_nero_tuta', tipo='ginnastica', suola='m_suola', lacci='m_suola'),
+        ), accessori=[]),
+    'Giallo': dict(
+        corpo=dict(altezza=1.80, corporatura='magra', pelle='pelle_1', capelli=('ricci', 'capelli_castani'),
+                   faccia=dict(occhiali='quadri', naso='lungo', sopracciglia='alte', bocca='sorriso', mascella=0.24)),
+        propri=dict(
+            sopra=dict(colore='m_giallo', maniche='corte', collo='giro', orlo='fuori'),
+            sotto=dict(colore='m_jeans', orlo_colore='m_jeans'),
+            scarpe=dict(colore='m_cuoio', tipo='ginnastica', suola='m_suola'),
+        ), accessori=['orologio']),
+    'Azzurro': dict(
+        corpo=dict(altezza=1.67, corporatura='tonda', pelle='pelle_3', capelli=('calvo', 'capelli_grigi'),
+                   faccia=dict(baffi='folti', sopracciglia='folte', naso='grosso', bocca='contento', palpebre=True, mascella=0.1)),
+        propri=dict(
+            sopra=dict(colore='m_azzurro', maniche='corte', collo='colletto', orlo='fuori', bottoni=4, tasca='petto'),
+            sotto=dict(colore='m_beige'),
+            cintura='m_cuoio',
+            scarpe=dict(colore='m_cuoio', tipo='scarpe'),
+            cappello='coppola',
+        ), accessori=[]),
+    'Verde': dict(
+        corpo=dict(altezza=1.76, corporatura='media', pelle='pelle_4', capelli=('afro', 'capelli_neri'),
+                   faccia=dict(sopracciglia='normali', naso='tondo', bocca='contento', mascella=0.2)),
+        propri=dict(
+            sopra=dict(colore='m_verde', maniche='lunghe', collo='zip', zip=True, zip_colore='m_suola', fascia=True,
+                       fascia_colore='m_nero_tuta', polsini='m_nero_tuta', righe='m_suola'),
+            sotto=dict(colore='m_nero_tuta', tipo='tuta', riga='m_suola'),
+            scarpe=dict(colore='m_suola', tipo='ginnastica', suola='m_nero_tuta', lacci='m_nero_tuta'),
+            cappello=('lana', 'm_lana_arancio'),
+        ), accessori=[]),
+}
+
+ABITI = ('Propri', 'Lavorante', 'Cuoco', 'Agente', 'Medico')
+
+
+def _abiti(g, tipo):
+    """Abiti e accessori del giocatore g nel travestimento tipo."""
+    propri = g['propri']
+    if tipo == 'Propri':
+        return dict(propri), list(g['accessori'])
+    if tipo == 'Lavorante':
+        return dict(
+            sopra=dict(colore='m_lavorante', maniche='corte', collo='colletto', orlo='fuori', bottoni=4, tasca='petto'),
+            sotto=dict(colore='m_lavorante_scuro'),
+            scarpe=dict(colore='m_cuoio_nero', tipo='scarponi'),
+        ), []
+    if tipo == 'Cuoco':
+        return dict(
+            sopra=dict(colore='m_bianco_stoffa', maniche='lunghe', collo='coreana', orlo='fuori', bottoni='doppio',
+                       bottoni_colore='m_quadri_cuoco'),
+            sotto=dict(colore='m_quadri_cuoco'),
+            grembiule=dict(tipo='vita', colore='m_bianco_stoffa'),
+            scarpe=dict(colore='m_cuoio_nero', tipo='zoccoli'),
+            cappello='cuoco',
+        ), []
+    if tipo == 'Agente':
+        return P.abiti_agente()
+    # medico: camice e stetoscopio sopra gli abiti propri, senza cappello; il cappuccio sparisce sotto il camice
+    ab = dict(propri)
+    ab.pop('cappello', None)
+    sopra = dict(ab['sopra'])
+    if sopra.get('collo') == 'cappuccio':
+        sopra['collo'] = 'giro'
+    sopra.pop('fascia', None)
+    sopra.pop('tasca', None)
+    sopra['orlo'] = 'dentro'
+    ab['sopra'] = sopra
+    ab['giacca'] = dict(tipo='camice', colore='m_camice')
+    return ab, ['stetoscopio', 'badge']
+
+
+def costruisci(contorno=True):
+    C.collezione('M1 Detenuti')
+    os.makedirs(os.path.join(C.DIR_MODELLI, 'personaggi'), exist_ok=True)
+    tutti = {}
+    for colore, g in GIOCATORI.items():
+        for tipo in ABITI:
+            abiti, acc = _abiti(g, tipo)
+            nome = f'M1_{colore}_{tipo}'
+            tutti[nome] = P.personaggio(nome, abiti=abiti, accessori=acc, **g['corpo'])
+    for nome, ob in tutti.items():
+        C.esporta_fbx('personaggi/' + nome, [ob])
+
+    propri = [tutti[f'M1_{c}_Propri'] for c in GIOCATORI]
+    varianti = [tutti[f'M1_Rosso_{t}'] for t in ABITI]
+
+    cont = []
+    if contorno:
+        cont = C.plastico(-5.2, -1.2, 5.2, 0.7, muri=('N',), alto=2.6)
+
+    def mostra(quali, spazio):
+        for o in tutti.values():
+            o.hide_render = o not in quali
+            o.location = (0, 0, 0)
+        C.in_fila(quali, spazio=spazio)
+
+    return {
+        'nome': NOME, 'radici': list(tutti.values()), 'contorno': cont, 'fbx': True,
+        'viste': [
+            dict(nome='propri', azimut=14, quota=7, lente=60, posa=lambda: mostra(propri, 0.12), inquadra=propri,
+                 margine=0.94, lato=(2000, 820)),
+            dict(nome='travestimenti', azimut=14, quota=7, lente=60, posa=lambda: mostra(varianti, 0.08), inquadra=varianti,
+                 margine=0.94, lato=(2200, 760)),
+        ],
+    }
