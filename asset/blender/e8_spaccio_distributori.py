@@ -16,7 +16,8 @@ import random
 import comune as C
 
 NOME = 'E8-spaccio-distributori'
-C.colori({'e8_interno': ('#F4F1E6', 0.5, 0), 'e8_marrone_caffe': ('#6B4429', 0.6, 0)})
+C.colori({'e8_interno': ('#F4F1E6', 0.5, 0), 'e8_marrone_caffe': ('#6B4429', 0.6, 0),
+          'e8_vetrina': ('#BFE3F0', 0.05, 0, 0.15)})     # vetro più trasparente: le merendine si devono vedere
 
 
 # ---------------------------------------------------------------- banco dello spaccio
@@ -134,7 +135,7 @@ def _snack():
             p.append(C._oggetto(f'spira{r}{c}', C._toro(0.035, 0.004, 10, 4), 'acciaio_anello', (x, yf + 0.16, z + 0.04), (math.pi / 2, 0, 0), 0, 1))
             p.append(C.box(f'merendina{r}{c}', (0.085, 0.04, alto), (x, yf + 0.06, z + 0.004 + alto / 2), col, smussa=0.014, seg=2, rot=(math.radians(-8), 0, 0)))
             p.append(C.box(f'prezzo{r}{c}', (0.04, 0.004, 0.015), (x, yf + 0.008, z - 0.004), 'targhetta', smussa=0, seg=1))
-    p.append(C.box_da('vetro', (x0, yf - 0.012, z0), (x1, yf - 0.006, z1), 'vetro', smussa=0.002))
+    p.append(C.box_da('vetro', (x0, yf - 0.012, z0), (x1, yf - 0.006, z1), 'e8_vetrina', smussa=0.002))
     # colonna dei comandi a destra
     xc = DW / 2 - 0.11
     p.append(C.box_da('pannello', (xc - 0.08, yf - 0.02, 0.5), (xc + 0.08, yf + 0.004, DH - 0.12), 'plastica_grigia', smussa=0.01))

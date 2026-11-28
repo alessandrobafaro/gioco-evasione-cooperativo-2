@@ -116,7 +116,7 @@ def costruisci(contorno=True):
 
     cont = []
     if contorno:
-        x0, x1 = -1.75, 1.6
+        x0, x1 = -1.75, 2.0
         cont += C.plastico(x0, -2.0, x1, 0, muri=('N', 'W'), alto=2.5)
         C.collezione('Anteprima (non si esporta)')
         # parete piastrellata e una seconda doccia accanto
