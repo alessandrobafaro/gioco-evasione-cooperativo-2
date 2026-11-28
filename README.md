@@ -1,7 +1,7 @@
 # Gioco evasione cooperativo 2
 
 Gioco di evasione dal carcere in terza persona, cooperativo, per 4 giocatori.
-Per ora qui dentro c'è solo il **progetto del carcere**: le planimetrie. Il gioco vero non è ancora cominciato.
+Per ora qui dentro c'è solo il **progetto del carcere**: le planimetrie e una prima proposta di vie di fuga. Il gioco vero non è ancora cominciato.
 
 ## Che cosa c'è
 
@@ -14,6 +14,7 @@ Sono pagine normali: si scaricano e si aprono con un doppio clic.
 | `1-carcere-quattro-livelli.html` | Il carcere intero: un edificio a corte di 54 × 44 m su quattro livelli (sotterraneo, piano terra, primo piano, tetti), con la sezione e l'elenco di scale, montacarichi e condotti che uniscono i piani. |
 | `2-stanze-in-dettaglio.html` | 28 tavole, una per stanza (o gruppo di stanze piccole), ritagliate dalle piante del file 1: stesse misure, stesse porte. Ogni tavola dice dove sta la stanza, com'è nella realtà e che cosa ci si può fare in gioco. |
 | `3-stanze-tipo-prima-bozza.html` | La prima bozza: 12 stanze di carcere "tipo", non legate a un edificio preciso. Serve come riferimento, le misure non coincidono con quelle dei file 1 e 2. |
+| `4-vie-di-fuga.html` | Le quattro vie di fuga (cunicolo, tetti, furgone, finestra dell'officina) raccontate a tavole, una per passo, sulle piante del file 1: dove sta ogni giocatore, che cosa prende, dove lo porta. |
 
 Le misure sono quelle vere di un carcere. Con la telecamera in terza persona e quattro personaggi conviene
 ingrandire tutto di 1,3–1,5 volte, o almeno portare i corridoi a 2,5 m e le porte a 1,2 m.
@@ -26,10 +27,12 @@ Servono solo a chi vuole cambiare le piante. Ogni stanza è descritta in metri d
 - `gen2.js` — il carcere su quattro livelli (file 1).
 - `gen3.js` — le stanze in dettaglio (file 2). Usa gli stessi muri di `gen2.js`.
 - `gen.js` — la prima bozza (file 3).
-- `style.css`, `style2.css` — colori e caratteri delle pagine.
+- `gen4.js` — le vie di fuga (file 4). Ogni passo è un ritaglio delle piante di `gen2.js` con sopra giocatori, percorsi e oggetti.
+- `style.css`, `style2.css`, `style3.css` — colori e caratteri delle pagine.
 
 Per rifare una pagina dopo una modifica: `node strumenti/gen2.js` (serve Node.js). Il programma scrive il
-contenuto della pagina accanto a sé, nella cartella `strumenti/`.
+contenuto della pagina accanto a sé, nella cartella `strumenti/`. Fa eccezione `gen4.js`, che riscrive anche
+`planimetrie/4-vie-di-fuga.html`.
 
 ## Il carcere in breve
 
