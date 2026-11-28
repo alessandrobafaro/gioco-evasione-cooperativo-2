@@ -1,26 +1,46 @@
-# Costruisce gli asset: per ciascuno salva il .blend, esporta il .glb e fa le anteprime.
+# Costruisce gli asset: per ciascuno salva il .blend, esporta il .glb (e l'.fbx se serve) e fa le anteprime.
+# Ogni oggetto è un file <lettera><numero>_<nome>.py in questa cartella: il codice (B1, A3, ...) viene dal nome.
 #
-#   python asset/blender/genera.py            tutti (serve il modulo bpy: pip install bpy)
+#   python asset/blender/genera.py            tutti, più la tavola d'insieme e le tavole per categoria
 #   python asset/blender/genera.py B1 L1      solo quelli indicati
-#   python asset/blender/genera.py --veloce   anteprime piccole, per provare
+#   python asset/blender/genera.py C          tutti quelli di una categoria
+#   python asset/blender/genera.py B1 --veloce   anteprime piccole, per provare
+#   python asset/blender/genera.py TAVOLE     rifà solo l'insieme e le tavole, dalle anteprime che ci sono
 #   blender -b -P asset/blender/genera.py -- B1   la stessa cosa con Blender installato
-import sys, os, importlib
+# Serve il modulo bpy (pip install bpy, Python 3.13) oppure Blender.
+import sys, os, re, importlib
 
-sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+QUI = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, QUI)
 import comune as C
 
-OGGETTI = {
-    'B1': 'b1_letto_a_castello',
-    'A3': 'a3_porta_cella',
-    'I1': 'i1_telecamera',
-    'L1': 'l1_chiave',
-}
+
+def _chiave(codice):
+    return codice[0], int(codice[1:])
+
+
+OGGETTI = {}
+for f in os.listdir(QUI):
+    m = re.match(r'^([a-z])(\d+)_\w+\.py$', f)
+    if m:
+        OGGETTI[m.group(1).upper() + m.group(2)] = f[:-3]
+OGGETTI = dict(sorted(OGGETTI.items(), key=lambda kv: _chiave(kv[0])))
 
 arg = sys.argv[sys.argv.index('--') + 1:] if '--' in sys.argv else sys.argv[1:]
 veloce = '--veloce' in arg
-scelti = [a.upper() for a in arg if not a.startswith('--')] or list(OGGETTI)
-insieme = 'INSIEME' in scelti or len(scelti) == len(OGGETTI)
-scelti = [s for s in scelti if s in OGGETTI]
+richiesti = [a.upper() for a in arg if not a.startswith('--')]
+tutto = not richiesti
+tavole = tutto or 'TAVOLE' in richiesti
+scelti = []
+for r in richiesti:
+    if r in OGGETTI:
+        scelti.append(r)
+    elif len(r) == 1 and r.isalpha():
+        scelti += [k for k in OGGETTI if k[0] == r]
+    elif r != 'TAVOLE':
+        sys.exit(f'codice sconosciuto: {r}')
+if tutto:
+    scelti = list(OGGETTI)
 
 
 def anteprime(info):
@@ -37,22 +57,26 @@ def anteprime(info):
         C.rendi(os.path.join(C.DIR_ANTEPRIME, info['nome'] + suff + '.png'))
 
 
-fatti = []
 for codice in scelti:
     mod = importlib.import_module(OGGETTI[codice])
     C.nuova_scena()
     info = mod.costruisci()
     C.salva_blend(info['nome'])
     C.esporta_glb(info['nome'], info['radici'])
+    if info.get('fbx'):
+        C.esporta_fbx(info['nome'], info['radici'])
     anteprime(info)
-    print(f'== {codice} fatto: {info["nome"]}')
+    print(f'== {codice} fatto: {info["nome"]}', flush=True)
 
-if insieme:
+if tavole:
     import insieme as I
     C.nuova_scena()
-    anteprime(I.costruisci({k: importlib.import_module(m) for k, m in OGGETTI.items()}))
+    anteprime(I.costruisci({k: importlib.import_module(OGGETTI[k]) for k in ('A3', 'B1', 'I1', 'L1')}))
     print('== insieme fatto')
-    # tavola riassuntiva con tutte le anteprime
-    tutte = sorted(f for f in os.listdir(C.DIR_ANTEPRIME) if f.endswith('.png') and f != 'tavola.png')
-    tutte.sort(key=lambda f: f == 'insieme.png')
-    C.tavola([os.path.join(C.DIR_ANTEPRIME, f) for f in tutte], os.path.join(C.DIR_ANTEPRIME, 'tavola.png'), colonne=3, lato=700)
+    # una tavola per categoria, con le anteprime che ci sono
+    png = sorted(f for f in os.listdir(C.DIR_ANTEPRIME) if f.endswith('.png') and not f.startswith(('tavola', 'insieme')))
+    for lettera in sorted({f[0] for f in png if re.match(r'^[A-Z]\d', f)}):
+        fs = sorted((f for f in png if re.match(rf'^{lettera}\d+-', f)), key=lambda f: int(re.match(r'^[A-Z](\d+)', f).group(1)))
+        C.tavola([os.path.join(C.DIR_ANTEPRIME, f) for f in fs], os.path.join(C.DIR_ANTEPRIME, f'tavola-{lettera}.png'),
+                 colonne=4 if len(fs) > 6 else 3, lato=600)
+        print(f'== tavola {lettera}: {len(fs)} immagini')

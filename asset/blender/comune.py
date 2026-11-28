@@ -1,5 +1,6 @@
 # Attrezzi comuni per gli asset del carcere: palette, pezzi arrotondati, esportazione e anteprime.
 # Le misure sono in metri, Z in alto. Ogni oggetto si costruisce in un file a parte (b1_..., a3_..., ...).
+# Le regole di stile e le convenzioni sono in STILE.md, qui accanto.
 import bpy, bmesh, math, os
 import numpy as np
 from mathutils import Vector, Matrix, Euler
@@ -10,7 +11,7 @@ DIR_MODELLI = os.path.join(RADICE, 'modelli')
 DIR_ANTEPRIME = os.path.join(RADICE, 'anteprime')
 
 # ---------------------------------------------------------------- palette
-# nome: (colore sRGB, ruvidità, luce propria)
+# nome: (colore sRGB, ruvidità, luce propria[, opacità]). I colori nuovi di un solo oggetto si aggiungono con colori().
 PALETTA = {
     'verde_blindo':   ('#5E8F7B', 0.45, 0),
     'ferro_scuro':    ('#3C424B', 0.40, 0),
@@ -32,6 +33,80 @@ PALETTA = {
     'rosso_etichetta': ('#D8432F', 0.50, 0),
     'targhetta':      ('#F2EFE4', 0.50, 0),
     'inchiostro':     ('#23262B', 0.60, 0),
+    # legni
+    'legno_chiaro':   ('#C99A62', 0.70, 0),
+    'legno_scuro':    ('#8A5A3B', 0.70, 0),
+    'compensato':     ('#D8B887', 0.80, 0),
+    # metalli e vernici
+    'inox':           ('#C4CCD3', 0.30, 0),
+    'alluminio':      ('#CDD3D8', 0.35, 0),
+    'acciaio_zincato': ('#A9B3B8', 0.45, 0),
+    'rame':           ('#C4743F', 0.35, 0),
+    'ruggine':        ('#9A5B3A', 0.85, 0),
+    'grigio_armadio': ('#B7BEC3', 0.50, 0),
+    'verde_istituto': ('#7FA38E', 0.50, 0),
+    'blu_agenti':     ('#2F4A6E', 0.60, 0),
+    'azzurro':        ('#7FB3D5', 0.50, 0),
+    'giallo_sicurezza': ('#F2C230', 0.50, 0),
+    'rosso_sicurezza': ('#D9382E', 0.45, 0),
+    'arancio':        ('#E8833A', 0.50, 0),
+    'bianco_smalto':  ('#F1F0EA', 0.30, 0),
+    'ceramica':       ('#F4F3EE', 0.20, 0),
+    # muri, pavimenti, esterni
+    'cemento':        ('#B5B0A6', 0.90, 0),
+    'cemento_scuro':  ('#8F8A82', 0.90, 0),
+    'mattone':        ('#B5654A', 0.90, 0),
+    'piastrella':     ('#DCE3E1', 0.40, 0),
+    'linoleum':       ('#9DAE9A', 0.60, 0),
+    'asfalto':        ('#55585C', 0.95, 0),
+    'campo_verde':    ('#6FA35A', 0.90, 0),
+    'linee_campo':    ('#F4F4F0', 0.90, 0),
+    'pannello_solare': ('#2C4A78', 0.25, 0),
+    # tessuti
+    'tela_grezza':    ('#CDBE9C', 0.95, 0),
+    'stoffa_blu':     ('#4F6D9A', 0.95, 0),
+    'stoffa_verde':   ('#5F8A5A', 0.95, 0),
+    'stoffa_grigia':  ('#8E9399', 0.95, 0),
+    'stoffa_arancio': ('#E07A3A', 0.95, 0),
+    'stoffa_rossa':   ('#B9483B', 0.95, 0),
+    'similpelle':     ('#6B4A3A', 0.60, 0),
+    # carta e cartone
+    'carta':          ('#F3EEDD', 0.90, 0),
+    'cartone':        ('#C49A6C', 0.90, 0),
+    'cartella_gialla': ('#E8C35A', 0.80, 0),
+    'cartella_azzurra': ('#8DB6D9', 0.80, 0),
+    'cartella_rossa': ('#C9574A', 0.80, 0),
+    # plastiche
+    'plastica_nera':  ('#2E3137', 0.50, 0),
+    'plastica_blu':   ('#3F78C0', 0.40, 0),
+    'plastica_rossa': ('#D64535', 0.40, 0),
+    'plastica_verde': ('#4FA36A', 0.40, 0),
+    'plastica_gialla': ('#F0C33C', 0.40, 0),
+    'plastica_arancio': ('#EE8A3C', 0.40, 0),
+    # vetri (quarto valore: opacità) e schermi, luci
+    'vetro':          ('#A8D4E6', 0.05, 0, 0.35),
+    'vetro_blindato': ('#8FC1D6', 0.05, 0, 0.5),
+    'acqua':          ('#6FB7D6', 0.05, 0, 0.6),
+    'schermo':        ('#2B3A4A', 0.20, 0),
+    'schermo_acceso': ('#6FD0E8', 0.20, 1.5),
+    'schermo_verde':  ('#5FE08A', 0.20, 1.5),
+    'led_verde':      ('#46E06A', 0.30, 6),
+    'luce_neon':      ('#F4F8FF', 0.30, 3),
+    'luce_gialla':    ('#FFE7A0', 0.30, 3),
+    # cibo
+    'pane':           ('#D9A25B', 0.90, 0),
+    'cibo':           ('#E2B45A', 0.80, 0),
+    'sugo':           ('#C2412E', 0.60, 0),
+    # personaggi
+    'pelle_1':        ('#F1C9A5', 0.70, 0),
+    'pelle_2':        ('#D9A27A', 0.70, 0),
+    'pelle_3':        ('#A8714A', 0.70, 0),
+    'pelle_4':        ('#6E4630', 0.70, 0),
+    'capelli_neri':   ('#2A2420', 0.80, 0),
+    'capelli_castani': ('#6B4429', 0.80, 0),
+    'capelli_biondi': ('#D8B25E', 0.80, 0),
+    'capelli_grigi':  ('#A9A9A6', 0.80, 0),
+    'bianco_occhi':   ('#FAFAF7', 0.40, 0),
     # solo anteprima: pavimento e muri del plastico
     'pavimento':      ('#C9C2B2', 0.90, 0),
     'intonaco':       ('#EEE7D6', 0.90, 0),
@@ -49,12 +124,25 @@ def lin(h):
     return tuple(x / 12.92 if x <= 0.04045 else ((x + 0.055) / 1.055) ** 2.4 for x in c) + (1.0,)
 
 
+def colori(nuovi):
+    """Aggiunge colori alla palette. I nomi nuovi cominciano con il codice dell'oggetto (es. 'c4_sagome')."""
+    for k, v in nuovi.items():
+        if k in PALETTA and PALETTA[k] != v:
+            raise ValueError(f'colore {k} già in palette con un altro valore')
+        PALETTA[k] = v
+
+
+def _voce(nome):
+    v = PALETTA[nome]
+    return v[0], v[1], v[2], (v[3] if len(v) > 3 else 1.0)
+
+
 def materiale(nome):
     """Materiale semplice (Principled BSDF): è quello che arriva al motore di gioco."""
     m = bpy.data.materials.get('M_' + nome)
     if m:
         return m
-    hexc, rough, luce = PALETTA[nome]
+    hexc, rough, luce, alfa = _voce(nome)
     m = bpy.data.materials.new('M_' + nome)
     m.diffuse_color = lin(hexc)
     nt = m.node_tree
@@ -67,6 +155,12 @@ def materiale(nome):
     if luce:
         b.inputs['Emission Color'].default_value = lin(hexc)
         b.inputs['Emission Strength'].default_value = luce
+    if alfa < 1:
+        b.inputs['Alpha'].default_value = alfa
+        try:
+            m.surface_render_method = 'BLENDED'
+        except Exception:
+            pass
     nt.links.new(b.outputs['BSDF'], out.inputs['Surface'])
     return m
 
@@ -174,6 +268,34 @@ def sfera(nome, r, loc, mat, seg=16, scala=(1, 1, 1)):
 
 def toro(nome, R, r, loc, mat, rot=(0, 0, 0), schiaccia=1.0, seg=24):
     return _oggetto(nome, _toro(R, r, seg, 10, schiaccia), mat, loc, rot, 0, 1)
+
+
+def tornio(nome, profilo, loc, mat, seg=16, rot=(0, 0, 0), smussa=0.0):
+    """Solido di rotazione attorno a Z: profilo = [(raggio, quota), ...] dal basso in alto.
+    Un raggio 0 chiude a punta; altrimenti le estremità si chiudono con un tappo piatto."""
+    bm = bmesh.new()
+    anelli = []
+    for r, z in profilo:
+        if r <= 1e-6:
+            anelli.append([bm.verts.new((0, 0, z))])
+        else:
+            anelli.append([bm.verts.new((r * math.cos(2 * math.pi * i / seg), r * math.sin(2 * math.pi * i / seg), z)) for i in range(seg)])
+    for A, B in zip(anelli, anelli[1:]):
+        if len(A) == 1 and len(B) == 1:
+            continue
+        for i in range(seg):
+            j = (i + 1) % seg
+            if len(A) == 1:
+                bm.faces.new((A[0], B[i], B[j]))
+            elif len(B) == 1:
+                bm.faces.new((A[i], A[j], B[0]))
+            else:
+                bm.faces.new((A[i], A[j], B[j], B[i]))
+    for anello in (anelli[0], anelli[-1]):
+        if len(anello) > 2:
+            bm.faces.new(anello)
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    return _oggetto(nome, bm, mat, loc, rot, smussa, 2)
 
 
 def tubo(nome, punti, r, mat, seg=10):
@@ -303,6 +425,58 @@ def figlio(f, padre):
 
 
 # ---------------------------------------------------------------- oggetti di contorno per le anteprime
+def plastico(x0, y0, x1, y1, muri=('N', 'W'), alto=2.3, spessore=0.12, zoccolo=1.2):
+    """Pavimento a lastra con i muri dipinti a due colori, come un plastico (non si esporta).
+    muri: 'N' lungo il lato +Y, 'S' lungo -Y, 'E' lungo +X, 'W' lungo -X; stanno fuori dal rettangolo."""
+    global _coll
+    prima = _coll
+    collezione('Anteprima (non si esporta)')
+    t, z = spessore, 0.006
+    zoccolo = min(zoccolo, alto)
+    X0, X1 = x0 - (t if 'W' in muri else 0), x1 + (t if 'E' in muri else 0)
+    Y0, Y1 = y0 - (t if 'S' in muri else 0), y1 + (t if 'N' in muri else 0)
+    out = [box_da('pavimento', (X0, Y0, -0.08), (X1, Y1, 0), 'pavimento', smussa=0.02)]
+    for m in muri:
+        if m == 'N':
+            out += [box_da('muro_N', (X0, y1, 0), (X1, y1 + t, alto), 'intonaco'), box_da('zoccolo_N', (x0, y1 - z, 0), (x1, y1, zoccolo), 'zoccolo', smussa=0)]
+        if m == 'S':
+            out += [box_da('muro_S', (X0, y0 - t, 0), (X1, y0, alto), 'intonaco'), box_da('zoccolo_S', (x0, y0, 0), (x1, y0 + z, zoccolo), 'zoccolo', smussa=0)]
+        if m == 'W':
+            out += [box_da('muro_W', (x0 - t, Y0, 0), (x0, Y1, alto), 'intonaco'), box_da('zoccolo_W', (x0, y0, 0), (x0 + z, y1, zoccolo), 'zoccolo', smussa=0)]
+        if m == 'E':
+            out += [box_da('muro_E', (x1, Y0, 0), (x1 + t, Y1, alto), 'intonaco'), box_da('zoccolo_E', (x1 - z, y0, 0), (x1, y1, zoccolo), 'zoccolo', smussa=0)]
+    _coll = prima
+    return out
+
+
+def parete(x0, x1, z0, z1, y=0.0, verso=-1, spessore=0.15):
+    """Pezzo di muro verticale nel piano y, con la faccia a vista verso `verso` (-1 = verso -Y). Non si esporta."""
+    global _coll
+    prima = _coll
+    collezione('Anteprima (non si esporta)')
+    ya, yb = (y, y + spessore) if verso < 0 else (y - spessore, y)
+    out = [box_da('parete', (x0, ya, z0), (x1, yb, z1), 'intonaco')]
+    _coll = prima
+    return out
+
+
+def in_fila(oggetti, spazio=0.25, y=None):
+    """Mette gli oggetti in fila lungo X, centrati sull'origine (per le anteprime di kit e serie)."""
+    bpy.context.view_layer.update()
+    larghi = []
+    for o in oggetti:
+        pts = _punti([o] + [c for c in o.children_recursive if c.type == 'MESH'])
+        larghi.append((min(p.x for p in pts) - o.location.x, max(p.x for p in pts) - o.location.x))
+    tot = sum(b - a for a, b in larghi) + spazio * (len(oggetti) - 1)
+    x = -tot / 2
+    for o, (a, b) in zip(oggetti, larghi):
+        o.location.x = x - a
+        if y is not None:
+            o.location.y = y
+        x += (b - a) + spazio
+    bpy.context.view_layer.update()
+
+
 def manichino(loc, alto=1.75):
     """Sagoma umana per dare la scala (non si esporta)."""
     x, y, z = loc
@@ -343,13 +517,28 @@ def esporta_glb(nome, radici):
         o.select_set(False)
 
 
+def esporta_fbx(nome, radici):
+    """FBX con gli stessi oggetti del GLB (serve per i personaggi da dare all'auto-rig di Mixamo)."""
+    for o in bpy.context.scene.objects:
+        o.select_set(False)
+    for r in radici:
+        r.select_set(True)
+        for c in r.children_recursive:
+            c.select_set(True)
+    bpy.context.view_layer.objects.active = radici[0]
+    bpy.ops.export_scene.fbx(filepath=os.path.join(DIR_MODELLI, nome + '.fbx'), use_selection=True,
+                             use_mesh_modifiers=True, apply_scale_options='FBX_SCALE_ALL', object_types={'MESH', 'EMPTY'})
+    for o in bpy.context.scene.objects:
+        o.select_set(False)
+
+
 # ---------------------------------------------------------------- anteprima cartoon (Cycles)
 def stile_cartoon():
     """Converte i materiali in ombreggiatura a bande (Toon BSDF) per le anteprime: imita lo shader del gioco."""
     for m in bpy.data.materials:
         if not m.name.startswith('M_'):
             continue
-        hexc, _, luce = PALETTA[m.name[2:]]
+        hexc, _, luce, alfa = _voce(m.name[2:])
         col = lin(hexc)
         nt = m.node_tree
         nt.nodes.clear()
@@ -368,6 +557,13 @@ def stile_cartoon():
         nt.links.new(t.outputs[0], s.inputs[0])
         nt.links.new(e.outputs[0], s.inputs[1])
         fin = s
+        if alfa < 1:
+            tr = nt.nodes.new('ShaderNodeBsdfTransparent')
+            mx = nt.nodes.new('ShaderNodeMixShader')
+            mx.inputs[0].default_value = alfa
+            nt.links.new(tr.outputs[0], mx.inputs[1])
+            nt.links.new(s.outputs[0], mx.inputs[2])
+            fin = mx
         nt.links.new(fin.outputs[0], out.inputs['Surface'])
 
 
