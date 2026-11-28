@@ -1,1 +1,3 @@
 strumenti/*.html
+*.blend1
+__pycache__/

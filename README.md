@@ -1,7 +1,7 @@
 # Gioco evasione cooperativo 2
 
 Gioco di evasione dal carcere in terza persona, cooperativo, per 4 giocatori.
-Per ora qui dentro c'è solo il **progetto del carcere**: le planimetrie. Il gioco vero non è ancora cominciato.
+Per ora qui dentro ci sono il **progetto del carcere** (le planimetrie) e i **primi modelli 3D** degli oggetti. Il gioco vero non è ancora cominciato.
 
 ## Che cosa c'è
 
@@ -30,6 +30,27 @@ Servono solo a chi vuole cambiare le piante. Ogni stanza è descritta in metri d
 
 Per rifare una pagina dopo una modifica: `node strumenti/gen2.js` (serve Node.js). Il programma scrive il
 contenuto della pagina accanto a sé, nella cartella `strumenti/`.
+
+### `asset/` — gli oggetti 3D, fatti in Blender
+
+Prova di stile su quattro oggetti dell'elenco: **B1** letto a castello, **A3** porta della cella (telaio, blindo
+con sportello, cancello a sbarre), **I1** telecamera a muro, **L1** chiave con etichetta. Grafica da cartone:
+forme semplici e arrotondate, colori pieni, niente texture. Le misure sono quelle vere delle planimetrie, in metri.
+
+| Cartella | Che cosa c'è |
+|---|---|
+| `anteprime/` | Le immagini degli oggetti; `tavola.png` li mostra tutti, `insieme.png` li mette accanto a una sagoma alta 1,75 m. |
+| `modelli/` | Per ogni oggetto il file `.blend` da aprire in Blender e il `.glb` (glTF 2.0) da importare nel motore di gioco. |
+| `blender/` | Gli script che costruiscono gli oggetti: un file per oggetto, più `comune.py` con la palette e gli attrezzi. |
+
+I contorni neri e l'ombra a bande delle anteprime imitano lo shader del gioco: nei `.glb` ci sono solo forme e
+colori, l'effetto cartone lo farà il motore. Le parti che si muovono sono oggetti separati con il perno già al posto
+giusto: il blindo e il cancello girano sulle cerniere, lo sportello si abbassa a mensola, la testa della telecamera
+ruota sullo snodo.
+
+Per rifare tutto dopo una modifica serve Python 3.13 con il modulo di Blender (`pip install bpy`):
+`python asset/blender/genera.py` (oppure `python asset/blender/genera.py B1` per un oggetto solo). Con Blender
+installato: `blender -b -P asset/blender/genera.py -- B1`.
 
 ## Il carcere in breve
 
