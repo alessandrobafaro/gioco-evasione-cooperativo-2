@@ -90,7 +90,7 @@ def costruisci(contorno=True):
         cont.append(A1.parete('I20', 2.75, -1.5, 1.5, 'Porta090', nome='muro'))
         # dietro: i primi gradini di una scala, che sale verso +X
         for k in range(6):
-            cont.append(C.box_da(f'gradino{k}', (-0.6 + k * 0.28, 0.25, 0), (1.5, 1.5, 0.17 * (k + 1)), 'cemento', smussa=0.01))
+            cont.append(C.box_da(f'gradino{k}', (-0.55 + k * 0.26, 0.3, 0), (1.05, 1.3, 0.17 * (k + 1)), 'cemento', smussa=0.01))
 
     def posa(gradi):
         def f():

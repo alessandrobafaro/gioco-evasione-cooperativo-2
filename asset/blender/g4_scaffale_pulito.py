@@ -35,6 +35,31 @@ def _prisma(nome, punti, spessore, y, mat):
     return C._oggetto(nome, bm, mat, (0, 0, 0), (0, 0, 0), 0, 1)
 
 
+def _testo_largo(nome, s, alto, spessore, loc, rot, mat, spazio=1.25):
+    """Come C.testo, ma con le lettere più distanziate (in DETERSIVI le lettere I V I si attaccano)."""
+    cu = bpy.data.curves.new(nome, 'FONT')
+    cu.body = s
+    cu.size = alto
+    cu.extrude = spessore / 2
+    cu.space_character = spazio
+    cu.align_x = 'CENTER'
+    cu.align_y = 'CENTER'
+    cu.resolution_u = 6
+    tmp = bpy.data.objects.new(nome + '_t', cu)
+    C._coll.objects.link(tmp)
+    dg = bpy.context.evaluated_depsgraph_get()
+    me = bpy.data.meshes.new_from_object(tmp.evaluated_get(dg))
+    bpy.data.objects.remove(tmp)
+    bpy.data.curves.remove(cu)
+    me.materials.clear()
+    me.materials.append(C.materiale(mat))
+    ob = bpy.data.objects.new(nome, me)
+    C._coll.objects.link(ob)
+    ob.location = loc
+    ob.rotation_euler = rot
+    return ob
+
+
 def _pila(nome, x, y, z, larg, prof, n, colori, p, alto=0.065):
     """Pila di capi piegati, un po' storta come le pile vere."""
     for k in range(n):
@@ -142,7 +167,7 @@ def _armadio():
         _flacone(f'spruzzino{k}', x, 0.02, z, 0.045, 0.22, 'plastica_verde' if k % 2 else 'plastica_arancio', 'azzurro' if k % 3 else 'plastica_rossa', p)
     # targa in alto e feritoie sui fianchi
     p.append(C.box_da('targa', (-0.3, yf - 0.035, AH + 0.035), (0.3, yf + 0.03, AH + 0.14), 'giallo_sicurezza', smussa=0.012))
-    p.append(C.testo('targa_scritta', 'DETERSIVI', 0.07, 0.006, (0, yf - 0.038, AH + 0.088), (math.pi / 2, 0, 0), 'inchiostro', grassetto=0.0006))
+    p.append(_testo_largo('targa_scritta', 'DETERSIVI', 0.07, 0.006, (0, yf - 0.038, AH + 0.088), (math.pi / 2, 0, 0), 'inchiostro'))
     for k in range(4):
         p.append(C.box_da(f'feritoia{k}', (AW / 2 - 0.003, -0.12, 1.6 + k * 0.05), (AW / 2 + 0.004, 0.12, 1.62 + k * 0.05), 'ferro_scuro', smussa=0))
     for z in (0.35, 1.6):
