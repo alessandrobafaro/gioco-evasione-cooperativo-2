@@ -52,3 +52,14 @@
 .chip line { stroke: var(--accent); }
 .bx-e { fill: var(--sheet); stroke: var(--accent); }
 .bx-f { fill: var(--ink-2); stroke: var(--sheet); }
+
+/* indizi */
+.clues-wrap { overflow-x: auto; }
+table.clues { border-collapse: collapse; width: 100%; min-width: 620px; font-size: 14px; }
+.clues caption { caption-side: top; text-align: left; padding-bottom: 6px; font-family: var(--mono); font-size: 12px; color: var(--ink-2); }
+.clues th, .clues td { padding: 7px 14px 7px 0; border-bottom: 1px solid var(--rule); text-align: left; vertical-align: top; }
+.clues thead th { font-family: var(--mono); font-size: 11px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--ink-2); border-bottom: 2px solid var(--ink); white-space: nowrap; }
+.clues th[scope="row"] { font-weight: 600; width: 22%; }
+.clues td { color: var(--ink-2); }
+.clues td:last-child { width: 28%; color: var(--ink); }
+.poo { fill: var(--poo); stroke: var(--sheet); }

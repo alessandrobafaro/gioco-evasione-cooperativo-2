@@ -30,9 +30,12 @@ Servono solo a chi vuole cambiare le piante. Ogni stanza è descritta in metri d
 - `gen4.js` — le vie di fuga (file 4). Ogni passo è un ritaglio delle piante di `gen2.js` con sopra giocatori, percorsi e oggetti.
 - `style.css`, `style2.css`, `style3.css` — colori e caratteri delle pagine.
 
-Per rifare una pagina dopo una modifica: `node strumenti/gen2.js` (serve Node.js). Il programma scrive il
-contenuto della pagina accanto a sé, nella cartella `strumenti/`. Fa eccezione `gen4.js`, che riscrive anche
-`planimetrie/4-vie-di-fuga.html`.
+Per rifare una pagina dopo una modifica: `node strumenti/gen2.js` (serve Node.js). Il programma riscrive la
+pagina in `planimetrie/` e ne lascia una copia del solo contenuto accanto a sé, nella cartella `strumenti/`.
+Fa eccezione `gen.js` (la prima bozza), che scrive solo la copia.
+
+Le piante sono descritte due volte: in `gen2.js` per il carcere intero e in `gen3.js` per le tavole di dettaglio.
+Un muro spostato va spostato in tutti e due, poi si rilanciano `gen2.js`, `gen3.js` e `gen4.js`.
 
 ## Il carcere in breve
 
@@ -44,6 +47,9 @@ Quattro ali attorno a un cortile di 28 × 22 m:
 - **Ala D (sud)** — officina, sala visite e ingresso a terra; sopra, archivio, direttore e uffici.
 
 Nel sotterraneo: lavanderia, deposito, centrale termica, gruppo elettrogeno e un cunicolo che arriva fin sotto la portineria.
+
+Nell'atrio d'ingresso, accanto al portone, c'è il bagno di guardie e visitatori; sopra, in fondo agli uffici, quello
+del personale. Nel corridoio dell'Ala C c'è il distributore dell'acqua.
 
 ## Da sapere
 

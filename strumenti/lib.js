@@ -152,4 +152,16 @@ class P {
 }
 
 
-module.exports = { P, esc, f, TE, TI, TP };
+// la pagina completa, da aprire con un doppio clic: il contenuto più l'intestazione minima
+const wrap = html => `<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>body{margin:0;font:14px system-ui,sans-serif}img{max-width:100%}[hidden]{display:none!important}</style>
+${html}
+</html>
+`;
+const publish = (name, html) => fs.writeFileSync(path.join(__dirname, '..', 'planimetrie', name), wrap(html));
+
+module.exports = { P, esc, f, TE, TI, TP, wrap, publish };

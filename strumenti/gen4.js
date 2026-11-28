@@ -2,7 +2,7 @@
 // Coordinate in metri di edificio, come in gen2.js e gen3.js.
 const fs = require('fs');
 const path = require('path');
-const { esc, f } = require('./lib.js');
+const { esc, f, publish } = require('./lib.js');
 const { floors, S } = require('./gen2.js');
 
 const ML = 52, MT = 40;
@@ -97,6 +97,7 @@ class G {
     if (text) this.chip(x, y, text, { dx: o.dx ?? 1.1, dy: o.dy ?? 0, a: o.a, lead: true });
     return this;
   }
+  poo(x, y) { this.marks.push(`<ellipse class="poo" cx="${f(X(x))}" cy="${f(Y(y))}" rx="${f(4.6 * this.k)}" ry="${f(3.4 * this.k)}" stroke-width="${f(1.2 * this.k)}"/>`); return this; }
   box(x, y, w, h, cls) { this.lines.push(`<rect class="${cls}" x="${f(X(x))}" y="${f(Y(y))}" width="${f(w * S)}" height="${f(h * S)}" stroke-width="${f(1.4 * this.k)}"/>`); return this; }
   svg(label) {
     const { x0, y0, cw, ch, z } = this, W = Math.round(cw * z), H = Math.round(ch * z), lv = LV[this.lv];
@@ -123,12 +124,42 @@ const step = (o, draw) => {
 /* ================= 1 · IL CUNICOLO ================= */
 route({
   id: 'cunicolo', n: 1, name: 'Il cunicolo',
-  trick: 'Sotto il carcere corre un cunicolo che arriva alla portineria. La botola è chiusa con un lucchetto, e la chiave ce l’ha solo il tecnico delle caldaie: bisogna farlo venire, prendergli le chiavi e rimetterle a posto.',
-  team: [['A', 'lavanderia'], ['B', 'lavanderia'], ['C', 'pulizie'], ['D', 'cucina']],
-  objects: ['Mazzo di chiavi del tecnico (si prende e si riporta)'],
-  exit: 'Dal portone, al buio.',
+  trick: 'Sotto il carcere corre un cunicolo che arriva alla portineria. Per uscirne servono tre cose: un attrezzo dell’officina per togliere la botola, la chiave del generatore per fare buio, e un lassativo per togliere di mezzo il portiere.',
+  team: [['A', 'lavanderia'], ['B', 'lavanderia'], ['C', 'officina'], ['D', 'pulizie']],
+  objects: ['Piede di porco dell’officina, e la sua copia in legno', 'Mazzo di chiavi del tecnico (si prende e si riporta)', 'Lassativo dell’infermeria'],
+  exit: 'Dal portone, al buio, mentre il portiere è in bagno.',
+  clues: [
+    ['Sala comune', 'Un detenuto anziano: «Quando salta la luce le porte elettriche si aprono, portone compreso. Per questo c’è il generatore: riparte da solo.»', 'Serve il buio, e per averlo bisogna fermare il generatore.'],
+    ['Sotterraneo, porta del gruppo elettrogeno', 'Targa: «Accesso riservato. La chiave è del tecnico della manutenzione.»', 'La chiave ce l’ha il tecnico.'],
+    ['Lavanderia, bacheca', 'Foglio dei guasti: «Caldaie in blocco: chiamare il tecnico. Non chiudere mai la saracinesca dell’acqua, le caldaie si bloccano.»', 'Come far venire il tecnico.'],
+    ['Sotterraneo, botola in fondo al corridoio', 'Scritta sul chiusino: «Cunicolo impianti · portineria». È incastrato, e sul bordo ci sono i segni di una leva.', 'Dove porta la botola, e che serve il piede di porco dell’officina.'],
+    ['Corridoio dell’Ala C', 'A orari fissi il portiere viene a riempire la borraccia al distributore dell’acqua. Lo vede chiunque aspetti davanti all’infermeria o alla biblioteca.', 'Che cosa beve il portiere, e quando.'],
+    ['Infermeria', 'Sullo scaffale, una scatola: «Lassativo. Effetto in pochi minuti.» In sala comune, il regolamento: chi si fa male viene portato in infermeria.', 'Come togliere di mezzo il portiere, e come entrare in infermeria.'],
+  ],
 });
-phase('Preparazione', 'la fanno A e B, che lavorano nel sotterraneo');
+phase('Preparazione 1 · L’attrezzo', 'C, D e A. I tre preparativi si possono fare in qualsiasi ordine');
+step({
+  lv: 'pt', crop: [10.4, 33.4, 31, 45.6], title: 'La leva e la copia', who: 'C + D',
+  text: ['C lavora in officina. Per aprire le casse si fa dare il piede di porco. Alla macchina ne ritaglia una copia in legno, e a fine lavoro appende quella sul pannello a sagome: il pannello è pieno e il controllo passa.', 'La leva vera esce fra le sbarre della porta. In corridoio c’è D con il carrello delle pulizie: la mette sotto i sacchi.'],
+}, g => {
+  g.npc('K', 23.7, 42.1);
+  g.act(24.6, 43.4, '1 · piede di porco', { dx: 2, dy: 0.4 });
+  g.act(23.15, 37.65, '2 · copia in legno', { dx: 3.4, dy: 0.2 });
+  g.walk([[24.95, 41.4], [24.6, 40.4], [23.4, 39.6]], { who: 'C' });
+  g.obj([[22.6, 39.6], [21.9, 38.15], [15.4, 38.15], [14.7, 37.2], [14.6, 36.6]], { gap: 0 });
+  g.act(14.6, 36.4, '3 · fra le sbarre', { dx: 2.4, dy: -1.9, a: 'c', r: 9 });
+  g.tok('D', 13.5, 35.2);
+  g.chip(23.7, 42.1, 'K = capo d’arte', { dx: -1, dy: 0, a: 'r', n: 1 });
+});
+step({
+  lv: 'pt', crop: [-0.4, -0.4, 27, 45.4], title: 'La leva scende dallo scivolo', who: 'D, poi A',
+  text: ['D attraversa l’Ala B con il carrello delle pulizie. Nel locale della biancheria avvolge la leva in un lenzuolo sporco e la lascia cadere nello scivolo.', 'Sotto, A la trova nel carrello della biancheria e la nasconde in lavanderia.'],
+}, g => {
+  g.walk([[13.5, 35.2], [12.2, 34.6], [11.8, 33.6], [11.8, 8.8], [11, 6.8], [6.45, 7], [6.45, 8.8], [8.2, 10.8]], { who: 'D' });
+  g.act(10, 11.3, 'nello scivolo', { dx: 1.4, dy: -2.4 });
+  g.chip(11.8, 24, 'la leva è nel carrello', { dx: 1.6, n: 1 });
+});
+phase('Preparazione 2 · La chiave del generatore', 'A e B, nel sotterraneo');
 step({
   lv: 's', crop: [-0.4, -0.4, 20, 13.4], title: 'Chiudere l’acqua', who: 'A, mentre B aspetta',
   text: ['A risale il corridoio di servizio, entra nel locale contatori e chiude la saracinesca dell’acqua. Senza acqua le caldaie si bloccano e qualcuno chiama il tecnico.', 'B intanto si nasconde nel locale dove arriva lo scivolo, a due passi dalla centrale termica.'],
@@ -139,7 +170,7 @@ step({
 });
 step({
   lv: 's', crop: [-0.4, -0.4, 20, 13.4], title: 'Il tecnico e la borsa', who: 'B',
-  text: ['Il tecnico scende dalla scala S1, apre la centrale termica con la sua chiave e posa la borsa. Vede che manca l’acqua e va ai contatori a riaprirla.', 'In quel momento B entra e prende dalla borsa il mazzo di chiavi: c’è anche quella del lucchetto della botola.'],
+  text: ['Il tecnico scende dalla scala S1, apre la centrale termica e posa la borsa. Vede che manca l’acqua e va ai contatori a riaprirla.', 'In quel momento B entra e prende dalla borsa il mazzo di chiavi: c’è quella del locale del gruppo elettrogeno.'],
 }, g => {
   g.npcPath([[10.1, 4.85], [11.3, 4.85], [11.75, 3.3], [11.8, 1.9]], 'T');
   g.walk([[6.4, 10.9], [6.45, 8.5], [6.45, 7], [10, 6.6], [11.2, 6.2], [11.2, 5.3], [9.8, 4.7], [9.3, 3]], { who: 'B' });
@@ -147,13 +178,13 @@ step({
   g.chip(11.8, 1.9, 'T = tecnico', { dx: 1.4, dy: 0, n: 1 });
 });
 step({
-  lv: 's', crop: [2, 1.5, 21, 37.6], title: 'Aprire il lucchetto', who: 'B',
-  text: ['Con le chiavi in mano B corre in fondo al corridoio di servizio, trenta metri più a sud. Apre il lucchetto della botola e lo lascia appoggiato, in modo che sembri chiuso.', 'Poi torna indietro: le chiavi devono rientrare nella borsa prima che il tecnico finisca.'],
+  lv: 's', crop: [-0.4, 1.5, 22, 38], title: 'Aprire la porta del generatore', who: 'B',
+  text: ['Con le chiavi in mano B corre in fondo al corridoio di servizio, trenta metri più a sud. Apre la porta blindata del gruppo elettrogeno e la lascia accostata, con la serratura aperta.', 'Poi torna indietro: le chiavi devono rientrare nella borsa prima che il tecnico finisca.'],
 }, g => {
-  g.walk([[9.4, 4.85], [11.3, 4.85], [11.8, 6.4], [11.8, 33.2]], { who: 'B' });
-  g.act(11.75, 35, 'lucchetto della botola', { dx: 1.6, dy: 0 });
+  g.walk([[9.4, 4.85], [11.3, 4.85], [11.8, 6.4], [11.8, 34.2], [10.8, 35.2], [9.6, 35.2]], { who: 'B' });
+  g.act(8.4, 35.2, 'porta del generatore', { dx: -0.4, dy: -1.7, a: 'c' });
   g.npc('T', 4.6, 3.6);
-  g.chip(13.2, 20, '30 m di corridoio', { dx: 0.5, n: 1 });
+  g.chip(13.2, 20, '30 m di corridoio', { dx: 0.3, n: 1 });
 });
 step({
   lv: 's', crop: [-0.4, -0.4, 20, 13.4], title: 'Rimettere le chiavi', who: 'A + B',
@@ -166,29 +197,59 @@ step({
   g.act(9.3, 1.5, '3 · chiavi', { dx: -0.9, a: 'r' });
   g.chip(11.4, 2.1, '2 · il tecnico torna qui', { dx: 2.2, dy: 1.6 });
 });
-phase('Fuga', 'tutti e quattro, all’ora delle docce');
+phase('Preparazione 3 · Il lassativo', 'C e D');
 step({
-  lv: 'pt', crop: [-0.4, -0.4, 14, 13.4], title: 'Lo scivolo della biancheria', who: 'C',
-  text: ['C, che fa le pulizie alle docce, entra nel locale della biancheria e si butta nello scivolo: 80 × 80 cm, due piani più giù.', 'D lavora in cucina e scende per conto suo dalla scala di servizio S4, quella dei lavoranti.'],
+  lv: 'pt', crop: [-0.4, -0.6, 54.4, 23.4], wide: true, title: 'Un pugno alle docce', who: 'C + D',
+  text: ['Alle docce non ci sono telecamere. C stende D con un pugno e se ne va; un compagno chiama l’agente. Chi si fa male viene portato in infermeria: due agenti attraversano con D la sala comune e lo lasciano sul lettino del medico.'],
 }, g => {
-  g.walk([[8.4, 4.5], [10.1, 4.75], [11.4, 5.4], [11, 6.8], [6.45, 7], [6.45, 8.8], [8.4, 11]], { who: 'C' });
-  g.act(10, 11.3, 'scivolo', { dx: 0.1, dy: -1, a: 'c' });
+  g.act(5.3, 3.2, 'C colpisce D', { dx: 0, dy: -1.9, a: 'c', r: 20 });
+  g.tok('C', 3.8, 4.6);
+  g.npcPath([[6.4, 3.6], [10.1, 4.75], [11.8, 6], [13.6, 7.4], [40.4, 7.4], [42.2, 8.6], [42.2, 16], [43.6, 16.5], [45.3, 15]], 'G');
+  g.tok('D', 44.55, 13.4);
+  g.chip(27, 7.4, 'gli agenti portano D in infermeria', { dx: 0, dy: 2.2, a: 'c', n: 1 });
 });
 step({
-  lv: 's', crop: [2, 2.6, 21, 37.6], title: 'Il corridoio di servizio', who: 'A + C, poi B e D',
-  text: ['C atterra nel carrello della biancheria. Non ha la divisa da lavorante: resta dentro, e A spinge il carrello.', 'A passa dalla porta che dà in lavanderia, così non sfila davanti al cancello dell’isolamento. Poi giù per il corridoio fino in fondo, dove aspettano B e D.'],
+  lv: 'pt', crop: [40, 11.4, 54.4, 23], title: 'In infermeria', who: 'D',
+  text: ['Il medico visita D sul lettino, poi va in degenza a prendere il ghiaccio. In quei secondi D si alza, prende la scatola di lassativo dallo scaffale e torna a stendersi.', 'Quando lo rimandano in sezione ha la scatola in tasca.'],
 }, g => {
-  g.act(8.85, 11.15, 'C cade nel carrello', { dx: -1, dy: -1.7, a: 'c' });
-  g.walk([[8.6, 11.3], [7.95, 11.7], [7.95, 13], [9.4, 16.6], [10.2, 17.7], [11.5, 17.9], [11.9, 19.2], [11.9, 32.4]], { who: 'A' });
-  g.tok('C', 11.9, 31, { hid: true });
-  g.walk([[10.7, 38.3], [9.7, 37], [9.7, 35.6]], { who: 'D' });
-  g.tok('B', 7.2, 35.2);
-  g.chip(13.2, 5.7, 'cancello dell’isolamento', { dx: 0.6, n: 1 });
-  g.chip(13.2, 31, 'C nascosto nel carrello', { dx: 0.5, n: 1 });
+  g.npcPath([[47, 14.6], [48.4, 16.4], [48.5, 19.4], [49.4, 19.75], [51, 19.6]], 'M');
+  g.chip(51, 19.6, 'M = medico', { dx: 0.4, dy: 1.3, a: 'c', n: 1 });
+  g.walk([[44.9, 14.6], [43.95, 15.4], [43.95, 19.8], [46.4, 20.3]], { who: 'D' });
+  g.act(46.9, 21.2, 'lassativo', { dx: 1.2, dy: 0.2 });
+});
+phase('Fuga', 'tutti e quattro: D in Ala C, A e B alla botola, poi insieme');
+step({
+  lv: 'pt', crop: [34, 11.4, 54.4, 39.2], title: 'Il lassativo nell’acqua', who: 'D',
+  text: ['D passa nel corridoio dell’Ala C con il carrello delle pulizie e versa il lassativo nel distributore dell’acqua. Al suo orario il portiere viene a riempire la borraccia.', 'Pochi minuti dopo aver bevuto corre in bagno e ci resta per un po’: è il tempo che la squadra ha per arrivare in portineria.'],
+}, g => {
+  g.walk([[42.2, 12.4], [42.2, 26.4]], { who: 'D' });
+  g.act(43.07, 27.82, 'distributore dell’acqua', { dx: -2, dy: 0.1, a: 'r', r: 10 });
+  g.npcPath([[47.1, 37], [46.6, 35.3], [42.8, 35.1], [42.2, 33.6], [42.2, 30.4]], 'P');
+  g.chip(42.2, 30.4, 'P = portiere', { dx: -1.4, dy: 0.4, a: 'r', n: 1 });
+});
+step({
+  lv: 's', crop: [-0.4, 1.5, 22, 38], title: 'La botola, e il rumore', who: 'A + B',
+  text: ['Intanto A e B infilano il piede di porco sotto la botola, in fondo al corridoio. Il ferro stride: l’agente dell’isolamento esce a vedere e arriva fino a metà corridoio.', 'A e B si mettono dietro l’angolo, davanti alla porta del generatore: da lì il corridoio non li vede. Quando l’agente torna al suo posto finiscono il lavoro e lasciano la botola appoggiata.'],
+}, g => {
+  g.act(11.75, 35, '1 · rumore', { dx: 1.8, dy: 0 });
+  g.npcPath([[14.6, 6.3], [12.9, 5.7], [11.9, 7.6], [11.9, 19.4]], 'G');
+  g.chip(11.9, 19.4, '2 · l’agente', { dx: 1.3, dy: 0 });
+  g.tok('A', 9.1, 34.7).tok('B', 9.6, 35.8);
+  g.chip(9.3, 35.2, '3 · dietro il muro', { dx: -1.3, dy: 2, a: 'r' });
+});
+step({
+  lv: 's', crop: [-0.4, 2.6, 22, 38], title: 'Giù dallo scivolo', who: 'C + D, poi tutti',
+  text: ['D torna dall’Ala C, C esce dall’officina a fine turno: si trovano alle docce e si buttano nello scivolo della biancheria, uno dopo l’altro.', 'Non hanno la divisa da lavorante. A e B li portano in fondo al corridoio dentro due carrelli, passando dalla lavanderia per non sfilare davanti al cancello dell’isolamento.'],
+}, g => {
+  g.act(8.85, 11.15, 'C e D cadono qui', { dx: -1, dy: -1.7, a: 'c' });
+  g.walk([[8.6, 11.3], [7.95, 11.7], [7.95, 13], [9.4, 16.6], [10.2, 17.7], [11.5, 17.9], [11.9, 19.2], [11.9, 33.2]], { who: 'A' });
+  g.tok('C', 11.9, 31.6, { hid: true }).tok('B', 11.9, 28.4).tok('D', 11.9, 26.8, { hid: true });
+  g.chip(13.2, 5.7, 'cancello dell’isolamento', { dx: 0.3, n: 1 });
+  g.chip(13.2, 29.2, 'C e D nei carrelli', { dx: 0.3, n: 1 });
 });
 step({
   lv: 's', crop: [-0.4, 33, 14, 44.6], title: 'Il buio', who: 'B, poi A',
-  text: ['Nel locale del gruppo elettrogeno l’ordine conta. Prima B chiude la valvola del gasolio, poi A sposta il quadro di scambio sul generatore: il generatore è a secco e tutto il carcere resta al buio.', 'Al contrario, il generatore parte, in sala controllo si accende una spia e scende un agente. Intanto C e D sollevano la botola: pesa, ci vogliono due persone.'],
+  text: ['La porta del generatore è rimasta aperta dalla preparazione. Dentro, l’ordine conta: prima B chiude la valvola del gasolio, poi A sposta il quadro di scambio sul generatore. Il generatore è a secco e tutto il carcere resta al buio: telecamere spente, serrature elettriche aperte.', 'Al contrario, il generatore parte e scende un agente. Intanto C e D sollevano la botola: pesa, ci vogliono due persone.'],
 }, g => {
   g.act(3.6, 41.3, '1 · valvola', { dx: 1.1, dy: -0.1 });
   g.tok('B', 5.2, 42.6);
@@ -207,15 +268,15 @@ step({
   g.act(48.7, 35, 'si sale da qui', { dx: 0, dy: 1.9, a: 'c' });
 });
 step({
-  lv: 'pt', crop: [40, 32.4, 54.4, 45.8], title: 'Il portone', who: 'tutti e quattro',
-  text: ['Sotto la botola ci si fa la scaletta: il primo sale e aiuta gli altri. Con il buio il portiere ha lasciato il vetro per andare a vedere, le telecamere sono spente e il portone, senza corrente, si apre a mano.', 'Se la luce torna prima, si resta chiusi nell’atrio.'],
+  lv: 'pt', crop: [40, 32.4, 54.4, 45.8], title: 'La portineria vuota', who: 'tutti e quattro',
+  text: ['Sotto la botola ci si fa la scaletta: il primo sale e aiuta gli altri. La portineria è vuota. Il portiere è chiuso in bagno, e la strada che ha fatto si vede sul pavimento.', 'Con il buio la porta dell’atrio e il portone si aprono a mano. Si passa davanti alla porta del bagno e si esce. Se il portiere è ancora al suo posto, appena la botola si muove dà l’allarme.'],
 }, g => {
   g.act(48.7, 35, 'botola: scaletta', { dx: -0.9, dy: -1.5, a: 'r' });
-  g.walk([[48.9, 35.3], [48.9, 37.6], [48.65, 38.2], [48.65, 39.3], [50, 41.6], [50, 45.4]]);
-  g.tok('D', 48.9, 36).tok('C', 48.65, 38.6).tok('B', 49.5, 41.6).tok('A', 50, 43);
-  g.npcPath([[47.1, 37], [46.6, 35.3], [42.2, 35.2]], 'P');
-  g.chip(42.2, 35.2, 'P = portiere', { dx: 0, dy: 1.3, a: 'c', n: 1 });
-  g.chip(50, 44, 'portone', { dx: 1.2, dy: -0.9 });
+  for (const [x, y] of [[47.7, 37.5], [48.45, 38.2], [49.1, 39.3], [49.9, 40.2], [50.8, 41], [51.6, 41.7]]) g.poo(x, y);
+  g.walk([[48.9, 35.3], [48.9, 37.6], [48.65, 38.2], [48.4, 39.4], [49.3, 42], [50, 43.4], [50, 45.4]]);
+  g.tok('D', 48.9, 36).tok('C', 48.2, 39.6).tok('B', 48.9, 41.4).tok('A', 50, 43.2);
+  g.npc('P', 52.4, 43.3);
+  g.chip(50, 44, 'portone', { dx: -1.1, dy: -0.4, a: 'r' });
 });
 
 /* ================= 2 · I TETTI ================= */
@@ -322,11 +383,12 @@ step({
 });
 step({
   lv: 's', crop: [-0.4, 15, 17, 44.6], title: 'Le ceste salgono', who: 'A + B (D nella cesta)',
-  text: ['A e B spingono le ceste lungo il corridoio di servizio, attraversano il locale del gruppo elettrogeno e le caricano sul montacarichi. Fanno più viaggi: otto ceste, una con dentro D.'],
+  text: ['A e B spingono le ceste lungo il corridoio di servizio, attraversano il locale del gruppo elettrogeno e le caricano sul montacarichi. Fanno più viaggi: otto ceste, una con dentro D.', 'La porta del locale è blindata: per il ritiro la apre un agente, che resta lì a guardare finché l’ultima cesta è salita.'],
 }, g => {
   g.walk([[9.3, 19.4], [10.2, 17.9], [11.5, 17.9], [11.9, 19.4], [11.9, 34.4], [10.6, 35.2], [7.6, 35.3], [7, 39.6], [7.4, 41.2]], { who: 'A' });
   g.tok('D', 6.2, 42.5, { hid: true }).tok('B', 11.9, 27);
   g.act(9.6, 42.35, 'montacarichi', { dx: 2.6, dy: -0.4, r: 18 });
+  g.npc('G', 5.6, 35.4);
   g.chip(6.2, 42.5, 'D nella cesta', { dx: -0.2, dy: 1.2, a: 'c', n: 1 });
 });
 step({
@@ -447,7 +509,12 @@ const routeHtml = r => {
     <section><h3>Chi lavora dove</h3><ul>${r.team.map(([l, j]) => `<li><span class="who">${l}</span>${esc(j)}</li>`).join('')}</ul></section>
     <section><h3>Oggetti</h3><ul>${r.objects.map(o => `<li>${esc(o)}</li>`).join('')}</ul></section>
     <section><h3>Si esce</h3><ul><li>${esc(r.exit)}</li><li>${r.items.filter(i => !i.phase).length} passi</li></ul></section>
-  </div>
+  </div>${r.clues ? `
+  <div class="clues-wrap"><table class="clues">
+    <caption>Gli indizi: senza questi, i giocatori non hanno motivo di fare i passi che seguono</caption>
+    <thead><tr><th scope="col">Dove</th><th scope="col">Che cosa si trova</th><th scope="col">Che cosa fa capire</th></tr></thead>
+    <tbody>${r.clues.map(([w, t, l]) => `<tr><th scope="row">${esc(w)}</th><td>${esc(t)}</td><td>${esc(l)}</td></tr>`).join('')}</tbody>
+  </table></div>` : ''}
   ${out.join('\n')}
 </section>`;
 };
@@ -496,11 +563,13 @@ ${symbols}
     <li>Portare o sollevare in due.</li>
     <li>Nascondersi in un carrello, oppure spingerlo.</li>
     <li>Fare la scaletta per salire.</li>
+    <li>Colpire: a pugni, o con un oggetto contundente che si ha in mano.</li>
   </ul></section>
   <section><h3>Il carcere</h3><ul>
     <li><b>Lavori.</b> All’inizio ognuno sceglie dove lavorare: officina, cucina, lavanderia o pulizie. Lì può stare senza dare nell’occhio. Ogni via chiede una squadra diversa.</li>
     <li><b>Attrezzi contati.</b> In officina e in cucina ogni attrezzo ha la sua sagoma: al controllo deve essere al suo posto.</li>
     <li><b>Guasti.</b> Acqua chiusa, corrente staccata o un allarme fanno spostare qualcuno per un po’.</li>
+    <li><b>Botte.</b> Chi viene colpito va a terra per un po’. Un detenuto a terra viene portato in infermeria. Colpire qualcuno del personale fa scattare l’allarme, a meno che nessuno lo trovi.</li>
   </ul></section>
 </section>
 
@@ -509,16 +578,5 @@ ${routes.map(routeHtml).join('\n')}
 `;
 const out = path.join(__dirname, 'vie-di-fuga.html');
 fs.writeFileSync(out, html);
-// la stessa pagina, completa, da aprire con un doppio clic
-const page = `<!doctype html>
-<html lang="it">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<style>body{margin:0;font:14px system-ui,sans-serif}img{max-width:100%}[hidden]{display:none!important}</style>
-${html}
-</html>
-`;
-const out2 = path.join(__dirname, '..', 'planimetrie', '4-vie-di-fuga.html');
-fs.writeFileSync(out2, page);
+publish('4-vie-di-fuga.html', html);
 console.log('ok', out, html.length, total, 'tavole');

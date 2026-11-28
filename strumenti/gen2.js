@@ -1,7 +1,7 @@
 // Carcere multipiano: quattro livelli sulla stessa impronta 54 × 44 m, scale e cavedi allineati.
 const fs = require('fs');
 const path = require('path');
-const { P, esc, f, TE, TI, TP } = require('./lib.js');
+const { P, esc, f, TE, TI, TP, publish } = require('./lib.js');
 
 P.prototype.steps = function (x, y, w, h, n = 10, dir = 'v') {
   this.rect(x, y, w, h);
@@ -90,6 +90,8 @@ const floors = [];
   p.H(38.6, 46, 54, TI, [{ a: 46.4, b: 47.8, k: 'gl' }, { a: 48.2, b: 49.1, k: 'd', h: 's', s: -1, sec: true }, { a: 50.8, b: 52, k: 'd', h: 's', s: -1 }]);
   p.V(49.4, 34, 38.6, TI);
   p.H(34, 41, 54, TI, [{ a: 41.2, b: 43.2, k: 'o' }, { a: 47, b: 47.9, k: 'd', h: 's', s: 1, sec: true }]);
+  // bagno di guardie e visitatori (al primo piano: del personale), nell'angolo accanto alla scala S3
+  p.H(42.3, 51.2, 54, TP, [{ a: 51.5, b: 52.3, k: 'd', h: 's', s: -1 }]); p.V(51.2, 42.3, 44, TP);
   // Ala C
   p.V(43.4, 12, 34, TI, [{ a: 16, b: 17, k: 'd', h: 's', s: 1, sec: true }, { a: 24.5, b: 25.4, k: 'bd', h: 's', s: 1 }, { a: 30.5, b: 31.4, k: 'd', h: 's', s: 1, sec: true }]);
   p.H(22, 43.4, 54, TI); p.H(29, 43.4, 54, TI);
@@ -138,6 +140,9 @@ const floors = [];
   p.rect(46.3, 37.5, 1.6, 0.6); p.circ(47.1, 37.0, 0.2);
   p.vent(48.3, 34.55, 0.8, 0.9);
   stairS3(p);
+  p.wc(53.75, 43.45, 90); p.sink(52.95, 42.4, 0);
+  // distributore dell'acqua nel corridoio dell'Ala C
+  p.rect(42.85, 27.6, 0.45, 0.45, 'f heavy');
   // matricola, biblioteca, infermeria
   p.rect(44.6, 32.3, 2.8, 0.6);
   for (const y of [29.5, 30.7, 31.9]) p.rect(49.2, y, 4.4, 0.45);
@@ -151,7 +156,7 @@ const floors = [];
   p.rect(14, 28.6, 6, 4.4, 'fl dash'); p.rect(14.4, 32.2, 4.4, 0.4);
   p.vent(26.55, 30.2, 0.9, 0.9);
   // telecamere
-  p.cam(13.5, 4.3, 8, 11, 22); p.cam(40.4, 33.4, 218, 15, 36); p.cam(53.5, 43.5, 212, 5, 50); p.cam(8.0, 34.5, 118, 6, 44); p.cam(40.6, 34.4, 172, 12, 12);
+  p.cam(13.5, 4.3, 8, 11, 22); p.cam(40.4, 33.4, 218, 15, 36); p.cam(53.6, 39.0, 132, 5, 50); p.cam(8.0, 34.5, 118, 6, 44); p.cam(40.6, 34.4, 172, 12, 12);
 
   p.lbl(5.3, 3.3, 'DOCCE'); p.lbl(11.85, 2.2, 'PULIZIE', { cls: 'sm', rot: -90 });
   p.lbl(7.6, 9.75, 'BIANCHERIA', { cls: 'sm' });
@@ -166,7 +171,7 @@ const floors = [];
   p.lbl(28.5, 41.2, 'PERQUISIZIONE', { cls: 'sm', rot: -90 });
   p.lbl(35.2, 37.35, 'SALA VISITE'); p.lbl(43.5, 37.75, 'CONTROLLO');
   p.lbl(47.7, 36.35, 'PORTINERIA', { cls: 'sm' });
-  p.lbl(50, 40.7, 'ATRIO D’INGRESSO');
+  p.lbl(50, 40.7, 'ATRIO D’INGRESSO'); p.lbl(52.1, 43.55, 'WC', { cls: 'sm' }); p.lbl(42.1, 28.8, 'ACQUA', { cls: 'sm' });
   p.lbl(46.6, 30.2, 'MATRICOLA'); p.lbl(51.4, 33.35, 'CASELLARIO', { cls: 'sm' });
   p.lbl(46.3, 23.5, 'BIBLIOTECA');
   p.lbl(46.2, 18.6, 'INFERMERIA'); p.lbl(51.5, 17.3, 'DEGENZA');
@@ -181,7 +186,7 @@ const floors = [];
     p,
     id: 'pt', code: 'PT · ±0,00', name: 'Piano terra', meta: '54 × 44 m · quattro ali attorno al cortile di 28 × 22 m · h netta 3,20 m',
     svg: p.svg('Pianta del piano terra: blocco celle a nord, mensa cucina e baia di carico a ovest, infermeria biblioteca e matricola a est, officina sala visite e ingresso a sud, cortile al centro'),
-    what: 'Quattro ali attorno al cortile. L’Ala A è il blocco celle: 16 celle doppie su questo piano e una sala comune che sale a doppia altezza. Mensa, cucina e baia di carico stanno a ovest, infermeria e biblioteca a est, officina e sala visite a sud. Tutto quello che sta oltre il cancello in fondo all’Ala D è zona d’ingresso.',
+    what: 'Quattro ali attorno al cortile. L’Ala A è il blocco celle: 16 celle doppie su questo piano e una sala comune che sale a doppia altezza. Mensa, cucina e baia di carico stanno a ovest, infermeria e biblioteca a est, officina e sala visite a sud. Tutto quello che sta oltre il cancello in fondo all’Ala D è zona d’ingresso: lì, accanto al portone, c’è il bagno di guardie e visitatori. Nel corridoio dell’Ala C c’è il distributore dell’acqua.',
     hooks: ['Scivolo della biancheria: dal locale accanto alle docce scende dritto in lavanderia, 80 × 80 cm.', 'Cappa della cucina: il condotto sbuca sul tetto basso dell’Ala B.', 'Baia di carico: la serranda sulla strada è l’unica apertura carrabile dell’istituto.', 'Tombino del cortile: scarica nel cunicolo impianti che corre sotto l’Ala D.', 'Gabbia degli attrezzi dell’officina, con il pannello a sagome.', 'Box agenti: chiavi della sezione e comando dei cancelli di testata.', 'Casellario della matricola: abiti civili e documenti dei quattro giocatori.', 'Portineria: sotto il pavimento arriva il cunicolo, oltre il vetro c’è l’atrio.'],
   });
 }
@@ -221,8 +226,11 @@ const floors = [];
   p.H(36.4, 13, 49.4, TI, [{ a: 16, b: 16.9, k: 'd', h: 's', s: 1, sec: true }, { a: 31.6, b: 32.5, k: 'd', h: 's', s: 1 }, { a: 38, b: 38.9, k: 'd', h: 's', s: 1 }, { a: 45, b: 45.9, k: 'd', h: 's', s: 1 }]);
   p.V(21, 36.4, 44, TI); p.V(30, 36.4, 44, TI, [{ a: 39, b: 39.9, k: 'd', h: 'e', s: -1, sec: true }]); p.V(34.5, 36.4, 44, TI);
   p.V(49.4, 34, 38.6, TI, [{ a: 34.7, b: 35.7, k: 'd', h: 's', s: 1 }]); p.H(38.6, 49.4, 54, TI);
+  // bagno di guardie e visitatori (al primo piano: del personale), nell'angolo accanto alla scala S3
+  p.H(42.3, 51.2, 54, TP, [{ a: 51.5, b: 52.3, k: 'd', h: 's', s: -1 }]); p.V(51.2, 42.3, 44, TP);
 
   // arredi
+  p.wc(53.75, 43.45, 90); p.sink(52.95, 42.4, 0);
   p.table4(3, 2.6); p.table4(6.6, 2.6); p.rect(0.3, 4.7, 3, 0.5); p.rect(10.9, 0.4, 1.8, 0.4);
   stairS1(p);
   p.vent(9.6, 10.9, 0.8, 0.8); p.rect(5.5, 10.4, 0.7, 1.1, 'f cart');
@@ -255,6 +263,7 @@ const floors = [];
   p.lbl(27, 4.6, 'BALLATOIO NORD', { cls: 'sm' }); p.lbl(27, 7.75, 'BALLATOIO SUD', { cls: 'sm' });
   p.lbl(48.2, 4.75, 'SALA CONTROLLO'); p.lbl(46.2, 10.95, 'MONITOR TVCC');
   p.lbl(49.5, 14.3, 'ARMERIA'); p.lbl(48.6, 21.3, 'SPOGLIATOIO AGENTI'); p.lbl(49.2, 24.5, 'RISTORO AGENTI'); p.lbl(48.7, 33.3, 'COMANDANTE');
+  p.lbl(52.1, 43.55, 'WC', { cls: 'sm' });
   p.lbl(20.3, 40.6, 'ARCHIVIO', { rot: -90 }); p.lbl(25.6, 39.75, 'DIRETTORE'); p.lbl(32.25, 38.75, 'SEGRETERIA'); p.lbl(42, 37.75, 'UFFICI');
   p.lbl(6.5, 22.3, 'TETTO BASSO ALA B · +3,50'); p.lbl(4, 20.0, 'LUCERNARI MENSA', { cls: 'sm' });
   p.lbl(6.7, 27.0, 'CAMINO CAPPA', { cls: 'sm' }); p.lbl(4.5, 42.2, 'LUCERNARIO BAIA', { cls: 'sm' });
@@ -268,7 +277,7 @@ const floors = [];
     p,
     id: 'p1', code: 'P1 · +3,50', name: 'Primo piano', meta: 'ali A, C e D · l’Ala B si ferma al piano terra · h netta 3,20 m',
     svg: p.svg('Pianta del primo piano: ballatoi del blocco celle affacciati sul vuoto, sala controllo e monitor in testata, armeria spogliatoio e ristoro degli agenti a est, direzione archivio e uffici a sud, tetto basso dell’ala ovest'),
-    what: 'Il blocco celle continua con altre 16 celle su due ballatoi affacciati sul vuoto della sala comune. Oltre il cancello di testata è territorio degli agenti: sala controllo e monitor, poi armeria, spogliatoio e ristoro nell’Ala C, direzione e uffici nell’Ala D. L’Ala B ha un piano solo e il suo tetto fa da terrazza, chiusa su due lati dal muro di cinta.',
+    what: 'Il blocco celle continua con altre 16 celle su due ballatoi affacciati sul vuoto della sala comune. Oltre il cancello di testata è territorio degli agenti: sala controllo e monitor, poi armeria, spogliatoio e ristoro nell’Ala C, direzione e uffici nell’Ala D, con il bagno del personale in fondo agli uffici, sopra quello dell’ingresso. L’Ala B ha un piano solo e il suo tetto fa da terrazza, chiusa su due lati dal muro di cinta.',
     hooks: ['Porta di manutenzione in fondo al nodo ovest: dà sul tetto basso dell’Ala B.', 'Sala controllo: pulsantiera di tutti i cancelli, con vista sulla bussola del piano.', 'Armeria: sempre chiusa, a dieci metri dalla sala controllo.', 'Spogliatoio degli agenti: divise e badge negli armadietti.', 'Archivio: fascicoli, turni e le planimetrie dell’istituto.', 'Cassaforte del direttore: la chiave generale.', 'Uscita di sicurezza dell’Ala D sul tetto basso: collega gli uffici al blocco celle senza passare da un cancello.', 'Camino della cappa: arriva dalla cucina, largo quanto una persona magra.'],
   });
 }
@@ -519,6 +528,7 @@ ${floors.map(sheet).join('\n')}
 if (require.main === module) {
   const out = path.join(__dirname, 'carcere-multipiano.html');
   fs.writeFileSync(out, html);
+  publish('1-carcere-quattro-livelli.html', html);
   console.log('ok', out, html.length);
 }
 module.exports = { floors, S };

@@ -1,7 +1,7 @@
 // Tavole di dettaglio: ogni stanza è un ritaglio della pianta del carcere multipiano (stesse coordinate di edificio).
 const fs = require('fs');
 const path = require('path');
-const { P, esc, f, TE, TI, TP } = require('./lib.js');
+const { P, esc, f, TE, TI, TP, publish } = require('./lib.js');
 
 P.prototype.steps = function (x, y, w, h, n = 10, dir = 'v') {
   this.rect(x, y, w, h);
@@ -92,6 +92,8 @@ function wallsPT(p) {
   p.H(38.6, 46, 54, TI, [{ a: 46.4, b: 47.8, k: 'gl' }, { a: 48.2, b: 49.1, k: 'd', h: 's', s: -1, sec: true }, { a: 50.8, b: 52, k: 'd', h: 's', s: -1 }]);
   p.V(49.4, 34, 38.6, TI);
   p.H(34, 41, 54, TI, [{ a: 41.2, b: 43.2, k: 'o' }, { a: 47, b: 47.9, k: 'd', h: 's', s: 1, sec: true }]);
+  // bagno di guardie e visitatori (al primo piano: del personale), nell'angolo accanto alla scala S3
+  p.H(42.3, 51.2, 54, TP, [{ a: 51.5, b: 52.3, k: 'd', h: 's', s: -1 }]); p.V(51.2, 42.3, 44, TP);
   p.V(43.4, 12, 34, TI, [{ a: 16, b: 17, k: 'd', h: 's', s: 1, sec: true }, { a: 24.5, b: 25.4, k: 'bd', h: 's', s: 1 }, { a: 30.5, b: 31.4, k: 'd', h: 's', s: 1, sec: true }]);
   p.H(22, 43.4, 54, TI); p.H(29, 43.4, 54, TI);
   p.V(49, 12, 22, TP, [{ a: 19.3, b: 20.2, k: 'd', h: 's', s: 1 }]);
@@ -125,6 +127,8 @@ function wallsP1(p) {
   p.H(36.4, 13, 49.4, TI, [{ a: 16, b: 16.9, k: 'd', h: 's', s: 1, sec: true }, { a: 31.6, b: 32.5, k: 'd', h: 's', s: 1 }, { a: 38, b: 38.9, k: 'd', h: 's', s: 1 }, { a: 45, b: 45.9, k: 'd', h: 's', s: 1 }]);
   p.V(21, 36.4, 44, TI); p.V(30, 36.4, 44, TI, [{ a: 39, b: 39.9, k: 'd', h: 'e', s: -1, sec: true }]); p.V(34.5, 36.4, 44, TI);
   p.V(49.4, 34, 38.6, TI, [{ a: 34.7, b: 35.7, k: 'd', h: 's', s: 1 }]); p.H(38.6, 49.4, 54, TI);
+  // bagno di guardie e visitatori (al primo piano: del personale), nell'angolo accanto alla scala S3
+  p.H(42.3, 51.2, 54, TP, [{ a: 51.5, b: 52.3, k: 'd', h: 's', s: -1 }]); p.V(51.2, 42.3, 44, TP);
 }
 function wallsS(p) {
   const TR = 0.5;
@@ -344,23 +348,24 @@ sheet('pt', {
 });
 
 sheet('pt', {
-  name: 'Ingresso e portineria', r: [41, 34, 54, 44], S: 56, mb: 66, meta: 'atrio 8,00 × 5,40 m · portineria 3,40 × 4,60 m · controllo 5,00 × 7,60 m',
+  name: 'Ingresso e portineria', r: [41, 34, 54, 44], S: 56, mb: 66, meta: 'atrio 8,00 × 5,40 m · portineria 3,40 × 4,60 m · controllo 5,00 × 7,60 m · bagno 2,80 × 1,70 m',
   where: 'Angolo sud-est. È l’unico punto in cui l’interno dell’istituto tocca la strada a piedi.',
-  real: 'Dall’atrio si prendono tre strade: i visitatori passano dal metal detector verso la sala visite, il personale sale agli uffici dalla scala S3, i detenuti in arrivo o in uscita attraversano la portineria. Chi sta al vetro apre una porta alla volta.',
-  hooks: ['Portone sulla strada: l’ultima porta.', 'Vetro della portineria: pulsanti dell’atrio e della serranda della baia.', 'Botola del cunicolo impianti, sotto il pavimento della portineria.', 'Metal detector e armadietti dei visitatori: giacche, borse, documenti.', 'Scala S3: sale agli uffici senza passare da un cancello.'],
+  real: 'Dall’atrio si prendono tre strade: i visitatori passano dal metal detector verso la sala visite, il personale sale agli uffici dalla scala S3, i detenuti in arrivo o in uscita attraversano la portineria. Chi sta al vetro apre una porta alla volta. Nell’angolo dell’atrio, accanto al portone, c’è l’unico bagno della zona d’ingresso: lo usano i visitatori e gli agenti di portineria.',
+  hooks: ['Portone sulla strada: l’ultima porta.', 'Vetro della portineria: pulsanti dell’atrio e della serranda della baia.', 'Botola del cunicolo impianti, sotto il pavimento della portineria.', 'Metal detector e armadietti dei visitatori: giacche, borse, documenti.', 'Scala S3: sale agli uffici senza passare da un cancello.', 'Bagno di guardie e visitatori: quando il portiere è lì dentro, al vetro non c’è nessuno.'],
 }, p => {
   p.rect(42.8, 39.0, 0.12, 0.6, 'f heavy'); p.rect(43.8, 39.0, 0.12, 0.6, 'f heavy'); p.line([[42.92, 39.3], [43.8, 39.3]], 'fl dash');
   p.rect(44.7, 38.3, 0.7, 1.9); p.rect(41.4, 42.9, 2.6, 0.5); p.rect(41.35, 36.9, 0.4, 1.5);
   p.rect(46.3, 37.5, 1.6, 0.6); p.circ(47.1, 37.0, 0.2); p.vent(48.3, 34.55, 0.8, 0.9); p.rect(49.05, 36.6, 0.22, 1.5, 'f heavy');
   stairS3(p);
-  p.rect(46.4, 42.0, 0.45, 1.6); p.rect(53.55, 39.4, 0.15, 1.6, 'f heavy');
-  p.cam(53.5, 43.5, 212, 5.5, 50);
+  p.rect(46.4, 42.0, 0.45, 1.6); p.rect(53.55, 39.9, 0.15, 1.6, 'f heavy');
+  p.wc(53.75, 43.45, 90); p.sink(52.95, 42.4, 0);
+  p.cam(53.6, 39.0, 132, 5.5, 50);
   p.lbl(43.5, 37.4, 'CONTROLLO'); p.lbl(43.5, 37.85, 'VISITATORI'); p.lbl(43.35, 40.05, 'METAL DET.', { cls: 'sm' }); p.lbl(45.75, 39.3, 'RAGGI X', { cls: 'sm', rot: -90 });
   p.lbl(42.7, 42.7, 'ARMADIETTI', { cls: 'sm' });
   p.lbl(47.7, 36.3, 'PORTINERIA'); p.lbl(48.7, 35.75, 'BOTOLA', { cls: 'sm' });
-  p.lbl(50, 40.5, 'ATRIO D’INGRESSO'); p.lbl(50, 44.7, 'STRADA');
+  p.lbl(50, 40.5, 'ATRIO D’INGRESSO'); p.lbl(50, 44.7, 'STRADA'); p.lbl(52.1, 43.45, 'BAGNO', { cls: 'sm' });
   p.lbl(43.5, 35.3, 'dall’Ala D', { cls: 'sm' });
-  p.mk(1, 51.4, 43.2); p.mk(2, 47.1, 39.3); p.mk(3, 47.5, 35.0); p.mk(4, 42.2, 40.6); p.mk(5, 52.7, 39.3);
+  p.mk(1, 50, 42.9); p.mk(2, 47.1, 39.3); p.mk(3, 47.5, 35.0); p.mk(4, 42.2, 40.6); p.mk(5, 52.7, 39.3); p.mk(6, 51.9, 41.6);
   p.dimH(41, 46, '5,00'); p.dimH(46, 49.4, '3,40'); p.dimH(49.4, 54, '4,60'); p.dimV(34, 38.6, '4,60'); p.dimV(38.6, 44, '5,40');
 });
 
@@ -384,15 +389,16 @@ sheet('pt', {
   name: 'Biblioteca', r: [41, 22, 54, 29], S: 56, meta: '10,60 × 7,00 m · h 3,20 m',
   where: 'Ala C, fra l’infermeria e la matricola. Ha la porta a sbarre sul corridoio, come un’aula.',
   real: 'Qualche scaffale di libri donati, due tavoli e il banco del prestito, tenuto da un detenuto bibliotecario. Chi non può venire qui riceve i libri in cella: il carrello fa il giro delle sezioni una volta alla settimana.',
-  hooks: ['Scaffali: un libro scavato è il nascondiglio più vecchio del mondo.', 'Carrello dei libri: gira per le celle, anche in isolamento.', 'Finestra sul lato est, verso l’esterno.'],
+  hooks: ['Scaffali: un libro scavato è il nascondiglio più vecchio del mondo.', 'Carrello dei libri: gira per le celle, anche in isolamento.', 'Finestra sul lato est, verso l’esterno.', 'Distributore dell’acqua in corridoio: ci bevono i detenuti in attesa e gli agenti, portiere compreso.'],
 }, p => {
   for (let i = 0; i < 4; i++) p.rect(49 + i * 1.25, 22.6, 0.4, 3.2);
   p.table4(46, 27.2, 2.2, 0.9); p.table4(51, 27.4, 2.2, 0.9);
   p.rect(44.4, 22.5, 1.8, 0.7); p.circ(45.3, 23.6, 0.2); p.rect(47.2, 22.6, 0.5, 1.0, 'f cart'); p.rect(43.7, 26.4, 0.3, 2.0);
   p.cam(53.6, 28.6, 215, 6, 44);
   p.lbl(46.4, 25.2, 'BIBLIOTECA'); p.lbl(45.3, 22.95, 'PRESTITO', { cls: 'sm' }); p.lbl(51.1, 26.25, 'SCAFFALI', { cls: 'sm' });
+  p.rect(42.85, 27.6, 0.45, 0.45, 'f heavy'); p.lbl(42.2, 28.5, 'ACQUA', { cls: 'sm' });
   p.lbl(42.2, 25.5, 'CORR.', { cls: 'sm' });
-  p.mk(1, 48.45, 24.9); p.mk(2, 46.75, 23.1); p.mk(3, 53.3, 26.9);
+  p.mk(1, 48.45, 24.9); p.mk(2, 46.75, 23.1); p.mk(3, 53.3, 26.9); p.mk(4, 42.2, 27.5);
   p.dimH(41, 43.4, '2,40'); p.dimH(43.4, 54, '10,60'); p.dimV(22, 29, '7,00');
 });
 
@@ -551,19 +557,20 @@ sheet('p1', {
 });
 
 sheet('p1', {
-  name: 'Uffici amministrativi', r: [34.5, 34, 54, 44], S: 42, meta: '19,50 × 7,60 m (a L) · 9 postazioni · h 3,20 m',
+  name: 'Uffici amministrativi', r: [34.5, 34, 54, 44], S: 42, meta: '19,50 × 7,60 m (a L) · 9 postazioni · bagno 2,80 × 1,70 m · h 3,20 m',
   where: 'Ala D, lato est, sopra sala visite e ingresso. La scala S3 arriva qui dall’atrio e prosegue fino al tetto.',
-  real: 'Ragioneria, ufficio del personale, educatori: impiegati civili che entrano dall’atrio, salgono la scala S3 e non mettono mai piede in una sezione. Di sera il piano è vuoto e la scala è la via più corta fra il tetto e il portone.',
+  real: 'Ragioneria, ufficio del personale, educatori: impiegati civili che entrano dall’atrio, salgono la scala S3 e non mettono mai piede in una sezione. Di sera il piano è vuoto e la scala è la via più corta fra il tetto e il portone. Il bagno del personale è nell’angolo in fondo, sopra quello dell’ingresso.',
   hooks: ['Postazioni: computer accesi e cassetti non chiusi.', 'Stampante e plastificatrice: un pass da visitatore si rifà in cinque minuti.', 'Rastrelliera dei badge del personale civile.', 'Scala S3: giù c’è l’atrio, su il torrino del tetto.'],
 }, p => {
   for (const x of [36, 39.5, 43, 46.5]) for (const y of [39, 41.8]) { p.rect(x, y, 1.6, 0.8); p.circ(x + 0.8, y + 1.15, 0.19); }
   p.rect(50.4, 40.4, 1.6, 0.8); p.circ(51.2, 41.55, 0.19);
-  p.rect(34.8, 37.0, 0.5, 2.4); p.rect(52.6, 42.6, 0.9, 0.8, 'f heavy'); p.rect(50.2, 38.75, 1.4, 0.2, 'f heavy');
+  p.rect(34.8, 37.0, 0.5, 2.4); p.rect(49.2, 43.0, 0.9, 0.8, 'f heavy'); p.rect(50.2, 38.75, 1.4, 0.2, 'f heavy');
+  p.wc(53.75, 43.45, 90); p.sink(52.95, 42.4, 0);
   stairS3(p);
   p.cam(48.8, 35.2, 180, 12, 12);
-  p.lbl(42, 37.75, 'UFFICI AMMINISTRATIVI'); p.lbl(53.05, 42.35, 'STAMPANTE', { cls: 'sm' }); p.lbl(50.9, 39.35, 'BADGE', { cls: 'sm' });
+  p.lbl(42, 37.75, 'UFFICI AMMINISTRATIVI'); p.lbl(49.65, 42.75, 'STAMPANTE', { cls: 'sm' }); p.lbl(52.1, 43.45, 'BAGNO', { cls: 'sm' }); p.lbl(50.9, 39.35, 'BADGE', { cls: 'sm' });
   p.lbl(40, 35.3, 'CORRIDOIO ALA D', { cls: 'sm' });
-  p.mk(1, 41.9, 40.9); p.mk(2, 51.9, 43.0); p.mk(3, 52.3, 39.0); p.mk(4, 48.7, 36.0);
+  p.mk(1, 41.9, 40.9); p.mk(2, 48.6, 43.4); p.mk(3, 52.3, 39.0); p.mk(4, 48.7, 36.0);
   p.dimH(34.5, 49.4, '14,90'); p.dimH(49.4, 54, '4,60'); p.dimV(34, 36.4, '2,40'); p.dimV(36.4, 44, '7,60');
 });
 
@@ -727,4 +734,5 @@ ${body}
 `;
 const out = path.join(__dirname, 'stanze-carcere.html');
 fs.writeFileSync(out, html);
+publish('2-stanze-in-dettaglio.html', html);
 console.log('ok', out, html.length, sheets.map(s => s.id + ':' + s.W).join(' '));
