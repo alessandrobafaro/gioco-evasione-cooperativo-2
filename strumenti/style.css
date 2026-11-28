@@ -1,0 +1,128 @@
+/* Layout: fogli di progetto impilati. Ogni tavola ha testata con numero, disegno su griglia da 1 m e note sotto (o a fianco se la pianta è stretta). */
+:root {
+  --bg: #E4E8E4;
+  --sheet: #F6F7F4;
+  --ink: #1B2529;
+  --ink-2: #53646A;
+  --rule: #C2CAC5;
+  --accent: #C4461A;
+  --on-accent: #FFFFFF;
+  --cam: #1F6BAE;
+  --duct: #1B8556;
+  --display: "Big Shoulders Display", "Arial Narrow", "Helvetica Neue", sans-serif;
+  --body: "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --mono: "IBM Plex Mono", ui-monospace, "SF Mono", Menlo, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0E1417; --sheet: #162025; --ink: #DCE6E4; --ink-2: #93A4A8; --rule: #2D3B41;
+    --accent: #FF7D42; --on-accent: #1A0D05; --cam: #68ACF3; --duct: #58CD94; color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0E1417; --sheet: #162025; --ink: #DCE6E4; --ink-2: #93A4A8; --rule: #2D3B41;
+  --accent: #FF7D42; --on-accent: #1A0D05; --cam: #68ACF3; --duct: #58CD94; color-scheme: dark;
+}
+
+* { box-sizing: border-box; }
+body { background: var(--bg); color: var(--ink); font-family: var(--body); font-size: 15px; line-height: 1.55; }
+.page {
+  max-width: 1080px; margin: 0 auto; padding-block: 40px 72px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
+  display: flex; flex-direction: column; gap: 28px;
+}
+
+.top { display: flex; flex-direction: column; gap: 14px; }
+.eyebrow { margin: 0; font-family: var(--mono); font-size: 12px; letter-spacing: .08em; text-transform: uppercase; color: var(--ink-2); }
+h1 { margin: 0; font-family: var(--display); font-weight: 800; font-size: clamp(2.6rem, 7vw, 4.6rem); line-height: .95; letter-spacing: .01em; text-transform: uppercase; text-wrap: balance; }
+.lead { margin: 0; max-width: 64ch; font-size: 17px; }
+.brief { margin: 10px 0 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 0 28px; }
+.brief > div { border-top: 2px solid var(--ink); padding-block: 10px 6px; min-width: 0; }
+.brief dt { font-family: var(--mono); font-size: 12px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; }
+.brief dd { margin: 4px 0 0; color: var(--ink-2); }
+
+.legend { border-block: 1px solid var(--rule); padding-block: 14px; display: flex; flex-wrap: wrap; gap: 10px 24px; align-items: baseline; }
+.legend h3 { margin: 0; font-family: var(--mono); font-size: 12px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; flex: 0 0 auto; }
+.legend ul { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 6px 20px; flex: 1 1 520px; min-width: 0; }
+.legend li { display: flex; align-items: center; gap: 10px; font-size: 13px; color: var(--ink-2); min-width: 0; }
+.legend svg { flex: 0 0 auto; }
+
+.sheet { background: var(--sheet); border: 1px solid var(--rule); scroll-margin-top: 12px; }
+.sheet-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 16px; padding: 14px 20px 12px; border-bottom: 1px solid var(--rule); }
+.tavno { font-family: var(--mono); font-size: 12px; font-weight: 600; letter-spacing: .06em; background: var(--ink); color: var(--sheet); padding: 3px 8px; align-self: center; }
+.sheet-head h2 { margin: 0; font-family: var(--display); font-weight: 800; font-size: 1.9rem; line-height: 1; letter-spacing: .02em; text-transform: uppercase; text-wrap: balance; }
+.meta { margin: 0 0 0 auto; font-family: var(--mono); font-size: 12px; color: var(--ink-2); font-variant-numeric: tabular-nums; }
+.sheet-body { display: flex; flex-direction: column; }
+.plan-wrap { margin: 0; padding: 14px 12px 6px; min-width: 0; }
+.plan-scroll { overflow-x: auto; }
+.plan { display: block; max-width: 100%; height: auto; margin: 0 auto; }
+.notes { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 0 32px; padding: 6px 20px 18px; }
+.notes section { min-width: 0; border-top: 1px solid var(--rule); padding-top: 12px; }
+.notes h3 { margin: 0 0 6px; font-family: var(--mono); font-size: 12px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; }
+.notes p { margin: 0 0 10px; color: var(--ink-2); max-width: 62ch; }
+.hooks { list-style: none; margin: 0 0 10px; padding: 0; counter-reset: hk; display: flex; flex-direction: column; gap: 7px; }
+.hooks li { counter-increment: hk; display: grid; grid-template-columns: 22px 1fr; gap: 10px; color: var(--ink-2); }
+.hooks li::before { content: counter(hk); width: 20px; height: 20px; margin-top: 1px; border-radius: 50%; background: var(--accent); color: var(--on-accent); font-family: var(--mono); font-size: 11px; font-weight: 600; display: grid; place-items: center; }
+
+@media (min-width: 900px) {
+  .sheet--side .sheet-body { flex-direction: row; align-items: flex-start; }
+  .sheet--side .plan-wrap { flex: 0 0 auto; }
+  .sheet--side .notes { flex: 1 1 0; grid-template-columns: 1fr; padding: 22px 24px 18px 8px; }
+  .sheet--side .notes section:first-child { border-top: 0; padding-top: 0; }
+}
+
+.index { border-top: 1px solid var(--rule); padding: 12px 20px 16px; }
+.index ol { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 2px 20px; }
+.index a { display: flex; gap: 10px; align-items: baseline; padding: 4px 0; color: var(--ink); text-decoration: none; border-bottom: 1px solid transparent; }
+.index a:hover .ix-t { text-decoration: underline; text-underline-offset: 3px; }
+.index a:focus-visible, .plan a:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.ix-n { font-family: var(--mono); font-size: 12px; font-weight: 600; color: var(--ink-2); }
+
+/* --- disegno --- */
+.plan text { font-family: var(--mono); }
+.wall { fill: var(--ink); }
+.griddot { fill: var(--rule); }
+.f { fill: var(--sheet); stroke: var(--ink-2); stroke-width: 1.1; }
+.f.heavy { fill: var(--ink-2); }
+.f.cart { stroke-dasharray: 4 2; }
+.f.seat-d { fill: var(--ink-2); }
+.fl { fill: none; stroke: var(--ink-2); stroke-width: 1.1; }
+.fl.dash { stroke-dasharray: 4 3; }
+.fl.thick { stroke-width: 2.4; }
+.door-leaf { stroke: var(--ink); stroke-width: 1.5; }
+.door-leaf.sec { stroke-width: 3.4; }
+.door-arc { fill: none; stroke: var(--ink-2); stroke-width: .8; }
+.bars line { stroke: var(--ink); stroke-width: 1; }
+.bars circle { fill: var(--ink); }
+.win { fill: var(--sheet); stroke: var(--ink); stroke-width: 1; }
+.glass { stroke: var(--cam); stroke-width: 1.5; }
+.roller { stroke: var(--ink); stroke-width: 3.2; stroke-dasharray: 7 4; }
+.cam-cone { fill: var(--cam); fill-opacity: .12; stroke: var(--cam); stroke-width: .8; stroke-dasharray: 3 3; }
+.cam-body { fill: var(--cam); }
+.vent { fill: var(--duct); fill-opacity: .16; stroke: var(--duct); stroke-width: 1.2; }
+.vent-l { stroke: var(--duct); stroke-width: .8; }
+.duct { fill: none; stroke: var(--duct); stroke-width: 1.8; stroke-dasharray: 6 4; }
+.zone-you { fill: var(--accent); fill-opacity: .16; }
+.zone-blind { fill: var(--duct); fill-opacity: .16; }
+.lbl { font-size: 10.5px; font-weight: 500; letter-spacing: .05em; fill: var(--ink); paint-order: stroke; stroke: var(--sheet); stroke-width: 3.5px; stroke-linejoin: round; }
+.lbl.sm { font-size: 9px; font-weight: 400; fill: var(--ink-2); }
+.lbl.you { fill: var(--accent); font-weight: 600; font-size: 12px; }
+.dim line { stroke: var(--ink-2); stroke-width: .8; }
+.dim text { font-size: 10.5px; fill: var(--ink-2); }
+.sb1 { fill: var(--ink); stroke: var(--ink); stroke-width: 1; }
+.sb2 { fill: var(--sheet); stroke: var(--ink); stroke-width: 1; }
+.mk circle { fill: var(--accent); stroke: var(--sheet); stroke-width: 1.5; }
+.mk text { fill: var(--on-accent); font-size: 11px; font-weight: 600; }
+/* planimetria generale */
+.fence { fill: none; stroke: var(--ink-2); stroke-width: 1; stroke-dasharray: 5 4; }
+.corr { fill: none; stroke: var(--rule); stroke-width: 19; stroke-linejoin: miter; }
+.garitta { fill: var(--sheet); stroke: var(--ink); stroke-width: 2; }
+.blk { fill: var(--sheet); stroke: var(--ink); stroke-width: 1.6; }
+.blk.yard { stroke-dasharray: 8 3; }
+.blk.minor { stroke: var(--ink-2); stroke-width: 1; }
+.plan a { cursor: pointer; }
+.plan a:hover .blk { fill: var(--bg); }
+.tag-bg { fill: var(--ink); }
+.tag-t { fill: var(--sheet); font-size: 11px; font-weight: 600; }
+.lbl.blkname { font-size: 9.5px; }
+@media (prefers-reduced-motion: no-preference) { html { scroll-behavior: smooth; } }
