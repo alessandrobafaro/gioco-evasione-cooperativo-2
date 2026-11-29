@@ -33,23 +33,23 @@ contenuto della pagina accanto a sé, nella cartella `strumenti/`.
 
 ### `asset/` — gli oggetti 3D, fatti in Blender
 
-Tutti gli oggetti dell'elenco, circa 100 voci in 11 categorie, con lo stile approvato sulle prime quattro: grafica
+Tutti gli oggetti dell'elenco, 130 voci in 11 categorie, con lo stile approvato sulle prime quattro: grafica
 da cartone, forme semplici e arrotondate, colori pieni, niente texture. Le misure sono quelle vere delle
 planimetrie, in metri; gli oggetti da raccogliere più piccoli di 15 cm sono ingranditi (fino al doppio) perché si
 leggano da lontano.
 
 | Codici | Che cosa sono |
 |---|---|
-| A1–A25 | Pezzi dell'edificio: muri a moduli, pavimenti, porte, cancelli, finestre, serranda, portone, scale, ballatoi, lucernari, botole, condotti, cunicolo, scivolo, montacarichi, muro di cinta |
-| B1–B12 | Celle, isolamento, sala comune, box agenti, docce dei detenuti con lavabi, asciugamani e ripostiglio delle pulizie |
-| C1–C9 | Mensa, cucina, dispensa, furgone, quadro elettrico |
-| D1–D8 | Officina, sala visite, controllo visitatori, portineria |
-| E1–E8 | Infermeria, biblioteca, matricola, posta, spaccio |
-| F1–F13 | Sala controllo, armeria, spogliatoio, ristoro, comandante, archivio, direttore, uffici, bagno e docce degli agenti |
-| G1–G7 | Sotterraneo: centrale termica, quadro generale, lavanderia, deposito, gruppo elettrogeno |
-| H1–H5 | Cortile, tetti, altana con il faro, strada |
+| A1–A27 | Pezzi dell'edificio: muri a moduli, pavimenti, porte, cancelli, finestre (anche con l'inferriata segata), serranda, portone, scale, ballatoi, lucernari, botole, condotti, cunicolo, scivolo, montacarichi, muro di cinta, scarico nascosto fra due celle |
+| B1–B15 | Celle, isolamento con il posto agente, sala comune, box agenti, docce dei detenuti con lavabi, asciugamani e ripostiglio delle pulizie, fantoccio nel letto, fornelletto e TV in cella |
+| C1–C12 | Mensa con la postazione dell'agente, cucina, dispensa, carrelli d'acciaio, furgone con lo specchio d'ispezione, quadro elettrico |
+| D1–D10 | Officina, sala visite, perquisizione, controllo visitatori, portineria |
+| E1–E11 | Infermeria, biblioteca, matricola, posta con il controllo e il registratore delle telefonate, spaccio |
+| F1–F17 | Sala controllo con le radio, armeria, spogliatoio, bagno e docce degli agenti, ristoro con i microonde e il frigo, comandante, archivio, direttore, uffici |
+| G1–G8 | Sotterraneo: centrale termica, quadro generale, lavanderia, deposito, gruppo elettrogeno, pompe del cunicolo |
+| H1–H6 | Cortile con il campo e la sbarra, tetti, altana con il faro, strada |
 | I1–I4 | Elementi che si ripetono: telecamere, lettori di badge, luci, estintori e cartelli |
-| L1–L13 | Oggetti da raccogliere per l'inventario |
+| L1–L17 | Oggetti da raccogliere per l'inventario (anche corda calata, mazzi di chiavi, pranzi al sacco e cibo scaduto) |
 | M1–M3 | Personaggi: i 4 detenuti giocabili con i travestimenti, l'agente, 6 personaggi non giocanti |
 
 | Cartella | Che cosa c'è |
