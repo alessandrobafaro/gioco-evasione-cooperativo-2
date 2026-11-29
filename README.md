@@ -41,11 +41,11 @@ leggano da lontano.
 | Codici | Che cosa sono |
 |---|---|
 | A1–A25 | Pezzi dell'edificio: muri a moduli, pavimenti, porte, cancelli, finestre, serranda, portone, scale, ballatoi, lucernari, botole, condotti, cunicolo, scivolo, montacarichi, muro di cinta |
-| B1–B10 | Celle, isolamento, sala comune, box agenti, docce |
+| B1–B12 | Celle, isolamento, sala comune, box agenti, docce dei detenuti con lavabi, asciugamani e ripostiglio delle pulizie |
 | C1–C9 | Mensa, cucina, dispensa, furgone, quadro elettrico |
 | D1–D8 | Officina, sala visite, controllo visitatori, portineria |
 | E1–E8 | Infermeria, biblioteca, matricola, posta, spaccio |
-| F1–F11 | Sala controllo, armeria, spogliatoio, ristoro, comandante, archivio, direttore, uffici |
+| F1–F13 | Sala controllo, armeria, spogliatoio, ristoro, comandante, archivio, direttore, uffici, bagno e docce degli agenti |
 | G1–G7 | Sotterraneo: centrale termica, quadro generale, lavanderia, deposito, gruppo elettrogeno |
 | H1–H5 | Cortile, tetti, altana con il faro, strada |
 | I1–I4 | Elementi che si ripetono: telecamere, lettori di badge, luci, estintori e cartelli |
