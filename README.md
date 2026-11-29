@@ -49,7 +49,8 @@ Quattro ali attorno a un cortile di 28 × 22 m:
 Nel sotterraneo: lavanderia, deposito, centrale termica, gruppo elettrogeno e un cunicolo che arriva fin sotto la portineria.
 
 Nell'atrio d'ingresso, accanto al portone, c'è il bagno di guardie e visitatori; sopra, in fondo agli uffici, quello
-del personale. Nel corridoio dell'Ala C c'è il distributore dell'acqua.
+del personale. Nella sala ristoro degli agenti, al primo piano, ci sono il frigorifero dei pranzi e i microonde.
+Il posto agente dell'isolamento ha una grata sul corridoio di servizio del sotterraneo, che in fondo ha una telecamera.
 
 ## Da sapere
 

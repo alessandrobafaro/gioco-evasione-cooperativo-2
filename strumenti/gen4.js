@@ -10,6 +10,7 @@ const X = v => ML + v * S, Y = v => MT + v * S;
 const LV = {
   s: { id: 'sotterraneo', code: 'S', name: 'Sotterraneo', q: '−3,50' },
   pt: { id: 'pt', code: 'PT', name: 'Piano terra', q: '±0,00' },
+  p1: { id: 'p1', code: 'P1', name: 'Primo piano', q: '+3,50' },
   t: { id: 'tetto', code: 'T', name: 'Tetti', q: '+3,50 / +7,00' },
 };
 
@@ -124,45 +125,75 @@ const step = (o, draw) => {
 /* ================= 1 · IL CUNICOLO ================= */
 route({
   id: 'cunicolo', n: 1, name: 'Il cunicolo',
-  trick: 'Sotto il carcere corre un cunicolo che arriva alla portineria. Per uscirne servono tre cose: un attrezzo dell’officina per togliere la botola, la chiave del generatore per fare buio, e un lassativo per togliere di mezzo il portiere.',
+  trick: 'Sotto il carcere corre un cunicolo che arriva alla portineria. Per uscirne servono tre cose: il piede di porco dell’officina per togliere la botola, la chiave del generatore per fare buio, e un lassativo nel pranzo del portiere per trovare la portineria vuota.',
   team: [['A', 'lavanderia'], ['B', 'lavanderia'], ['C', 'officina'], ['D', 'pulizie']],
-  objects: ['Piede di porco dell’officina, e la sua copia in legno', 'Mazzo di chiavi del tecnico (si prende e si riporta)', 'Lassativo dell’infermeria'],
+  objects: [
+    ['Piede di porco', 'Solleva botole e chiusini. In mano è un oggetto contundente.'],
+    ['Lenzuola sporche', 'Morbide: attutiscono quello che ci cade sopra.'],
+    ['Fermaporta', 'Tiene aperta una porta che si chiude da sola.'],
+    ['Chiavi del tecnico', 'Aprono i locali tecnici. Vanno rimesse nella borsa.'],
+    ['Lassativo', 'Una dose. Fa effetto 90 minuti dopo che lo si è mangiato.'],
+  ],
   exit: 'Dal portone, al buio, mentre il portiere è in bagno.',
+  times: [['12:00', 'Controllo degli attrezzi in officina: il furto della leva viene scoperto.'], ['13:00', 'Il portiere sale a pranzare. Il lassativo deve essere già nel suo pranzo.'], ['14:00', 'Il portiere torna in portineria.'], ['14:30', 'Il lassativo fa effetto: il portiere corre in bagno e ci resta mezz’ora.']],
   clues: [
-    ['Sala comune', 'Un detenuto anziano: «Quando salta la luce le porte elettriche si aprono, portone compreso. Per questo c’è il generatore: riparte da solo.»', 'Serve il buio, e per averlo bisogna fermare il generatore.'],
-    ['Sotterraneo, porta del gruppo elettrogeno', 'Targa: «Accesso riservato. La chiave è del tecnico della manutenzione.»', 'La chiave ce l’ha il tecnico.'],
+    ['Sala comune', 'Un detenuto anziano racconta che quando salta la luce le porte elettriche si aprono, portone compreso; che il generatore riparte da solo; e che se non riparte scende il tecnico.', 'Serve il buio. Per averlo bisogna fermare il generatore, e poi fermare il tecnico.'],
+    ['Sotterraneo, porta del gruppo elettrogeno', 'Targa: «Accesso riservato. La chiave è del tecnico della manutenzione. Porta a chiusura automatica.»', 'La chiave ce l’ha il tecnico. La porta si richiude: serve qualcosa che la tenga aperta.'],
     ['Lavanderia, bacheca', 'Foglio dei guasti: «Caldaie in blocco: chiamare il tecnico. Non chiudere mai la saracinesca dell’acqua, le caldaie si bloccano.»', 'Come far venire il tecnico.'],
-    ['Sotterraneo, botola in fondo al corridoio', 'Scritta sul chiusino: «Cunicolo impianti · portineria». È incastrato, e sul bordo ci sono i segni di una leva.', 'Dove porta la botola, e che serve il piede di porco dell’officina.'],
-    ['Corridoio dell’Ala C', 'A orari fissi il portiere viene a riempire la borraccia al distributore dell’acqua. Lo vede chiunque aspetti davanti all’infermeria o alla biblioteca.', 'Che cosa beve il portiere, e quando.'],
-    ['Infermeria', 'Sullo scaffale, una scatola: «Lassativo. Effetto in pochi minuti.» In sala comune, il regolamento: chi si fa male viene portato in infermeria.', 'Come togliere di mezzo il portiere, e come entrare in infermeria.'],
+    ['Ala B, porta del cortile', 'Nell’ora d’aria la porta resta aperta: per terra c’è un fermaporta. La descrizione dice a che cosa serve.', 'Che cosa tiene aperta la porta del generatore.'],
+    ['Sotterraneo, botola in fondo al corridoio', 'Scritta sul chiusino: «Cunicolo impianti · portineria». È incastrato. In officina, la descrizione del piede di porco dice che solleva botole.', 'Dove porta la botola, e con che cosa si apre.'],
+    ['Sotterraneo, corridoio di servizio', 'Sotto la telecamera, un cartello: «Corridoio riservato ai lavoranti della lavanderia.»', 'C e D lì sotto non possono farsi vedere: viaggiano nei carrelli.'],
+    ['Inferriata della portineria', 'Il portiere parla volentieri: è vegano, e il pranzo se lo porta da casa. Sul vetro, un cartello: «Pausa del portiere dalle 13 alle 14. Lo sostituisce l’agente di turno.»', 'Che cosa mangia il portiere, e a che ora.'],
+    ['Cucina e corridoi', 'Il cuoco e due agenti si lamentano del frigorifero della sala ristoro degli agenti, al primo piano.', 'Dove sta il pranzo del portiere.'],
+    ['Infermeria', 'Sul carrello dei farmaci c’è una scatola di lassativo: la descrizione dice una dose, effetto dopo 90 minuti. In sala comune, il regolamento: chi si fa male viene portato in infermeria.', 'Come togliere di mezzo il portiere, a che ora succede, e come entrare in infermeria.'],
+  ],
+  lines: [
+    ['Il portiere', 'all’inferriata, una frase per volta, a turno', ['«Io sono vegano, lo sai? Da sei anni. Mai stato meglio.»', '«Dovrebbero dare un’opzione vegana anche a voi detenuti. L’ho scritto al direttore, due volte.»', '«Mangiare animali è sbagliato. Pensaci, la prossima volta che sei in mensa.»', '«Il pranzo me lo porto da casa. Di quello che cucinano qui non mi fido: c’è il burro dappertutto.»', '«All’una stacco e salgo a mangiare. Un’ora, non un minuto di meno.»']],
+    ['Il cuoco', 'in cucina', ['«Hai visto il frigo della sala ristoro degli agenti, di sopra? Roba scaduta da settimane. Io piuttosto mangio quello che cucino per voi.»']],
+    ['Due agenti', 'dove capita', ['«Qualcuno ha lasciato di nuovo lo yogurt scaduto nel nostro frigo. La sala ristoro puzza.»', '«Chi dimentica il pranzo in frigo per una settimana? La prossima volta butto tutto, senza guardare di chi è.»']],
+    ['Qualsiasi agente', 'frase nuova, compare dopo il pugno alle docce', ['«Un detenuto è scivolato in doccia e ha battuto la testa.»']],
   ],
 });
-phase('Preparazione 1 · L’attrezzo', 'C, D e A. I tre preparativi si possono fare in qualsiasi ordine');
+phase('Preparazione 1 · La leva e il fermaporta', 'C, D e A. Va fatta prima della 2, che ha bisogno del fermaporta');
 step({
-  lv: 'pt', crop: [10.4, 33.4, 31, 45.6], title: 'La leva e la copia', who: 'C + D',
-  text: ['C lavora in officina. Per aprire le casse si fa dare il piede di porco. Alla macchina ne ritaglia una copia in legno, e a fine lavoro appende quella sul pannello a sagome: il pannello è pieno e il controllo passa.', 'La leva vera esce fra le sbarre della porta. In corridoio c’è D con il carrello delle pulizie: la mette sotto i sacchi.'],
+  lv: 'pt', crop: [10.4, 33.4, 31, 45.6], title: 'Rubare la leva', who: 'C + D',
+  text: ['C lavora in officina, dove gli attrezzi si prendono dal pannello a sagome. Stacca il piede di porco, attraversa la stanza e lo passa fra le sbarre della porta. In corridoio c’è D, che fa le pulizie.', 'Sul pannello resta una sagoma vuota. Al controllo di mezzogiorno il capo d’arte se ne accorge: da quel momento gli agenti perquisiscono i detenuti che incrociano e sequestrano gli oggetti rubati.'],
 }, g => {
-  g.npc('K', 23.7, 42.1);
+  g.npc('K', 23.5, 42.1);
   g.act(24.6, 43.4, '1 · piede di porco', { dx: 2, dy: 0.4 });
-  g.act(23.15, 37.65, '2 · copia in legno', { dx: 3.4, dy: 0.2 });
-  g.walk([[24.95, 41.4], [24.6, 40.4], [23.4, 39.6]], { who: 'C' });
-  g.obj([[22.6, 39.6], [21.9, 38.15], [15.4, 38.15], [14.7, 37.2], [14.6, 36.6]], { gap: 0 });
-  g.act(14.6, 36.4, '3 · fra le sbarre', { dx: 2.4, dy: -1.9, a: 'c', r: 9 });
-  g.tok('D', 13.5, 35.2);
-  g.chip(23.7, 42.1, 'K = capo d’arte', { dx: -1, dy: 0, a: 'r', n: 1 });
+  g.walk([[24.9, 42.6], [24.95, 41.4], [24.6, 40.3], [21.9, 39.9], [21.9, 38.15], [15.9, 38.15], [15.0, 37.5]], { who: 'C' });
+  g.act(14.6, 36.4, '2 · fra le sbarre', { dx: 2.6, dy: -1.9, a: 'c', r: 9 });
+  g.obj([[14.7, 36.7], [14.3, 35.9]], { gap: 0 });
+  g.tok('D', 13.7, 35.2);
+  g.chip(23.5, 42.1, 'K = capo d’arte', { dx: -1, dy: 0, a: 'r', n: 1 });
+  g.chip(27.6, 39.6, 'controllo alle 12:00', { a: 'c', n: 1 });
 });
 step({
-  lv: 'pt', crop: [-0.4, -0.4, 27, 45.4], title: 'La leva scende dallo scivolo', who: 'D, poi A',
-  text: ['D attraversa l’Ala B con il carrello delle pulizie. Nel locale della biancheria avvolge la leva in un lenzuolo sporco e la lascia cadere nello scivolo.', 'Sotto, A la trova nel carrello della biancheria e la nasconde in lavanderia.'],
+  lv: 'pt', crop: [-0.4, -0.4, 27, 45.4], title: 'Il fermaporta e lo scivolo', who: 'D',
+  text: ['D risale il corridoio dell’Ala B con la leva in mano. La porta del cortile è tenuta aperta da un fermaporta: lo prende, e la porta si richiude.', 'Nel locale della biancheria lancia nello scivolo prima le lenzuola sporche, poi la leva e il fermaporta. Cadono sul morbido, in silenzio. Senza lenzuola il ferro sbatte sul fondo del carrello, e sotto l’agente dell’isolamento va a vedere che cosa è caduto.'],
 }, g => {
-  g.walk([[13.5, 35.2], [12.2, 34.6], [11.8, 33.6], [11.8, 8.8], [11, 6.8], [6.45, 7], [6.45, 8.8], [8.2, 10.8]], { who: 'D' });
-  g.act(10, 11.3, 'nello scivolo', { dx: 1.4, dy: -2.4 });
-  g.chip(11.8, 24, 'la leva è nel carrello', { dx: 1.6, n: 1 });
+  g.walk([[13.7, 35.2], [12.2, 34.6], [11.8, 33.6], [11.8, 8.8], [11, 6.8], [6.45, 7], [6.45, 8.8], [7.6, 10.3]], { who: 'D' });
+  g.act(13.3, 14.2, '1 · fermaporta', { dx: 1.6, dy: 0.2, r: 10 });
+  g.act(5.85, 10.95, '2 · lenzuola', { dx: 0.2, dy: 2.6, a: 'c', r: 10 });
+  g.act(10, 11.3, '3 · leva e fermaporta', { dx: 3.2, dy: -1.6, r: 10 });
+  g.chip(11.8, 24, 'corridoio dell’Ala B', { dx: 1.6, n: 1 });
+});
+step({
+  lv: 's', crop: [-0.4, 2.6, 22, 24.6], title: 'In fondo allo scivolo', who: 'A + B',
+  text: ['A lavora in lavanderia. Raccoglie leva e fermaporta dal carrello, sotto le lenzuola, passa dalla porta interna e nasconde la leva in un essiccatoio. Il fermaporta lo tiene B.', 'L’agente dell’isolamento è a pochi metri, e dalla grata del suo posto vede il corridoio. Un rumore in quel carrello lo avrebbe fatto arrivare prima di A.'],
+}, g => {
+  g.act(8.85, 11.15, '1 · leva e fermaporta', { dx: -1.4, dy: -1.8, a: 'c' });
+  g.walk([[8.3, 11.6], [7.95, 12.2], [7.6, 14], [7.6, 19], [6.1, 21.6]], { who: 'A' });
+  g.act(5.4, 23.1, '2 · leva nascosta', { dx: 2.3, dy: 0.5, r: 11 });
+  g.tok('B', 9.1, 16.2);
+  g.npc('G', 15.1, 9.2);
+  g.chip(13, 9.5, 'grata', { dx: 0.5, dy: 1.9, n: 1, lead: 1 });
+  g.chip(15.1, 9.2, 'G = agente dell’isolamento', { dx: 0, dy: -1.6, a: 'c', n: 1 });
 });
 phase('Preparazione 2 · La chiave del generatore', 'A e B, nel sotterraneo');
 step({
   lv: 's', crop: [-0.4, -0.4, 20, 13.4], title: 'Chiudere l’acqua', who: 'A, mentre B aspetta',
-  text: ['A risale il corridoio di servizio, entra nel locale contatori e chiude la saracinesca dell’acqua. Senza acqua le caldaie si bloccano e qualcuno chiama il tecnico.', 'B intanto si nasconde nel locale dove arriva lo scivolo, a due passi dalla centrale termica.'],
+  text: ['A risale il corridoio di servizio, entra nel locale contatori e chiude la saracinesca dell’acqua. Senza acqua le caldaie si bloccano e qualcuno chiama il tecnico.', 'B intanto aspetta nel locale dove arriva lo scivolo, a due passi dalla centrale termica, con il fermaporta.'],
 }, g => {
   g.walk([[11.8, 13.2], [11.8, 4.6], [11.75, 3.2], [11.8, 1.9]], { who: 'A' });
   g.act(11.8, 0.7, 'saracinesca dell’acqua', { dx: 1.6, dy: 0.5 });
@@ -178,85 +209,113 @@ step({
   g.chip(11.8, 1.9, 'T = tecnico', { dx: 1.4, dy: 0, n: 1 });
 });
 step({
-  lv: 's', crop: [-0.4, 1.5, 22, 38], title: 'Aprire la porta del generatore', who: 'B',
-  text: ['Con le chiavi in mano B corre in fondo al corridoio di servizio, trenta metri più a sud. Apre la porta blindata del gruppo elettrogeno e la lascia accostata, con la serratura aperta.', 'Poi torna indietro: le chiavi devono rientrare nella borsa prima che il tecnico finisca.'],
+  lv: 's', crop: [-0.4, 1.5, 22, 38], title: 'La porta del generatore', who: 'B',
+  text: ['Con le chiavi in mano B corre in fondo al corridoio di servizio, trenta metri più a sud, e apre la porta blindata del gruppo elettrogeno. La porta si richiude da sola: B la blocca con il fermaporta.', 'La telecamera del corridoio lo vede passare, ma B ha la divisa della lavanderia e lì sotto può stare. Poi torna indietro: le chiavi devono rientrare nella borsa prima che il tecnico finisca.'],
 }, g => {
   g.walk([[9.4, 4.85], [11.3, 4.85], [11.8, 6.4], [11.8, 34.2], [10.8, 35.2], [9.6, 35.2]], { who: 'B' });
-  g.act(8.4, 35.2, 'porta del generatore', { dx: -0.4, dy: -1.7, a: 'c' });
+  g.act(8.4, 35.2, 'porta aperta, con il fermaporta', { dx: -0.4, dy: -1.7, a: 'c' });
   g.npc('T', 4.6, 3.6);
   g.chip(13.2, 20, '30 m di corridoio', { dx: 0.3, n: 1 });
+  g.chip(13.2, 31.6, 'telecamera', { dx: 0.3, n: 1 });
 });
 step({
   lv: 's', crop: [-0.4, -0.4, 20, 13.4], title: 'Rimettere le chiavi', who: 'A + B',
   text: ['Il tecnico è tornato alle caldaie e la borsa è accanto a lui. A chiude di nuovo la saracinesca e si allontana: il tecnico torna ai contatori una seconda volta.', 'B ne approfitta per rimettere il mazzo nella borsa. Quando il tecnico se ne va, non manca niente.'],
 }, g => {
   g.act(11.8, 0.7, '1 · A richiude l’acqua', { dx: 1.6, dy: 0.5 });
-  g.walk([[12.3, 2.2], [12.1, 3.6], [12.4, 5], [12.4, 9.6]], { who: 'A' });
+  g.walk([[12.3, 2.2], [12.1, 3.6], [12.4, 5], [12.4, 7.8]], { who: 'A' });
   g.npcPath([[10, 4.9], [11.2, 4.7], [11.5, 3.3], [11.4, 2.1]], 'T');
   g.walk([[11.3, 12.6], [11.2, 5.4], [9.9, 4.5], [9.3, 3]], { who: 'B' });
   g.act(9.3, 1.5, '3 · chiavi', { dx: -0.9, a: 'r' });
   g.chip(11.4, 2.1, '2 · il tecnico torna qui', { dx: 2.2, dy: 1.6 });
 });
-phase('Preparazione 3 · Il lassativo', 'C e D');
+phase('Preparazione 3 · Il lassativo', 'C e D. Deve essere nel pranzo del portiere prima delle 13:00');
 step({
   lv: 'pt', crop: [-0.4, -0.6, 54.4, 23.4], wide: true, title: 'Un pugno alle docce', who: 'C + D',
-  text: ['Alle docce non ci sono telecamere. C stende D con un pugno e se ne va; un compagno chiama l’agente. Chi si fa male viene portato in infermeria: due agenti attraversano con D la sala comune e lo lasciano sul lettino del medico.'],
+  text: ['Alle docce non ci sono telecamere. C stende D con un pugno. Da quel momento, parlando con un agente, C trova una frase nuova: «Un detenuto è scivolato in doccia e ha battuto la testa.» L’agente va a vedere, e chi si fa male viene portato in infermeria: D attraversa la sala comune a braccia e finisce sul lettino del medico.'],
 }, g => {
-  g.act(5.3, 3.2, 'C colpisce D', { dx: 0, dy: -1.9, a: 'c', r: 20 });
-  g.tok('C', 3.8, 4.6);
-  g.npcPath([[6.4, 3.6], [10.1, 4.75], [11.8, 6], [13.6, 7.4], [40.4, 7.4], [42.2, 8.6], [42.2, 16], [43.6, 16.5], [45.3, 15]], 'G');
+  g.act(5.3, 3.2, '1 · C colpisce D', { dx: 0, dy: -1.9, a: 'c', r: 20 });
+  g.walk([[4.4, 4.5], [9.9, 4.7], [11.6, 5], [13.6, 4.75], [15.6, 4.75]], { who: 'C' });
+  g.npc('G', 17.3, 4.75);
+  g.chip(17.3, 4.75, '2 · «È scivolato in doccia»', { dx: 1.2, dy: 0 });
+  g.npcPath([[6.4, 3.6], [10.1, 4.75], [11.8, 6.4], [13.6, 7.5], [40.4, 7.5], [42.2, 8.6], [42.2, 16], [43.6, 16.5], [45.3, 15]], 'G');
   g.tok('D', 44.55, 13.4);
-  g.chip(27, 7.4, 'gli agenti portano D in infermeria', { dx: 0, dy: 2.2, a: 'c', n: 1 });
+  g.chip(27, 7.5, '3 · gli agenti portano D in infermeria', { dx: 0, dy: 2.2, a: 'c', n: 1 });
 });
 step({
   lv: 'pt', crop: [40, 11.4, 54.4, 23], title: 'In infermeria', who: 'D',
-  text: ['Il medico visita D sul lettino, poi va in degenza a prendere il ghiaccio. In quei secondi D si alza, prende la scatola di lassativo dallo scaffale e torna a stendersi.', 'Quando lo rimandano in sezione ha la scatola in tasca.'],
+  text: ['Il medico visita D sul lettino, poi va in degenza a prendere il ghiaccio. In quei secondi D si alza, prende il lassativo dal carrello dei farmaci e torna a stendersi. La descrizione dice: una dose, effetto dopo 90 minuti.', 'Quando lo rimandano in sezione ha la scatola addosso. Se il furto della leva è già stato scoperto, da qui in poi D deve tenersi lontano dagli agenti di ronda.'],
 }, g => {
-  g.npcPath([[47, 14.6], [48.4, 16.4], [48.5, 19.4], [49.4, 19.75], [51, 19.6]], 'M');
+  g.npcPath([[47, 14.6], [48.4, 16.4], [48.5, 19.2], [49.4, 19.75], [51, 19.6]], 'M');
   g.chip(51, 19.6, 'M = medico', { dx: 0.4, dy: 1.3, a: 'c', n: 1 });
-  g.walk([[44.9, 14.6], [43.95, 15.4], [43.95, 19.8], [46.4, 20.3]], { who: 'D' });
-  g.act(46.9, 21.2, 'lassativo', { dx: 1.2, dy: 0.2 });
+  g.walk([[44.9, 14.6], [43.95, 15.4], [43.95, 19.6], [46.6, 20.3]], { who: 'D' });
+  g.act(48.15, 21.1, 'lassativo', { dx: 1.2, dy: 0.9 });
 });
-phase('Fuga', 'tutti e quattro: D in Ala C, A e B alla botola, poi insieme');
 step({
-  lv: 'pt', crop: [34, 11.4, 54.4, 39.2], title: 'Il lassativo nell’acqua', who: 'D',
-  text: ['D passa nel corridoio dell’Ala C con il carrello delle pulizie e versa il lassativo nel distributore dell’acqua. Al suo orario il portiere viene a riempire la borraccia.', 'Pochi minuti dopo aver bevuto corre in bagno e ci resta per un po’: è il tempo che la squadra ha per arrivare in portineria.'],
+  lv: 'pt', crop: [38, 25, 54.4, 39.6], title: 'Il portiere è vegano', who: 'D, o chiunque passi di lì',
+  text: ['In fondo al corridoio dell’Ala C c’è l’inferriata della portineria. Parlando con il portiere si scopre, una frase per volta, che è vegano, che il pranzo se lo porta da casa e che lo mangia all’una, di sopra.', 'Il cartello sul vetro conferma l’orario: dalle 13 alle 14 al suo posto c’è un altro agente. Dove tiene il pranzo lo dicono il cuoco e due agenti, che si lamentano del frigorifero della sala ristoro.'],
 }, g => {
-  g.walk([[42.2, 12.4], [42.2, 26.4]], { who: 'D' });
-  g.act(43.07, 27.82, 'distributore dell’acqua', { dx: -2, dy: 0.1, a: 'r', r: 10 });
-  g.npcPath([[47.1, 37], [46.6, 35.3], [42.8, 35.1], [42.2, 33.6], [42.2, 30.4]], 'P');
-  g.chip(42.2, 30.4, 'P = portiere', { dx: -1.4, dy: 0.4, a: 'r', n: 1 });
+  g.walk([[42.2, 25.6], [42.2, 33.6], [43, 35.2], [44.6, 35.2]], { who: 'D' });
+  g.act(46, 35.2, '', { r: 10 });
+  g.npc('P', 47, 35.4);
+  g.chip(47, 35.4, 'portiere: «Sono vegano»', { dx: 3.4, dy: -4.1, a: 'c', lead: 1 });
+  g.chip(45.3, 33.45, 'inferriata', { a: 'c' });
+  g.chip(46, 35.8, 'cartello: pausa 13–14', { dx: -2.6, dy: 2.8, a: 'c', n: 1, lead: 1 });
 });
+step({
+  lv: 'p1', crop: [32.6, 10.6, 54.4, 36.4], title: 'Il pranzo nel frigorifero', who: 'D',
+  text: ['Chi fa le pulizie lava anche i corridoi degli agenti, al primo piano, ma nelle loro stanze non può entrare: se un agente di ronda lo vede varcare la porta della sala ristoro, è allarme. La telecamera guarda l’armeria e non arriva fin lì. D aspetta che la ronda giri l’angolo verso l’Ala D, poi entra.', 'Nel frigorifero ci sono quattro pranzi: pasta al ragù, cotoletta e patate, insalata di riso con tonno e uova, tofu e burger vegetale. La dose è una sola: D la mette nel tofu, aspetta di nuovo che la ronda si allontani ed esce.'],
+}, g => {
+  g.walk([[42.2, 12.6], [42.2, 25.2], [43.4, 25.95], [45, 26.2], [45.4, 27.9], [48.8, 27.9], [51.5, 27.4]], { who: 'D' });
+  g.act(53.2, 27.8, 'la dose nel tofu', { dx: 0.6, dy: -1.6, a: 'r', r: 11 });
+  g.npcPath([[42.6, 29], [42.6, 33.2], [41.6, 35.2], [39.2, 35.2]], 'G');
+  g.chip(42.6, 31, 'la ronda gira l’angolo', { dx: -2, dy: 0.6, a: 'r', n: 1 });
+  g.chip(42.2, 21.5, 'la telecamera arriva qui', { dx: -1.6, dy: 0, a: 'r', n: 1, lead: 1 });
+  g.chip(50.3, 28.9, 'microonde', { dx: 0, dy: 1.6, a: 'c', n: 1 });
+});
+phase('Fuga', 'tutti e quattro. Il lassativo fa effetto alle 14:30');
 step({
   lv: 's', crop: [-0.4, 1.5, 22, 38], title: 'La botola, e il rumore', who: 'A + B',
-  text: ['Intanto A e B infilano il piede di porco sotto la botola, in fondo al corridoio. Il ferro stride: l’agente dell’isolamento esce a vedere e arriva fino a metà corridoio.', 'A e B si mettono dietro l’angolo, davanti alla porta del generatore: da lì il corridoio non li vede. Quando l’agente torna al suo posto finiscono il lavoro e lasciano la botola appoggiata.'],
+  text: ['Mentre il portiere pranza, A e B portano la leva in fondo al corridoio. La botola è alle spalle della telecamera, che guarda verso nord. Infilano il piede di porco sotto il chiusino. Il ferro stride: l’agente dell’isolamento esce a vedere e arriva fino a metà corridoio.', 'A e B si mettono dietro l’angolo, davanti alla porta del generatore: da lì il corridoio non li vede. Quando l’agente torna al suo posto finiscono il lavoro e lasciano la botola appoggiata.'],
 }, g => {
   g.act(11.75, 35, '1 · rumore', { dx: 1.8, dy: 0 });
   g.npcPath([[14.6, 6.3], [12.9, 5.7], [11.9, 7.6], [11.9, 19.4]], 'G');
   g.chip(11.9, 19.4, '2 · l’agente', { dx: 1.3, dy: 0 });
   g.tok('A', 9.1, 34.7).tok('B', 9.6, 35.8);
   g.chip(9.3, 35.2, '3 · dietro il muro', { dx: -1.3, dy: 2, a: 'r' });
+  g.chip(13.2, 31.6, 'telecamera', { dx: 0.3, n: 1 });
 });
 step({
   lv: 's', crop: [-0.4, 2.6, 22, 38], title: 'Giù dallo scivolo', who: 'C + D, poi tutti',
-  text: ['D torna dall’Ala C, C esce dall’officina a fine turno: si trovano alle docce e si buttano nello scivolo della biancheria, uno dopo l’altro.', 'Non hanno la divisa da lavorante. A e B li portano in fondo al corridoio dentro due carrelli, passando dalla lavanderia per non sfilare davanti al cancello dell’isolamento.'],
+  text: ['Verso le 14:30 C e D si trovano alle docce. Lanciano nello scivolo qualche lenzuolo, poi si buttano, uno dopo l’altro.', 'Non hanno la divisa della lavanderia: se la telecamera del corridoio o l’agente alla grata li vedono, suona l’allarme. Passano dalla porta interna in lavanderia e salgono in due carrelli. A e B li spingono in fondo al corridoio, oltre la telecamera.'],
 }, g => {
   g.act(8.85, 11.15, 'C e D cadono qui', { dx: -1, dy: -1.7, a: 'c' });
   g.walk([[8.6, 11.3], [7.95, 11.7], [7.95, 13], [9.4, 16.6], [10.2, 17.7], [11.5, 17.9], [11.9, 19.2], [11.9, 33.2]], { who: 'A' });
-  g.tok('C', 11.9, 31.6, { hid: true }).tok('B', 11.9, 28.4).tok('D', 11.9, 26.8, { hid: true });
-  g.chip(13.2, 5.7, 'cancello dell’isolamento', { dx: 0.3, n: 1 });
-  g.chip(13.2, 29.2, 'C e D nei carrelli', { dx: 0.3, n: 1 });
+  g.tok('C', 11.9, 31.4, { hid: true }).tok('B', 11.9, 28.4).tok('D', 11.9, 26.6, { hid: true });
+  g.chip(13, 9.5, 'grata del posto agente', { dx: 0.6, dy: 0, n: 1 });
+  g.chip(13.2, 29.4, 'C e D nei carrelli', { dx: 0.3, n: 1 });
+  g.chip(13.2, 23, 'la telecamera vede fin qui', { dx: 0.3, n: 1 });
 });
 step({
   lv: 's', crop: [-0.4, 33, 14, 44.6], title: 'Il buio', who: 'B, poi A',
-  text: ['La porta del generatore è rimasta aperta dalla preparazione. Dentro, l’ordine conta: prima B chiude la valvola del gasolio, poi A sposta il quadro di scambio sul generatore. Il generatore è a secco e tutto il carcere resta al buio: telecamere spente, serrature elettriche aperte.', 'Al contrario, il generatore parte e scende un agente. Intanto C e D sollevano la botola: pesa, ci vogliono due persone.'],
+  text: ['La porta del generatore è ferma sul fermaporta dalla preparazione. C e D scendono dai carrelli lì davanti, fuori dalla telecamera. Dentro, l’ordine conta: prima B chiude la valvola del gasolio, poi A sposta il quadro di scambio sul generatore.', 'Il generatore è a secco e tutto il carcere resta al buio: telecamere spente, serrature elettriche aperte. Al contrario, il generatore parte e la luce non va via.'],
 }, g => {
   g.act(3.6, 41.3, '1 · valvola', { dx: 1.1, dy: -0.1 });
   g.tok('B', 5.2, 42.6);
   g.act(0.5, 35.9, '2 · quadro di scambio', { dx: 1.6, dy: 0.6 });
   g.tok('A', 1.7, 35.2);
-  g.act(11.75, 35, 'botola', { dx: 0, dy: -1.5, a: 'c' });
-  g.tok('C', 10.5, 35.7).tok('D', 12.6, 35.9);
+  g.tok('C', 9.3, 34.8).tok('D', 9.9, 35.8);
+  g.chip(8.4, 35.2, 'fermaporta', { dx: -0.5, dy: -0.9, a: 'r', n: 1 });
+});
+step({
+  lv: 's', crop: [-0.4, 33, 14, 44.6], title: 'Il tecnico', who: 'A, poi C + D',
+  text: ['Quando salta la luce il tecnico scende a controllare il generatore. Se lo si lascia fare, riaccende tutto.', 'A ha il piede di porco: lo aspetta accanto alla porta, dentro il locale, e lo stende appena entra. Gli altri tre stanno nascosti dietro il generatore. Al buio nessuno ha visto niente. Poi C e D sollevano la botola, che pesa, e si scende.'],
+}, g => {
+  g.npcPath([[11.8, 33.2], [11.6, 34.4], [10.4, 35.2], [8.9, 35.2]], 'T');
+  g.act(8.4, 35.2, '1 · A colpisce il tecnico', { dx: -0.6, dy: 1.9, a: 'r', r: 16 });
+  g.tok('A', 7.2, 34.55);
+  g.tok('B', 5.7, 42.4).tok('C', 4.6, 41.2).tok('D', 6.8, 41.2);
+  g.act(11.75, 35, '2 · botola', { dx: 0.4, dy: 2.2, a: 'c' });
 });
 step({
   lv: 's', crop: [8, 29.4, 52, 39.6], wide: true, title: 'Il cunicolo', who: 'tutti e quattro',
@@ -269,7 +328,7 @@ step({
 });
 step({
   lv: 'pt', crop: [40, 32.4, 54.4, 45.8], title: 'La portineria vuota', who: 'tutti e quattro',
-  text: ['Sotto la botola ci si fa la scaletta: il primo sale e aiuta gli altri. La portineria è vuota. Il portiere è chiuso in bagno, e la strada che ha fatto si vede sul pavimento.', 'Con il buio la porta dell’atrio e il portone si aprono a mano. Si passa davanti alla porta del bagno e si esce. Se il portiere è ancora al suo posto, appena la botola si muove dà l’allarme.'],
+  text: ['Sotto la botola ci si fa la scaletta: il primo sale e aiuta gli altri. Sono passate le 14:30 e la portineria è vuota. Il portiere è chiuso in bagno, e la strada che ha fatto si vede sul pavimento.', 'Con il buio la porta dell’atrio e il portone si aprono a mano. Si passa davanti alla porta del bagno e si esce. Se il portiere è ancora al suo posto, appena la botola si muove dà l’allarme.'],
 }, g => {
   g.act(48.7, 35, 'botola: scaletta', { dx: -0.9, dy: -1.5, a: 'r' });
   for (const [x, y] of [[47.7, 37.5], [48.45, 38.2], [49.1, 39.3], [49.9, 40.2], [50.8, 41], [51.6, 41.7]]) g.poo(x, y);
@@ -284,7 +343,7 @@ route({
   id: 'tetti', n: 2, name: 'I tetti',
   trick: 'La cappa della cucina sale dritta fino al tetto basso. Da lì si passa sul tetto dell’Ala D, l’unico che dà sulla strada, e ci si cala con una corda di lenzuola.',
   team: [['A', 'cucina'], ['B', 'cucina'], ['C', 'lavanderia'], ['D', 'pulizie']],
-  objects: ['Coltello dell’armadio a sagome (si prende e si riporta)', 'Lenzuola della lavanderia, annodate in una corda'],
+  objects: [['Coltello dell’armadio a sagome', 'Taglia. La punta fa da cacciavite. Va riportato.'], ['Lenzuola pulite', 'Morbide. Annodate fanno una corda.']],
   exit: 'Sulla strada, dal tetto dell’Ala D.',
 });
 phase('Preparazione', 'in cucina e in lavanderia');
@@ -346,7 +405,7 @@ route({
   id: 'furgone', n: 3, name: 'Il furgone',
   trick: 'La lavanderia lava anche per fuori, e un furgone ritira le ceste del pulito. Chi lo ispeziona conta le ceste e apre solo la prima fila: i quattro escono nelle ceste in fondo.',
   team: [['A', 'lavanderia'], ['B', 'lavanderia'], ['C', 'cucina'], ['D', 'pulizie']],
-  objects: ['La bolla del ritiro: dice l’ora e quante ceste', 'Quattro ceste svuotate'],
+  objects: [['Bolla del ritiro', 'Dice l’ora del ritiro e il numero delle ceste.'], ['Ceste della biancheria', 'Ci sta dentro una persona.']],
   exit: 'Dalla carraia, dentro il furgone.',
 });
 phase('Preparazione', 'in lavanderia');
@@ -362,7 +421,7 @@ step({
 });
 step({
   lv: 's', crop: [-0.4, 5.2, 14, 24.6], title: 'Dallo scivolo alla cesta', who: 'D + A',
-  text: ['D fa le pulizie alle docce: si butta nello scivolo della biancheria e atterra nel carrello. Entra in lavanderia dalla porta interna, senza passare dal corridoio.', 'Non ha la divisa da lavorante: si chiude in una delle ceste vuote, e da qui in poi viaggia lì dentro.'],
+  text: ['D fa le pulizie alle docce: lancia nello scivolo qualche lenzuolo, poi si butta e atterra nel carrello senza rumore. Entra in lavanderia dalla porta interna, senza passare dal corridoio, dove ci sono la grata dell’agente e la telecamera.', 'Non ha la divisa da lavorante: si chiude in una delle ceste vuote, e da qui in poi viaggia lì dentro.'],
 }, g => {
   g.act(8.85, 11.15, 'arrivo dello scivolo', { dx: -1.2, dy: -1.7, a: 'c' });
   g.walk([[8.6, 11.3], [7.95, 11.7], [7.95, 13.2], [8.6, 18.6], [9.1, 19.6]]);
@@ -431,7 +490,7 @@ route({
   id: 'finestra', n: 4, name: 'La finestra dell’officina',
   trick: 'L’officina è l’unica stanza dei detenuti con le finestre sulla strada. Le sbarre si segano un po’ per volta: ogni volta il seghetto torna al suo posto e il taglio sparisce sotto il sapone.',
   team: [['A', 'officina'], ['B', 'officina'], ['C', 'pulizie'], ['D', 'cucina']],
-  objects: ['Seghetto da ferro del pannello a sagome (si prende e si riporta)', 'Sapone delle docce, per nascondere i tagli'],
+  objects: [['Seghetto da ferro', 'Taglia le sbarre, un po’ per volta. Va riportato.'], ['Sapone', 'Riempie le fessure.']],
   exit: 'Sulla strada, dalla finestra.',
 });
 phase('Preparazione', 'si ripete finché ogni sbarra è tagliata sopra e sotto');
@@ -507,14 +566,19 @@ const routeHtml = r => {
   <p class="route-p">${esc(r.trick)}</p>
   <div class="card">
     <section><h3>Chi lavora dove</h3><ul>${r.team.map(([l, j]) => `<li><span class="who">${l}</span>${esc(j)}</li>`).join('')}</ul></section>
-    <section><h3>Oggetti</h3><ul>${r.objects.map(o => `<li>${esc(o)}</li>`).join('')}</ul></section>
-    <section><h3>Si esce</h3><ul><li>${esc(r.exit)}</li><li>${r.items.filter(i => !i.phase).length} passi</li></ul></section>
+    <section><h3>Oggetti, con la descrizione che si legge passandoci sopra</h3><ul>${r.objects.map(([o, d]) => `<li><span><b>${esc(o)}.</b> ${esc(d)}</span></li>`).join('')}</ul></section>
+    <section><h3>Si esce</h3><ul><li>${esc(r.exit)}</li><li>${r.items.filter(i => !i.phase).length} passi</li></ul></section>${r.times ? `
+    <section><h3>Gli orari che contano</h3><ul>${r.times.map(([t, d]) => `<li><span class="hh">${t}</span>${esc(d)}</li>`).join('')}</ul></section>` : ''}
   </div>${r.clues ? `
   <div class="clues-wrap"><table class="clues">
     <caption>Gli indizi: senza questi, i giocatori non hanno motivo di fare i passi che seguono</caption>
     <thead><tr><th scope="col">Dove</th><th scope="col">Che cosa si trova</th><th scope="col">Che cosa fa capire</th></tr></thead>
     <tbody>${r.clues.map(([w, t, l]) => `<tr><th scope="row">${esc(w)}</th><td>${esc(t)}</td><td>${esc(l)}</td></tr>`).join('')}</tbody>
-  </table></div>` : ''}
+  </table></div>` : ''}${r.lines ? `
+  <h3 class="phase">Che cosa dicono<span>le frasi che i personaggi dicono quando ci si parla</span></h3>
+  <div class="card lines">${r.lines.map(([w, n, l]) => `
+    <section><h3>${esc(w)}</h3><p class="when">${esc(n)}</p><ul>${l.map(q => `<li>${esc(q)}</li>`).join('')}</ul></section>`).join('')}
+  </div>` : ''}
   ${out.join('\n')}
 </section>`;
 };
@@ -559,17 +623,24 @@ ${symbols}
 <section class="rules" aria-label="Regole comuni">
   <section><h3>Le azioni</h3><ul>
     <li>Prendere, posare o passare un oggetto, anche fra le sbarre.</li>
+    <li>Lanciare o lasciar cadere un oggetto: fa rumore, e chi lo sente va a vedere. Sul morbido non fa rumore.</li>
     <li>Usare un oggetto su qualcosa.</li>
+    <li>Parlare con un personaggio.</li>
     <li>Portare o sollevare in due.</li>
     <li>Nascondersi in un carrello, oppure spingerlo.</li>
     <li>Fare la scaletta per salire.</li>
     <li>Colpire: a pugni, o con un oggetto contundente che si ha in mano.</li>
   </ul></section>
   <section><h3>Il carcere</h3><ul>
-    <li><b>Lavori.</b> All’inizio ognuno sceglie dove lavorare: officina, cucina, lavanderia o pulizie. Lì può stare senza dare nell’occhio. Ogni via chiede una squadra diversa.</li>
-    <li><b>Attrezzi contati.</b> In officina e in cucina ogni attrezzo ha la sua sagoma: al controllo deve essere al suo posto.</li>
-    <li><b>Guasti.</b> Acqua chiusa, corrente staccata o un allarme fanno spostare qualcuno per un po’.</li>
-    <li><b>Botte.</b> Chi viene colpito va a terra per un po’. Un detenuto a terra viene portato in infermeria. Colpire qualcuno del personale fa scattare l’allarme, a meno che nessuno lo trovi.</li>
+    <li><b>Lavori e divise.</b> All’inizio ognuno sceglie dove lavorare: officina, cucina, lavanderia o pulizie. La divisa dice dove può stare: fuori posto, un agente o una telecamera che lo vede dà l’allarme. Chi fa le pulizie gira per i corridoi, anche quelli degli agenti, ma non entra nelle loro stanze.</li>
+    <li><b>Attrezzi contati.</b> In officina e in cucina ogni attrezzo ha la sua sagoma. Se al controllo ne manca uno, gli agenti perquisiscono i detenuti che incrociano e sequestrano gli oggetti rubati.</li>
+    <li><b>Guasti e rumori.</b> Acqua chiusa, corrente staccata, un allarme o un rumore fanno spostare qualcuno per un po’.</li>
+    <li><b>Botte.</b> Chi viene colpito va a terra per un po’, più a lungo se il colpo è dato con un oggetto. Un detenuto a terra viene portato in infermeria. Colpire qualcuno del personale fa scattare l’allarme, a meno che nessuno lo veda e nessuno lo trovi.</li>
+  </ul></section>
+  <section><h3>Come si capisce che cosa fare</h3><ul>
+    <li><b>Descrizioni.</b> Passando il cursore su un oggetto si leggono il nome e a che cosa serve. Esempio: «Piede di porco. Solleva botole e chiusini.»</li>
+    <li><b>Frasi.</b> Ogni personaggio ha le sue frasi e ne dice una per volta, a turno. Certe azioni ne fanno comparire una nuova.</li>
+    <li><b>Orologio (proposta).</b> La partita è una giornata di carcere, dalle 7 alle 17: un minuto vero vale dieci minuti di gioco. Pranzi, controlli e ronde hanno un orario, e i 90 minuti del lassativo durano nove minuti veri.</li>
   </ul></section>
 </section>
 

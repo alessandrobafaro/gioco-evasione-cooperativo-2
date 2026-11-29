@@ -143,7 +143,7 @@ function wallsS(p) {
   p.V(8.4, 34, 44, TI, [{ a: 34.7, b: 35.7, k: 'd', h: 's', s: -1, sec: true }, { a: 41.4, b: 43, k: 'r' }]);
   p.H(36.4, 8.4, 13, TI, [{ a: 9.2, b: 10.2, k: 'd', h: 's', s: 1, sec: true }]);
   p.H(40.6, 8.4, 13, TI, [{ a: 11.7, b: 12.5, k: 'd', h: 's', s: 1 }]); p.V(10.8, 40.6, 44, TI);
-  p.V(13, 0, 4.4, TI); p.V(13, 7, 12, TI); p.V(13, 4.4, 7, TP, [{ a: 4.5, b: 6.9, k: 'g' }]);
+  p.V(13, 0, 4.4, TI); p.V(13, 7, 12, TI, [{ a: 8.6, b: 10.4, k: 'w' }]); p.V(13, 4.4, 7, TP, [{ a: 4.5, b: 6.9, k: 'g' }]);
   p.H(4.4, 13, 27, TI, [13, 16.5, 20, 23.5].map(x => ({ a: x + 0.5, b: x + 1.4, k: 'bd', h: 's', s: 1 })));
   for (const x of [16.5, 20, 23.5]) p.V(x, 0, 4.4, TI);
   p.H(7, 13, 27, TI, [{ a: 15, b: 15.9, k: 'd', h: 's', s: 1, sec: true }, { a: 22, b: 22.9, k: 'd', h: 's', s: 1 }]);
@@ -351,7 +351,7 @@ sheet('pt', {
   name: 'Ingresso e portineria', r: [41, 34, 54, 44], S: 56, mb: 66, meta: 'atrio 8,00 × 5,40 m · portineria 3,40 × 4,60 m · controllo 5,00 × 7,60 m · bagno 2,80 × 1,70 m',
   where: 'Angolo sud-est. È l’unico punto in cui l’interno dell’istituto tocca la strada a piedi.',
   real: 'Dall’atrio si prendono tre strade: i visitatori passano dal metal detector verso la sala visite, il personale sale agli uffici dalla scala S3, i detenuti in arrivo o in uscita attraversano la portineria. Chi sta al vetro apre una porta alla volta. Nell’angolo dell’atrio, accanto al portone, c’è l’unico bagno della zona d’ingresso: lo usano i visitatori e gli agenti di portineria.',
-  hooks: ['Portone sulla strada: l’ultima porta.', 'Vetro della portineria: pulsanti dell’atrio e della serranda della baia.', 'Botola del cunicolo impianti, sotto il pavimento della portineria.', 'Metal detector e armadietti dei visitatori: giacche, borse, documenti.', 'Scala S3: sale agli uffici senza passare da un cancello.', 'Bagno di guardie e visitatori: quando il portiere è lì dentro, al vetro non c’è nessuno.'],
+  hooks: ['Portone sulla strada: l’ultima porta.', 'Vetro della portineria: pulsanti dell’atrio e della serranda della baia.', 'Botola del cunicolo impianti, sotto il pavimento della portineria.', 'Metal detector e armadietti dei visitatori: giacche, borse, documenti.', 'Scala S3: sale agli uffici senza passare da un cancello.', 'Bagno di guardie e visitatori: quando il portiere è lì dentro, al vetro non c’è nessuno.', 'Inferriata della portineria: da qui il portiere parla con chi arriva dal corridoio dell’Ala C. Sul vetro, il cartello con l’orario della sua pausa.'],
 }, p => {
   p.rect(42.8, 39.0, 0.12, 0.6, 'f heavy'); p.rect(43.8, 39.0, 0.12, 0.6, 'f heavy'); p.line([[42.92, 39.3], [43.8, 39.3]], 'fl dash');
   p.rect(44.7, 38.3, 0.7, 1.9); p.rect(41.4, 42.9, 2.6, 0.5); p.rect(41.35, 36.9, 0.4, 1.5);
@@ -364,8 +364,8 @@ sheet('pt', {
   p.lbl(42.7, 42.7, 'ARMADIETTI', { cls: 'sm' });
   p.lbl(47.7, 36.3, 'PORTINERIA'); p.lbl(48.7, 35.75, 'BOTOLA', { cls: 'sm' });
   p.lbl(50, 40.5, 'ATRIO D’INGRESSO'); p.lbl(50, 44.7, 'STRADA'); p.lbl(52.1, 43.45, 'BAGNO', { cls: 'sm' });
-  p.lbl(43.5, 35.3, 'dall’Ala D', { cls: 'sm' });
-  p.mk(1, 50, 42.9); p.mk(2, 47.1, 39.3); p.mk(3, 47.5, 35.0); p.mk(4, 42.2, 40.6); p.mk(5, 52.7, 39.3); p.mk(6, 51.9, 41.6);
+  p.lbl(43.3, 35.3, 'dalle Ali C e D', { cls: 'sm' }); p.lbl(45.2, 36.05, 'INFERRIATA', { cls: 'sm' });
+  p.mk(1, 50, 42.9); p.mk(2, 47.1, 39.3); p.mk(3, 47.5, 35.0); p.mk(4, 42.2, 40.6); p.mk(5, 52.7, 39.3); p.mk(6, 51.9, 41.6); p.mk(7, 45.45, 34.55);
   p.dimH(41, 46, '5,00'); p.dimH(46, 49.4, '3,40'); p.dimH(49.4, 54, '4,60'); p.dimV(34, 38.6, '4,60'); p.dimV(38.6, 44, '5,40');
 });
 
@@ -389,16 +389,15 @@ sheet('pt', {
   name: 'Biblioteca', r: [41, 22, 54, 29], S: 56, meta: '10,60 × 7,00 m · h 3,20 m',
   where: 'Ala C, fra l’infermeria e la matricola. Ha la porta a sbarre sul corridoio, come un’aula.',
   real: 'Qualche scaffale di libri donati, due tavoli e il banco del prestito, tenuto da un detenuto bibliotecario. Chi non può venire qui riceve i libri in cella: il carrello fa il giro delle sezioni una volta alla settimana.',
-  hooks: ['Scaffali: un libro scavato è il nascondiglio più vecchio del mondo.', 'Carrello dei libri: gira per le celle, anche in isolamento.', 'Finestra sul lato est, verso l’esterno.', 'Distributore dell’acqua in corridoio: ci bevono i detenuti in attesa e gli agenti, portiere compreso.'],
+  hooks: ['Scaffali: un libro scavato è il nascondiglio più vecchio del mondo.', 'Carrello dei libri: gira per le celle, anche in isolamento.', 'Finestra sul lato est, verso l’esterno.'],
 }, p => {
   for (let i = 0; i < 4; i++) p.rect(49 + i * 1.25, 22.6, 0.4, 3.2);
   p.table4(46, 27.2, 2.2, 0.9); p.table4(51, 27.4, 2.2, 0.9);
   p.rect(44.4, 22.5, 1.8, 0.7); p.circ(45.3, 23.6, 0.2); p.rect(47.2, 22.6, 0.5, 1.0, 'f cart'); p.rect(43.7, 26.4, 0.3, 2.0);
   p.cam(53.6, 28.6, 215, 6, 44);
   p.lbl(46.4, 25.2, 'BIBLIOTECA'); p.lbl(45.3, 22.95, 'PRESTITO', { cls: 'sm' }); p.lbl(51.1, 26.25, 'SCAFFALI', { cls: 'sm' });
-  p.rect(42.85, 27.6, 0.45, 0.45, 'f heavy'); p.lbl(42.2, 28.5, 'ACQUA', { cls: 'sm' });
   p.lbl(42.2, 25.5, 'CORR.', { cls: 'sm' });
-  p.mk(1, 48.45, 24.9); p.mk(2, 46.75, 23.1); p.mk(3, 53.3, 26.9); p.mk(4, 42.2, 27.5);
+  p.mk(1, 48.45, 24.9); p.mk(2, 46.75, 23.1); p.mk(3, 53.3, 26.9);
   p.dimH(41, 43.4, '2,40'); p.dimH(43.4, 54, '10,60'); p.dimV(22, 29, '7,00');
 });
 
@@ -406,7 +405,7 @@ sheet('pt', {
   name: 'Infermeria', r: [41, 12, 54, 22], S: 56, meta: 'ambulatorio 5,60 × 10,00 m · degenza 5,00 × 10,00 m · h 3,20 m',
   where: 'Ala C, primo locale dopo il cancello della testata est. Il corridoio ha le finestre sul cortile.',
   real: 'Ambulatorio e una piccola degenza a due letti, raggiungibile solo passando davanti al medico. I farmaci controllati stanno in un armadio blindato. I detenuti aspettano su una panca in corridoio e vengono chiamati uno alla volta.',
-  hooks: ['Armadio blindato dei farmaci: il sonnifero per il caffè della guardia.', 'Scrivania del medico: camice, badge e cartelle con i turni.', 'Degenza: fingersi malati fa dormire qui un giocatore, fuori dal blocco celle.', 'Finestra della degenza, sul lato esterno.'],
+  hooks: ['Armadio blindato dei farmaci: il sonnifero per il caffè della guardia.', 'Scrivania del medico: camice, badge e cartelle con i turni.', 'Degenza: fingersi malati fa dormire qui un giocatore, fuori dal blocco celle.', 'Finestra della degenza, sul lato esterno.', 'Carrello dei farmaci da banco: cerotti, aspirine, lassativi.'],
 }, p => {
   p.bed(44.2, 12.5, 0.7, 1.9, 't'); p.rect(46.2, 13.3, 1.6, 0.7); p.circ(47, 12.8, 0.2); p.circ(47, 14.5, 0.2);
   p.rect(44.0, 21.0, 1.8, 0.5, 'f heavy'); p.sink(47.0, 21.8, 180); p.rect(47.9, 20.7, 0.5, 0.75, 'f cart'); p.rect(44.1, 18.3, 0.5, 0.5);
@@ -415,7 +414,7 @@ sheet('pt', {
   p.cam(43.1, 12.4, 100, 7, 30);
   p.lbl(46.3, 17.3, 'AMBULATORIO'); p.lbl(51.5, 17.3, 'DEGENZA · 2 LETTI'); p.lbl(44.55, 15.0, 'LETTINO', { cls: 'sm' });
   p.lbl(42.3, 19, 'CORRIDOIO ALA C', { cls: 'sm', rot: -90 }); p.lbl(42.05, 14.3, 'ATTESA', { cls: 'sm', rot: -90 });
-  p.mk(1, 44.9, 20.4); p.mk(2, 48.3, 13.65); p.mk(3, 51.55, 14.1); p.mk(4, 53.3, 18.75);
+  p.mk(1, 44.9, 20.4); p.mk(2, 48.3, 13.65); p.mk(3, 51.55, 14.1); p.mk(4, 53.3, 18.75); p.mk(5, 48.85, 20.6);
   p.dimH(41, 43.4, '2,40'); p.dimH(43.4, 49, '5,60'); p.dimH(49, 54, '5,00'); p.dimV(12, 22, '10,00');
 });
 
@@ -423,7 +422,7 @@ sheet('pt', {
   name: 'Cortile passeggi', r: [13, 12, 41, 34], S: 30, pad: 0.4, meta: '28,00 × 22,00 m · a cielo aperto sotto una rete a +7,00',
   where: 'Al centro dell’edificio. Tre lati salgono a 7 m; il lato ovest è il tetto basso dell’Ala B, a 3,50 m.',
   real: 'Il “passeggio”: campo da calcetto, una tettoia con la panca, una fontanella. Ci si arriva solo dal corridoio dell’Ala B e solo nell’ora d’aria. Le finestre delle celle sud e dei corridoi guardano tutte qui dentro.',
-  hooks: ['Tombino: scarica nel cunicolo impianti che passa sotto l’Ala D.', 'Porta dei detenuti, dal corridoio dell’Ala B.', 'Porta degli agenti, dal corridoio dell’Ala C: sempre chiusa a chiave.', 'Finestre delle celle sud: da lì si vede tutto il cortile, e si è visti.', 'Lato ovest: il muro è alto solo 3,50 m, sopra c’è il tetto basso.'],
+  hooks: ['Tombino: scarica nel cunicolo impianti che passa sotto l’Ala D.', 'Porta dei detenuti, dal corridoio dell’Ala B: nell’ora d’aria resta aperta, tenuta da un fermaporta.', 'Porta degli agenti, dal corridoio dell’Ala C: sempre chiusa a chiave.', 'Finestre delle celle sud: da lì si vede tutto il cortile, e si è visti.', 'Lato ovest: il muro è alto solo 3,50 m, sopra c’è il tetto basso.'],
 }, p => {
   p.rect(19, 16.5, 16, 10, 'fl'); p.line([[27, 16.5], [27, 26.5]]); p.circ(27, 21.5, 1.5, 'fl');
   p.rect(19, 19.9, 1.6, 3.2, 'fl'); p.rect(33.4, 19.9, 1.6, 3.2, 'fl');
@@ -431,6 +430,7 @@ sheet('pt', {
   p.vent(26.55, 30.2, 0.9, 0.9); p.sink(34, 33.8, 180);
   p.line([[36.5, 29], [38.5, 29]], 'fl thick'); p.circ(36.5, 29, 0.09); p.circ(38.5, 29, 0.09);
   p.cam(40.4, 33.4, 218, 15, 36); p.cam(13.6, 12.6, 42, 10, 40);
+  p.rect(13.85, 13.67, 0.34, 0.16, 'f heavy'); p.lbl(15.5, 14.45, 'FERMAPORTA', { cls: 'sm' });
   p.lbl(27, 14.9, 'CORTILE PASSEGGI'); p.lbl(27, 27.3, 'CAMPO DA CALCETTO', { cls: 'sm' }); p.lbl(17, 30.6, 'TETTOIA', { cls: 'sm' });
   p.lbl(27, 31.9, 'TOMBINO', { cls: 'sm' }); p.lbl(37.5, 29.75, 'SBARRA', { cls: 'sm' }); p.lbl(34, 32.9, 'FONTANELLA', { cls: 'sm' });
   p.lbl(27, 13.0, 'FINESTRE DELLE CELLE SUD', { cls: 'sm' }); p.lbl(14.0, 22, 'LATO BASSO · 3,50 m', { cls: 'sm', rot: -90 });
@@ -480,14 +480,15 @@ sheet('p1', {
   name: 'Armeria', r: [41, 12, 54, 16.5], S: 56, meta: '10,60 × 4,50 m · senza finestre · h 3,20 m',
   where: 'Ala C, primo locale dopo il cancello della sala controllo.',
   real: 'Negli istituti italiani gli agenti lavorano disarmati dentro le sezioni: le armi restano qui, chiuse, e si ritirano solo per le scorte e la vigilanza esterna, con firma sul registro. Una grata con sportello separa l’ingresso dalle rastrelliere.',
-  hooks: ['Porta blindata: due chiavi, tenute da due persone diverse.', 'Rastrelliere: più utili come diversivo che come obiettivo.', 'Registro delle armi: dice chi è fuori in scorta, e fino a che ora.'],
+  hooks: ['Porta blindata: due chiavi, tenute da due persone diverse.', 'Rastrelliere: più utili come diversivo che come obiettivo.', 'Registro delle armi: dice chi è fuori in scorta, e fino a che ora.', 'Telecamera del corridoio: guarda le porte dell’armeria e dello spogliatoio, non arriva alla sala ristoro.'],
 }, p => {
   p.rect(45.5, 12.4, 8, 0.4, 'f heavy'); p.rect(45.5, 15.7, 8, 0.4, 'f heavy');
   p.barsAt('v', 44.9, 12.25, 16.3); p.rect(44.7, 13.4, 0.45, 1.3);
   p.rect(48.6, 13.7, 2.2, 0.9); p.rect(52.9, 13.4, 0.7, 1.4, 'f heavy');
+  p.cam(42.2, 12.5, 90, 9, 14);
   p.lbl(47.0, 14.3, 'ARMERIA'); p.lbl(49.5, 13.2, 'RASTRELLIERE', { cls: 'sm' }); p.lbl(52.6, 14.1, 'MUNIZIONI', { cls: 'sm', rot: -90 });
   p.lbl(45.5, 15.2, 'GRATA', { cls: 'sm' }); p.lbl(42.2, 14.3, 'CORR.', { cls: 'sm' });
-  p.mk(1, 44.0, 15.5); p.mk(2, 51.7, 15.15); p.mk(3, 49.7, 14.15);
+  p.mk(1, 44.0, 15.5); p.mk(2, 51.7, 15.15); p.mk(3, 49.7, 14.15); p.mk(4, 41.75, 13.3);
   p.dimH(41, 43.4, '2,40'); p.dimH(43.4, 54, '10,60'); p.dimV(12, 16.5, '4,50');
 });
 
@@ -501,7 +502,7 @@ sheet('p1', {
   for (let x = 46.6; x < 52; x += 0.6) { p.line([[x, 17.1], [x, 17.55]]); p.line([[x, 18.95], [x, 19.4]]); }
   p.shower(51.9, 22.4, 0.9, 0.9); p.shower(52.85, 22.4, 0.9, 0.9); p.wc(53.8, 21.2, 90);
   p.rect(51.6, 20.5, 0.08, 2.9, 'f heavy'); p.sink(49.5, 23.4, 180); p.sink(50.5, 23.4, 180);
-  p.rect(44.0, 21.6, 1.5, 1.3, 'f cart');
+  p.rect(44.0, 21.6, 1.5, 1.3, 'f cart'); p.cam(42.2, 12.5, 90, 9, 14);
   p.lbl(48.4, 20.5, 'SPOGLIATOIO AGENTI'); p.lbl(53.0, 17.5, 'ARMADIETTI', { cls: 'sm' }); p.lbl(49, 18.75, 'PANCA', { cls: 'sm' });
   p.lbl(52.8, 22.15, 'DOCCE', { cls: 'sm' }); p.lbl(44.75, 21.4, 'DIVISE SPORCHE', { cls: 'sm' }); p.lbl(42.2, 20, 'CORR.', { cls: 'sm' });
   p.mk(1, 45.4, 18.25); p.mk(2, 46.1, 22.3); p.mk(3, 53.3, 19.75);
@@ -511,17 +512,17 @@ sheet('p1', {
 sheet('p1', {
   name: 'Ristoro agenti e ufficio del comandante', r: [41, 23.5, 54, 34], S: 54, meta: 'ristoro 10,60 × 6,00 m · comandante 10,60 × 4,50 m',
   where: 'Ala C, ultimi due locali prima dell’angolo con gli uffici dell’Ala D.',
-  real: 'La sala ristoro è la pausa degli agenti: un tavolo, un cucinotto, il divano e la bacheca con i turni della settimana. Accanto c’è l’ufficio del comandante di reparto, da cui dipendono ordini di servizio, scorte e perquisizioni.',
-  hooks: ['Bacheca dei turni: chi è in servizio, dove, e a che ora cambia.', 'Cucinotto: la caffettiera degli agenti.', 'Scrivania del comandante: ordini di servizio firmati e la radio.', 'Armadio blindato: le chiavi di riserva di tutto l’istituto.'],
+  real: 'La sala ristoro è la pausa degli agenti: un tavolo, un cucinotto con il frigorifero dove ognuno lascia il pranzo portato da casa, due fornetti a microonde, il divano e la bacheca con i turni della settimana. Accanto c’è l’ufficio del comandante di reparto, da cui dipendono ordini di servizio, scorte e perquisizioni.',
+  hooks: ['Bacheca dei turni: chi è in servizio, dove, e a che ora cambia.', 'Cucinotto: la caffettiera degli agenti.', 'Scrivania del comandante: ordini di servizio firmati e la radio.', 'Armadio blindato: le chiavi di riserva di tutto l’istituto.', 'Frigorifero: i pranzi al sacco degli agenti, uno per contenitore. Spesso c’è roba scaduta.'],
 }, p => {
   p.rect(46, 25.8, 3, 1.2); for (const x of [46.6, 47.5, 48.4]) { p.circ(x, 25.45, 0.18); p.circ(x, 27.35, 0.18); }
-  p.rect(52.95, 24, 0.6, 3.2); p.circ(53.25, 24.6, 0.15, 'fl'); p.rect(52.95, 27.4, 0.6, 0.8, 'f heavy');
-  p.rect(45, 28.5, 2.4, 0.6); p.rect(49.6, 28.5, 0.8, 0.6); p.rect(50.5, 28.5, 0.8, 0.6); p.rect(46.5, 23.65, 2.4, 0.14, 'f heavy');
+  p.rect(52.95, 24, 0.6, 3.2); p.circ(53.25, 24.6, 0.15, 'fl'); p.rect(52.85, 27.4, 0.7, 0.8, 'f heavy');
+  p.rect(45, 28.5, 2.4, 0.6); p.rect(49.2, 28.6, 2.2, 0.6); p.rect(49.4, 28.7, 0.7, 0.4, 'f heavy'); p.rect(50.4, 28.7, 0.7, 0.4, 'f heavy'); p.rect(46.5, 23.65, 2.4, 0.14, 'f heavy');
   p.rect(47.6, 31, 2.2, 0.9); p.circ(48.7, 32.3, 0.22); p.circ(48.2, 30.5, 0.18); p.circ(49.2, 30.5, 0.18);
   p.rect(52.8, 30.0, 0.8, 0.8, 'f heavy'); p.rect(44.2, 33.2, 2.6, 0.45);
   p.lbl(49.6, 24.85, 'RISTORO AGENTI'); p.lbl(47.7, 24.25, 'TURNI', { cls: 'sm' }); p.lbl(52.6, 25.6, 'CUCINOTTO', { cls: 'sm', rot: -90 });
-  p.lbl(50.4, 28.3, 'DISTRIBUTORI', { cls: 'sm' }); p.lbl(49.6, 33.3, 'COMANDANTE'); p.lbl(42.2, 28.5, 'CORR.', { cls: 'sm' });
-  p.mk(1, 45.8, 24.3); p.mk(2, 52.3, 27.0); p.mk(3, 50.4, 31.45); p.mk(4, 52.2, 30.4);
+  p.lbl(50.3, 28.35, 'MICROONDE', { cls: 'sm' }); p.lbl(53.2, 28.65, 'FRIGO', { cls: 'sm' }); p.lbl(49.6, 33.3, 'COMANDANTE'); p.lbl(42.2, 28.5, 'CORR.', { cls: 'sm' });
+  p.mk(1, 45.8, 24.3); p.mk(2, 52.3, 26.6); p.mk(3, 50.4, 31.45); p.mk(4, 52.2, 30.4); p.mk(5, 52.4, 27.8);
   p.dimH(41, 43.4, '2,40'); p.dimH(43.4, 54, '10,60'); p.dimV(23.5, 29.5, '6,00'); p.dimV(29.5, 34, '4,50');
 });
 
@@ -579,7 +580,7 @@ sheet('s', {
   name: 'Reparto di isolamento', r: [13, 0, 27, 12], S: 52, meta: '14,00 × 12,00 m · 4 celle da 3,50 × 4,40 m · h 3,00 m',
   where: 'Sotto la metà ovest del blocco celle. Si entra solo dal cancello sul corridoio di servizio.',
   real: 'Quattro celle singole senza finestre, con arredi fissi in cemento e acciaio e una telecamera ciascuna. Di fronte c’è il posto dell’agente, con i monitor delle celle, e un ripostiglio di materassi e arredi rotti. Qui finisce chi viene scoperto.',
-  hooks: ['Sportelli passavivande: l’unico scambio fra cella e corridoio.', 'Parete fra le celle: colpi sul muro, per enigmi a informazione divisa.', 'Posto agente: monitor delle quattro celle e chiavi appese al muro.', 'Cancello del reparto: dall’interno non ha serratura.'],
+  hooks: ['Sportelli passavivande: l’unico scambio fra cella e corridoio.', 'Parete fra le celle: colpi sul muro, per enigmi a informazione divisa.', 'Posto agente: monitor delle quattro celle, chiavi appese al muro e una grata sul corridoio di servizio.', 'Cancello del reparto: dall’interno non ha serratura.'],
 }, p => {
   for (const x of [13, 16.5, 20, 23.5]) {
     const face = x === 23.5 ? 26.75 : x + 3.4;
@@ -589,7 +590,7 @@ sheet('s', {
   p.rect(14, 9.6, 2.2, 0.8); p.circ(15.1, 9.2, 0.22); p.rect(13.3, 11.3, 2.4, 0.3, 'f heavy'); p.rect(18.6, 8.2, 0.2, 1.0, 'f heavy');
   p.rect(19.4, 11.2, 7.1, 0.45); p.rect(24, 8, 1.2, 1.2); p.rect(25.4, 8, 1, 1); p.rect(19.4, 8.3, 0.9, 1.9, 'f cart');
   [13, 16.5, 20, 23.5].forEach((x, i) => p.lbl(x + 1.75, 3.7, 'CELLA ' + (i + 1), { cls: 'sm' }));
-  p.lbl(21, 5.95, 'CORRIDOIO DI ISOLAMENTO'); p.lbl(16, 10.95, 'POSTO AGENTE'); p.lbl(23, 10.2, 'RIPOSTIGLIO'); p.lbl(20.75, 9.3, 'MATERASSI', { cls: 'sm', rot: -90 });
+  p.lbl(21, 5.95, 'CORRIDOIO DI ISOLAMENTO'); p.lbl(16, 10.95, 'POSTO AGENTE'); p.lbl(13.55, 9.5, 'GRATA', { cls: 'sm', rot: -90 }); p.lbl(23, 10.2, 'RIPOSTIGLIO'); p.lbl(20.75, 9.3, 'MATERASSI', { cls: 'sm', rot: -90 });
   p.mk(1, 18.65, 5.05); p.mk(2, 20, 2.2); p.mk(3, 17.7, 8.7); p.mk(4, 13.9, 6.4);
   p.dimH(13, 27, '4 celle × 3,50 = 14,00'); p.dimV(0, 4.4, '4,40'); p.dimV(4.4, 7, '2,60'); p.dimV(7, 12, '5,00');
 });
@@ -623,7 +624,7 @@ sheet('s', {
   for (let i = 0; i < 3; i++) p.machine(2.6 + i * 1.4, 22.5, 1.2, 1.2);
   p.rect(4, 14.6, 3, 1.2); p.rect(4, 17.4, 3, 1.2); p.rect(2.6, 12.4, 4.2, 0.45);
   p.rect(8.7, 19.6, 0.8, 1.2, 'f cart'); p.rect(8.7, 21.2, 0.8, 1.2, 'f cart'); p.rect(7.4, 21.2, 0.8, 1.2, 'f cart');
-  p.rect(9.6, 13.4, 0.7, 1.6, 'f heavy');
+  p.rect(9.6, 13.4, 0.7, 1.6, 'f heavy'); p.cam(11.8, 33.7, -90, 16, 8);
   p.lbl(5.5, 20.3, 'LAVANDERIA'); p.lbl(2.0, 15.5, 'LAVATRICI', { cls: 'sm', rot: -90 }); p.lbl(4.6, 22.2, 'ESSICCATOI', { cls: 'sm' });
   p.lbl(5.5, 15.3, 'PIEGATURA', { cls: 'sm' }); p.lbl(5.5, 18.1, 'STIRO', { cls: 'sm' }); p.lbl(4.7, 13.25, 'BIANCHERIA PULITA', { cls: 'sm' });
   p.lbl(9.35, 14.2, 'DETERSIVI', { cls: 'sm', rot: -90 }); p.lbl(9.1, 19.35, 'CARRELLI', { cls: 'sm' });
@@ -636,13 +637,13 @@ sheet('s', {
   name: 'Deposito', r: [0, 24, 13, 34], S: 56, meta: '10,60 × 10,00 m · h 3,00 m',
   where: 'Sotto cucina e dispensa, a metà del corridoio di servizio.',
   real: 'Il magazzino generale: coperte e lenzuola di scorta, vernici, ferramenta, brande smontate, tutto quello che non ha un altro posto. È inventariato una volta l’anno, quindi è il posto dove una cosa può mancare a lungo senza che nessuno se ne accorga.',
-  hooks: ['Scaffali: lenzuola per una corda, vernice, fil di ferro.', 'Scala a pioli appesa al muro: tre metri.', 'Porta blindata sul corridoio: si apre con la chiave del magazziniere.'],
+  hooks: ['Scaffali: lenzuola per una corda, vernice, fil di ferro.', 'Scala a pioli appesa al muro: tre metri.', 'Porta blindata sul corridoio: si apre con la chiave del magazziniere.', 'Telecamera del corridoio di servizio: guarda verso nord. Chi non ha la divisa della lavanderia fa scattare l’allarme.'],
 }, p => {
   for (let i = 0; i < 5; i++) p.rect(1, 25 + i * 1.5, 7, 0.5);
-  p.rect(8.6, 24.5, 1.2, 1.2); p.rect(8.6, 30.4, 1.2, 1.2); p.rect(8.4, 32.0, 1.8, 1.5, 'f cart'); p.rect(0.3, 32.2, 0.25, 1.5, 'f heavy');
+  p.rect(8.6, 24.5, 1.2, 1.2); p.rect(8.6, 30.4, 1.2, 1.2); p.rect(8.4, 32.0, 1.8, 1.5, 'f cart'); p.rect(0.3, 32.2, 0.25, 1.5, 'f heavy'); p.cam(11.8, 33.7, -90, 16, 8);
   p.lbl(4.5, 32.9, 'DEPOSITO'); p.lbl(4.5, 24.75, 'COPERTE E LENZUOLA', { cls: 'sm' }); p.lbl(4.5, 29.2, 'VERNICI E FERRAMENTA', { cls: 'sm' });
   p.lbl(9.3, 31.85, 'BRANDE', { cls: 'sm' }); p.lbl(11.85, 30.5, 'CORRIDOIO DI SERVIZIO', { cls: 'sm', rot: -90 });
-  p.mk(1, 8.65, 26.6); p.mk(2, 1.15, 33.0); p.mk(3, 11.4, 28.0);
+  p.mk(1, 8.65, 26.6); p.mk(2, 1.15, 33.0); p.mk(3, 11.4, 28.0); p.mk(4, 12.45, 33.1);
   p.dimH(0, 10.6, '10,60'); p.dimH(10.6, 13, '2,40'); p.dimV(24, 34, '10,00');
 });
 
@@ -650,7 +651,7 @@ sheet('s', {
   name: 'Gruppo elettrogeno e cunicolo', r: [0, 34, 13, 44], S: 56, meta: 'locale 8,40 × 10,00 m · cunicolo 1,20 × 1,80 m, lungo 36 m',
   where: 'Sotto la baia di carico, in fondo al corridoio di servizio. Da qui partono la scala S4, il montacarichi e il cunicolo impianti.',
   real: 'Il generatore diesel che tiene accesi cancelli, luci e telecamere quando manca la corrente, con la sua cisterna e il quadro di scambio. La botola a pavimento apre il cunicolo dei tubi e dei cavi che corre sotto l’Ala D fino alla portineria.',
-  hooks: ['Gruppo elettrogeno: parte da solo in pochi secondi, va fermato prima di togliere corrente.', 'Cisterna del gasolio: la valvola si chiude a mano.', 'Montacarichi: sale in baia di carico, ma si chiama solo da sopra.', 'Botola del cunicolo: 36 m al buio, con un ramo che sale al tombino del cortile.'],
+  hooks: ['Gruppo elettrogeno: parte da solo in pochi secondi, va fermato prima di togliere corrente.', 'Cisterna del gasolio: la valvola si chiude a mano.', 'Montacarichi: sale in baia di carico, ma si chiama solo da sopra.', 'Botola del cunicolo: 36 m al buio, con un ramo che sale al tombino del cortile. È alle spalle della telecamera del corridoio.', 'Porta del locale: blindata, si richiude da sola. La chiave è del tecnico.'],
 }, p => {
   p.rect(1.5, 37, 4, 1.8); p.rect(1.7, 37.2, 1.2, 1.4, 'fl'); p.circ(2.6, 41.6, 1.0); p.rect(0.3, 35, 0.3, 1.8, 'f heavy');
   p.line([[2.6, 40.6], [2.6, 38.8]], 'fl thick');
@@ -658,7 +659,7 @@ sheet('s', {
   p.vent(11.3, 34.55, 0.9, 0.9); p.duct([[12.2, 35], [13.4, 35]]);
   p.lbl(4.3, 39.9, 'GRUPPO ELETTROGENO'); p.lbl(4.9, 41.7, 'CISTERNA', { cls: 'sm' }); p.lbl(0.98, 35.9, 'QUADRO', { cls: 'sm', rot: -90 });
   p.lbl(11.75, 36.0, 'BOTOLA', { cls: 'sm' }); p.lbl(11.95, 43.6, 'POMPE', { cls: 'sm' });
-  p.mk(1, 6.4, 37.9); p.mk(2, 2.6, 41.6); p.mk(3, 7.5, 42.2); p.mk(4, 10.5, 35.0);
+  p.mk(1, 6.4, 37.9); p.mk(2, 2.6, 41.6); p.mk(3, 7.5, 42.2); p.mk(4, 10.5, 35.0); p.mk(5, 9.2, 34.5);
   p.dimH(0, 8.4, '8,40'); p.dimH(8.4, 13, '4,60'); p.dimV(34, 44, '10,00');
 });
 

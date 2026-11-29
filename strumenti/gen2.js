@@ -141,8 +141,8 @@ const floors = [];
   p.vent(48.3, 34.55, 0.8, 0.9);
   stairS3(p);
   p.wc(53.75, 43.45, 90); p.sink(52.95, 42.4, 0);
-  // distributore dell'acqua nel corridoio dell'Ala C
-  p.rect(42.85, 27.6, 0.45, 0.45, 'f heavy');
+  // fermaporta della porta del cortile (Ala B), carrello dei farmaci in infermeria
+  p.rect(13.85, 13.67, 0.34, 0.16, 'f heavy'); p.rect(47.9, 20.7, 0.5, 0.75, 'f cart');
   // matricola, biblioteca, infermeria
   p.rect(44.6, 32.3, 2.8, 0.6);
   for (const y of [29.5, 30.7, 31.9]) p.rect(49.2, y, 4.4, 0.45);
@@ -171,7 +171,7 @@ const floors = [];
   p.lbl(28.5, 41.2, 'PERQUISIZIONE', { cls: 'sm', rot: -90 });
   p.lbl(35.2, 37.35, 'SALA VISITE'); p.lbl(43.5, 37.75, 'CONTROLLO');
   p.lbl(47.7, 36.35, 'PORTINERIA', { cls: 'sm' });
-  p.lbl(50, 40.7, 'ATRIO D’INGRESSO'); p.lbl(52.1, 43.55, 'WC', { cls: 'sm' }); p.lbl(42.1, 28.8, 'ACQUA', { cls: 'sm' });
+  p.lbl(50, 40.7, 'ATRIO D’INGRESSO'); p.lbl(52.1, 43.55, 'WC', { cls: 'sm' });
   p.lbl(46.6, 30.2, 'MATRICOLA'); p.lbl(51.4, 33.35, 'CASELLARIO', { cls: 'sm' });
   p.lbl(46.3, 23.5, 'BIBLIOTECA');
   p.lbl(46.2, 18.6, 'INFERMERIA'); p.lbl(51.5, 17.3, 'DEGENZA');
@@ -186,7 +186,7 @@ const floors = [];
     p,
     id: 'pt', code: 'PT · ±0,00', name: 'Piano terra', meta: '54 × 44 m · quattro ali attorno al cortile di 28 × 22 m · h netta 3,20 m',
     svg: p.svg('Pianta del piano terra: blocco celle a nord, mensa cucina e baia di carico a ovest, infermeria biblioteca e matricola a est, officina sala visite e ingresso a sud, cortile al centro'),
-    what: 'Quattro ali attorno al cortile. L’Ala A è il blocco celle: 16 celle doppie su questo piano e una sala comune che sale a doppia altezza. Mensa, cucina e baia di carico stanno a ovest, infermeria e biblioteca a est, officina e sala visite a sud. Tutto quello che sta oltre il cancello in fondo all’Ala D è zona d’ingresso: lì, accanto al portone, c’è il bagno di guardie e visitatori. Nel corridoio dell’Ala C c’è il distributore dell’acqua.',
+    what: 'Quattro ali attorno al cortile. L’Ala A è il blocco celle: 16 celle doppie su questo piano e una sala comune che sale a doppia altezza. Mensa, cucina e baia di carico stanno a ovest, infermeria e biblioteca a est, officina e sala visite a sud. Tutto quello che sta oltre il cancello in fondo all’Ala D è zona d’ingresso: lì, accanto al portone, c’è il bagno di guardie e visitatori. Dal fondo del corridoio dell’Ala C si arriva all’inferriata della portineria.',
     hooks: ['Scivolo della biancheria: dal locale accanto alle docce scende dritto in lavanderia, 80 × 80 cm.', 'Cappa della cucina: il condotto sbuca sul tetto basso dell’Ala B.', 'Baia di carico: la serranda sulla strada è l’unica apertura carrabile dell’istituto.', 'Tombino del cortile: scarica nel cunicolo impianti che corre sotto l’Ala D.', 'Gabbia degli attrezzi dell’officina, con il pannello a sagome.', 'Box agenti: chiavi della sezione e comando dei cancelli di testata.', 'Casellario della matricola: abiti civili e documenti dei quattro giocatori.', 'Portineria: sotto il pavimento arriva il cunicolo, oltre il vetro c’è l’atrio.'],
   });
 }
@@ -243,6 +243,8 @@ const floors = [];
   p.shower(51.9, 22.4, 0.9, 0.9); p.shower(52.85, 22.4, 0.9, 0.9); p.wc(53.8, 21.2, 90);
   p.rect(46, 25.8, 3, 1.2); for (const x of [46.6, 47.5, 48.4]) { p.circ(x, 25.45, 0.18); p.circ(x, 27.35, 0.18); }
   p.rect(52.95, 24, 0.6, 3.2); p.rect(45, 28.5, 2.4, 0.6);
+  // frigorifero dei pranzi e tavolo dei microonde
+  p.rect(52.85, 27.4, 0.7, 0.8, 'f heavy'); p.rect(49.2, 28.6, 2.2, 0.6); p.rect(49.4, 28.7, 0.7, 0.4, 'f heavy'); p.rect(50.4, 28.7, 0.7, 0.4, 'f heavy');
   p.rect(47.6, 31, 2.2, 0.9); p.circ(48.7, 32.3, 0.22);
   for (let i = 0; i < 5; i++) p.rect(14 + i * 1.2, 37.9, 0.45, 5.4);
   p.rect(23, 41, 2.4, 1.0); p.circ(24.2, 42.5, 0.24); p.circ(23.6, 40.4, 0.19); p.circ(24.8, 40.4, 0.19);
@@ -255,14 +257,14 @@ const floors = [];
   p.xbox(3, 16, 2, 3, 'sky'); p.xbox(7, 16, 2, 3, 'sky'); p.vent(6.3, 25.3, 0.8, 0.6); p.circ(6.7, 25.6, 0.75, 'fl');
   p.xbox(2, 29, 2.5, 1.6); p.xbox(3, 37.5, 3, 4, 'sky');
   p.vent(8.8, 12.25, 0.6, 1.0); p.vent(11.95, 38.4, 1.0, 0.6);
-  p.cam(40.5, 4.2, 172, 11, 22); p.cam(42.2, 33.4, -90, 9, 14); p.cam(48.8, 35.2, 180, 12, 12);
+  p.cam(40.5, 4.2, 172, 11, 22); p.cam(42.2, 12.5, 90, 9, 14); p.cam(48.8, 35.2, 180, 12, 12);
 
   p.lbl(5.3, 4.3, 'SALA COMUNE'); p.lbl(11.85, 2.2, 'DEPOSITO', { cls: 'sm', rot: -90 });
   p.lbl(7.6, 9.75, 'BIANCHERIA', { cls: 'sm' });
   p.lbl(19.2, 6.15, 'VUOTO SULLA SALA COMUNE', { cls: 'sm' }); p.lbl(30.3, 6.15, 'VUOTO', { cls: 'sm' });
   p.lbl(27, 4.6, 'BALLATOIO NORD', { cls: 'sm' }); p.lbl(27, 7.75, 'BALLATOIO SUD', { cls: 'sm' });
   p.lbl(48.2, 4.75, 'SALA CONTROLLO'); p.lbl(46.2, 10.95, 'MONITOR TVCC');
-  p.lbl(49.5, 14.3, 'ARMERIA'); p.lbl(48.6, 21.3, 'SPOGLIATOIO AGENTI'); p.lbl(49.2, 24.5, 'RISTORO AGENTI'); p.lbl(48.7, 33.3, 'COMANDANTE');
+  p.lbl(49.5, 14.3, 'ARMERIA'); p.lbl(48.6, 21.3, 'SPOGLIATOIO AGENTI'); p.lbl(48.6, 24.6, 'RISTORO AGENTI'); p.lbl(52.0, 28.9, 'FRIGO', { cls: 'sm' }); p.lbl(48.7, 33.3, 'COMANDANTE');
   p.lbl(52.1, 43.55, 'WC', { cls: 'sm' });
   p.lbl(20.3, 40.6, 'ARCHIVIO', { rot: -90 }); p.lbl(25.6, 39.75, 'DIRETTORE'); p.lbl(32.25, 38.75, 'SEGRETERIA'); p.lbl(42, 37.75, 'UFFICI');
   p.lbl(6.5, 22.3, 'TETTO BASSO ALA B · +3,50'); p.lbl(4, 20.0, 'LUCERNARI MENSA', { cls: 'sm' });
@@ -277,7 +279,7 @@ const floors = [];
     p,
     id: 'p1', code: 'P1 · +3,50', name: 'Primo piano', meta: 'ali A, C e D · l’Ala B si ferma al piano terra · h netta 3,20 m',
     svg: p.svg('Pianta del primo piano: ballatoi del blocco celle affacciati sul vuoto, sala controllo e monitor in testata, armeria spogliatoio e ristoro degli agenti a est, direzione archivio e uffici a sud, tetto basso dell’ala ovest'),
-    what: 'Il blocco celle continua con altre 16 celle su due ballatoi affacciati sul vuoto della sala comune. Oltre il cancello di testata è territorio degli agenti: sala controllo e monitor, poi armeria, spogliatoio e ristoro nell’Ala C, direzione e uffici nell’Ala D, con il bagno del personale in fondo agli uffici, sopra quello dell’ingresso. L’Ala B ha un piano solo e il suo tetto fa da terrazza, chiusa su due lati dal muro di cinta.',
+    what: 'Il blocco celle continua con altre 16 celle su due ballatoi affacciati sul vuoto della sala comune. Oltre il cancello di testata è territorio degli agenti: sala controllo e monitor, poi armeria, spogliatoio e ristoro nell’Ala C (nel ristoro, il frigorifero con i pranzi degli agenti e i microonde), direzione e uffici nell’Ala D, con il bagno del personale in fondo agli uffici, sopra quello dell’ingresso. L’Ala B ha un piano solo e il suo tetto fa da terrazza, chiusa su due lati dal muro di cinta.',
     hooks: ['Porta di manutenzione in fondo al nodo ovest: dà sul tetto basso dell’Ala B.', 'Sala controllo: pulsantiera di tutti i cancelli, con vista sulla bussola del piano.', 'Armeria: sempre chiusa, a dieci metri dalla sala controllo.', 'Spogliatoio degli agenti: divise e badge negli armadietti.', 'Archivio: fascicoli, turni e le planimetrie dell’istituto.', 'Cassaforte del direttore: la chiave generale.', 'Uscita di sicurezza dell’Ala D sul tetto basso: collega gli uffici al blocco celle senza passare da un cancello.', 'Camino della cappa: arriva dalla cucina, largo quanto una persona magra.'],
   });
 }
@@ -299,7 +301,7 @@ const floors = [];
   p.H(36.4, 8.4, 13, TI, [{ a: 9.2, b: 10.2, k: 'd', h: 's', s: 1, sec: true }]);
   p.H(40.6, 8.4, 13, TI, [{ a: 11.7, b: 12.5, k: 'd', h: 's', s: 1 }]); p.V(10.8, 40.6, 44, TI);
   // isolamento
-  p.V(13, 0, 4.4, TI); p.V(13, 7, 12, TI); p.V(13, 4.4, 7, TP, [{ a: 4.5, b: 6.9, k: 'g' }]);
+  p.V(13, 0, 4.4, TI); p.V(13, 7, 12, TI, [{ a: 8.6, b: 10.4, k: 'w' }]); p.V(13, 4.4, 7, TP, [{ a: 4.5, b: 6.9, k: 'g' }]);
   p.H(4.4, 13, 27, TI, [13, 16.5, 20, 23.5].map(x => ({ a: x + 0.5, b: x + 1.4, k: 'bd', h: 's', s: 1 })));
   for (const x of [16.5, 20, 23.5]) p.V(x, 0, 4.4, TI);
   p.H(7, 13, 27, TI, [{ a: 15, b: 15.9, k: 'd', h: 's', s: 1, sec: true }, { a: 22, b: 22.9, k: 'd', h: 's', s: 1 }]);
@@ -333,6 +335,8 @@ const floors = [];
   p.vent(11.3, 34.55, 0.9, 0.9);
   p.duct([[12.2, 35], [48.3, 35]]); p.duct([[27, 35], [27, 31.1]]);
   p.vent(48.3, 34.55, 0.8, 0.9); p.vent(26.55, 30.2, 0.9, 0.9);
+  // telecamera del corridoio di servizio: guarda a nord, la botola resta alle sue spalle
+  p.cam(11.8, 33.7, -90, 16, 8);
 
   p.lbl(5.4, 4.5, 'CENTRALE TERMICA'); p.lbl(11.85, 2.3, 'CONTATORI', { cls: 'sm', rot: -90 });
   p.lbl(7.2, 9.75, 'ARRIVO SCIVOLO', { cls: 'sm' });
@@ -351,7 +355,7 @@ const floors = [];
     p,
     id: 'sotterraneo', code: 'S · −3,50', name: 'Sotterraneo', meta: 'solo sotto l’Ala B e metà dell’Ala A · il tratteggio è l’edificio soprastante · h netta 3,00 m',
     svg: p.svg('Pianta del sotterraneo: centrale termica, quattro celle di isolamento, lavanderia, deposito, gruppo elettrogeno e cunicolo impianti verso la portineria'),
-    what: 'Scavato solo sotto i servizi e sotto la metà ovest del blocco celle. Lavanderia, deposito e impianti lungo il corridoio di servizio; quattro celle di isolamento con il loro posto agente. Il cunicolo impianti è l’unico collegamento con il lato dell’ingresso e raccoglie anche lo scarico del cortile.',
+    what: 'Scavato solo sotto i servizi e sotto la metà ovest del blocco celle. Lavanderia, deposito e impianti lungo il corridoio di servizio; quattro celle di isolamento con il loro posto agente, che da una grata guarda il corridoio. In fondo al corridoio c’è una telecamera: lì sotto può stare solo chi ha la divisa della lavanderia. Il cunicolo impianti è l’unico collegamento con il lato dell’ingresso e raccoglie anche lo scarico del cortile.',
     hooks: ['Arrivo dello scivolo: si atterra in un carrello di biancheria sporca.', 'Quadro generale in centrale termica: telecamere e serrature elettriche.', 'Gruppo elettrogeno: riparte da solo in pochi secondi, va fermato prima del quadro.', 'Montacarichi: sale in baia di carico, ma si chiama solo dall’alto.', 'Botola del cunicolo: 36 m al buio fino a sotto la portineria.', 'Parete fra le celle di isolamento: colpi sul muro, per enigmi a informazione divisa.'],
   });
 }
