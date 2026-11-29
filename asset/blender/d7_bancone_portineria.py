@@ -9,6 +9,9 @@
 #                   Origine al centro della base del pulsante; la Z locale è la normale del pannello inclinato:
 #                   si preme scorrendo di -0,012 m lungo la Z locale.
 #   D7_Allarme      figlio del bancone: il fungo rosso dell'allarme, si preme come gli altri.
+#   D7_Cassetto_1…3 figli del bancone: i tre cassetti della cassettiera a destra, dall'alto in basso (1 moduli,
+#                   timbro e penna; 2 cartelle; 3 elenco telefonico e scatola delle pile). Scatole aperte in alto.
+#                   Origine al centro del frontale chiuso: si aprono scorrendo verso -Y da 0 a 0,40 m.
 # Gli schermi hanno un materiale con luce propria (schermo_acceso): nel gioco ci si mette l'immagine delle telecamere.
 import math
 import comune as C
@@ -34,6 +37,46 @@ def _pulsante(nome, col, r=0.024, alto=0.03, collare=None):
     return C.unisci(nome, q, (0, 0, 0))
 
 
+def _cassetti(bancone):
+    """I tre cassetti della cassettiera, dall'alto in basso: frontale con la maniglia e cassa aperta in alto."""
+    cassetti = []
+    xa, xb = L / 2 - 0.45, L / 2 - 0.05          # frontale
+    xi0, xi1 = L / 2 - 0.435, L / 2 - 0.065      # cassa
+    yf0, yf1 = -P / 2 + 0.045, -P / 2 + 0.065
+    yr = P / 2 - 0.075                           # retro della cassa
+    for n, k in enumerate((2, 1, 0)):
+        z0 = 0.06 + k * 0.215
+        q = []
+        q.append(C.box_da('frontale', (xa, yf0, z0), (xb, yf1, z0 + 0.2), 'grigio_armadio', smussa=0.008))
+        q.append(C.box('maniglia', (0.14, 0.02, 0.022), (L / 2 - 0.25, -P / 2 + 0.035, z0 + 0.16), 'ferro_scuro', smussa=0.008))
+        zb, zt = z0 + 0.02, z0 + 0.17
+        q.append(C.box_da('fondo', (xi0, yf1, zb), (xi1, yr, zb + 0.01), 'grigio_armadio', smussa=0.002, seg=1))
+        for nome, q0, q1 in (('sponda_sx', (xi0, yf1, zb), (xi0 + 0.01, yr, zt)), ('sponda_dx', (xi1 - 0.01, yf1, zb), (xi1, yr, zt)),
+                             ('sponda_retro', (xi0, yr - 0.01, zb), (xi1, yr, zt))):
+            q.append(C.box_da(nome, q0, q1, 'grigio_armadio', smussa=0.002, seg=1))
+        zf = zb + 0.01
+        xm = (xi0 + xi1) / 2
+        if n == 0:
+            # moduli, timbro e penna
+            q.append(C.box_da('moduli', (xi0 + 0.03, -0.17, zf), (xi0 + 0.24, 0.12, zf + 0.03), 'carta', smussa=0.003, seg=1))
+            q.append(C.box_da('timbro_base', (xi1 - 0.1, -0.12, zf), (xi1 - 0.04, -0.08, zf + 0.025), 'plastica_nera', smussa=0.004, seg=1))
+            q.append(C.cil('timbro_manico', 0.014, 0.05, (xi1 - 0.07, -0.1, zf + 0.05), 'legno_scuro', seg=8))
+            q.append(C.cil('penna', 0.005, 0.14, (xi1 - 0.07, 0.05, zf + 0.005), 'plastica_blu', asse='Y', seg=6))
+        elif n == 1:
+            # cartelle appoggiate di piatto, un po' storte
+            for j, mat in enumerate(('cartella_gialla', 'cartella_azzurra', 'cartella_rossa')):
+                q.append(C.box(f'cartella{j}', (0.24, 0.32, 0.012), (xm + 0.01 * (j - 1), -0.02, zf + 0.006 + j * 0.013), mat, smussa=0.003, seg=1,
+                               rot=(0, 0, math.radians(4 * (j - 1)))))
+        else:
+            # elenco telefonico e scatola delle pile
+            q.append(C.box_da('elenco', (xi0 + 0.03, -0.16, zf), (xi0 + 0.23, 0.12, zf + 0.06), 'cartella_gialla', smussa=0.006, seg=1))
+            q.append(C.box_da('scatola_pile', (xi1 - 0.13, -0.05, zf), (xi1 - 0.03, 0.1, zf + 0.07), 'cartone', smussa=0.005, seg=1))
+        c = C.unisci(f'D7_Cassetto_{n + 1}', q, ((xa + xb) / 2, (yf0 + yf1) / 2, z0 + 0.1))
+        C.figlio(c, bancone)
+        cassetti.append(c)
+    return cassetti
+
+
 def costruisci(contorno=True):
     C.collezione('D7 Bancone della portineria')
     p = []
@@ -41,11 +84,12 @@ def costruisci(contorno=True):
     for s in (-1, 1):
         p.append(C.box_da(f'fianco{s}', (s * L / 2 - (0.04 if s > 0 else 0), -P / 2 + 0.04, 0), (s * L / 2 + (0 if s > 0 else 0.04), P / 2, H - 0.035), 'grigio_armadio', smussa=0.01))
     p.append(C.box_da('schermo_fondo', (-L / 2 + 0.04, P / 2 - 0.04, 0.08), (L / 2 - 0.04, P / 2, H - 0.035), 'grigio_armadio', smussa=0.008))
-    p.append(C.box_da('cassettiera', (L / 2 - 0.46, -P / 2 + 0.06, 0), (L / 2 - 0.04, P / 2 - 0.04, H - 0.035), 'grigio_armadio', smussa=0.01))
-    for k in range(3):
-        z0 = 0.06 + k * 0.215
-        p.append(C.box_da(f'cassetto{k}', (L / 2 - 0.45, -P / 2 + 0.045, z0), (L / 2 - 0.05, -P / 2 + 0.065, z0 + 0.2), 'grigio_armadio', smussa=0.008))
-        p.append(C.box(f'maniglia{k}', (0.14, 0.02, 0.022), (L / 2 - 0.25, -P / 2 + 0.035, z0 + 0.16), 'ferro_scuro', smussa=0.008))
+    # cassettiera: un vano fatto di pannelli (fianco verso il posto dell'agente, fondo, schiena); i cassetti sono a parte
+    xc0, xc1 = L / 2 - 0.46, L / 2 - 0.04
+    yc0, yc1 = -P / 2 + 0.06, P / 2 - 0.04
+    p.append(C.box_da('cassettiera_fianco', (xc0, yc0, 0), (xc0 + 0.02, yc1, H - 0.035), 'grigio_armadio', smussa=0.006))
+    p.append(C.box_da('cassettiera_fondo', (xc0, yc0, 0.03), (xc1, yc1, 0.05), 'grigio_armadio', smussa=0.004))
+    p.append(C.box_da('cassettiera_schiena', (xc0, yc1 - 0.02, 0.03), (xc1, yc1, H - 0.035), 'grigio_armadio', smussa=0.004))
     p.append(C.box_da('zoccolo', (-L / 2 + 0.02, -P / 2 + 0.08, 0), (L / 2 - 0.02, P / 2 - 0.02, 0.06), 'ferro_scuro', smussa=0.006))
     # piano con il bordo arrotondato davanti
     p.append(C.box_da('piano', (-L / 2 - 0.02, -P / 2 - 0.03, H - 0.035), (L / 2 + 0.02, P / 2 + 0.01, H), 'legno_chiaro', smussa=0.012, seg=3))
@@ -122,6 +166,7 @@ def costruisci(contorno=True):
     al.location = _sul_pannello(c, 0.2, -0.05, 0.007)
     al.rotation_euler = (A, 0, 0)
     C.figlio(al, bancone)
+    cassetti = _cassetti(bancone)
 
     cont = []
     if contorno:
@@ -133,8 +178,19 @@ def costruisci(contorno=True):
         cont.append(C.box_da('davanzale', (-1.05, 0.53, 0.95), (1.17, 0.69, 0.99), 'ferro_scuro', smussa=0.008))
         cont.append(C.box_da('vetro', (-1.05, 0.59, 0.99), (1.05, 0.62, 1.6), 'vetro_blindato', smussa=0.004))
         cont.append(C.box_da('telaio_alto', (-1.05, 0.57, 1.6), (1.17, 0.64, 1.65), 'ferro_scuro', smussa=0.008))
+    yc = [c.location.y for c in cassetti]
+
+    def posa(aperto):
+        def f():
+            for c, y, d in zip(cassetti, yc, (0.32, 0.2, 0.1)):
+                c.location.y = y - (d if aperto else 0)
+        return f
+
+    tutti = [bancone] + pulsanti + [al] + cassetti + cont
     return {
         'nome': NOME, 'radici': [bancone], 'contorno': cont,
-        'pezzi': {**{f'pulsante{k + 1}': b for k, b in enumerate(pulsanti)}, 'allarme': al},
-        'viste': [dict(nome='', azimut=-28, quota=30, lente=50, inquadra=[bancone] + pulsanti + [al] + cont, margine=0.94, lato=(1200, 1000))],
+        'pezzi': {**{f'pulsante{k + 1}': b for k, b in enumerate(pulsanti)}, 'allarme': al,
+                  **{f'cassetto_{k + 1}': c for k, c in enumerate(cassetti)}},
+        'viste': [dict(nome='', azimut=-28, quota=30, lente=50, posa=posa(False), inquadra=tutti, margine=0.94, lato=(1200, 1000)),
+                  dict(nome='aperto', azimut=-22, quota=42, lente=50, posa=posa(True), inquadra=tutti, margine=0.94, lato=(1200, 1000))],
     }

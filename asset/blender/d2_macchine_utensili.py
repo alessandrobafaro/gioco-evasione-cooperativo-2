@@ -4,9 +4,16 @@
 #
 # Oggetti per il gioco (radici separate, tutte esportate nell'origine, a terra al centro dell'ingombro; davanti -Y):
 #   D2_SegaNastro   0,70 × 0,60 m, alta 1,83 m; piano di lavoro a 1,00 m. Fissa.
+#     D2_SportelloSega  sportello del basamento (dietro c'è la ruota bassa), perno sull'asse delle cerniere a sinistra
+#                    (x = -0,27, y = -0,266): si apre ruotando su Z da 0 a -110°
+#     D2_CoperchioRuota coperchio tondo della ruota alta, perno sull'asse della cerniera a sinistra
+#                    (x = -0,30, y = -0,05): si apre ruotando su Z da 0 a -110°
 #   D2_Trapano      0,50 × 0,62 m, alto 1,72 m; tavola tonda a 0,75 m
 #     D2_Leve       le tre leve dell'avanzamento, perno sul mozzo: ruotano su X (0 → +60° fa scendere il mandrino)
 #     D2_Mandrino   canotto, mandrino e punta, origine in cima al canotto: scende lungo -Z da 0 a 0,12 m
+#     D2_CoperchioPulegge  coperchio delle pulegge in cima alla testa, perno sull'asse delle cerniere dietro
+#                    (y = +0,26, z = +1,58): si apre ruotando su X da 0 a -100° (si alza il davanti). Sotto: le due
+#                    pulegge a gradini e la cinghia.
 #   D2_Mola         mola doppia su colonnina, alta 1,10 m. Fissa.
 #   D2_Morsa        morsa parallela da banco, 0,17 × 0,40 m, alta 0,21 m (si posa su un banco)
 #     D2_GanasciaMorsa ganascia mobile con la vite e la leva a T, perno al centro della ganascia:
@@ -21,6 +28,22 @@ C.colori({
     'd2_scuro':   ('#3A6189', 0.45, 0),
     'd2_mola':    ('#7E7A74', 0.95, 0),
 })
+
+
+def _scava(ob, nome, dim, loc, cil=None):
+    """Vano cieco in ob, scavato DOPO lo smusso (gli spigoli di fuori restano tondi, l'orlo del vano è vivo).
+    cil = (raggio, lunghezza, asse) per un vano tondo; se no dim è il parallelepipedo."""
+    if cil:
+        t = C.cil(nome, cil[0], cil[1], loc, 'ferro_scuro', asse=cil[2], seg=24)
+        t.hide_render = True
+        t.display_type = 'WIRE'
+        m = ob.modifiers.new('Vano', 'BOOLEAN')
+        m.operation = 'DIFFERENCE'
+        m.object = t
+    else:
+        C.buca(ob, nome, dim, loc)
+        ob.modifiers.move(0, len(ob.modifiers) - 1)
+    return ob
 
 
 def _emergenza(x, y, z, p, nome='emergenza', verso=-1):
@@ -40,17 +63,31 @@ def _pulsantiera(x, y, z, p, nome='pulsantiera'):
 def _sega():
     p = []
     # basamento con lo sportello della ruota bassa, piedini, motore dietro
-    p.append(C.box_da('basamento', (-0.33, -0.26, 0.05), (0.33, 0.26, 0.92), 'd2_vernice', smussa=0.03, seg=2))
+    base = C.box_da('basamento', (-0.33, -0.26, 0.05), (0.33, 0.26, 0.92), 'd2_vernice', smussa=0.03, seg=2)
+    _scava(base, 'basamento_vano', (0.41, 0.5, 0.52), (-0.045, -0.3 + 0.25, 0.58))
+    p.append(base)
     p.append(C.box_da('zoccolo', (-0.35, -0.28, 0), (0.35, 0.28, 0.06), 'd2_scuro', smussa=0.012, seg=1))
-    p.append(C.box_da('sportello_basso', (-0.27, -0.272, 0.3), (0.18, -0.26, 0.86), 'd2_vernice', smussa=0.012, seg=2))
-    p.append(C.box_da('maniglia_basso', (0.12, -0.29, 0.52), (0.15, -0.272, 0.64), 'ferro_scuro', smussa=0.006, seg=1))
+    # nel basamento: la ruota bassa con il mozzo, l'oliatore e lo scopino
+    p.append(C.cil('ruota_bassa_gomma', 0.19, 0.03, (-0.04, 0.0, 0.58), 'gomma_nera', asse='Y', seg=20))
+    p.append(C.cil('ruota_bassa', 0.17, 0.045, (-0.04, -0.005, 0.58), 'ferro_medio', asse='Y', smussa=0.008, seg=20))
+    p.append(C.cil('ruota_bassa_mozzo', 0.035, 0.08, (-0.04, -0.02, 0.58), 'ferro_scuro', asse='Y', seg=10))
+    p.append(C.cil('oliatore', 0.035, 0.07, (0.08, -0.17, 0.355), 'giallo_sicurezza', seg=10))
+    p.append(C.cil('oliatore_becco', 0.006, 0.08, (0.08, -0.17, 0.43), 'ferro_scuro', seg=6))
+    p.append(C.box_da('scopino', (-0.2, -0.2, 0.32), (-0.05, -0.16, 0.345), 'legno_chiaro', smussa=0.006, seg=1))
+    # cerniere fisse dello sportello e del coperchio della ruota alta
+    for z in (0.38, 0.78):
+        p.append(C.cil(f'cerniera_sp{z}', 0.009, 0.05, (-0.272, -0.268, z), 'ferro_scuro', seg=8))
     p.append(C.cil('motore', 0.11, 0.26, (0.05, 0.36, 0.35), 'd2_scuro', asse='Y', smussa=0.02, seg=14))
     p.append(C.box_da('carter_cinghia', (-0.12, 0.26, 0.25), (0.22, 0.3, 0.7), 'giallo_sicurezza', smussa=0.02, seg=2))
     # colonna a destra e testa con la ruota alta
     p.append(C.box_da('colonna', (0.14, -0.1, 0.9), (0.3, 0.12, 1.45), 'd2_vernice', smussa=0.03, seg=2))
-    p.append(C.cil('testa', 0.3, 0.22, (0.0, 0.0, 1.5), 'd2_vernice', asse='Y', smussa=0.04, seg=24))
-    p.append(C.toro('testa_bordo', 0.255, 0.012, (0.0, -0.115, 1.5), 'd2_scuro', rot=(math.pi / 2, 0, 0), seg=24))
-    p.append(C.cil('pomolo', 0.025, 0.04, (0.18, -0.12, 1.5), 'plastica_nera', asse='Y', seg=10))
+    # tamburo della ruota alta: la parte di dietro è fissa e cava, il davanti è il coperchio (a parte)
+    tamburo = C.cil('testa', 0.3, 0.16, (0.0, 0.03, 1.5), 'd2_vernice', asse='Y', smussa=0.04, seg=24)
+    _scava(tamburo, 'testa_vano', None, (0.0, -0.06, 1.5), cil=(0.265, 0.26, 'Y'))
+    p.append(tamburo)
+    p.append(C.cil('ruota_alta_gomma', 0.24, 0.03, (0.0, 0.02, 1.5), 'gomma_nera', asse='Y', seg=20))
+    p.append(C.cil('ruota_alta', 0.22, 0.045, (0.0, 0.015, 1.5), 'ferro_medio', asse='Y', smussa=0.008, seg=20))
+    p.append(C.cil('ruota_alta_mozzo', 0.035, 0.08, (0.0, 0.0, 1.5), 'ferro_scuro', asse='Y', seg=10))
     p.append(C.cil('tendinastro', 0.02, 0.1, (0.0, 0.0, 1.83), 'plastica_nera', seg=10))
     p.append(C.sfera('tendinastro_pomo', 0.035, (0.0, 0.0, 1.88), 'plastica_nera', seg=10))
     # piano di lavoro, guida parallela, lama, guardalama giallo
@@ -63,7 +100,27 @@ def _sega():
     p.append(C.box_da('guardalama', (xl - 0.03, -0.08, 1.12), (xl + 0.03, -0.0, 1.27), 'giallo_sicurezza', smussa=0.008, seg=1))
     p.append(C.box_da('guidalama', (xl - 0.035, -0.09, 1.08), (xl + 0.035, -0.02, 1.12), 'ferro_scuro', smussa=0.006, seg=1))
     _pulsantiera(0.22, -0.1, 1.15, p)
-    return C.unisci('D2_SegaNastro', p, (0, 0, 0))
+    sega = C.unisci('D2_SegaNastro', p, (0, 0, 0))
+
+    # sportello del basamento
+    q = []
+    q.append(C.box_da('sportello_basso', (-0.27, -0.272, 0.3), (0.18, -0.26, 0.86), 'd2_vernice', smussa=0.012, seg=2))
+    q.append(C.box_da('maniglia_basso', (0.12, -0.29, 0.52), (0.15, -0.272, 0.64), 'ferro_scuro', smussa=0.006, seg=1))
+    for z in (0.33, 0.83):
+        q.append(C.cil(f'cerniera{z}', 0.009, 0.05, (-0.272, -0.268, z), 'ferro_scuro', seg=8))
+    sportello = C.unisci('D2_SportelloSega', q, (-0.27, -0.266, 0))
+    C.figlio(sportello, sega)
+
+    # coperchio della ruota alta, con il bordo scuro e il pomolo di chiusura
+    r = []
+    r.append(C.cil('coperchio', 0.3, 0.06, (0.0, -0.08, 1.5), 'd2_vernice', asse='Y', smussa=0.04, seg=24))
+    r.append(C.toro('testa_bordo', 0.255, 0.012, (0.0, -0.115, 1.5), 'd2_scuro', rot=(math.pi / 2, 0, 0), seg=24))
+    r.append(C.cil('pomolo', 0.025, 0.04, (0.18, -0.12, 1.5), 'plastica_nera', asse='Y', seg=10))
+    for z in (1.38, 1.62):
+        r.append(C.box_da(f'cerniera_cop{z}', (-0.315, -0.1, z - 0.03), (-0.27, -0.05, z + 0.03), 'd2_scuro', smussa=0.006, seg=1))
+    coperchio = C.unisci('D2_CoperchioRuota', r, (-0.3, -0.05, 0))
+    C.figlio(coperchio, sega)
+    return sega, sportello, coperchio
 
 
 # ---------------------------------------------------------------- trapano a colonna
@@ -86,7 +143,16 @@ def _trapano():
     # testa con il motore dietro e il coperchio delle pulegge
     zh = 1.42
     p.append(C.box_da('testa', (-0.13, -0.2, zh - 0.12), (0.13, yc + 0.08, zh + 0.16), 'd2_vernice', smussa=0.04, seg=2))
-    p.append(C.box_da('coperchio_pulegge', (-0.14, -0.22, zh + 0.16), (0.14, yc + 0.12, zh + 0.28), 'd2_vernice', smussa=0.05, seg=3))
+    # sotto il coperchio (a parte): le due pulegge a gradini e la cinghia
+    prof = [(0, 0), (0.06, 0), (0.06, 0.02), (0.05, 0.02), (0.05, 0.04), (0.04, 0.04), (0.04, 0.06), (0, 0.06)]
+    yp = (-0.06, 0.13)
+    for k, y in enumerate(yp):
+        p.append(C.tornio(f'puleggia{k}', prof if k == 0 else [(r, 0.06 - z) for r, z in reversed(prof)], (0, y, zh + 0.16), 'ferro_medio', seg=16))
+        p.append(C.cil(f'puleggia_dado{k}', 0.018, 0.02, (0, y, zh + 0.23), 'ferro_scuro', seg=6))
+    for sx in (-1, 1):
+        p.append(C.box_da(f'cinghia{sx}', (sx * 0.05 - 0.005, yp[0], zh + 0.185), (sx * 0.05 + 0.005, yp[1], zh + 0.215), 'gomma_nera', smussa=0))
+    for x in (-0.07, 0.07):
+        p.append(C.cil(f'cerniera_cop{x}', 0.01, 0.05, (x, yc + 0.12, zh + 0.16), 'd2_scuro', asse='X', seg=8))
     p.append(C.cil('motore', 0.09, 0.26, (0, yc + 0.2, zh + 0.04), 'd2_scuro', smussa=0.02, seg=14))
     p.append(C.box_da('targa_motore', (-0.05, yc + 0.288, zh), (0.05, yc + 0.292, zh + 0.08), 'targhetta', smussa=0))
     p.append(C.cil('mozzo_leve_sede', 0.04, 0.04, (0.15, -0.06, zh), 'd2_scuro', asse='X', seg=12))
@@ -120,7 +186,16 @@ def _trapano():
     mandrino = C.unisci('D2_Mandrino', r, (0, -0.06, zm))
     C.figlio(leve, trapano)
     C.figlio(mandrino, trapano)
-    return trapano, leve, mandrino
+
+    # coperchio delle pulegge: guscio cavo sotto, cerniere dietro
+    cop = C.box_da('coperchio_pulegge', (-0.14, -0.22, zh + 0.16), (0.14, yc + 0.12, zh + 0.28), 'd2_vernice', smussa=0.05, seg=3)
+    _scava(cop, 'coperchio_vano', (0.25, 0.45, 0.2), (0, (yc + 0.12 - 0.22) / 2, zh + 0.15))
+    s_ = [cop]
+    for x in (-0.11, 0.11):
+        s_.append(C.cil(f'cerniera{x}', 0.01, 0.05, (x, yc + 0.12, zh + 0.16), 'd2_scuro', asse='X', seg=8))
+    coperchio = C.unisci('D2_CoperchioPulegge', s_, (0, yc + 0.12, zh + 0.16))
+    C.figlio(coperchio, trapano)
+    return trapano, leve, mandrino, coperchio
 
 
 # ---------------------------------------------------------------- mola
@@ -192,8 +267,8 @@ def _morsa():
 
 def costruisci(contorno=True):
     C.collezione('D2 Macchine utensili')
-    sega = _sega()
-    trapano, leve, mandrino = _trapano()
+    sega, sportello, coperchio_ruota = _sega()
+    trapano, leve, mandrino, coperchio_pulegge = _trapano()
     mola = _mola()
     morsa, ganascia = _morsa()
 
@@ -216,9 +291,19 @@ def costruisci(contorno=True):
         leve.rotation_euler.x = math.radians(30)
         mandrino.location.z = zm0 - 0.05
 
-    tutti = [sega, trapano, leve, mandrino, mola, morsa, ganascia] + cont
+    def posa_aperto():
+        posa()
+        sportello.rotation_euler.z = math.radians(-105)
+        coperchio_ruota.rotation_euler.z = math.radians(-100)
+        coperchio_pulegge.rotation_euler.x = math.radians(-95)
+
+    mobili = [sportello, coperchio_ruota, coperchio_pulegge]
+    tutti = [sega, trapano, leve, mandrino, mola, morsa, ganascia] + mobili + cont
     return {
         'nome': NOME, 'radici': [sega, trapano, mola, morsa], 'contorno': cont,
-        'pezzi': {'leve': leve, 'mandrino': mandrino, 'ganascia_morsa': ganascia},
-        'viste': [dict(nome='', azimut=24, quota=16, lente=45, posa=posa, inquadra=tutti, margine=0.95, lato=(1400, 1000))],
+        'pezzi': {'leve': leve, 'mandrino': mandrino, 'ganascia_morsa': ganascia, 'sportello_sega': sportello,
+                  'coperchio_ruota': coperchio_ruota, 'coperchio_pulegge': coperchio_pulegge},
+        'viste': [dict(nome='', azimut=24, quota=16, lente=45, posa=posa, inquadra=tutti, margine=0.95, lato=(1400, 1000)),
+                  dict(nome='aperto', azimut=26, quota=24, lente=45, posa=posa_aperto, inquadra=[sega, trapano, leve, mandrino] + mobili,
+                       margine=0.92, lato=(1200, 1100))],
     }

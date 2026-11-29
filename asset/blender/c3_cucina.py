@@ -6,7 +6,15 @@
 # 4,60 m della pianta); frigo armadio 0,70 × 0,80 m. Il davanti di tutti guarda -Y.
 #
 # Oggetti per il gioco (radici separate, tutte esportate nell'origine, a terra al centro dell'ingombro):
-#   C3_IsolaCottura   fisso
+#   C3_IsolaCottura   fisso. Sotto il piano, sui due lati lunghi, quattro vani (due per lato, ognuno con un ripiano)
+#                     chiusi da otto ante; un divisorio a metà profondità separa il lato -Y dal lato +Y.
+#     C3_AntaIsola_1…4  ante del lato -Y (quello dei comandi), da sinistra (-X) a destra; C3_AntaIsola_5…8 quelle del
+#                     lato +Y, sempre da -X a +X. Perno sull'asse delle cerniere, sullo spigolo di fuori dell'anta:
+#                     le ante 1, 3, 5, 7 hanno la cerniera verso -X, le 2, 4, 6, 8 verso +X (si aprono a coppie).
+#                     Lato -Y: 1 e 3 ruotano su Z da 0 a -110°, 2 e 4 da 0 a +110°.
+#                     Lato +Y: 5 e 7 ruotano su Z da 0 a +110°, 6 e 8 da 0 a -110°.
+#     C3_CoperchioMarmitta  coperchio a cupola della marmitta (ora cava, con il sugo dentro), perno sull'asse della
+#                     cerniera dietro (x = +1,30, y = +0,345, z = +1,02): si apre ruotando su X da 0 a -100°.
 #   C3_Cappa          origine a terra sotto il centro della cappa (si mette nello stesso punto dell'isola);
 #                     cappa da 2,00 a 2,50 m, condotto fino a 3,20 m, aperto sotto: ci si arrampica dentro
 #     C3_Sportello    sportello d'ispezione sul condotto (lato -Y), perno sulla cerniera a sinistra:
@@ -15,7 +23,8 @@
 #     C3_PortaForno   perno sulla cerniera a sinistra: si apre ruotando su Z da 0 a -110°
 #   C3_Lavello        fisso
 #   C3_Tavolo
-#     C3_Cassetto     perno al centro del frontale: scorre lungo -Y da 0 a 0,40 m
+#     C3_Cassetto     perno al centro del frontale: scorre lungo -Y da 0 a 0,40 m. Cassa aperta in alto, con
+#                     il mestolo, la frusta e il rotolo della pellicola.
 #   C3_Frigo
 #     C3_PortaFrigo   perno sulla cerniera a sinistra: si apre ruotando su Z da 0 a -105°
 import math
@@ -44,26 +53,45 @@ def _piedini(p, xs, ys, z_ripiano=None, lato=0.04):
             p.append(C.cil(f'piedino{x:.2f}{y:.2f}', 0.022, 0.05, (x, y, 0.025), 'ferro_scuro', seg=8))
 
 
+def _scava(ob, nome, dim, loc):
+    """Vano cieco scavato in ob DOPO lo smusso: gli spigoli di fuori restano tondi, l'orlo del vano è vivo."""
+    C.buca(ob, nome, dim, loc)
+    ob.modifiers.move(0, len(ob.modifiers) - 1)
+    return ob
+
+
 def _manopola(nome, x, y, z, p, verso=-1):
     p.append(C.cil(nome, 0.028, 0.035, (x, y + verso * 0.017, z), 'plastica_nera', asse='Y', seg=10))
     p.append(C.box_da(nome + '_indice', (x - 0.005, y + verso * 0.036, z), (x + 0.005, y + verso * 0.03, z + 0.026), 'rosso_sicurezza', smussa=0))
 
 
 # ---------------------------------------------------------------- isola di cottura
+XM = 1.3                       # asse della marmitta
+VANI_ISOLA = ((-2.01, -0.03), (0.03, 2.01))   # vani sotto il piano, per lato: x0, x1 (dietro una coppia di ante)
+
+
 def _isola():
     p = []
     a, b = 2.1, 0.6
     p.append(C.box_da('zoccolo', (-a + 0.05, -b + 0.06, 0), (a - 0.05, b - 0.06, 0.1), 'ferro_scuro', smussa=0.01, seg=1))
-    p.append(C.box_da('mobile', (-a, -b, 0.1), (a, b, HP - 0.04), 'inox', smussa=0.012))
-    p.append(C.box_da('piano', (-a - 0.02, -b - 0.02, HP - 0.04), (a + 0.02, b + 0.02, HP), 'inox', smussa=0.01))
-    # ante sotto, sui due lati lunghi, e la fascia dei comandi davanti
+    mobile = C.box_da('mobile', (-a, -b, 0.1), (a, b, HP - 0.04), 'inox', smussa=0.012)
+    # quattro vani dietro le ante (le ante sono a parte), con un ripiano ciascuno
     for s in (-1, 1):
-        for k in range(4):
-            xa = -a + 0.06 + k * (2 * a - 0.12) / 4
-            xb = xa + (2 * a - 0.12) / 4 - 0.03
-            p.append(C.box_da(f'anta{s}{k}', (xa, s * b - 0.01, 0.15), (xb, s * b + 0.01, HP - 0.2), 'acciaio_zincato', smussa=0.008, seg=1))
-            xm = xb - 0.07 if k % 2 == 0 else xa + 0.07
-            p.append(C.box_da(f'maniglia{s}{k}', (xm - 0.012, s * (b + 0.01), 0.4), (xm + 0.012, s * (b + 0.035), 0.56), 'ferro_scuro', smussa=0.006, seg=1))
+        for xa, xb in VANI_ISOLA:
+            _scava(mobile, f'vano{s}{xa:.2f}', (xb - xa, 0.65, 0.49), ((xa + xb) / 2, s * (0.05 + 0.325), 0.425))
+            p.append(C.box_da(f'ripiano{s}{xa:.2f}', (xa, s * 0.05, 0.415), (xb, s * (b - 0.03), 0.43), 'acciaio_zincato', smussa=0.003, seg=1))
+    p.append(mobile)
+    p.append(C.box_da('piano', (-a - 0.02, -b - 0.02, HP - 0.04), (a + 0.02, b + 0.02, HP), 'inox', smussa=0.01))
+    # nei vani: pentole e teglie davanti, casse e taniche dietro
+    zv, zr = 0.18, 0.43
+    for k, (x, y, r, h) in enumerate(((-1.6, -0.3, 0.17, 0.2), (-1.6, -0.3, 0.14, 0.14), (-0.75, -0.3, 0.15, 0.18))):
+        z = zv + (0.2 if k == 1 else 0)
+        p.append(C.cil(f'pentola{k}', r, h, (x, y, z + h / 2), 'inox', seg=16))
+    for k in range(3):
+        p.append(C.box_da(f'teglia{k}', (0.25, -0.5, zr + k * 0.03), (0.9, -0.12, zr + 0.025 + k * 0.03), 'acciaio_zincato', smussa=0.004, seg=1))
+    p.append(C.box_da('colapasta', (1.25, -0.48, zv), (1.75, -0.12, zv + 0.16), 'alluminio', smussa=0.03, seg=2))
+    p.append(C.box_da('cassa_dietro', (-1.8, 0.12, zv), (-1.2, 0.5, zv + 0.22), 'plastica_blu', smussa=0.012, seg=1))
+    p.append(C.box_da('tanica', (0.4, 0.15, zr), (0.65, 0.45, zr + 0.24), 'plastica_bianca', smussa=0.02, seg=1))
     p.append(C.box_da('fascia_comandi', (-a, -b - 0.012, HP - 0.17), (a, -b + 0.01, HP - 0.06), 'acciaio_zincato', smussa=0.006, seg=1))
     # quattro fuochi: griglia di ghisa, bruciatore e fiamma blu accesa su uno
     for i, (x, y) in enumerate([(-1.6, -0.25), (-0.85, -0.25), (-1.6, 0.25), (-0.85, 0.25)]):
@@ -84,11 +112,12 @@ def _isola():
         p.append(C.box_da(f'sponda{s}', (0.25 + s * 0.45 - 0.015, -0.5, HP), (0.25 + s * 0.45 + 0.015, 0.5, HP + 0.1), 'inox', smussa=0.006, seg=1))
     p.append(C.box_da('sponda_dietro', (-0.2, 0.47, HP), (0.7, 0.5, HP + 0.1), 'inox', smussa=0.006, seg=1))
     p.append(C.box_da('canalina', (-0.15, -0.5, HP + 0.03), (0.65, -0.44, HP + 0.04), 'ferro_scuro', smussa=0.004, seg=1))
-    # marmitta: vasca tonda col coperchio a cupola, il rubinetto di scarico e il volantino
-    xm = 1.3
-    p.append(C.cil('marmitta', 0.33, 0.12, (xm, 0, HP + 0.06), 'inox', smussa=0.02, seg=24))
-    p.append(C.tornio('marmitta_coperchio', [(0.34, HP + 0.12), (0.34, HP + 0.14), (0.25, HP + 0.2), (0.0, HP + 0.22)], (xm, 0, 0), 'inox', seg=24))
-    p.append(C.tubo('marmitta_maniglia', [(xm - 0.1, -0.22, HP + 0.17), (xm, -0.3, HP + 0.21), (xm + 0.1, -0.22, HP + 0.17)], 0.014, 'plastica_nera', seg=6))
+    # marmitta: vasca tonda e cava col sugo dentro (il coperchio a cupola è a parte), il rubinetto di scarico e il volantino
+    xm = XM
+    p.append(C.tornio('marmitta', [(0, HP), (0.33, HP), (0.33, HP + 0.12), (0.305, HP + 0.12), (0.305, HP + 0.03), (0, HP + 0.03)],
+                      (xm, 0, 0), 'inox', seg=24, smussa=0.006))
+    p.append(C.cil('marmitta_sugo', 0.304, 0.02, (xm, 0, HP + 0.08), 'sugo', seg=24))
+    p.append(C.box_da('marmitta_cerniera', (xm - 0.06, 0.32, HP + 0.09), (xm + 0.06, 0.36, HP + 0.125), 'inox', smussa=0.006, seg=1))
     p.append(C.cil('rubinetto', 0.025, 0.12, (xm, -b - 0.06, HP - 0.12), 'ottone', asse='Y', seg=10))
     p.append(C.cil('rubinetto_bocca', 0.022, 0.08, (xm, -b - 0.11, HP - 0.15), 'ottone', seg=10))
     p.append(C.toro('volantino', 0.07, 0.011, (xm + 0.32, -b - 0.04, HP - 0.11), 'plastica_nera', rot=(math.pi / 2, 0, 0), seg=14))
@@ -96,7 +125,32 @@ def _isola():
     # manopole
     for i, x in enumerate((-1.75, -1.45, -1.0, -0.7, 0.1, 0.4, 0.95)):
         _manopola(f'manopola{i}', x, -b - 0.012, HP - 0.115, p)
-    return C.unisci('C3_IsolaCottura', p, (0, 0, 0))
+    isola = C.unisci('C3_IsolaCottura', p, (0, 0, 0))
+
+    # otto ante: quattro davanti (-Y) e quattro dietro (+Y), da -X a +X
+    ante = []
+    n = 0
+    for s in (-1, 1):
+        for k in range(4):
+            xa = -a + 0.06 + k * (2 * a - 0.12) / 4
+            xb = xa + (2 * a - 0.12) / 4 - 0.03
+            q = [C.box_da('anta', (xa, s * b - 0.01, 0.15), (xb, s * b + 0.01, HP - 0.2), 'acciaio_zincato', smussa=0.008, seg=1)]
+            xm_ = xb - 0.07 if k % 2 == 0 else xa + 0.07
+            q.append(C.box_da('maniglia', (xm_ - 0.012, s * (b + 0.01), 0.4), (xm_ + 0.012, s * (b + 0.035), 0.56), 'ferro_scuro', smussa=0.006, seg=1))
+            n += 1
+            xc = xa if k % 2 == 0 else xb
+            an = C.unisci(f'C3_AntaIsola_{n}', q, (xc, s * (b + 0.01), 0))
+            C.figlio(an, isola)
+            ante.append(an)
+
+    # coperchio a cupola della marmitta, con la maniglia davanti
+    r = []
+    r.append(C.tornio('marmitta_coperchio', [(0.34, HP + 0.12), (0.34, HP + 0.14), (0.25, HP + 0.2), (0.0, HP + 0.22)], (xm, 0, 0), 'inox', seg=24))
+    r.append(C.tubo('marmitta_maniglia', [(xm - 0.1, -0.22, HP + 0.17), (xm, -0.3, HP + 0.21), (xm + 0.1, -0.22, HP + 0.17)], 0.014, 'plastica_nera', seg=6))
+    r.append(C.cil('cerniera_coperchio', 0.014, 0.1, (xm, 0.345, HP + 0.12), 'inox', asse='X', seg=8))
+    coperchio = C.unisci('C3_CoperchioMarmitta', r, (xm, 0.345, HP + 0.12))
+    C.figlio(coperchio, isola)
+    return isola, ante, coperchio
 
 
 # ---------------------------------------------------------------- cappa
@@ -283,7 +337,17 @@ def _tavolo():
 
     q = []
     q.append(C.box_da('frontale', (0.31, -b - 0.03, HP - 0.145), (0.89, -b - 0.008, HP - 0.055), 'inox', smussa=0.008, seg=2))
-    q.append(C.box_da('cassa', (0.33, -b - 0.008, HP - 0.14), (0.87, b - 0.08, HP - 0.07), 'acciaio_zincato', smussa=0.004, seg=1))
+    # cassa aperta in alto: fondo e tre sponde; dentro il mestolo, la frusta e il rotolo della pellicola
+    zf, zs, yr = HP - 0.14, HP - 0.07, b - 0.08
+    q.append(C.box_da('cassa_fondo', (0.33, -b - 0.008, zf), (0.87, yr, zf + 0.008), 'acciaio_zincato', smussa=0.002, seg=1))
+    for nome, x0, x1, y0 in (('cassa_sx', 0.33, 0.34, -b - 0.008), ('cassa_dx', 0.86, 0.87, -b - 0.008), ('cassa_retro', 0.33, 0.87, yr - 0.01)):
+        q.append(C.box_da(nome, (x0, y0, zf), (x1, yr, zs), 'acciaio_zincato', smussa=0.002, seg=1))
+    zi = zf + 0.008
+    q.append(C.cil('mestolo_manico', 0.008, 0.32, (0.45, -0.1, zi + 0.012), 'inox', asse='Y', seg=8))
+    q.append(C.cil('mestolo_coppa', 0.05, 0.035, (0.45, 0.1, zi + 0.0175), 'inox', seg=12))
+    q.append(C.cil('frusta_manico', 0.012, 0.12, (0.6, -0.2, zi + 0.012), 'plastica_nera', asse='Y', seg=8))
+    q.append(C.cil('frusta', 0.03, 0.2, (0.6, -0.04, zi + 0.03), 'acciaio_anello', asse='Y', seg=8, r2=0.008))
+    q.append(C.cil('pellicola', 0.03, 0.34, (0.78, -0.05, zi + 0.03), 'c3_tagliere', asse='Y', seg=10))
     q.append(C.box_da('maniglia_cassetto', (0.5, -b - 0.05, HP - 0.115), (0.7, -b - 0.03, HP - 0.085), 'ferro_scuro', smussa=0.008, seg=1))
     cassetto = C.unisci('C3_Cassetto', q, (0.6, -b - 0.019, HP - 0.1))
     C.figlio(cassetto, tavolo)
@@ -337,7 +401,7 @@ def _frigo():
 
 def costruisci(contorno=True):
     C.collezione('C3 Cucina')
-    isola = _isola()
+    isola, ante, coperchio = _isola()
     cappa, sportello = _cappa()
     forno, porta_forno = _forno()
     lavello = _lavello()
@@ -376,11 +440,20 @@ def costruisci(contorno=True):
         porta_frigo.rotation_euler.z = math.radians(-88)
         cassetto.location.y = yc0 - 0.3
 
+    def posa_aperto():
+        posa_isola()
+        cappa.location = (-50, -20, 0)          # tolta, per guardare dall'alto dentro i vani
+        for an, g in zip(ante, (-105, 100, 0, 95, 0, 0, 0, 0)):
+            an.rotation_euler.z = math.radians(g)
+        coperchio.rotation_euler.x = math.radians(-100)
+
     return {
         'nome': NOME, 'radici': [isola, cappa, forno, lavello, tavolo, frigo], 'contorno': cont_isola + cont_muro,
-        'pezzi': {'sportello': sportello, 'porta_forno': porta_forno, 'cassetto': cassetto, 'porta_frigo': porta_frigo},
+        'pezzi': {'sportello': sportello, 'porta_forno': porta_forno, 'cassetto': cassetto, 'porta_frigo': porta_frigo,
+                  'coperchio_marmitta': coperchio, **{f'anta_isola_{k + 1}': an for k, an in enumerate(ante)}},
         'viste': [
             dict(nome='isola', azimut=30, quota=16, lente=45, posa=posa_isola, inquadra=[isola, cappa] + cont_isola, margine=0.95, lato=(1200, 1100)),
             dict(nome='parete', azimut=26, quota=20, lente=45, posa=posa_muro, inquadra=[forno, lavello, tavolo, frigo] + cont_muro, margine=0.96, lato=(1500, 900)),
+            dict(nome='aperto', azimut=24, quota=30, lente=45, posa=posa_aperto, inquadra=[isola, coperchio] + ante, margine=0.92, lato=(1400, 1000)),
         ],
     }

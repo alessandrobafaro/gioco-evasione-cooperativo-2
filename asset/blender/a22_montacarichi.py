@@ -9,6 +9,9 @@
 #   A22_Cabina      origine sul piano del pavimento della cabina (z = 0), al centro; il davanti (cancello) verso -Y.
 #                   Tutta la cabina si muove su Z. Pianale sotto lo zero fino a -0,15.
 #     A22_Cancello  figlio; origine al centro del bordo basso. Si apre scorrendo su Z da 0 a +1,85.
+#     A22_Botola    figlio: la botola di soccorso sul tetto (0,70 × 0,70, foro 0,62 × 0,62). Perno sull'asse delle
+#                   cerniere, sull'orlo di dietro (y = +0,905, z = +2,425). Si apre ruotando su X da 0 a -110°
+#                   (si alza il lato davanti, quello con la maniglia): da lì si sale sul tetto della cabina.
 #   A22_PortaPiano  a muro: origine sul muro (piano y = 0) a filo pavimento, al centro del vano; la cornice sporge
 #                   verso -Y, le ante stanno nel vano (da y = +0,02 a +0,06), la cabina va dietro, verso +Y.
 #     A22_AntaSx    figlio; origine al centro del bordo basso. Si apre scorrendo su X da 0 a -0,90 (dentro il muro).
@@ -41,10 +44,16 @@ def _cabina():
             p.append(C.box_da(f'montante{sx}{sy}', (sx * ax - (m if sx > 0 else 0), sy * ay - (m if sy > 0 else 0), 0), (sx * ax + (0 if sx > 0 else m), sy * ay + (0 if sy > 0 else m), HC), 'ferro_scuro', smussa=0.01))
     for nome, q0, q1 in (('alta_d', (-ax, -ay), (ax, -ay + m)), ('alta_r', (-ax, ay - m), (ax, ay)), ('alta_s', (-ax, -ay), (-ax + m, ay)), ('alta_e', (ax - m, -ay), (ax, ay))):
         p.append(C.box_da(f'cornice_{nome}', (q0[0], q0[1], HC - 0.12), (q1[0], q1[1], HC), 'ferro_scuro', smussa=0.01))
-    p.append(C.box_da('tetto', (-ax + 0.02, -ay + 0.02, HC - 0.02), (ax - 0.02, ay - 0.02, HC + 0.01), 'grigio_armadio', smussa=0.006))
-    # botola di soccorso sul tetto
-    p.append(C.box_da('botola', (-0.35, 0.2, HC + 0.01), (0.35, 0.9, HC + 0.04), 'grigio_armadio', smussa=0.008))
-    p.append(C.box_da('botola_maniglia', (-0.08, 0.25, HC + 0.04), (0.08, 0.29, HC + 0.07), 'ferro_scuro', smussa=0.006))
+    tetto = C.box_da('tetto', (-ax + 0.02, -ay + 0.02, HC - 0.02), (ax - 0.02, ay - 0.02, HC + 0.01), 'grigio_armadio', smussa=0.006)
+    # foro della botola di soccorso, con il collare; la botola è un oggetto a parte
+    C.buca(tetto, 'foro_botola', (0.62, 0.62, 0.2), (0, 0.55, HC))
+    p.append(tetto)
+    for nome, q0, q1 in (('collare_d', (-0.33, 0.22), (0.33, 0.24)), ('collare_r', (-0.33, 0.86), (0.33, 0.88)),
+                         ('collare_s', (-0.33, 0.24), (-0.31, 0.86)), ('collare_e', (0.31, 0.24), (0.33, 0.86))):
+        p.append(C.box_da(nome, (q0[0], q0[1], HC - 0.06), (q1[0], q1[1], HC + 0.01), 'ferro_scuro', smussa=0))
+    # metà fisse delle cerniere della botola
+    for x in (-0.2, 0.2):
+        p.append(C.box_da(f'cerniera_botola{x}', (x - 0.05, 0.9, HC + 0.01), (x + 0.05, 0.93, HC + 0.03), 'ferro_scuro', smussa=0.004))
     # traversa di sospensione con il gancio e le funi
     p.append(C.box_da('traversa', (-ax, -0.1, HC + 0.01), (ax, 0.1, HC + 0.2), 'ferro_scuro', smussa=0.012))
     p.append(C.cil('puleggia', 0.16, 0.12, (0, 0, HC + 0.34), 'ferro_medio', asse='Y', smussa=0.01, seg=20))
@@ -106,7 +115,16 @@ def _cabina():
         q.append(C.cil(f'ritto{x}', 0.012, 0.06, (x, y - 0.035, 1.03), 'ferro_scuro', asse='Y'))
     canc = C.unisci('A22_Cancello', q, (0, y, 0))
     C.figlio(canc, cab)
-    return cab, canc
+
+    # botola di soccorso: lamiera con l'orlo rialzato, maniglia davanti, metà mobili delle cerniere dietro
+    r = []
+    r.append(C.box_da('botola', (-0.35, 0.2, HC + 0.01), (0.35, 0.9, HC + 0.04), 'grigio_armadio', smussa=0.008))
+    r.append(C.box_da('botola_maniglia', (-0.08, 0.25, HC + 0.04), (0.08, 0.29, HC + 0.07), 'ferro_scuro', smussa=0.006))
+    for x in (-0.2, 0.2):
+        r.append(C.cil(f'cerniera_botola{x}', 0.015, 0.1, (x, 0.905, HC + 0.025), 'ferro_scuro', asse='X', seg=8))
+    botola = C.unisci('A22_Botola', r, (0, 0.905, HC + 0.025))
+    C.figlio(botola, cab)
+    return cab, canc, botola
 
 
 def _porta():
@@ -152,7 +170,7 @@ def _porta():
 
 def costruisci(contorno=True):
     C.collezione('A22 Montacarichi')
-    cab, canc = _cabina()
+    cab, canc, botola = _cabina()
     porta, (sx, dx) = _porta()
 
     XP = -2.4
@@ -176,7 +194,12 @@ def costruisci(contorno=True):
         cab.rotation_euler.z = math.radians(-12)
         canc.location.z = 1.05
 
+    def posa_aperto():
+        posa()
+        botola.rotation_euler.x = math.radians(-110)
+
     return {
-        'nome': NOME, 'radici': [cab, porta], 'contorno': cont, 'pezzi': {'cancello': canc, 'anta_sx': sx, 'anta_dx': dx},
-        'viste': [dict(nome='', azimut=20, quota=16, lente=50, posa=posa, inquadra=[cab, canc, porta, sx, dx] + cont, margine=0.86, lato=(1400, 1000))],
+        'nome': NOME, 'radici': [cab, porta], 'contorno': cont, 'pezzi': {'cancello': canc, 'anta_sx': sx, 'anta_dx': dx, 'botola': botola},
+        'viste': [dict(nome='', azimut=20, quota=16, lente=50, posa=posa, inquadra=[cab, canc, botola, porta, sx, dx] + cont, margine=0.86, lato=(1400, 1000)),
+                  dict(nome='aperto', azimut=40, quota=55, lente=50, posa=posa_aperto, inquadra=[cab, canc, botola], margine=0.9, lato=(1200, 1100))],
     }
