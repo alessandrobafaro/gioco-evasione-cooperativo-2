@@ -9,6 +9,10 @@
 #   F1_Pulsante_1…8   figli della console, origine al centro della base del pulsante; sono ruotati come il leggio
 #                     (20° su X), così il loro asse Z locale è la normale del leggio: si premono traslando di
 #                     -0,012 m lungo Z locale. Numerati da sinistra a destra come i LED della piantina.
+#   F1_Sportello_1, _2  figli della console: gli sportelli dei due vani alle estremità (1 a sinistra, 2 a destra), con il
+#                     perno sull'asse delle cerniere (orlo di dietro, dalla parte opposta alla maniglia: la 1 a sinistra, la 2
+#                     a destra), a z = 0. Si aprono su Z: la 1 da 0 a -100°, la 2 da 0 a +100°. Nel vano di sinistra il
+#                     computer e il gruppo di continuità, in quello di destra un ripiano con tre faldoni e una scatola.
 import math
 import bpy, bmesh
 from mathutils import Vector, Matrix
@@ -97,6 +101,13 @@ def schermo_tvcc(nome, cx, cy, cz, w, h, parti, col=2, righe=2):
         parti.append(C.box(f'{nome}_divo{j}', (w, 0.008, 0.008), (cx, cy - 0.003, cz - h / 2 + ch * j), 'plastica_nera', smussa=0))
 
 
+def buca_viva(ob, nome, dim, loc):
+    """Foro passante dopo lo smusso: gli orli restano vivi (dentro i vani non si vedono) e costano poco."""
+    t = C.buca(ob, nome, dim, loc)
+    ob.modifiers.move(0, len(ob.modifiers) - 1)
+    return t
+
+
 def ruota_locale(ob, alfa):
     """Ruota l'oggetto di alfa su X lasciando la mesh dov'è: l'asse Z locale diventa la normale del pannello."""
     ob.data.transform(Matrix.Rotation(-alfa, 4, 'X'))
@@ -112,21 +123,41 @@ def _console(p):
     for k in range(6):
         x = -1.5 + k * 0.6
         p.append(C.box_da(f'griglia{k}', (x - 0.16, 0.112, 0.36), (x + 0.16, 0.12, 0.40), 'ferro_scuro', smussa=0.003, seg=1))
+    sportelli = []
     for s in (-1, 1):
         x0, x1 = sorted((s * 1.9, s * (a - 0.02)))
         p.append(C.box_da(f'zoccolo{s}', (x0 + 0.02, -0.41, 0), (x1 - 0.02, 0.43, 0.08), 'gomma_nera', smussa=0.01))
-        p.append(C.box_da(f'vano{s}', (x0, -0.44, 0.08), (x1, 0.45, ZP - 0.04), 'grigio_armadio', smussa=0.015))
         xc = (x0 + x1) / 2
-        p.append(C.box_da(f'sportello{s}', (xc - 0.25, -0.452, 0.13), (xc + 0.25, -0.44, ZP - 0.09), 'plastica_grigia', smussa=0.006))
+        # vano chiuso dallo sportello: foro passante, chiuso dietro dal fondo; dentro il computer o un ripiano coi manuali
+        vano = C.box_da(f'vano{s}', (x0, -0.44, 0.08), (x1, 0.45, ZP - 0.04), 'grigio_armadio', smussa=0.015)
+        buca_viva(vano, f'interno{s}', (0.46, 1.0, 0.5), (xc, 0, 0.4))
+        p.append(vano)
+        p.append(C.box_da(f'fondo_vano{s}', (xc - 0.23, 0.41, 0.15), (xc + 0.23, 0.435, 0.65), 'ferro_scuro', smussa=0, seg=1))
+        if s < 0:
+            p.append(C.box_da('computer', (xc - 0.2, -0.22, 0.15), (xc - 0.02, 0.3, 0.57), 'plastica_nera', smussa=0.012, seg=1))
+            p.append(C.box_da('computer_lettore', (xc - 0.18, -0.224, 0.49), (xc - 0.04, -0.22, 0.52), 'ferro_scuro', smussa=0, seg=1))
+            p.append(C.sfera('computer_led', 0.008, (xc - 0.11, -0.222, 0.45), 'led_verde', seg=6, scala=(1, 0.5, 1)))
+            p.append(C.box_da('gruppo_continuita', (xc + 0.03, -0.1, 0.15), (xc + 0.2, 0.3, 0.33), 'plastica_grigia', smussa=0.01, seg=1))
+        else:
+            p.append(C.box_da('ripiano_vano', (xc - 0.23, -0.4, 0.39), (xc + 0.23, 0.41, 0.41), 'grigio_armadio', smussa=0, seg=1))
+            for k, (mat, w) in enumerate((('cartella_rossa', 0.07), ('cartella_azzurra', 0.07), ('cartella_gialla', 0.06))):
+                xf = xc - 0.2 + k * 0.08
+                p.append(C.box_da(f'faldone{k}', (xf, -0.3, 0.41), (xf + w, 0.0, 0.63), mat, smussa=0.006, seg=1))
+                p.append(C.box_da(f'etichetta{k}', (xf + 0.012, -0.304, 0.48), (xf + w - 0.012, -0.3, 0.58), 'carta', smussa=0, seg=1))
+            p.append(C.box_da('scatola_vano', (xc - 0.15, -0.25, 0.15), (xc + 0.15, 0.15, 0.3), 'cartone', smussa=0.008, seg=1))
+        # lo sportello, a parte: cerniere dalla parte opposta alla maniglia, sull'orlo di dietro
+        q = [C.box_da('sportello', (xc - 0.25, -0.452, 0.13), (xc + 0.25, -0.44, ZP - 0.09), 'plastica_grigia', smussa=0.006)]
         for k in range(4):
             z = 0.52 + k * 0.035
-            p.append(C.box_da(f'feritoia{s}{k}', (xc - 0.15, -0.456, z), (xc + 0.15, -0.451, z + 0.012), 'ferro_scuro', smussa=0.002, seg=1))
-        p.append(C.box_da(f'maniglia{s}', (xc - s * 0.2 - 0.015, -0.47, 0.34), (xc - s * 0.2 + 0.015, -0.452, 0.46), 'ferro_scuro', smussa=0.006))
+            q.append(C.box_da(f'feritoia{k}', (xc - 0.15, -0.456, z), (xc + 0.15, -0.451, z + 0.012), 'ferro_scuro', smussa=0.002, seg=1))
+        q.append(C.box_da('maniglia', (xc - s * 0.2 - 0.015, -0.47, 0.34), (xc - s * 0.2 + 0.015, -0.452, 0.46), 'ferro_scuro', smussa=0.006))
+        sportelli.append(C.unisci(f'F1_Sportello_{(s + 3) // 2}', q, (xc + s * 0.25, -0.44, 0)))
     # piano di lavoro con il bordo in gomma
     p.append(C.box_da('piano', (-a - 0.02, -0.46, ZP - 0.04), (a + 0.02, P / 2 + 0.02, ZP), 'plastica_grigia', smussa=0.012))
     p.append(C.cil('bordo', 0.024, L + 0.04, (0, -0.462, ZP - 0.02), 'gomma_nera', asse='X', smussa=0.006))
     # leggio inclinato con la mensola dietro (sezione costante)
     p.append(prisma('leggio', [(Y0, ZP - 0.01), (Y0, ZB), (Y1, ZM), (P / 2, ZM), (P / 2, ZP - 0.01)], -XL, XL, 'ferro_scuro', smussa=0.012))
+    return sportelli
 
 
 def _pulsantiera(p, console_parti):
@@ -225,14 +256,14 @@ def _microfono(p):
 def costruisci(contorno=True):
     C.collezione('F1 Console sala controllo')
     p = []
-    _console(p)
+    sportelli = _console(p)
     pulsanti = _pulsantiera(p, p)
     _piantina(p)
     for x in (-1.82, 1.82):
         _monitor(p, x)
     _microfono(p)
     console = C.unisci('F1_Console', p, (0, 0, 0))
-    for b in pulsanti:
+    for b in pulsanti + sportelli:
         C.figlio(b, console)
 
     cont = []
@@ -242,14 +273,23 @@ def costruisci(contorno=True):
     C.collezione('Anteprima (non si esporta)')
     cornice = C.box_da('cornice_pulsantiera', (-1.2, -0.45, ZP - 0.02), (1.2, 0.4, 1.62), 'pavimento', smussa=0)
     cornice.hide_render = True
+    # e un'altra attorno al vano di destra, per la vista con gli sportelli aperti
+    cornice_vano = C.box_da('cornice_vano', (1.1, -1.05, 0), (L / 2 + 0.05, 0.45, 1.36), 'pavimento', smussa=0)
+    cornice_vano.hide_render = True
 
     riposo = pulsanti[2].location.copy()
 
-    def posa():
-        pulsanti[2].location = riposo + Vector((0, math.sin(TH), -math.cos(TH))) * 0.012     # il 3 è premuto
+    def posa(aperti=False):
+        def f():
+            pulsanti[2].location = riposo + Vector((0, math.sin(TH), -math.cos(TH))) * 0.012     # il 3 è premuto
+            for s, sp in zip((-1, 1), sportelli):
+                sp.rotation_euler.z = math.radians(s * 100 if aperti else 0)
+        return f
 
     return {
-        'nome': NOME, 'radici': [console], 'contorno': cont, 'pezzi': {f'pulsante_{i + 1}': b for i, b in enumerate(pulsanti)},
-        'viste': [dict(nome='', azimut=24, quota=24, lente=50, posa=posa, inquadra=[console] + cont, margine=0.95, lato=(1400, 950)),
-                  dict(nome='pulsantiera', azimut=14, quota=30, lente=50, posa=posa, inquadra=[cornice], margine=0.97, lato=(1200, 900))],
+        'nome': NOME, 'radici': [console], 'contorno': cont,
+        'pezzi': {**{f'pulsante_{i + 1}': b for i, b in enumerate(pulsanti)}, 'sportello_1': sportelli[0], 'sportello_2': sportelli[1]},
+        'viste': [dict(nome='', azimut=24, quota=24, lente=50, posa=posa(), inquadra=[console] + cont, margine=0.95, lato=(1400, 950)),
+                  dict(nome='pulsantiera', azimut=14, quota=30, lente=50, posa=posa(), inquadra=[cornice], margine=0.97, lato=(1200, 900)),
+                  dict(nome='aperto', azimut=28, quota=14, lente=50, posa=posa(True), inquadra=[cornice_vano], margine=0.97, lato=(1100, 900))],
     }

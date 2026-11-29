@@ -7,6 +7,10 @@
 #
 # Oggetti per il gioco:
 #   F2_PareteMonitor   origine a terra al centro dell'ingombro, retro contro il muro (+Y)
+#   F2_Anta_1…4        figlie della parete, le ante a ribalta del mobile basso (da sinistra): perno sull'orlo basso,
+#                      dietro (z = 0,11, y = -0,15), al centro dell'anta; si aprono ruotando su X da 0 a +90° (cadono
+#                      in avanti, verso -Y). Dietro, quattro vani con un ripiano: faldoni, la scatola di una telecamera di
+#                      ricambio, un rotolo di cavo, le custodie dei dischi
 #   F2_Rack            origine a terra al centro dell'ingombro, davanti verso -Y
 #   F2_AntaRack        figlia del rack, perno sull'asse delle cerniere (spigolo sinistro davanti);
 #                      si apre ruotando su Z da 0 a -110°
@@ -66,6 +70,13 @@ def poligono(nome, punti, y, mat):
 DAVANTI = (math.pi / 2, 0, 0)      # rotazione delle scritte che guardano verso -Y
 
 
+def buca_viva(ob, nome, dim, loc):
+    """Foro passante dopo lo smusso: gli orli restano vivi (dentro i vani non si vedono) e costano poco."""
+    t = C.buca(ob, nome, dim, loc)
+    ob.modifiers.move(0, len(ob.modifiers) - 1)
+    return t
+
+
 def inquadratura(tipo, nome, cx, y, cz, w, h, p):
     """Disegno stilizzato dentro uno schermo: (cx, cz) centro, y piano del vetro, w × h misure."""
     y1, y2 = y - 0.002, y - 0.004
@@ -116,14 +127,31 @@ def _monitor(i, cx, cz, tipo, p):
 def _parete():
     p = []
     a, y0, y1 = LP / 2, -PP / 2, PP / 2
-    # mobile basso con quattro ante e il piano
+    # mobile basso con quattro vani (fori passanti chiusi dietro dal fondo, un ripiano ciascuno) e il piano;
+    # le quattro ante a ribalta sono oggetti a parte
     p.append(C.box_da('zoccolo', (-a + 0.03, y0 + 0.03, 0), (a - 0.03, y1, 0.07), 'gomma_nera', smussa=0.01))
-    p.append(C.box_da('mobile', (-a, y0, 0.07), (a, y1, 0.8), 'grigio_armadio', smussa=0.015))
-    p.append(C.box_da('piano', (-a - 0.01, y0 - 0.02, 0.8), (a + 0.01, y1, 0.84), 'plastica_grigia', smussa=0.012))
+    mobile = C.box_da('mobile', (-a, y0, 0.07), (a, y1, 0.8), 'grigio_armadio', smussa=0.015)
+    ante = []
     for k in range(4):
         x = -a + LP * (k + 0.5) / 4
-        p.append(C.box_da(f'anta{k}', (x - 0.57, y0 - 0.012, 0.11), (x + 0.57, y0, 0.76), 'plastica_grigia', smussa=0.006))
-        p.append(C.box_da(f'maniglia{k}', (x - 0.08, y0 - 0.03, 0.66), (x + 0.08, y0 - 0.012, 0.69), 'ferro_scuro', smussa=0.006))
+        buca_viva(mobile, f'vano{k}', (1.1, 1.0, 0.61), (x, 0, 0.435))
+        p.append(C.box_da(f'ripiano{k}', (x - 0.55, y0 + 0.02, 0.42), (x + 0.55, y1 - 0.03, 0.44), 'grigio_armadio', smussa=0, seg=1))
+        q = [C.box_da('anta', (x - 0.57, y0 - 0.012, 0.11), (x + 0.57, y0, 0.76), 'plastica_grigia', smussa=0.006),
+             C.box_da('maniglia', (x - 0.08, y0 - 0.03, 0.66), (x + 0.08, y0 - 0.012, 0.69), 'ferro_scuro', smussa=0.006)]
+        ante.append(C.unisci(f'F2_Anta_{k + 1}', q, (x, y0, 0.11)))
+    p.append(mobile)
+    p.append(C.box_da('fondo', (-a + 0.03, y1 - 0.03, 0.12), (a - 0.03, y1 - 0.01, 0.75), 'grigio_armadio', smussa=0, seg=1))
+    p.append(C.box_da('piano', (-a - 0.01, y0 - 0.02, 0.8), (a + 0.01, y1, 0.84), 'plastica_grigia', smussa=0.012))
+    # dentro: faldoni dei registri, la scatola di una telecamera di ricambio, un rotolo di cavo, custodie dei dischi
+    for k, mat in enumerate(('cartella_azzurra', 'cartella_rossa', 'cartella_azzurra')):
+        xf = -2.3 + k * 0.085
+        p.append(C.box_da(f'faldone{k}', (xf, y0 + 0.05, 0.44), (xf + 0.075, y1 - 0.05, 0.72), mat, smussa=0.006, seg=1))
+        p.append(C.box_da(f'etichetta{k}', (xf + 0.012, y0 + 0.046, 0.52), (xf + 0.063, y0 + 0.05, 0.64), 'carta', smussa=0, seg=1))
+    p.append(C.box_da('scatola_cam', (-0.95, y0 + 0.04, 0.13), (-0.55, y1 - 0.05, 0.33), 'cartone', smussa=0.008, seg=1))
+    p.append(C.box_da('scatola_cam_etichetta', (-0.85, y0 + 0.036, 0.2), (-0.65, y0 + 0.04, 0.27), 'carta', smussa=0, seg=1))
+    p.append(C._oggetto('cavo_rotolo', C._toro(0.1, 0.025, 12, 6), 'plastica_blu', (0.45, -0.01, 0.465), (0, 0, 0), 0, 1))
+    for k in range(4):
+        p.append(C.box_da(f'custodia{k}', (1.3 + k * 0.02, y0 + 0.06, 0.13), (1.316 + k * 0.02, y0 + 0.2, 0.32), 'plastica_nera', smussa=0, seg=1))
     # telaio dietro gli schermi
     for x in (-1.7, 0, 1.7):
         p.append(C.box_da(f'montante{x}', (x - 0.04, y1 - 0.1, 0.84), (x + 0.04, y1 - 0.02, ZS + 2 * SH - 0.02), 'ferro_scuro', smussa=0.01))
@@ -136,7 +164,10 @@ def _parete():
             cx = -1.5 * (SW + 0.02) + c * (SW + 0.02)
             cz = ZS + SH / 2 + (1 - r) * (SH + 0.02)
             _monitor(i, cx, cz, tipi[i], p)
-    return C.unisci('F2_PareteMonitor', p, (0, 0, 0))
+    parete = C.unisci('F2_PareteMonitor', p, (0, 0, 0))
+    for anta in ante:
+        C.figlio(anta, parete)
+    return parete, ante
 
 
 def _rack():
@@ -215,19 +246,25 @@ def _rack():
 
 def costruisci(contorno=True):
     C.collezione('F2 Monitor TVCC')
-    parete = _parete()
+    parete, ante = _parete()
     rack, anta = _rack()
 
     cont = []
     if contorno:
         cont = C.plastico(-2.6, -1.3, 3.95, 0.15, muri=('N', 'W'), alto=2.6)
 
-    def posa():
-        rack.location = (3.3, -0.4, 0)
-        anta.rotation_euler.z = math.radians(-105)
+    def posa(aperte=False):
+        def f():
+            rack.location = (3.3, -0.4, 0)
+            anta.rotation_euler.z = math.radians(-105)
+            # due ante del mobile basso aperte a ribalta: la 2 tutta giù, la 4 a metà
+            for a, gradi in zip(ante, (0, 90, 0, 45)):
+                a.rotation_euler.x = math.radians(gradi if aperte else 0)
+        return f
 
     return {
-        'nome': NOME, 'radici': [parete, rack], 'contorno': cont, 'pezzi': {'anta_rack': anta},
-        'viste': [dict(nome='', azimut=22, quota=16, lente=50, posa=posa, inquadra=[parete, rack, anta] + cont, margine=0.95, lato=(1400, 950)),
-                  dict(nome='rack', azimut=20, quota=12, lente=50, posa=posa, inquadra=[rack, anta], margine=0.9, lato=(1000, 1000))],
+        'nome': NOME, 'radici': [parete, rack], 'contorno': cont, 'pezzi': {'anta_rack': anta, **{f'anta_{i + 1}': a for i, a in enumerate(ante)}},
+        'viste': [dict(nome='', azimut=22, quota=16, lente=50, posa=posa(), inquadra=[parete, rack, anta] + cont, margine=0.95, lato=(1400, 950)),
+                  dict(nome='rack', azimut=20, quota=12, lente=50, posa=posa(), inquadra=[rack, anta], margine=0.9, lato=(1000, 1000)),
+                  dict(nome='aperto', azimut=22, quota=20, lente=50, posa=posa(True), inquadra=[parete] + ante, margine=0.95, lato=(1400, 950))],
     }

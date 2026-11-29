@@ -2,14 +2,16 @@
 # Dalla pianta: file di scaffali profonde 0,45 m (qui una campata da 1,00 × 0,45 × 2,03 m, da ripetere; i faldoni
 # sull'ultimo ripiano arrivano a 2,30 m) e la cassettiera dei disegni (qui 1,40 × 0,95 × 0,90 m, il formato per i
 # fogli A0), con sette cassetti larghi e bassi.
-# Il terzo cassetto dall'alto è mobile: dentro c'è la pianta dell'istituto, con il cunicolo segnato in rosso.
+# Tutti i cassetti si aprono; nel terzo dall'alto c'è la pianta dell'istituto, con il cunicolo segnato in rosso.
 # Sopra la cassettiera, un foglio steso e due rotoli.
 #
 # Oggetti per il gioco (origine a terra al centro dell'ingombro, davanti verso -Y):
 #   F8_Scaffale       la campata con i faldoni (si ripete in fila)
 #   F8_Cassettiera    la cassettiera
-#   F8_Cassetto       figlio della cassettiera, origine al centro del frontale chiuso; si apre traslando
-#                     verso -Y da 0 a 0,80 m
+#   F8_Cassetto       figlio della cassettiera, il cassetto delle planimetrie (il terzo dall'alto): origine al centro
+#                     del frontale chiuso; si apre traslando verso -Y da 0 a 0,80 m
+#   F8_Cassetto_1, _2, _4…_7   figli della cassettiera, gli altri sei cassetti, numerati dall'alto (il 3 è F8_Cassetto):
+#                     stessa forma, stessa origine e stessa corsa; dentro una pila di disegni e una cartella
 import math
 import random
 import bpy
@@ -116,17 +118,9 @@ def _cassettiera():
                          ('retro', (-a, y1 - t, ZC0 - 0.02), (a, y1, CH)), ('fondo', (-a, y0, ZC0 - 0.02), (a, y1, ZC0))):
         p.append(C.box_da(nome, q0, q1, 'grigio_armadio', smussa=0.008))
     p.append(C.box_da('cielo', (-a - 0.01, y0 - 0.02, CH - 0.035), (a + 0.01, y1, CH), 'grigio_armadio', smussa=0.012))
-    zc = []
-    for i in range(NC):
-        z0 = ZC0 + i * PASSO
-        zc.append(z0)
-        if i == MOBILE:
-            continue
-        # cassetti fissi: un blocco pieno con il frontale, la maniglia lunga e il portacartellino
-        p.append(C.box_da(f'cassetto{i}', (-a + t, y0 + 0.02, z0 + 0.004), (a - t, y1 - t, z0 + PASSO - 0.004), 'grigio_armadio', smussa=0.006))
-        p.append(C.box_da(f'frontale{i}', (-a + t + 0.003, y0, z0 + 0.006), (a - t - 0.003, y0 + 0.02, z0 + PASSO - 0.006), 'grigio_armadio', smussa=0.008))
-        p.append(C.box_da(f'maniglia{i}', (-0.35, y0 - 0.025, z0 + 0.06), (0.35, y0, z0 + 0.078), 'ferro_scuro', smussa=0.006))
-        p.append(C.box_da(f'cartellino{i}', (0.45, y0 - 0.004, z0 + 0.03), (0.58, y0, z0 + 0.07), 'targhetta', smussa=0, seg=1))
+    # traverso fisso fra il primo cassetto e il cielo: senza, da lì si vedrebbe dentro il cassetto
+    p.append(C.box_da('traverso', (-a + t, y0 + 0.004, ZC0 + NC * PASSO - 0.004), (a - t, y0 + 0.024, CH - 0.035), 'grigio_armadio', smussa=0.004, seg=1))
+    zc = [ZC0 + i * PASSO for i in range(NC)]
     # sopra: un foglio steso e due rotoli
     _pianta('foglio_sopra', -0.15, -0.05, CH, 0.9, 0.62, p, rot=math.radians(-4))
     for k, (x, y, mat) in enumerate(((0.45, 0.28, 'carta'), (0.38, 0.16, 'cartella_azzurra'))):
@@ -134,44 +128,75 @@ def _cassettiera():
         p.append(C.cil(f'elastico{k}', 0.042, 0.015, (x - 0.55, y, CH + 0.04), 'plastica_rossa', asse='X', seg=12))
     cassettiera = C.unisci('F8_Cassettiera', p, (0, 0, 0))
 
-    # cassetto mobile: frontale, fondo, sponde e la pila di disegni con la pianta in cima
-    z0 = zc[MOBILE]
+    # i cassetti: frontale, fondo, sponde e la pila di disegni; in quello delle planimetrie, la pianta in cima
+    cassetti = []
+    for i in range(NC):
+        cassetti.append(_cassetto(i, zc[i]))
+        C.figlio(cassetti[-1], cassettiera)
+    return cassettiera, cassetti
+
+
+def _cassetto(i, z0):
+    """Il cassetto i (contato dal basso): F8_Cassetto per quello delle planimetrie, F8_Cassetto_N per gli altri,
+    con N la posizione dall'alto."""
+    a, y0, y1 = CW / 2, -CD / 2, CD / 2
+    t = 0.025
     q = []
     q.append(C.box_da('frontale', (-a + t + 0.003, y0, z0 + 0.006), (a - t - 0.003, y0 + 0.02, z0 + PASSO - 0.006), 'grigio_armadio', smussa=0.008))
     q.append(C.box_da('maniglia', (-0.35, y0 - 0.025, z0 + 0.06), (0.35, y0, z0 + 0.078), 'ferro_scuro', smussa=0.006))
     q.append(C.box_da('cartellino', (0.45, y0 - 0.004, z0 + 0.03), (0.58, y0, z0 + 0.07), 'targhetta', smussa=0, seg=1))
     xi0, xi1, yi1 = -a + t + 0.01, a - t - 0.01, y1 - t - 0.01
-    q.append(C.box_da('fondo', (xi0, y0 + 0.02, z0 + 0.01), (xi1, yi1, z0 + 0.02), 'grigio_armadio', smussa=0.003))
+    sg = 2 if i == MOBILE else 1          # dentro i cassetti nuovi uno smusso più leggero
+    q.append(C.box_da('fondo', (xi0, y0 + 0.02, z0 + 0.01), (xi1, yi1, z0 + 0.02), 'grigio_armadio', smussa=0.003, seg=sg))
     for nome, q0, q1 in (('sponda_sx', (xi0, y0 + 0.02, z0 + 0.01), (xi0 + 0.012, yi1, z0 + 0.075)), ('sponda_dx', (xi1 - 0.012, y0 + 0.02, z0 + 0.01), (xi1, yi1, z0 + 0.075)),
                          ('sponda_retro', (xi0, yi1 - 0.012, z0 + 0.01), (xi1, yi1, z0 + 0.075))):
-        q.append(C.box_da(nome, q0, q1, 'grigio_armadio', smussa=0.004))
-    q.append(C.box_da('disegni', (xi0 + 0.03, y0 + 0.05, z0 + 0.02), (xi1 - 0.03, yi1 - 0.03, z0 + 0.04), 'carta', smussa=0.003))
-    _pianta('pianta', 0, (y0 + yi1) / 2 + 0.01, z0 + 0.04, 1.18, 0.8, q, cunicolo=True)
-    cassetto = C.unisci('F8_Cassetto', q, (0, y0, z0 + PASSO / 2))
-    C.figlio(cassetto, cassettiera)
-    return cassettiera, cassetto
+        q.append(C.box_da(nome, q0, q1, 'grigio_armadio', smussa=0.004, seg=sg))
+    if i == MOBILE:
+        q.append(C.box_da('disegni', (xi0 + 0.03, y0 + 0.05, z0 + 0.02), (xi1 - 0.03, yi1 - 0.03, z0 + 0.04), 'carta', smussa=0.003))
+        _pianta('pianta', 0, (y0 + yi1) / 2 + 0.01, z0 + 0.04, 1.18, 0.8, q, cunicolo=True)
+        nome = 'F8_Cassetto'
+    else:
+        # una pila di disegni più o meno alta e, sopra, una cartella colorata
+        h = (0.012, 0.03, 0.02, 0.025, 0.015, 0.035, 0.022)[i]
+        q.append(C.box_da('disegni', (xi0 + 0.03, y0 + 0.05, z0 + 0.02), (xi1 - 0.03, yi1 - 0.03, z0 + 0.02 + h), 'carta', smussa=0.003, seg=1))
+        mat = ('cartella_azzurra', 'cartella_gialla', 'cartone', 'cartella_rossa', 'cartella_azzurra', 'cartella_gialla', 'cartone')[i]
+        g = math.radians((-3, 4, -2, 0, 5, -4, 2)[i])
+        q.append(C.box('cartella', (0.9, 0.62, 0.006), (-0.12 + 0.04 * (i % 3), -0.03, z0 + 0.023 + h), mat, smussa=0.002, seg=1, rot=(0, 0, g)))
+        nome = f'F8_Cassetto_{NC - i}'
+    return C.unisci(nome, q, (0, y0, z0 + PASSO / 2))
 
 
 def costruisci(contorno=True):
     C.collezione('F8 Archivio')
     scaffale = _scaffale()
-    cassettiera, cassetto = _cassettiera()
+    cassettiera, cassetti = _cassettiera()
+    cassetto = cassetti[MOBILE]
 
     cont = []
     if contorno:
         cont = C.plastico(-2.4, -2.0, 2.4, 0.3, muri=('N', 'W'), alto=2.6)
 
-    def posa():
-        scaffale.location = (-1.85, 0.05, 0)
-        # una seconda campata accanto, solo per l'anteprima (stessa mesh)
-        C.collezione('Anteprima (non si esporta)')
-        copia = bpy.data.objects.new('scaffale_copia', scaffale.data)
-        C._coll.objects.link(copia)
-        copia.location = (-0.85, 0.05, 0)
-        cassettiera.location = (1.3, -0.2, 0)
-        cassetto.location.y = -CD / 2 - 0.62               # aperto di 62 cm
+    copia = []
+
+    def posa(aperti=False):
+        def f():
+            scaffale.location = (-1.85, 0.05, 0)
+            # una seconda campata accanto, solo per l'anteprima (stessa mesh)
+            if not copia:
+                C.collezione('Anteprima (non si esporta)')
+                copia.append(bpy.data.objects.new('scaffale_copia', scaffale.data))
+                C._coll.objects.link(copia[0])
+            copia[0].location = (-0.85, 0.05, 0)
+            cassettiera.location = (1.3, -0.2, 0)
+            # la vista di sempre: solo il cassetto delle planimetrie, aperto di 62 cm; quella coi cassetti: tre aperti
+            corse = (0, 0.35, 0, 0, 0.62, 0, 0.2) if aperti else (0, 0, 0, 0, 0.62, 0, 0)
+            for c, corsa in zip(cassetti, corse):
+                c.location.y = -CD / 2 - corsa
+        return f
 
     return {
-        'nome': NOME, 'radici': [scaffale, cassettiera], 'contorno': cont, 'pezzi': {'cassetto': cassetto},
-        'viste': [dict(nome='', azimut=26, quota=24, lente=50, posa=posa, inquadra=[scaffale, cassettiera, cassetto] + cont, margine=0.95, lato=(1200, 1050))],
+        'nome': NOME, 'radici': [scaffale, cassettiera], 'contorno': cont,
+        'pezzi': {'cassetto': cassetto, **{f'cassetto_{NC - i}': c for i, c in enumerate(cassetti) if i != MOBILE}},
+        'viste': [dict(nome='', azimut=26, quota=24, lente=50, posa=posa(), inquadra=[scaffale, cassettiera, cassetto] + cont, margine=0.95, lato=(1200, 1050)),
+                  dict(nome='cassetti', azimut=30, quota=26, lente=50, posa=posa(True), inquadra=[cassettiera] + cassetti, margine=0.92, lato=(1100, 1000))],
     }

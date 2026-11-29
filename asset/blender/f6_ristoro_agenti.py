@@ -5,10 +5,20 @@
 # Oggetti per il gioco:
 #   F6_Tavolo      origine a terra al centro dell'ingombro (con due tazze e il giornale sopra)
 #   F6_Divano      origine a terra al centro dell'ingombro, seduta verso -Y
-#   F6_Cucinotto   origine a terra al centro dell'ingombro, davanti verso -Y (lavello, fornello, microonde, frigorifero)
+#   F6_Cucinotto   origine a terra al centro dell'ingombro, davanti verso -Y (lavello, fornello, microonde, frigorifero).
+#                  Basi e pensili hanno quattro vani da 0,60 m con un ripiano (le basi da z = 0,135, i pensili da 1,505);
+#                  il microonde ha il vano col piatto girevole; il frigo il vano da z = 0,10 a 1,27 (ripiani a 0,50 e 0,88),
+#                  il freezer sopra, da 1,39 a 1,80. Le parti apribili, tutte figlie del cucinotto e chiuse a riposo:
+#     F6_AntaBassa_1…4   ante delle basi, da sinistra; perno sull'orlo di dietro dal lato delle cerniere (opposto alla
+#                        maniglia), a z = 0. La 1 e la 3 hanno le cerniere a destra e si aprono su Z da 0 a +100°,
+#                        la 2 e la 4 a sinistra e si aprono da 0 a -100° (la 4 è più bassa: sopra c'è la fascia dei comandi)
+#     F6_AntaAlta_1…4    ante dei pensili, stessa regola: 1 e 3 da 0 a +100°, 2 e 4 da 0 a -100°
+#     F6_SportelloMicroonde  perno sulla cerniera a sinistra del microonde (x = -0,24, a z = 0,90): su Z da 0 a -100°
+#     F6_PortaFrigo      porta del frigo (sotto), perno sulla cerniera a destra (x = 1,498): su Z da 0 a +105°
+#     F6_PortaFreezer    porta del freezer (sopra), stesso asse: su Z da 0 a +105°
 #   F6_Moka        da raccogliere: origine al centro, appoggiata sul piano XY; sul fornello va a z = 0,90 + 0,11
 #   F6_Bacheca     origine sul muro (piano y = 0) al centro del retro; sporge verso -Y; si appende con il centro a 1,50 m
-import math
+import math, re
 import bpy, bmesh
 import comune as C
 
@@ -17,6 +27,9 @@ ZT = 0.90                   # piano del cucinotto
 
 C.colori({
     'f6_sughero': ('#C8A070', 0.95, 0),
+    'f6_interno': ('#E6EEF0', 0.45, 0),
+    'f6_trasparente': ('#D6ECF2', 0.10, 0, 0.45),
+    'f6_brina': ('#EEF6FA', 0.70, 0),
 })
 
 
@@ -124,17 +137,71 @@ def _divano():
 
 
 # ---------------------------------------------------------------- cucinotto
+X0, XF, X1 = -1.5, 0.9, 1.5            # bancone da X0 a XF (quattro moduli da 0,60), frigorifero da XF a X1
+Y0, Y1 = -0.3, 0.3
+ZP0, ZP1 = 1.48, 2.18                  # pensili
+XFC = (XF + 0.01 + X1) / 2             # asse del frigorifero
+YFF = -0.25                            # davanti del mobile del frigo, dietro le porte
+XI = 0.25                              # mezza larghezza dei vani del frigo
+ZFR, ZFZ = (0.1, 1.27), (1.39, 1.80)   # vano del frigo e vano del freezer
+PERNO_FRIGO = (X1 - 0.002, YFF - 0.002)
+XMO = 0.0                              # asse del microonde
+PERNO_MO = (XMO - 0.24, -0.06)
+
+
+def vano(ob, nome, dim, loc):
+    """Vano passante: come C.buca, ma il foro viene dopo lo smusso (gli orli restano vivi e costano poco)."""
+    t = C.buca(ob, nome, dim, loc)
+    ob.modifiers.move(0, len(ob.modifiers) - 1)
+    return t
+
+
+def _anta(nome, k, ya, yb, z0, z1, zm0, zm1):
+    """Anta del modulo k (0…3 da sinistra) con la sua maniglia: perno sull'orlo di dietro, dal lato delle cerniere."""
+    xa = X0 + k * 0.6
+    xm = xa + (0.5 if k % 2 else 0.1)
+    q = [C.box_da('anta', (xa + 0.006, ya, z0), (xa + 0.594, yb, z1), 'bianco_smalto', smussa=0.008),
+         C.box_da('maniglia', (xm - 0.012, ya - 0.025, zm0), (xm + 0.012, ya, zm1), 'ferro_medio', smussa=0.006)]
+    return C.unisci(nome, q, (xa + 0.006 if k % 2 else xa + 0.594, yb, 0))
+
+
+def _porta_frigo(nome, z0, z1, luce, maniglia):
+    """Pezzi di una porta del frigo: battente da z0 a z1, guarnizione e controporta attorno alla luce del vano
+    (z0, z1), maniglia da maniglia[0] a maniglia[1]."""
+    q = [C.box_da('battente', (XF + 0.012, Y0, z0), (X1 - 0.002, YFF - 0.002, z1), 'bianco_smalto', smussa=0.02, seg=3),
+         C.box_da('guarnizione', (XFC - XI - 0.02, YFF - 0.002, luce[0] - 0.02), (XFC + XI + 0.02, YFF + 0.006, luce[1] + 0.02), 'plastica_grigia', smussa=0.006, seg=1),
+         C.box_da('controporta', (XFC - XI + 0.012, YFF + 0.006, luce[0] + 0.012), (XFC + XI - 0.012, YFF + 0.024, luce[1] - 0.012), 'f6_interno', smussa=0.01, seg=1),
+         C.box_da('maniglia', (XF + 0.05, Y0 - 0.04, maniglia[0]), (XF + 0.075, Y0, maniglia[1]), 'ferro_medio', smussa=0.008)]
+    return q
+
+
 def _cucinotto():
-    p = []
-    x0, xf, x1 = -1.5, 0.9, 1.5          # bancone da x0 a xf, frigorifero da xf a x1
-    y0, y1 = -0.3, 0.3
+    """Il cucinotto con le parti che si aprono, sue figlie: F6_AntaBassa_1…4, F6_AntaAlta_1…4, F6_SportelloMicroonde,
+    F6_PortaFrigo, F6_PortaFreezer (si ritrovano con parti_cucinotto)."""
+    p, figlie = [], []
+    x0, xf, x1, y0, y1 = X0, XF, X1, Y0, Y1
     p.append(C.box_da('zoccolo', (x0, y0 + 0.06, 0), (xf, y1, 0.1), 'ferro_scuro', smussa=0.008))
-    p.append(C.box_da('basi', (x0, y0 + 0.02, 0.1), (xf, y1, ZT - 0.04), 'bianco_smalto', smussa=0.01))
+    # basi: un mobile solo con quattro vani passanti (il retro lo chiude il fondo), un ripiano per vano
+    basi = C.box_da('basi', (x0, y0 + 0.02, 0.1), (xf, y1, ZT - 0.04), 'bianco_smalto', smussa=0.01)
     for k in range(4):
         xa = x0 + k * 0.6
-        p.append(C.box_da(f'anta_bassa{k}', (xa + 0.006, y0, 0.12), (xa + 0.594, y0 + 0.02, ZT - 0.06), 'bianco_smalto', smussa=0.008))
-        xm = xa + (0.5 if k % 2 else 0.1)
-        p.append(C.box_da(f'maniglia_bassa{k}', (xm - 0.012, y0 - 0.025, ZT - 0.3), (xm + 0.012, y0, ZT - 0.12), 'ferro_medio', smussa=0.006))
+        zt = 0.765 if k == 3 else 0.825            # sotto il fornello c'è la fascia dei comandi
+        vano(basi, f'vano_basso{k}', (0.55, 0.8, zt - 0.135), (xa + 0.3, 0, (0.135 + zt) / 2))
+        if k:                                     # nel primo, sotto il lavello, sta il secchio
+            p.append(C.box_da(f'ripiano_basso{k}', (xa + 0.025, y0 + 0.04, 0.42), (xa + 0.575, y1 - 0.03, 0.44), 'bianco_smalto', smussa=0, seg=1))
+        z1, zm = (0.776, (0.57, 0.75)) if k == 3 else (ZT - 0.06, (ZT - 0.3, ZT - 0.12))
+        figlie.append(_anta(f'F6_AntaBassa_{k + 1}', k, y0, y0 + 0.02, 0.12, z1, *zm))
+    p.append(basi)
+    p.append(C.box_da('fondo_basi', (x0 + 0.02, y1 - 0.03, 0.12), (xf - 0.02, y1 - 0.012, ZT - 0.05), 'bianco_smalto', smussa=0, seg=1))
+    # dentro le basi: secchio e detersivo sotto il lavello, una pentola, una pila di piatti
+    p.append(C.cil('secchio', 0.11, 0.22, (-1.3, 0.04, 0.245), 'plastica_blu', seg=12, r2=0.12))
+    p.append(C.cil('secchio_orlo', 0.126, 0.014, (-1.3, 0.04, 0.35), 'plastica_blu', seg=12))
+    p.append(C.cil('detersivo', 0.035, 0.2, (-1.06, -0.06, 0.235), 'plastica_verde', seg=10))
+    p.append(C.cil('detersivo_tappo', 0.015, 0.03, (-1.06, -0.06, 0.35), 'plastica_bianca', seg=8))
+    p.append(C.cil('pentola', 0.11, 0.11, (-0.6, 0.02, 0.495), 'inox', seg=12))
+    for s in (-1, 1):
+        p.append(C.box('pentola_manico' + str(s), (0.04, 0.025, 0.015), (-0.6 + s * 0.125, 0.02, 0.535), 'ferro_scuro', smussa=0.005, seg=1))
+    p.append(C.cil('pila_piatti', 0.1, 0.05, (0.0, 0.03, 0.465), 'ceramica', seg=14))
     piano = C.box_da('piano', (x0, y0 - 0.02, ZT - 0.04), (xf, y1, ZT), 'legno_chiaro', smussa=0.012)
     # lavello: vasca incassata nel piano, con il rubinetto
     xl = -0.95
@@ -151,42 +218,121 @@ def _cucinotto():
     p.append(C.box_da('scolapiatti', (xs - 0.2, -0.12, ZT), (xs + 0.2, 0.2, ZT + 0.05), 'plastica_bianca', smussa=0.01))
     for k in range(2):
         p.append(C.cil(f'piatto{k}', 0.11, 0.015, (xs - 0.05 + k * 0.08, 0.04, ZT + 0.14), 'ceramica', asse='X', smussa=0.004, seg=16))
-    # fornello a due fuochi
+    # fornello a due fuochi; le manopole stanno sulla fascia dei comandi sopra l'ultima anta
     xh = 0.5
     p.append(C.box_da('fornello', (xh - 0.18, -0.24, ZT), (xh + 0.18, 0.24, ZT + 0.02), 'plastica_nera', smussa=0.008))
+    xa = x0 + 3 * 0.6
+    p.append(C.box_da('fascia_comandi', (xa + 0.006, y0, 0.784), (xa + 0.594, y0 + 0.02, ZT - 0.06), 'bianco_smalto', smussa=0.008))
     for k, y in enumerate((-0.11, 0.11)):
         p.append(C.cil(f'fuoco{k}', 0.075, 0.01, (xh, y, ZT + 0.025), 'ferro_scuro', seg=14))
         p.append(C.cil(f'spartifiamma{k}', 0.035, 0.016, (xh, y, ZT + 0.03), 'ferro_medio', seg=12))
-        p.append(C.cil(f'manopola{k}', 0.02, 0.025, (xh - 0.08 + k * 0.16, y0 - 0.0325, ZT - 0.08), 'plastica_nera', asse='Y', seg=10))
-    # piastrelle e pensili
-    p.append(C.box_da('piastrelle', (x0, y1 - 0.015, ZT), (xf, y1, 1.48), 'piastrella', smussa=0.003))
+        p.append(C.cil(f'manopola{k}', 0.02, 0.025, (xh - 0.08 + k * 0.16, y0 - 0.0125, 0.812), 'plastica_nera', asse='Y', seg=10))
+    # piastrelle e pensili: anche qui quattro vani passanti con un ripiano, chiusi dietro dal fondo
+    p.append(C.box_da('piastrelle', (x0, y1 - 0.015, ZT), (xf, y1, ZP0), 'piastrella', smussa=0.003))
     for k in range(5):
         z = ZT + 0.12 + k * 0.12
         p.append(C.box_da(f'fuga{k}', (x0, y1 - 0.017, z - 0.003), (xf, y1 - 0.015, z + 0.003), 'plastica_grigia', smussa=0, seg=1))
-    p.append(C.box_da('pensili', (x0, 0.0, 1.48), (xf, y1, 2.18), 'bianco_smalto', smussa=0.01))
+    pensili = C.box_da('pensili', (x0, 0.0, ZP0), (xf, y1, ZP1), 'bianco_smalto', smussa=0.01)
     for k in range(4):
         xa = x0 + k * 0.6
-        p.append(C.box_da(f'anta_alta{k}', (xa + 0.006, -0.02, 1.49), (xa + 0.594, 0.0, 2.17), 'bianco_smalto', smussa=0.008))
-        xm = xa + (0.5 if k % 2 else 0.1)
-        p.append(C.box_da(f'maniglia_alta{k}', (xm - 0.012, -0.045, 1.52), (xm + 0.012, -0.02, 1.7), 'ferro_medio', smussa=0.006))
-    # microonde sotto i pensili
-    xm = 0.0
-    p.append(C.box_da('microonde', (xm - 0.24, -0.08, ZT), (xm + 0.24, 0.28, ZT + 0.28), 'plastica_bianca', smussa=0.015))
-    p.append(C.box_da('microonde_vetro', (xm - 0.21, -0.088, ZT + 0.04), (xm + 0.09, -0.08, ZT + 0.24), 'schermo', smussa=0.006))
+        vano(pensili, f'vano_alto{k}', (0.55, 0.8, ZP1 - ZP0 - 0.05), (xa + 0.3, 0.15, (ZP0 + ZP1) / 2))
+        p.append(C.box_da(f'ripiano_alto{k}', (xa + 0.025, 0.02, 1.82), (xa + 0.575, y1 - 0.03, 1.84), 'bianco_smalto', smussa=0, seg=1))
+        figlie.append(_anta(f'F6_AntaAlta_{k + 1}', k, -0.02, 0.0, 1.49, 2.17, 1.52, 1.7))
+    p.append(pensili)
+    p.append(C.box_da('fondo_pensili', (x0 + 0.02, y1 - 0.03, ZP0 + 0.02), (xf - 0.02, y1 - 0.012, ZP1 - 0.02), 'bianco_smalto', smussa=0, seg=1))
+    # nei pensili: tre tazze, i barattoli del caffè e dello zucchero, i bicchieri, un pacco di pasta
+    for k, mat in enumerate(('plastica_bianca', 'rosso_etichetta', 'plastica_blu')):
+        p.append(C.cil(f'tazza_pensile{k}', 0.04, 0.09, (-1.38 + k * 0.12, 0.08 - (k % 2) * 0.06, 1.55), mat, seg=10))
+    for k, (mat, h) in enumerate((('rosso_etichetta', 0.16), ('plastica_bianca', 0.13))):
+        p.append(C.cil(f'barattolo{k}', 0.055, h, (-0.75 + k * 0.15, 0.1, 1.505 + h / 2), mat, seg=12))
+        p.append(C.cil(f'barattolo_coperchio{k}', 0.058, 0.02, (-0.75 + k * 0.15, 0.1, 1.505 + h + 0.01), 'ferro_medio', seg=12))
+    for k in range(3):
+        p.append(C.cil(f'bicchiere{k}', 0.035, 0.1, (-0.12 + k * 0.1, 0.12, 1.555), 'vetro', seg=10))
+    p.append(C.box_da('pasta', (0.45, 0.05, 1.84), (0.65, 0.12, 2.1), 'cartella_azzurra', smussa=0.006, seg=1))
+
+    # microonde sotto i pensili: guscio con il vano passante e la sede dello sportello, comandi a destra
+    xm = XMO
+    mo = C.box_da('microonde', (xm - 0.24, -0.08, ZT), (xm + 0.24, 0.28, ZT + 0.28), 'plastica_bianca', smussa=0.015)
+    C.buca(mo, 'sede_sportello', (0.365, 0.03, 0.32), (xm - 0.0775, -0.075, ZT + 0.14))
+    mx0, mx1, mz0, mz1 = xm - 0.215, xm + 0.09, ZT + 0.035, ZT + 0.245
+    vano(mo, 'vano_microonde', (mx1 - mx0, 0.5, mz1 - mz0), ((mx0 + mx1) / 2, 0.1, (mz0 + mz1) / 2))
+    p.append(mo)
+    k = 0.003
+    my0, my1 = -0.058, 0.25
+    for nome, q0, q1 in (('mo_fondo', (mx0, my1, mz0), (mx1, 0.265, mz1)), ('mo_pavimento', (mx0, my0, mz0), (mx1, my1, mz0 + k)),
+                         ('mo_cielo', (mx0, my0, mz1 - k), (mx1, my1, mz1)), ('mo_fianco_s', (mx0, my0, mz0), (mx0 + k, my1, mz1)),
+                         ('mo_fianco_d', (mx1 - k, my0, mz0), (mx1, my1, mz1))):
+        p.append(C.box_da(nome, q0, q1, 'f6_interno', smussa=0, seg=1))
+    p.append(C.cil('mo_anello', 0.06, 0.01, ((mx0 + mx1) / 2, 0.1, mz0 + k + 0.005), 'plastica_grigia', seg=10))
+    p.append(C.cil('mo_piatto', 0.12, 0.008, ((mx0 + mx1) / 2, 0.1, mz0 + k + 0.014), 'f6_trasparente', seg=16))
     p.append(C.box_da('microonde_pannello', (xm + 0.12, -0.088, ZT + 0.16), (xm + 0.21, -0.08, ZT + 0.22), 'schermo_verde', smussa=0.003))
     for k in range(2):
         p.append(C.cil(f'microonde_tasto{k}', 0.018, 0.012, (xm + 0.165, -0.088, ZT + 0.06 + k * 0.05), 'plastica_grigia', asse='Y', seg=10))
-    # frigorifero
-    p.append(C.box_da('frigo', (xf + 0.01, y0, 0.02), (x1, y1, 1.86), 'bianco_smalto', smussa=0.02, seg=3))
+    q = [C.box_da('sportello', (xm - 0.238, -0.08, ZT + 0.004), (xm + 0.103, -0.0605, ZT + 0.276), 'plastica_bianca', smussa=0.008),
+         C.box_da('vetro', (xm - 0.21, -0.088, ZT + 0.04), (xm + 0.09, -0.08, ZT + 0.24), 'schermo', smussa=0.006)]
+    figlie.append(C.unisci('F6_SportelloMicroonde', q, (PERNO_MO[0], PERNO_MO[1], ZT)))
+
+    # frigorifero: mobile con i due vani passanti rivestiti dentro (sulla linea di F17), le due porte a parte
+    mob = C.box_da('frigo', (xf + 0.01, YFF, 0.02), (x1, y1, 1.86), 'bianco_smalto', smussa=0.02, seg=3)
+    for nome, (z0, z1) in (('vano_frigo', ZFR), ('vano_freezer', ZFZ)):
+        vano(mob, nome, (2 * XI, 1.0, z1 - z0), (XFC, 0, (z0 + z1) / 2))
+    p.append(mob)
+    k = 0.004
+    yi0, yi1 = YFF + 0.002, y1 - 0.03
+    for nome, (z0, z1) in (('frigo', ZFR), ('freezer', ZFZ)):
+        for parte, q0, q1 in (('fondo', (XFC - XI, yi1, z0), (XFC + XI, y1 - 0.012, z1)),
+                              ('pavimento', (XFC - XI, yi0, z0), (XFC + XI, yi1, z0 + k)),
+                              ('cielo', (XFC - XI, yi0, z1 - k), (XFC + XI, yi1, z1)),
+                              ('fianco_s', (XFC - XI, yi0, z0), (XFC - XI + k, yi1, z1)),
+                              ('fianco_d', (XFC + XI - k, yi0, z0), (XFC + XI, yi1, z1))):
+            p.append(C.box_da(f'{nome}_{parte}', q0, q1, 'f6_interno', smussa=0, seg=1))
+    # due ripiani di vetro; davanti restano liberi 11 cm per i balconcini della porta
+    for i, z in enumerate((0.5, 0.88)):
+        p.append(C.box_da(f'frigo_vetro{i}', (XFC - XI + k, -0.13, z - 0.006), (XFC + XI - k, yi1, z), 'f6_trasparente', smussa=0, seg=1))
+        p.append(C.box_da(f'frigo_profilo{i}', (XFC - XI + k, -0.136, z - 0.016), (XFC + XI - k, -0.118, z + 0.004), 'plastica_grigia', smussa=0.004, seg=1))
+    # dentro: il cartone del latte, una vaschetta col coperchio, due mele; nel freezer ghiaccio e surgelati
+    p.append(C.box_da('latte', (XFC - 0.18, 0.0, 0.5), (XFC - 0.11, 0.07, 0.7), 'plastica_bianca', smussa=0.008, seg=1))
+    p.append(C.box_da('latte_fascia', (XFC - 0.1805, -0.0005, 0.56), (XFC - 0.1095, 0.0705, 0.63), 'plastica_blu', smussa=0.006, seg=1))
+    p.append(C.box('vaschetta', (0.18, 0.13, 0.06), (XFC + 0.06, 0.06, 0.91), 'plastica_bianca', smussa=0.012, seg=1))
+    p.append(C.box('vaschetta_coperchio', (0.186, 0.136, 0.014), (XFC + 0.06, 0.06, 0.945), 'plastica_rossa', smussa=0.005, seg=1))
+    for i, (x, y, mat) in enumerate(((XFC + 0.08, 0.0, 'plastica_rossa'), (XFC + 0.16, 0.09, 'plastica_verde'))):
+        p.append(C.sfera(f'mela{i}', 0.04, (x, y, ZFR[0] + k + 0.038), mat, seg=8))
+    p.append(C.box_da('ghiaccio', (XFC - 0.2, -0.1, ZFZ[0] + k), (XFC - 0.02, 0.2, ZFZ[0] + 0.05), 'f6_brina', smussa=0.015, seg=1))
+    p.append(C.box_da('surgelati', (XFC + 0.02, -0.08, ZFZ[0] + k), (XFC + 0.21, 0.18, ZFZ[0] + 0.12), 'plastica_verde', smussa=0.025, seg=1))
+    p.append(C.box_da('brina', (XFC - XI + 0.02, -0.2, ZFZ[1] - 0.02), (XFC + XI - 0.02, yi1, ZFZ[1] - k), 'f6_brina', smussa=0.008, seg=1))
     p.append(C.box_da('frigo_piedi', (xf + 0.04, y0 + 0.04, 0), (x1 - 0.03, y1 - 0.04, 0.02), 'gomma_nera', smussa=0.004))
-    p.append(C.box_da('frigo_fessura', (xf + 0.01, y0 - 0.004, 1.32), (x1, y0 + 0.01, 1.335), 'plastica_grigia', smussa=0.002))
-    for z0, z1 in ((0.9, 1.25), (1.42, 1.72)):
-        p.append(C.box_da(f'frigo_maniglia{z0}', (xf + 0.05, y0 - 0.04, z0), (xf + 0.075, y0 - 0.005, z1), 'ferro_medio', smussa=0.008))
-    # un foglio e due calamite sullo sportello
-    p.append(C.box_da('foglietto', (xf + 0.22, y0 - 0.004, 1.0), (xf + 0.44, y0, 1.28), 'carta', smussa=0.002, seg=1))
-    for k, (x, z, mat) in enumerate(((xf + 0.33, 1.26, 'plastica_rossa'), (xf + 0.5, 1.5, 'plastica_gialla'))):
-        p.append(C.cil(f'calamita{k}', 0.018, 0.012, (x, y0 - 0.008, z), mat, asse='Y', seg=10))
-    return C.unisci('F6_Cucinotto', p, (0, 0, 0))
+    p.append(C.box_da('frigo_fessura', (xf + 0.01, y0 - 0.004, 1.32), (x1, YFF, 1.335), 'plastica_grigia', smussa=0.002))
+    # porta del frigo: due balconcini con l'acqua e un vasetto, fuori il foglio e due calamite
+    q = _porta_frigo('porta_frigo', 0.022, 1.318, ZFR, (0.9, 1.25))
+    xb, yb0, yb1 = XI - 0.03, YFF + 0.024, -0.145
+    for i, zb in enumerate((0.3, 0.78)):
+        q.append(C.box_da(f'balcone{i}', (XFC - xb, yb0, zb), (XFC + xb, yb1, zb + 0.008), 'plastica_bianca', smussa=0, seg=1))
+        q.append(C.box_da(f'balcone_bordo{i}', (XFC - xb, yb1 - 0.008, zb), (XFC + xb, yb1, zb + 0.05), 'f6_trasparente', smussa=0.003, seg=1))
+        for s in (-1, 1):
+            q.append(C.box_da(f'balcone_fianco{i}{s}', (XFC + s * xb - 0.004, yb0, zb), (XFC + s * xb + 0.004, yb1, zb + 0.05), 'plastica_bianca', smussa=0, seg=1))
+    yc = (yb0 + yb1) / 2
+    q.append(C.tornio('bottiglia', [(0.0, 0.308), (0.032, 0.308), (0.034, 0.318), (0.034, 0.5), (0.027, 0.54), (0.013, 0.565)], (XFC - 0.14, yc, 0), 'acqua', seg=10))
+    q.append(C.cil('bottiglia_tappo', 0.015, 0.02, (XFC - 0.14, yc, 0.575), 'plastica_blu', seg=8))
+    q.append(C.box_da('succo', (XFC - 0.07, yc - 0.03, 0.308), (XFC + 0.0, yc + 0.03, 0.52), 'arancio', smussa=0.01, seg=1))
+    q.append(C.cil('vasetto', 0.034, 0.08, (XFC + 0.1, yc, 0.828), 'rosso_etichetta', seg=10))
+    q.append(C.cil('vasetto_tappo', 0.036, 0.02, (XFC + 0.1, yc, 0.878), 'ottone', seg=10))
+    q.append(C.box_da('foglietto', (xf + 0.22, y0 - 0.004, 1.0), (xf + 0.44, y0, 1.28), 'carta', smussa=0.002, seg=1))
+    q.append(C.cil('calamita0', 0.018, 0.012, (xf + 0.33, y0 - 0.008, 1.26), 'plastica_rossa', asse='Y', seg=10))
+    figlie.append(C.unisci('F6_PortaFrigo', q, (PERNO_FRIGO[0], PERNO_FRIGO[1], 0)))
+    # porta del freezer, con l'altra calamita
+    q = _porta_frigo('porta_freezer', 1.337, 1.858, ZFZ, (1.42, 1.72))
+    q.append(C.cil('calamita1', 0.018, 0.012, (xf + 0.5, y0 - 0.008, 1.5), 'plastica_gialla', asse='Y', seg=10))
+    figlie.append(C.unisci('F6_PortaFreezer', q, (PERNO_FRIGO[0], PERNO_FRIGO[1], 0)))
+
+    cucinotto = C.unisci('F6_Cucinotto', p, (0, 0, 0))
+    for f in figlie:
+        C.figlio(f, cucinotto)
+    return cucinotto
+
+
+def parti_cucinotto(cucinotto):
+    """Le parti apribili del cucinotto, per nome senza il codice (es. 'AntaBassa_2', 'PortaFrigo')."""
+    return {o.name.split('.')[0][3:]: o for o in cucinotto.children}
 
 
 # ---------------------------------------------------------------- moka
@@ -247,6 +393,7 @@ def costruisci(contorno=True):
     tavolo = _tavolo()
     divano = _divano()
     cucinotto = _cucinotto()
+    parti = parti_cucinotto(cucinotto)
     moka = _moka()
     bacheca = _bacheca()
 
@@ -254,18 +401,27 @@ def costruisci(contorno=True):
     if contorno:
         cont = C.plastico(-2.7, -2.9, 3.1, 0.6, muri=('N', 'W'), alto=2.5)
 
-    def posa():
-        cucinotto.location = (1.55, 0.3, 0)
-        moka.location = (1.55 + 0.5, 0.3 + 0.11, ZT + 0.03 + 0.111)
-        moka.rotation_euler.z = math.radians(200)
-        bacheca.location = (-1.3, 0.6, 1.5)
-        tavolo.location = (0.1, -1.45, 0)
-        divano.location = (-2.25, -1.5, 0)
-        divano.rotation_euler.z = math.radians(90)
+    def stanza(aperto):
+        def posa():
+            cucinotto.location = (1.55, 0.3, 0)
+            moka.location = (1.55 + 0.5, 0.3 + 0.11, ZT + 0.03 + 0.111)
+            moka.rotation_euler.z = math.radians(200)
+            bacheca.location = (-1.3, 0.6, 1.5)
+            tavolo.location = (0.1, -1.45, 0)
+            divano.location = (-2.25, -1.5, 0)
+            divano.rotation_euler.z = math.radians(90)
+            # aperti: un'anta bassa sotto il lavello, una del fornello, due pensili, il microonde e le due porte del frigo
+            aperture = {'AntaBassa_2': -100, 'AntaBassa_4': -95, 'AntaAlta_2': -85, 'AntaAlta_4': -80,
+                        'SportelloMicroonde': -100, 'PortaFrigo': 105, 'PortaFreezer': 75}
+            for nome, o in parti.items():
+                o.rotation_euler.z = math.radians(aperture.get(nome, 0) if aperto else 0)
+            tavolo.hide_render = aperto          # nel primo piano del cucinotto il tavolo starebbe davanti
+        return posa
 
     radici = [tavolo, divano, cucinotto, moka, bacheca]
     return {
-        'nome': NOME, 'radici': radici, 'contorno': cont,
-        'viste': [dict(nome='', azimut=26, quota=22, lente=50, posa=posa, inquadra=radici + cont, margine=0.95, lato=(1250, 1050)),
-                  dict(nome='moka', azimut=22, quota=24, lente=50, posa=posa, inquadra=[moka], margine=0.42, lato=(900, 900))],
+        'nome': NOME, 'radici': radici, 'contorno': cont, 'pezzi': {re.sub(r'(?<=[a-z])(?=[A-Z])', '_', k).lower(): o for k, o in parti.items()},
+        'viste': [dict(nome='', azimut=26, quota=22, lente=50, posa=stanza(False), inquadra=radici + cont, margine=0.95, lato=(1250, 1050)),
+                  dict(nome='moka', azimut=22, quota=24, lente=50, posa=stanza(False), inquadra=[moka], margine=0.42, lato=(900, 900)),
+                  dict(nome='aperto', azimut=18, quota=12, lente=45, posa=stanza(True), inquadra=[cucinotto] + list(parti.values()), margine=0.94, lato=(1300, 1000))],
     }

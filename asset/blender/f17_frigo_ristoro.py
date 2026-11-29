@@ -12,6 +12,12 @@
 #     F17_Porta          porta del frigo (sopra), perno sull'asse delle cerniere a sinistra (x = -0,30):
 #                        si apre ruotando su Z da 0 a -105° (il bordo destro viene verso -Y)
 #     F17_PortaFreezer   porta del freezer (sotto), stesso asse: si apre ruotando su Z da 0 a -100°
+#     F17_CassettoVerdure      vaschetta trasparente sotto il primo ripiano, con dentro insalata, carote e peperone;
+#                              origine al centro del frontale chiuso (y = -0,14): scorre verso -Y da 0 a 0,30 m
+#                              (si tira fuori con la porta aperta)
+#     F17_CassettoFreezer_1    cassetto alto del freezer (sulle guide a z = 0,355), origine al centro del frontale chiuso
+#                              (y = -0,235): scorre verso -Y da 0 a 0,35 m
+#     F17_CassettoFreezer_2    cassetto basso del freezer, come sopra (si tira fuori con la porta del freezer aperta)
 import math
 import bpy
 import comune as C
@@ -111,28 +117,14 @@ def _frigo():
         p.append(C.box_da(f'profilo{i}', (-XI + k, YR0 - 0.008, z - 0.016), (XI - k, YR0 + 0.012, z + 0.004), 'plastica_grigia', smussa=0.004, seg=1))
         for s in (-1, 1):
             p.append(C.box_da(f'nervatura{i}{s}', (s * (XI - k) - 0.008, YR0 + 0.02, z - 0.018), (s * (XI - k) + 0.008, yi1, z - 0.006), 'f17_interno', smussa=0, seg=1))
-    # cassetto delle verdure sotto il primo ripiano: davanti trasparente, dentro insalata, carote e un peperone
-    zc0, zc1 = ZR0 + k, RIPIANI[0] - 0.02
-    xc0, xc1 = -XI + 0.012, XI - 0.012
-    p.append(C.box_da('cassetto', (xc0, YR0, zc0), (xc1, YR0 + 0.008, zc1), 'f17_trasparente', smussa=0, seg=1))
-    for s in (-1, 1):
-        p.append(C.box_da(f'cassetto_fianco{s}', (s * xc1 - 0.004, YR0, zc0), (s * xc1 + 0.004, yi1 - 0.01, zc1 - 0.03), 'f17_trasparente', smussa=0, seg=1))
-    p.append(C.box_da('cassetto_presa', (-0.1, YR0 - 0.012, zc1 - 0.035), (0.1, YR0 + 0.004, zc1 - 0.012), 'plastica_grigia', smussa=0.005, seg=1))
-    p.append(C.sfera('insalata', 0.09, (-0.12, 0.08, zc0 + 0.085), 'f17_insalata', seg=10, scala=(1.0, 1.0, 0.85)))
-    for i in range(3):
-        p.append(C.cil(f'carota{i}', 0.02, 0.22, (0.1 + i * 0.035, 0.06 - i * 0.02, zc0 + 0.025 + (i % 2) * 0.03), 'arancio', asse='Y', seg=8, r2=0.004))
-        p[-1].rotation_euler = (math.radians(95), 0, math.radians(-12 + i * 9))
-    p.append(C.sfera('peperone', 0.05, (-0.02, -0.06, zc0 + 0.05), 'plastica_rossa', seg=8))
     # lucina e manopola del termostato sul fianco sinistro, in alto
     p.append(C.box_da('lampada', (-XI + k, -0.1, ZR1 - 0.13), (-XI + 0.03, 0.04, ZR1 - 0.04), 'plastica_bianca', smussa=0.008, seg=1))
     p.append(C.box_da('lampada_luce', (-XI + 0.03, -0.085, ZR1 - 0.115), (-XI + 0.033, 0.025, ZR1 - 0.055), 'luce_gialla', smussa=0, seg=1))
     p.append(C.cil('termostato', 0.018, 0.016, (-XI + 0.038, 0.12, ZR1 - 0.085), 'plastica_grigia', asse='X', seg=10))
-    # freezer: due cassetti col frontale trasparente, dentro surgelati e un po' di brina
-    for i, (z0, z1, roba) in enumerate(((ZF0 + k, 0.345, ('cartella_rossa', 'f17_brina')), (0.355, ZF1 - 0.02, ('plastica_verde', 'f17_brina')))):
-        p.append(C.box_da(f'cassetto_freezer{i}', (xc0, YF + 0.03, z0), (xc1, YF + 0.04, z1), 'f17_trasparente', smussa=0, seg=1))
-        p.append(C.box_da(f'presa_freezer{i}', (-0.09, YF + 0.02, z1 - 0.035), (0.09, YF + 0.034, z1 - 0.012), 'plastica_grigia', smussa=0.005, seg=1))
-        p.append(C.box_da(f'surgelato{i}', (-0.2, YF + 0.06, z0 + 0.01), (0.02, 0.2, z1 - 0.07), roba[0], smussa=0.01, seg=1))
-        p.append(C.box_da(f'brina{i}', (0.04, YF + 0.06, z0 + 0.01), (0.22, 0.2, z1 - 0.09), roba[1], smussa=0.02, seg=1))
+    # guide del cassetto alto del freezer, sui fianchi
+    for s in (-1, 1):
+        xa, xb = sorted((s * (XI - k), s * (XI - k - 0.01)))
+        p.append(C.box_da(f'guida{s}', (xa, YF + 0.04, 0.345), (xb, yi1, 0.355), 'f17_interno', smussa=0, seg=1))
     p.append(C.box_da('brina_cielo', (-XI + 0.02, YF + 0.05, ZF1 - 0.02), (XI - 0.02, yi1, ZF1 - k), 'f17_brina', smussa=0.008, seg=1))
     # zoccolo con la griglia d'aerazione e le coperture delle cerniere a sinistra
     p.append(C.box_da('zoccolo', (-A + 0.01, YP + 0.012, 0.02), (A - 0.01, YF, 0.076), 'plastica_grigia', smussa=0.006, seg=1))
@@ -142,6 +134,45 @@ def _frigo():
     for nome, z0, z1 in (('cerniera_alta', H - 0.004, H + 0.014), ('cerniera_media', 0.62, 0.64)):
         p.append(C.box_da(nome, (-A, YP - 0.006, z0), (-A + 0.05, YF, z1), 'plastica_grigia', smussa=0.004, seg=1))
     return C.unisci('F17_Frigo', p, (0, 0, 0))
+
+
+# ---------------------------------------------------------------- cassetti (scorrono verso -Y)
+def _cassetto(nome, x0, x1, yf, sp, yr, z0, z1, alto, presa, roba):
+    """Vaschetta trasparente aperta in alto: frontale da yf spesso sp, fondo, fianchi e retro fino a yr, sponde alte fino
+    ad `alto`; presa = (y0, y1, quota, mezza larghezza); roba = pezzi già fatti da metterci dentro.
+    Origine al centro del frontale."""
+    q = [C.box_da('frontale', (x0, yf, z0), (x1, yf + sp, z1), 'f17_trasparente', smussa=0, seg=1),
+         C.box_da('fondo', (x0, yf, z0), (x1, yr, z0 + 0.006), 'f17_trasparente', smussa=0, seg=1),
+         C.box_da('retro', (x0, yr - 0.008, z0), (x1, yr, alto), 'f17_trasparente', smussa=0, seg=1),
+         C.box_da('presa', (-presa[3], presa[0], presa[2] - 0.0115), (presa[3], presa[1], presa[2] + 0.0115), 'plastica_grigia', smussa=0.005, seg=1)]
+    for s in (-1, 1):
+        xs = x1 if s > 0 else x0
+        q.append(C.box_da(f'fianco{s}', (xs - 0.004, yf, z0), (xs + 0.004, yr, alto), 'f17_trasparente', smussa=0, seg=1))
+    return C.unisci(nome, q + roba, (0, yf, (z0 + z1) / 2))
+
+
+def _cassetti(frigo):
+    k = 0.004
+    yi1 = YB - 0.03
+    xc0, xc1 = -XI + 0.012, XI - 0.012
+    # cassetto delle verdure sotto il primo ripiano: insalata, carote e un peperone
+    zc0, zc1 = ZR0 + k, RIPIANI[0] - 0.02
+    roba = [C.sfera('insalata', 0.09, (-0.12, 0.08, zc0 + 0.085), 'f17_insalata', seg=10, scala=(1.0, 1.0, 0.85))]
+    for i in range(3):
+        roba.append(C.cil(f'carota{i}', 0.02, 0.22, (0.1 + i * 0.035, 0.06 - i * 0.02, zc0 + 0.028 + (i % 2) * 0.03), 'arancio', asse='Y', seg=8, r2=0.004))
+        roba[-1].rotation_euler = (math.radians(95), 0, math.radians(-12 + i * 9))
+    roba.append(C.sfera('peperone', 0.05, (-0.02, -0.06, zc0 + 0.056), 'plastica_rossa', seg=8))
+    verdure = _cassetto('F17_CassettoVerdure', xc0, xc1, YR0, 0.008, yi1 - 0.01, zc0, zc1, zc1 - 0.03, (YR0 - 0.012, YR0 + 0.004, zc1 - 0.0235, 0.1), roba)
+    # freezer: due cassetti, dentro surgelati e un po' di brina
+    freezer = []
+    for i, (z0, z1, mat) in enumerate(((0.355, ZF1 - 0.02, 'plastica_verde'), (ZF0 + k, 0.345, 'cartella_rossa'))):
+        roba = [C.box_da(f'surgelato{i}', (-0.2, YF + 0.06, z0 + 0.008), (0.02, 0.2, z1 - 0.07), mat, smussa=0.01, seg=1),
+                C.box_da(f'brina{i}', (0.04, YF + 0.06, z0 + 0.008), (0.22, 0.2, z1 - 0.09), 'f17_brina', smussa=0.02, seg=1)]
+        freezer.append(_cassetto(f'F17_CassettoFreezer_{i + 1}', xc0, xc1, YF + 0.03, 0.01, yi1 - 0.01, z0, z1, z1 - 0.05,
+                                 (YF + 0.02, YF + 0.034, z1 - 0.0235, 0.09), roba))
+    for c in [verdure] + freezer:
+        C.figlio(c, frigo)
+    return verdure, freezer
 
 
 # ---------------------------------------------------------------- porta del frigo
@@ -215,6 +246,7 @@ def _porta_freezer(frigo):
 def costruisci(contorno=True):
     C.collezione('F17 Frigo ristoro')
     frigo = _frigo()
+    verdure, cassetti_freezer = _cassetti(frigo)
     porta = _porta_frigo(frigo)
     freezer = _porta_freezer(frigo)
 
@@ -233,12 +265,16 @@ def costruisci(contorno=True):
 
     XF = 1.5 + 0.2 + A          # il frigo, 20 cm dopo la fine del cucinotto
 
-    def posa(aperto):
+    def posa(aperto, cassetti=False):
         def f():
             cucinotto.location = (0, 0, 0)
             frigo.location = (XF, 0.3 - YB, 0)
             porta.rotation_euler.z = math.radians(-100 if aperto else 0)
-            freezer.rotation_euler.z = math.radians(-35 if aperto else 0)
+            freezer.rotation_euler.z = math.radians(-100 if cassetti else -35 if aperto else 0)
+            # cassetti tirati fuori: le verdure di 22 cm, il cassetto alto del freezer di 26
+            verdure.location.y = YR0 - (0.22 if cassetti else 0)
+            cassetti_freezer[0].location.y = YF + 0.03 - (0.26 if cassetti else 0)
+            cassetti_freezer[1].location.y = YF + 0.03
             # roba sui ripiani: (nome, x, y, ripiano, rotazione)
             for nome, x, y, r, rz in POSTI:
                 o = roba[nome]
@@ -247,12 +283,15 @@ def costruisci(contorno=True):
                 o.hide_render = not aperto
         return f
 
-    tutti = [frigo, porta, freezer]
+    tutti = [frigo, porta, freezer, verdure] + cassetti_freezer
     return {
-        'nome': NOME, 'radici': [frigo], 'contorno': cont, 'pezzi': {'porta': porta, 'porta_freezer': freezer},
+        'nome': NOME, 'radici': [frigo], 'contorno': cont,
+        'pezzi': {'porta': porta, 'porta_freezer': freezer, 'cassetto_verdure': verdure,
+                  'cassetto_freezer_1': cassetti_freezer[0], 'cassetto_freezer_2': cassetti_freezer[1]},
         'viste': [dict(nome='chiuso', azimut=28, quota=18, lente=45, posa=posa(False), inquadra=tutti + cont[:1] + [cucinotto] if contorno else tutti,
                        margine=0.93, lato=(1400, 1000)),
-                  dict(nome='aperto', azimut=20, quota=14, lente=45, posa=posa(True), inquadra=tutti, margine=0.9, lato=(1100, 1200))],
+                  dict(nome='aperto', azimut=20, quota=14, lente=45, posa=posa(True), inquadra=tutti[:3], margine=0.9, lato=(1100, 1200)),
+                  dict(nome='cassetti', azimut=24, quota=24, lente=45, posa=posa(True, cassetti=True), inquadra=tutti, margine=0.9, lato=(1100, 1200))],
     }
 
 

@@ -8,8 +8,14 @@
 #   F7_Scrivania        origine a terra al centro dell'ingombro; il lato del comandante (cassettiera, spazio per le
 #                       gambe) guarda verso -Y, quello dei visitatori verso +Y
 #   F7_Radio            figlia della scrivania, origine sotto la radio base, sul piano
+#   F7_Cassetto_1…3     figli della scrivania, i cassetti della cassettiera (dall'alto): origine al centro del frontale
+#                       chiuso (y = -0,435); scorrono verso -Y da 0 a 0,45 m. Dentro: penne, cucitrice e foglietti;
+#                       due cartelline; cinque cartelle sospese
 #   F7_ArmadioBlindato  origine a terra al centro dell'ingombro, davanti verso -Y
 #   F7_Anta             figlia dell'armadio, perno sull'asse delle cerniere (spigolo sinistro); si apre su Z da 0 a -110°
+#   F7_CassettoSicurezza  figlio dell'armadio, il cassetto blindato in basso (con la toppa): origine al centro del
+#                       frontale chiuso (y = -0,18, z = 0,18); scorre verso -Y da 0 a 0,28 m (con l'anta aperta).
+#                       Dentro una busta sigillata e una cartellina rossa
 import math
 import bpy
 import comune as C
@@ -46,6 +52,41 @@ def scritta(nome, s, alto, loc, rot, mat, res=2):
 
 DAVANTI = (math.pi / 2, 0, 0)
 SOPRA = (0, 0, 0)
+CASSETTI = ((0.54, DH - 0.07), (0.34, 0.52), (0.06, 0.32))    # frontali dei cassetti della scrivania, dall'alto
+
+
+def buca_viva(ob, nome, dim, loc):
+    """Foro passante dopo lo smusso: gli orli restano vivi (dentro i vani non si vedono) e costano poco."""
+    t = C.buca(ob, nome, dim, loc)
+    ob.modifiers.move(0, len(ob.modifiers) - 1)
+    return t
+
+
+def _cassa(q, x0, x1, y0, y1, z0, z1, mat='grigio_armadio', t=0.012):
+    """Scatola aperta in alto di un cassetto, dietro il frontale: fondo, due sponde e il retro."""
+    q.append(C.box_da('fondo', (x0, y0, z0), (x1, y1, z0 + t), mat, smussa=0, seg=1))
+    q.append(C.box_da('sponda_sx', (x0, y0, z0), (x0 + t, y1, z1), mat, smussa=0, seg=1))
+    q.append(C.box_da('sponda_dx', (x1 - t, y0, z0), (x1, y1, z1), mat, smussa=0, seg=1))
+    q.append(C.box_da('sponda_retro', (x0, y1 - t, z0), (x1, y1, z1), mat, smussa=0, seg=1))
+
+
+def _dentro(k, q, xm, y0, z):
+    """Cosa c'è nei cassetti della scrivania: k = 0 il primo in alto. y0 è il retro del frontale, z il fondo."""
+    if k == 0:
+        # penne, la cucitrice e un blocchetto di foglietti
+        for i, mat in enumerate(('plastica_blu', 'plastica_rossa', 'plastica_nera')):
+            q.append(C.cil(f'penna{i}', 0.006, 0.14, (xm - 0.12 + i * 0.025, y0 + 0.12, z + 0.006), mat, asse='Y', seg=6))
+        q.append(C.box_da('cucitrice', (xm + 0.02, y0 + 0.06, z), (xm + 0.07, y0 + 0.22, z + 0.045), 'plastica_nera', smussa=0.01, seg=1))
+        q.append(C.box_da('foglietti', (xm - 0.1, y0 + 0.3, z), (xm - 0.02, y0 + 0.38, z + 0.03), 'plastica_gialla', smussa=0.003, seg=1))
+    elif k == 1:
+        # due cartelline una sull'altra
+        for i, mat in enumerate(('cartella_gialla', 'cartella_azzurra')):
+            q.append(C.box_da(f'cartellina{i}', (xm - 0.13 + i * 0.01, y0 + 0.08, z + i * 0.02), (xm + 0.13 + i * 0.01, y0 + 0.42, z + i * 0.02 + 0.018), mat, smussa=0.003, seg=1))
+    else:
+        # cartelle sospese, in piedi di traverso
+        for i, mat in enumerate(('stoffa_verde', 'cartella_gialla', 'cartella_rossa', 'cartella_azzurra', 'cartella_gialla')):
+            yc = y0 + 0.07 + i * 0.09
+            q.append(C.box_da(f'sospesa{i}', (xm - 0.17, yc, z), (xm + 0.17, yc + 0.012, z + 0.2), mat, smussa=0.003, seg=1))
 
 
 # ---------------------------------------------------------------- scrivania
@@ -54,11 +95,20 @@ def _scrivania():
     a, y0, y1 = DL / 2, -DP / 2, DP / 2
     # cassettiera a destra (lato del comandante), fianco a sinistra e pannello davanti ai visitatori
     xc0, xc1 = a - 0.5, a - 0.03
-    p.append(C.box_da('cassettiera', (xc0, y0 + 0.03, 0.03), (xc1, y1 - 0.03, DH - 0.04), 'grigio_armadio', smussa=0.012))
-    for k, (z0, z1) in enumerate(((0.06, 0.32), (0.34, 0.52), (0.54, DH - 0.07))):
-        p.append(C.box_da(f'cassetto{k}', (xc0 + 0.015, y0 + 0.015, z0), (xc1 - 0.015, y0 + 0.03, z1), 'grigio_armadio', smussa=0.008))
-        xm = (xc0 + xc1) / 2
-        p.append(C.box_da(f'maniglia{k}', (xm - 0.08, y0 - 0.01, z1 - 0.05), (xm + 0.08, y0 + 0.015, z1 - 0.03), 'ferro_scuro', smussa=0.006))
+    xm = (xc0 + xc1) / 2
+    # cassettiera: un foro passante per cassetto (chiuso dietro dal fondo), i cassetti sono oggetti a parte
+    cassettiera = C.box_da('cassettiera', (xc0, y0 + 0.03, 0.03), (xc1, y1 - 0.03, DH - 0.04), 'grigio_armadio', smussa=0.012)
+    cassetti = []
+    for k, (z0, z1) in enumerate(reversed(CASSETTI)):
+        buca_viva(cassettiera, f'vano{k}', (xc1 - xc0 - 0.06, 1.0, z1 - z0 - 0.02), (xm, 0, (z0 + z1) / 2))
+    p.append(cassettiera)
+    p.append(C.box_da('fondo_cassettiera', (xc0 + 0.03, y1 - 0.06, 0.05), (xc1 - 0.03, y1 - 0.035, DH - 0.06), 'grigio_armadio', smussa=0, seg=1))
+    for k, (z0, z1) in enumerate(CASSETTI):
+        q = [C.box_da('frontale', (xc0 + 0.015, y0 + 0.015, z0), (xc1 - 0.015, y0 + 0.03, z1), 'grigio_armadio', smussa=0.008),
+             C.box_da('maniglia', (xm - 0.08, y0 - 0.01, z1 - 0.05), (xm + 0.08, y0 + 0.015, z1 - 0.03), 'ferro_scuro', smussa=0.006)]
+        _cassa(q, xc0 + 0.035, xc1 - 0.035, y0 + 0.03, y0 + 0.6, z0 + 0.012, z1 - 0.03)
+        _dentro(k, q, xm, y0 + 0.03, z0 + 0.024)
+        cassetti.append(C.unisci(f'F7_Cassetto_{k + 1}', q, (xm, y0 + 0.015, (z0 + z1) / 2)))
     p.append(C.box_da('fianco', (-a + 0.03, y0 + 0.05, 0.03), (-a + 0.07, y1 - 0.05, DH - 0.04), 'grigio_armadio', smussa=0.01))
     p.append(C.box_da('pannello', (-a + 0.07, y1 - 0.1, 0.25), (xc0, y1 - 0.08, DH - 0.04), 'grigio_armadio', smussa=0.008))
     for x, w in ((-a + 0.05, 0.05), ((xc0 + xc1) / 2, 0.44)):
@@ -91,6 +141,8 @@ def _scrivania():
         pen.rotation_euler = (math.radians((k - 1) * 10), math.radians((k - 1) * 8), 0)
         p.append(pen)
     scrivania = C.unisci('F7_Scrivania', p, (0, 0, 0))
+    for c in cassetti:
+        C.figlio(c, scrivania)
 
     # radio base sul lato sinistro del piano
     xr, yr = -0.3, 0.2
@@ -121,7 +173,7 @@ def _scrivania():
     q.append(C.sfera('caricatore_led', 0.006, (xp + 0.03, yr - 0.05, DH + 0.025), 'led_rosso', seg=8))
     radio = C.unisci('F7_Radio', q, (xr, yr, DH))
     C.figlio(radio, scrivania)
-    return scrivania, radio
+    return scrivania, radio, cassetti
 
 
 # ---------------------------------------------------------------- armadio blindato
@@ -161,12 +213,24 @@ def _armadio():
     yp = y1 - t
     for k, (z0, z1) in enumerate(((1.25, 1.75), (0.72, 1.2), (0.3, 0.67))):
         _pannello_chiavi(f'pannello{k}', -a + t + 0.02, a - t - 0.02, z0, z1, yp, 2, 7, p)
-    p.append(C.box_da('cassetta', (-0.25, -0.18, 0.06 + t), (0.25, 0.2, 0.25), 'ferro_scuro', smussa=0.012))
-    p.append(C.cil('cassetta_toppa', 0.014, 0.01, (0, -0.185, 0.17), 'ottone', asse='Y', seg=10))
+    cassetta = C.box_da('cassetta', (-0.25, -0.165, 0.06 + t), (0.25, 0.2, 0.25), 'ferro_scuro', smussa=0.012)
+    buca_viva(cassetta, 'vano_cassetta', (0.43, 1.0, 0.105), (0, 0, 0.1775))
+    p.append(cassetta)
+    p.append(C.box_da('cassetta_fondo', (-0.215, 0.165, 0.125), (0.215, 0.19, 0.23), 'ferro_scuro', smussa=0, seg=1))
     # metà fisse delle cerniere
     for z in (0.35, 1.0, 1.65):
         p.append(C.cil(f'cerniera_fissa{z}', 0.022, 0.1, (PERNO[0], PERNO[1], z - 0.05), 'ferro_scuro', seg=10))
     armadio = C.unisci('F7_ArmadioBlindato', p, (0, 0, 0))
+
+    # cassetto di sicurezza: frontale con la toppa; dentro una busta sigillata e una cartellina rossa
+    q = [C.box_da('frontale', (-0.25, -0.18, 0.107), (0.25, -0.165, 0.248), 'ferro_scuro', smussa=0.006),
+         C.cil('toppa', 0.014, 0.01, (0, -0.185, 0.17), 'ottone', asse='Y', seg=10)]
+    _cassa(q, -0.205, 0.205, -0.165, 0.15, 0.13, 0.205, mat='ferro_medio', t=0.008)
+    q.append(C.box_da('busta', (-0.17, -0.12, 0.138), (0.05, -0.005, 0.146), 'carta', smussa=0.002, seg=1))
+    q.append(C.box_da('sigillo', (-0.07, -0.07, 0.146), (-0.05, -0.05, 0.149), 'rosso_etichetta', smussa=0, seg=1))
+    q.append(C.box_da('cartellina', (-0.02, 0.0, 0.138), (0.18, 0.13, 0.15), 'cartella_rossa', smussa=0.003, seg=1))
+    sicurezza = C.unisci('F7_CassettoSicurezza', q, (0, -0.18, (0.107 + 0.248) / 2))
+    C.figlio(sicurezza, armadio)
 
     # anta spessa con serratura a doppia mappa, maniglia a leva, targa e chiavi sul retro
     q = []
@@ -188,24 +252,36 @@ def _armadio():
     _pannello_chiavi('retro_anta', -a + 0.1, a - 0.1, 0.9, 1.55, yb, 2, 5, q, verso=1)
     anta = C.unisci('F7_Anta', q, (PERNO[0], PERNO[1], 0))
     C.figlio(anta, armadio)
-    return armadio, anta
+    return armadio, anta, sicurezza
 
 
 def costruisci(contorno=True):
     C.collezione('F7 Ufficio del comandante')
-    scrivania, radio = _scrivania()
-    armadio, anta = _armadio()
+    scrivania, radio, cassetti = _scrivania()
+    armadio, anta, sicurezza = _armadio()
 
     cont = []
     if contorno:
         cont = C.plastico(-1.6, -1.6, 2.6, 0.5, muri=('N', 'W'), alto=2.4)
+    # sagoma invisibile attorno alla cassettiera e al fondo dell'armadio, per la vista con i cassetti aperti
+    C.collezione('Anteprima (non si esporta)')
+    cornice = C.box_da('cornice_cassetti', (0.2, -1.1, 0), (2.4, 0.5, 1.0), 'pavimento', smussa=0)
+    cornice.hide_render = True
 
-    def posa():
-        scrivania.location = (-0.2, -0.45, 0)
-        armadio.location = (1.95, 0.18, 0)
-        anta.rotation_euler.z = math.radians(-100)
+    def posa(aperti=False):
+        def f():
+            scrivania.location = (-0.2, -0.45, 0)
+            armadio.location = (1.95, 0.18, 0)
+            anta.rotation_euler.z = math.radians(-100)
+            # aperti: il primo e il terzo cassetto della scrivania, il cassetto di sicurezza dell'armadio
+            for c, corsa in zip(cassetti, (0.3, 0, 0.38)):
+                c.location.y = -DP / 2 + 0.015 - (corsa if aperti else 0)
+            sicurezza.location.y = -0.18 - (0.26 if aperti else 0)
+        return f
 
     return {
-        'nome': NOME, 'radici': [scrivania, armadio], 'contorno': cont, 'pezzi': {'radio': radio, 'anta': anta},
-        'viste': [dict(nome='', azimut=24, quota=24, lente=50, posa=posa, inquadra=[scrivania, armadio, anta] + cont, margine=0.95, lato=(1200, 1000))],
+        'nome': NOME, 'radici': [scrivania, armadio], 'contorno': cont,
+        'pezzi': {'radio': radio, 'anta': anta, 'cassetto_sicurezza': sicurezza, **{f'cassetto_{i + 1}': c for i, c in enumerate(cassetti)}},
+        'viste': [dict(nome='', azimut=24, quota=24, lente=50, posa=posa(), inquadra=[scrivania, armadio, anta] + cont, margine=0.95, lato=(1200, 1000)),
+                  dict(nome='aperto', azimut=30, quota=30, lente=50, posa=posa(True), inquadra=[cornice], margine=0.97, lato=(1200, 1000))],
     }
