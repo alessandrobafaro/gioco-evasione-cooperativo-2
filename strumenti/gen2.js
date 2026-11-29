@@ -2,6 +2,7 @@
 const fs = require('fs');
 const path = require('path');
 const { P, esc, f, TE, TI, TP } = require('./lib.js');
+const CORTILE = require('./arredi-cortile.js');
 
 P.prototype.steps = function (x, y, w, h, n = 10, dir = 'v') {
   this.rect(x, y, w, h);
@@ -109,7 +110,7 @@ const floors = [];
   p.rect(41.3, 0.35, 1.8, 0.22, 'f heavy');
   for (let i = 0; i < 4; i++) p.rect(53.2, 0.5 + i * 1.15, 0.5, 0.85);
   p.rect(46, 2.3, 2.2, 0.9); p.circ(47.1, 1.85, 0.22); p.rect(47.5, 0.3, 2.2, 0.4);
-  p.rect(43.8, 9.5, 4.8, 0.5); p.rect(43.8, 11.3, 4.8, 0.45);
+  p.rect(43.8, 9.5, 3.9, 0.5); p.rect(43.8, 11.3, 4.8, 0.45);
   stairS2(p);
   // mensa
   for (const cx of [3.2, 7.4]) for (const cy of [15, 17.4, 19.8]) p.table4(cx, cy);
@@ -147,8 +148,8 @@ const floors = [];
   p.rect(44.0, 21.0, 1.8, 0.5, 'f heavy');
   p.bed(50, 12.6, 0.9, 2.0, 't'); p.bed(52.2, 12.6, 0.9, 2.0, 't');
   // cortile
-  p.rect(19, 16.5, 16, 10, 'fl'); p.line([[27, 16.5], [27, 26.5]]); p.circ(27, 21.5, 1.5, 'fl');
-  p.rect(14, 28.6, 6, 4.4, 'fl dash'); p.rect(14.4, 32.2, 4.4, 0.4);
+  CORTILE.disegna(p);
+  p.rect(14, 28.6, 6, 4.4, 'fl dash');
   p.vent(26.55, 30.2, 0.9, 0.9);
   // telecamere
   p.cam(13.5, 4.3, 8, 11, 22); p.cam(40.4, 33.4, 218, 15, 36); p.cam(53.5, 43.5, 212, 5, 50); p.cam(8.0, 34.5, 118, 6, 44); p.cam(40.6, 34.4, 172, 12, 12);
@@ -170,7 +171,7 @@ const floors = [];
   p.lbl(46.6, 30.2, 'MATRICOLA'); p.lbl(51.4, 33.35, 'CASELLARIO', { cls: 'sm' });
   p.lbl(46.3, 23.5, 'BIBLIOTECA');
   p.lbl(46.2, 18.6, 'INFERMERIA'); p.lbl(51.5, 17.3, 'DEGENZA');
-  p.lbl(27, 14.6, 'CORTILE PASSEGGI'); p.lbl(17, 30.6, 'TETTOIA', { cls: 'sm' }); p.lbl(27, 31.9, 'TOMBINO', { cls: 'sm' });
+  p.lbl(27, 14.6, 'CORTILE PASSEGGI'); p.lbl(17, 30.6, 'TETTOIA', { cls: 'sm' }); p.lbl(27, 31.9, 'TOMBINO', { cls: 'sm' }); p.lbl(37.75, 31.2, 'ATTREZZI', { cls: 'sm' });
   p.lbl(11.85, 28, 'ALA B · SERVIZI', { cls: 'sm', rot: -90 });
   p.lbl(42.25, 22, 'ALA C · SANITÀ E MATRICOLA', { cls: 'sm', rot: -90 });
   p.lbl(27, 35.4, 'ALA D · LAVORO E VISITE', { cls: 'sm' });
@@ -178,6 +179,7 @@ const floors = [];
   p.mk(1, 8.85, 11.3); p.mk(2, 8.2, 25.6); p.mk(3, 6.6, 39.6); p.mk(4, 28.3, 30.65); p.mk(5, 23.25, 41.55); p.mk(6, 42.2, 1.25); p.mk(7, 48.3, 32.6); p.mk(8, 47.35, 35.0);
   dims(p);
   floors.push({
+    p,
     id: 'pt', code: 'PT · ±0,00', name: 'Piano terra', meta: '54 × 44 m · quattro ali attorno al cortile di 28 × 22 m · h netta 3,20 m',
     svg: p.svg('Pianta del piano terra: blocco celle a nord, mensa cucina e baia di carico a ovest, infermeria biblioteca e matricola a est, officina sala visite e ingresso a sud, cortile al centro'),
     what: 'Quattro ali attorno al cortile. L’Ala A è il blocco celle: 16 celle doppie su questo piano e una sala comune che sale a doppia altezza. Mensa, cucina e baia di carico stanno a ovest, infermeria e biblioteca a est, officina e sala visite a sud. Tutto quello che sta oltre il cancello in fondo all’Ala D è zona d’ingresso.',
@@ -264,6 +266,7 @@ const floors = [];
   p.mk(1, 11.7, 10.9); p.mk(2, 51.9, 3.0); p.mk(3, 44.7, 14.9); p.mk(4, 45.0, 17.6); p.mk(5, 18.4, 37.15); p.mk(6, 22.75, 37.4); p.mk(7, 14.2, 35.2); p.mk(8, 8.6, 25.6);
   dims(p);
   floors.push({
+    p,
     id: 'p1', code: 'P1 · +3,50', name: 'Primo piano', meta: 'ali A, C e D · l’Ala B si ferma al piano terra · h netta 3,20 m',
     svg: p.svg('Pianta del primo piano: ballatoi del blocco celle affacciati sul vuoto, sala controllo e monitor in testata, armeria spogliatoio e ristoro degli agenti a est, direzione archivio e uffici a sud, tetto basso dell’ala ovest'),
     what: 'Il blocco celle continua con altre 16 celle su due ballatoi affacciati sul vuoto della sala comune. Oltre il cancello di testata è territorio degli agenti: sala controllo e monitor, poi armeria, spogliatoio e ristoro nell’Ala C, direzione e uffici nell’Ala D. L’Ala B ha un piano solo e il suo tetto fa da terrazza, chiusa su due lati dal muro di cinta.',
@@ -337,6 +340,7 @@ const floors = [];
   p.mk(1, 7.5, 11.2); p.mk(2, 1.35, 4.5); p.mk(3, 6.4, 37.9); p.mk(4, 7.5, 42.2); p.mk(5, 9.9, 35.15); p.mk(6, 20, 2.2);
   dims(p);
   floors.push({
+    p,
     id: 'sotterraneo', code: 'S · −3,50', name: 'Sotterraneo', meta: 'solo sotto l’Ala B e metà dell’Ala A · il tratteggio è l’edificio soprastante · h netta 3,00 m',
     svg: p.svg('Pianta del sotterraneo: centrale termica, quattro celle di isolamento, lavanderia, deposito, gruppo elettrogeno e cunicolo impianti verso la portineria'),
     what: 'Scavato solo sotto i servizi e sotto la metà ovest del blocco celle. Lavanderia, deposito e impianti lungo il corridoio di servizio; quattro celle di isolamento con il loro posto agente. Il cunicolo impianti è l’unico collegamento con il lato dell’ingresso e raccoglie anche lo scarico del cortile.',
@@ -388,6 +392,7 @@ const floors = [];
   p.mk(1, 27, 6); p.mk(2, 10.3, 13.0); p.mk(3, 11.3, 37.5); p.mk(4, 48.3, 35.2); p.mk(5, 52.2, 38.9); p.mk(6, 7.1, 39.5);
   dims(p);
   floors.push({
+    p,
     id: 'tetto', code: 'T · +7,00', name: 'Tetti', meta: 'ali A, C e D a +7,00 · Ala B a +3,50 · muro di cinta a +7,00',
     svg: p.svg('Pianta delle coperture: tetti alti delle ali A, C e D con lucernario, torrini delle scale e due altane; tetto basso dell’ala B chiuso dal muro di cinta; cortile coperto da una rete'),
     what: 'Tre ali alla stessa quota e l’Ala B tre metri e mezzo più in basso, chiusa su due lati dal muro di cinta con il filo spinato. Ogni scala esce da un torrino. Due altane agli angoli opposti sorvegliano i tetti e il cortile, coperto da una rete.',
@@ -511,6 +516,10 @@ ${floors.map(sheet).join('\n')}
 </article>
 </div>
 `;
-const out = path.join(__dirname, 'carcere-multipiano.html');
-fs.writeFileSync(out, html);
-console.log('ok', out, html.length);
+// gen4.js (routine) riusa le piante e la loro geometria senza riscrivere la pagina
+module.exports = { floors, legend };
+if (require.main === module) {
+  const out = path.join(__dirname, 'carcere-multipiano.html');
+  fs.writeFileSync(out, html);
+  console.log('ok', out, html.length);
+}

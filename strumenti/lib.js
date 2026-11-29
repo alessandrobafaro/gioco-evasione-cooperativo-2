@@ -14,6 +14,8 @@ class P {
     this.L = { zone: [], wall: [], furn: [], open: [], cam: [], duct: [], lbl: [], dim: [], mk: [] };
     this.id = ++uid; this.grid = o.grid !== false; this.unit = o.unit;
     this.ox = o.ox ?? 0; this.oy = o.oy ?? 0; this.pad = o.pad;
+    // geometria in metri, per chi deve muovere qualcuno dentro la pianta (simulazione delle routine)
+    this.geo = { walls: [], ops: [], furn: [], circ: [], zones: [], cams: [] };
   }
   X(v) { return this.ml + (v - this.ox) * this.S; }
   Y(v) { return this.mt + (v - this.oy) * this.S; }
@@ -22,7 +24,9 @@ class P {
   raw(layer, s) { this.L[layer].push(s); }
   pt(ax, c, al, ac = 0) { return ax === 'h' ? [this.X(al), this.Y(c) + ac * this.S] : [this.X(c) + ac * this.S, this.Y(al)]; }
 
-  zone(x, y, w, h, cls) { this.raw('zone', `<rect class="${cls}" x="${f(this.X(x))}" y="${f(this.Y(y))}" width="${f(w * this.S)}" height="${f(h * this.S)}"/>`); }
+  zone(x, y, w, h, cls) {
+    this.geo.zones.push([x, y, w, h, cls]);
+    this.raw('zone', `<rect class="${cls}" x="${f(this.X(x))}" y="${f(this.Y(y))}" width="${f(w * this.S)}" height="${f(h * this.S)}"/>`); }
 
   H(y, x1, x2, t = TI, ops = []) { this._wall('h', y, x1, x2, t, ops); }
   V(x, y1, y2, t = TI, ops = []) { this._wall('v', x, y1, y2, t, ops); }
@@ -34,9 +38,10 @@ class P {
     for (const [s0, e0, st, en] of segs) {
       const s = s0 - (st ? t / 2 : 0), e = e0 + (en ? t / 2 : 0);
       const [x, y, w, h] = ax === 'h' ? [s, c - t / 2, e - s, t] : [c - t / 2, s, t, e - s];
+      this.geo.walls.push([x, y, w, h]);
       this.raw('wall', `<rect class="wall" x="${f(this.X(x))}" y="${f(this.Y(y))}" width="${f(w * this.S)}" height="${f(h * this.S)}"/>`);
     }
-    for (const o of ops) this._op(ax, c, t, o);
+    for (const o of ops) { this.geo.ops.push({ ax, c, a: o.a, b: o.b, k: o.k, t }); this._op(ax, c, t, o); }
   }
   _bars(ax, c, a, b) {
     const [x1, y1] = this.pt(ax, c, a), [x2, y2] = this.pt(ax, c, b);
@@ -75,8 +80,12 @@ class P {
     this.raw('open', out.join(''));
   }
 
-  rect(x, y, w, h, cls = 'f', layer = 'furn') { this.raw(layer, `<rect class="${cls}" x="${f(this.X(x))}" y="${f(this.Y(y))}" width="${f(w * this.S)}" height="${f(h * this.S)}"/>`); }
-  circ(x, y, r, cls = 'f') { this.raw('furn', `<circle class="${cls}" cx="${f(this.X(x))}" cy="${f(this.Y(y))}" r="${f(r * this.S)}"/>`); }
+  rect(x, y, w, h, cls = 'f', layer = 'furn') {
+    (layer === 'zone' ? this.geo.zones : this.geo.furn).push([x, y, w, h, cls]);
+    this.raw(layer, `<rect class="${cls}" x="${f(this.X(x))}" y="${f(this.Y(y))}" width="${f(w * this.S)}" height="${f(h * this.S)}"/>`); }
+  circ(x, y, r, cls = 'f') {
+    this.geo.circ.push([x, y, r, cls]);
+    this.raw('furn', `<circle class="${cls}" cx="${f(this.X(x))}" cy="${f(this.Y(y))}" r="${f(r * this.S)}"/>`); }
   line(pts, cls = 'fl', layer = 'furn') { this.raw(layer, `<polyline class="${cls}" points="${pts.map(([x, y]) => f(this.X(x)) + ',' + f(this.Y(y))).join(' ')}"/>`); }
   bed(x, y, w, h, pill = 't', bunk = false) {
     this.rect(x, y, w, h);
@@ -108,6 +117,7 @@ class P {
     this.line([[x + w / 2, y + h - 0.15], [x + w / 2, y + 0.15]], 'fl arrow');
   }
   cam(x, y, dir, range = 3, spread = 60) {
+    this.geo.cams.push([x, y, dir, range, spread]);
     const r = range * this.S, a1 = (dir - spread / 2) * Math.PI / 180, a2 = (dir + spread / 2) * Math.PI / 180;
     const cx = this.X(x), cy = this.Y(y);
     this.raw('cam', `<path class="cam-cone" d="M${f(cx)} ${f(cy)}L${f(cx + r * Math.cos(a1))} ${f(cy + r * Math.sin(a1))}A${f(r)} ${f(r)} 0 0 1 ${f(cx + r * Math.cos(a2))} ${f(cy + r * Math.sin(a2))}Z"/><circle class="cam-body" cx="${f(cx)}" cy="${f(cy)}" r="4"/>`);

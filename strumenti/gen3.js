@@ -2,6 +2,7 @@
 const fs = require('fs');
 const path = require('path');
 const { P, esc, f, TE, TI, TP } = require('./lib.js');
+const CORTILE = require('./arredi-cortile.js');
 
 P.prototype.steps = function (x, y, w, h, n = 10, dir = 'v') {
   this.rect(x, y, w, h);
@@ -234,7 +235,7 @@ sheet('pt', {
   for (let i = 0; i < 4; i++) { p.rect(53.2, 0.5 + i * 1.15, 0.5, 0.85); p.line([[52.4, 0.42 + i * 1.15], [53.75, 0.42 + i * 1.15]]); }
   p.rect(46, 2.3, 2.2, 0.9); p.circ(47.1, 1.85, 0.22); p.circ(47.1, 3.65, 0.2);
   p.rect(47.5, 0.3, 2.2, 0.4); p.rect(44.0, 1.6, 0.4, 2.0); p.rect(51.6, 4.9, 1.2, 0.45, 'f heavy');
-  p.rect(43.8, 9.5, 4.8, 0.5); p.barsAt('h', 9.5, 43.8, 48.6); p.rect(43.8, 11.3, 4.8, 0.45);
+  p.rect(43.8, 9.5, 3.9, 0.5); p.barsAt('h', 9.5, 43.8, 47.7); p.barsAt('h', 9.75, 47.75, 48.85); p.rect(43.8, 11.3, 4.8, 0.45);
   stairS2(p);
   p.cam(53.6, 5.2, 205, 5.5, 40);
   p.lbl(48.6, 5.1, 'POSTA E TELEFONI'); p.lbl(52.0, 2.75, 'TELEFONI', { cls: 'sm', rot: -90 }); p.lbl(48.6, 1.0, 'CASELLARIO POSTA', { cls: 'sm' });
@@ -416,19 +417,19 @@ sheet('pt', {
 sheet('pt', {
   name: 'Cortile passeggi', r: [13, 12, 41, 34], S: 30, pad: 0.4, meta: '28,00 × 22,00 m · a cielo aperto sotto una rete a +7,00',
   where: 'Al centro dell’edificio. Tre lati salgono a 7 m; il lato ovest è il tetto basso dell’Ala B, a 3,50 m.',
-  real: 'Il “passeggio”: campo da calcetto, una tettoia con la panca, una fontanella. Ci si arriva solo dal corridoio dell’Ala B e solo nell’ora d’aria. Le finestre delle celle sud e dei corridoi guardano tutte qui dentro.',
-  hooks: ['Tombino: scarica nel cunicolo impianti che passa sotto l’Ala D.', 'Porta dei detenuti, dal corridoio dell’Ala B.', 'Porta degli agenti, dal corridoio dell’Ala C: sempre chiusa a chiave.', 'Finestre delle celle sud: da lì si vede tutto il cortile, e si è visti.', 'Lato ovest: il muro è alto solo 3,50 m, sopra c’è il tetto basso.'],
+  real: 'Il “passeggio”: un campo da basket con due canestri, panche lungo il muro nord e ai bordi del campo, una tettoia, una fontanella e, nell’angolo sud-est, due panche piane con il bilanciere e un telaio con tre sbarre per le trazioni. Ci si arriva solo dal corridoio dell’Ala B e solo nell’ora d’aria. Le finestre delle celle sud e dei corridoi guardano tutte qui dentro.',
+  hooks: ['Tombino: scarica nel cunicolo impianti che passa sotto l’Ala D.', 'Porta dei detenuti, dal corridoio dell’Ala B.', 'Porta degli agenti, dal corridoio dell’Ala C: sempre chiusa a chiave.', 'Finestre delle celle sud: da lì si vede tutto il cortile, e si è visti.', 'Lato ovest: il muro è alto solo 3,50 m, sopra c’è il tetto basso.', 'Angolo degli attrezzi: sempre affollato, e il clangore dei pesi copre una conversazione a bassa voce.'],
 }, p => {
-  p.rect(19, 16.5, 16, 10, 'fl'); p.line([[27, 16.5], [27, 26.5]]); p.circ(27, 21.5, 1.5, 'fl');
-  p.rect(19, 19.9, 1.6, 3.2, 'fl'); p.rect(33.4, 19.9, 1.6, 3.2, 'fl');
-  p.rect(14, 28.6, 6, 4.4, 'fl dash'); p.rect(14.4, 32.2, 4.4, 0.4);
+  CORTILE.disegna(p);
+  p.rect(14, 28.6, 6, 4.4, 'fl dash');
   p.vent(26.55, 30.2, 0.9, 0.9); p.sink(34, 33.8, 180);
-  p.line([[36.5, 29], [38.5, 29]], 'fl thick'); p.circ(36.5, 29, 0.09); p.circ(38.5, 29, 0.09);
   p.cam(40.4, 33.4, 218, 15, 36); p.cam(13.6, 12.6, 42, 10, 40);
-  p.lbl(27, 14.9, 'CORTILE PASSEGGI'); p.lbl(27, 27.3, 'CAMPO DA CALCETTO', { cls: 'sm' }); p.lbl(17, 30.6, 'TETTOIA', { cls: 'sm' });
-  p.lbl(27, 31.9, 'TOMBINO', { cls: 'sm' }); p.lbl(37.5, 29.75, 'SBARRA', { cls: 'sm' }); p.lbl(34, 32.9, 'FONTANELLA', { cls: 'sm' });
+  p.lbl(27, 15.2, 'CORTILE PASSEGGI'); p.lbl(27, 26.0, 'CAMPO DA BASKET', { cls: 'sm' }); p.lbl(17, 30.6, 'TETTOIA', { cls: 'sm' });
+  p.lbl(20.75, 23.0, 'CANESTRO', { cls: 'sm' }); p.lbl(33.25, 23.0, 'CANESTRO', { cls: 'sm' });
+  p.lbl(27, 31.9, 'TOMBINO', { cls: 'sm' }); p.lbl(37.6, 30.6, 'PANCHE PIANE', { cls: 'sm' }); p.lbl(37.75, 33.45, 'SBARRE PER TRAZIONI', { cls: 'sm' });
+  p.lbl(34, 32.9, 'FONTANELLA', { cls: 'sm', anchor: 'end' });
   p.lbl(27, 13.0, 'FINESTRE DELLE CELLE SUD', { cls: 'sm' }); p.lbl(14.0, 22, 'LATO BASSO · 3,50 m', { cls: 'sm', rot: -90 });
-  p.mk(1, 28.4, 30.65); p.mk(2, 15.0, 15.4); p.mk(3, 39.3, 31.3); p.mk(4, 36, 13.2); p.mk(5, 14.2, 26.6);
+  p.mk(1, 28.4, 30.65); p.mk(2, 15.0, 15.4); p.mk(3, 40.2, 30.6); p.mk(4, 34.3, 13.7); p.mk(5, 14.2, 26.6); p.mk(6, 37.6, 27.35);
   p.dimH(13, 41, '28,00'); p.dimV(12, 34, '22,00');
 });
 
