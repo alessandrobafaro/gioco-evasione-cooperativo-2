@@ -9,7 +9,11 @@
 #     E5_Macchina    figlia del treppiede, perno nella testa del treppiede: ruota su Z (brandeggio) e su X (inclinazione)
 #   E5_Tampone       da raccogliere: scatolina dell'inchiostro, origine al centro, appoggiata sul piano XY
 #     E5_TamponeCoperchio  figlio, perno sulla cerniera (orlo a +Y); si apre ruotando su X da 0 a -110°
-#   E5_Scrivania     origine a terra al centro; l'impiegato siede a -Y, lo sportello rialzato è verso +Y (il pubblico)
+#   E5_Scrivania     origine a terra al centro; l'impiegato siede a -Y, lo sportello rialzato è verso +Y (il pubblico).
+#                    Lo "sportello" è il piano rialzato del bancone, non si apre. Le due cassettiere sono vuote, a pannelli.
+#     E5_Cassetto_1…6  figli della scrivania: i cassetti, 1–3 della cassettiera a -X e 4–6 di quella a +X, dall'alto
+#                    in basso (moduli, fascicoli; cartellini delle impronte, foto, un registro); scatole aperte in alto,
+#                    origine al centro del frontale; si aprono scorrendo verso -Y da 0 a 0,35 m
 import math
 import bpy
 import comune as C
@@ -140,14 +144,27 @@ def _scrivania():
     p.append(C.box_da('pannello', (-DL / 2, DP / 2 - 0.05, 0), (DL / 2, DP / 2, zs - 0.03), 'verde_istituto', smussa=0.01))
     p.append(C.box_da('sportello', (-DL / 2 - 0.02, DP / 2 - 0.12, zs - 0.03), (DL / 2 + 0.02, DP / 2 + 0.12, zs), 'legno_chiaro', smussa=0.012, seg=3))
     p.append(C.box_da('zoccolo', (-DL / 2, DP / 2 - 0.02, 0), (DL / 2, DP / 2 + 0.01, 0.08), 'ferro_scuro', smussa=0.006))
-    # due cassettiere
+    # due cassettiere, vuote, a pannelli (fianchi, zoccolo, cielo, traversi; dietro c'è il pannello verso il pubblico);
+    # i cassetti sono oggetti a parte
+    cassetti = []
     for s in (-1, 1):
         x0, x1 = (-DL / 2, -DL / 2 + 0.45) if s < 0 else (DL / 2 - 0.45, DL / 2)
-        p.append(C.box_da(f'cassettiera{s}', (x0, -DP / 2 + 0.03, 0), (x1, DP / 2 - 0.05, DH - 0.035), 'grigio_armadio', smussa=0.01))
-        for k in range(3):
+        y0, y1, t = -DP / 2 + 0.03, DP / 2 - 0.05, 0.02
+        for xa in (x0, x1 - t):
+            p.append(C.box_da(f'cassettiera{s}_fianco{xa}', (xa, y0, 0), (xa + t, y1, DH - 0.035), 'grigio_armadio', smussa=0.01))
+        p.append(C.box_da(f'cassettiera{s}_zoccolo', (x0 + t, y0, 0), (x1 - t, y1, 0.04), 'grigio_armadio', smussa=0.004, seg=1))
+        p.append(C.box_da(f'cassettiera{s}_cielo', (x0 + t, y0, DH - 0.055), (x1 - t, y1, DH - 0.035), 'grigio_armadio', smussa=0.004, seg=1))
+        for k in range(1, 3):
+            z = 0.05 + k * 0.215 - 0.0075
+            p.append(C.box_da(f'cassettiera{s}_traverso{k}', (x0 + t, y0, z - 0.0075), (x1 - t, y0 + 0.02, z + 0.0075), 'grigio_armadio', smussa=0.002, seg=1))
+        for k in (2, 1, 0):
             z0 = 0.05 + k * 0.215
-            p.append(C.box_da(f'cassetto{s}{k}', (x0 + 0.015, -DP / 2 + 0.015, z0), (x1 - 0.015, -DP / 2 + 0.035, z0 + 0.2), 'grigio_armadio', smussa=0.008))
-            p.append(C.box(f'maniglia{s}{k}', (0.14, 0.022, 0.02), ((x0 + x1) / 2, -DP / 2 + 0.008, z0 + 0.16), 'ferro_scuro', smussa=0.008))
+            xm = (x0 + x1) / 2
+            q = [C.box_da(f'cassetto{s}{k}', (x0 + 0.015, -DP / 2 + 0.015, z0), (x1 - 0.015, -DP / 2 + 0.035, z0 + 0.2), 'grigio_armadio', smussa=0.008)]
+            q.append(C.box(f'maniglia{s}{k}', (0.14, 0.022, 0.02), (xm, -DP / 2 + 0.008, z0 + 0.16), 'ferro_scuro', smussa=0.008))
+            q += _scatola(f'scatola{s}{k}', (x0 + 0.03, -DP / 2 + 0.035, z0 + 0.02), (x1 - 0.03, DP / 2 - 0.08, z0 + 0.17), 'grigio_armadio')
+            _dentro(s, k, xm, z0 + 0.028, q)
+            cassetti.append(C.unisci(f'E5_Cassetto_{len(cassetti) + 1}', q, (xm, -DP / 2 + 0.015, z0 + 0.1)))
     # computer
     xm = -0.35
     p.append(C.box('monitor_piede', (0.2, 0.14, 0.015), (xm, 0.1, DH + 0.008), 'plastica_nera', smussa=0.006))
@@ -185,7 +202,45 @@ def _scrivania():
     # vaschetta portadocumenti sullo sportello
     p.append(C.box('vaschetta', (0.3, 0.2, 0.05), (-0.95, DP / 2, zs + 0.025), 'plastica_grigia', smussa=0.008))
     p.append(C.box('vaschetta_carte', (0.26, 0.17, 0.03), (-0.95, DP / 2, zs + 0.045), 'carta', smussa=0.004, seg=1))
-    return C.unisci('E5_Scrivania', p)
+    scr = C.unisci('E5_Scrivania', p)
+    for c in cassetti:
+        C.figlio(c, scr)
+    return scr, cassetti
+
+
+def _scatola(nome, p0, p1, mat, s=0.008):
+    """Scatola del cassetto, aperta in alto: fondo, due fianchi e il retro (il davanti è il frontale)."""
+    (x0, y0, z0), (x1, y1, z1) = p0, p1
+    q = [C.box_da(nome + '_fondo', (x0, y0, z0), (x1, y1, z0 + s), mat, smussa=0)]
+    for sx in (-1, 1):
+        xa = x0 if sx < 0 else x1 - s
+        q.append(C.box_da(f'{nome}_fianco{sx}', (xa, y0, z0), (xa + s, y1, z1), mat, smussa=0))
+    q.append(C.box_da(nome + '_retro', (x0 + s, y1 - s, z0), (x1 - s, y1, z1), mat, smussa=0))
+    return q
+
+
+def _dentro(s, k, xm, z, q):
+    """Il contenuto dei cassetti (k = 2 è quello in alto): moduli, cartellini, fascicoli, rullini, timbri, registri."""
+    n = f'{s}{k}'
+    if k == 2 and s < 0:
+        # moduli d'ingresso in pila e penne
+        for j in range(3):
+            q.append(C.box(f'moduli{n}{j}', (0.21, 0.29, 0.012), (xm - 0.05, -0.02, z + 0.006 + j * 0.012), ('carta', 'cartella_gialla', 'carta')[j], smussa=0.002, seg=1, rot=(0, 0, 0.05 * (j - 1))))
+        for j, col in enumerate(('plastica_blu', 'inchiostro')):
+            q.append(C.cil(f'penna{n}{j}', 0.006, 0.14, (xm + 0.12, -0.1 + 0.03 * j, z + 0.006), col, asse='Y', seg=6))
+    elif k == 2:
+        # cartellini delle impronte e un tampone di scorta
+        q.append(C.box(f'cartellini{n}', (0.2, 0.2, 0.03), (xm - 0.04, 0.0, z + 0.015), 'carta', smussa=0.003, seg=1, rot=(0, 0, -0.08)))
+        q.append(C.box(f'tampone{n}', (0.14, 0.09, 0.022), (xm + 0.06, -0.17, z + 0.011), 'rosso_etichetta', smussa=0.005, seg=1))
+    elif k == 1 and s < 0:
+        for j, col in enumerate(('cartella_azzurra', 'cartella_gialla', 'cartella_rossa')):
+            q.append(C.box(f'fascicolo{n}{j}', (0.25, 0.34, 0.025), (xm, 0.0, z + 0.0125 + j * 0.026), col, smussa=0.004, seg=1, rot=(0, 0, 0.06 * (j - 1))))
+    elif k == 1:
+        # scatole delle foto segnaletiche
+        for j in range(2):
+            q.append(C.box(f'foto{n}{j}', (0.16, 0.12, 0.08), (xm, -0.12 + j * 0.16, z + 0.04), 'cartone', smussa=0.005, seg=1))
+    elif s > 0:
+        q.append(C.box(f'registro_vecchio{n}', (0.3, 0.38, 0.05), (xm, 0.0, z + 0.025), 'cartella_rossa', smussa=0.004, seg=1, rot=(0, 0, 0.05)))
 
 
 def costruisci(contorno=True):
@@ -193,7 +248,7 @@ def costruisci(contorno=True):
     metro = _metro()
     tre, mac = _treppiede()
     tamp, cop = _tampone()
-    scr = _scrivania()
+    scr, cassetti = _scrivania()
     radici = [metro, tre, tamp, scr]
 
     cont = []
@@ -211,7 +266,17 @@ def costruisci(contorno=True):
         tamp.rotation_euler.z = math.radians(80)
         cop.rotation_euler.x = math.radians(-110)
 
+    y0 = [c.location.y for c in cassetti]
+
+    def posa_aperto():
+        # la scrivania vista dal posto dell'impiegato, con i cassetti tirati fuori
+        posa()
+        for c, y, d in zip(cassetti, y0, (0.3, 0.0, 0.15, 0.0, 0.32, 0.0)):
+            c.location.y = y - d
+
     return {
-        'nome': NOME, 'radici': radici, 'contorno': cont, 'pezzi': {'macchina': mac, 'coperchio_tampone': cop},
-        'viste': [dict(nome='', azimut=32, quota=20, lente=50, posa=posa, inquadra=radici + [mac, cop] + cont, margine=0.95, lato=(1300, 1000))],
+        'nome': NOME, 'radici': radici, 'contorno': cont,
+        'pezzi': {'macchina': mac, 'coperchio_tampone': cop, **{f'cassetto_{k + 1}': c for k, c in enumerate(cassetti)}},
+        'viste': [dict(nome='', azimut=32, quota=20, lente=50, posa=posa, inquadra=radici + [mac, cop] + cont, margine=0.95, lato=(1300, 1000)),
+                  dict(nome='aperto', azimut=62, quota=24, lente=50, posa=posa_aperto, inquadra=[scr] + cassetti, margine=0.92, lato=(1300, 1000))],
     }

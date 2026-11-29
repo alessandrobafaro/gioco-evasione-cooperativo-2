@@ -6,9 +6,12 @@
 #   E2_Armadio      davanti verso -Y, contro il muro a +Y
 #     E2_Anta       figlia dell'armadio; perno sull'asse delle cerniere (spigolo davanti a sinistra);
 #                   si apre ruotando su Z da 0 a -110°
-#   E2_Scrivania    il medico siede dal lato -Y
-#     E2_Cassetto   figlio della scrivania (il primo della cassettiera); origine al centro del frontale;
-#                   si apre scorrendo verso -Y da 0 a 0,35 m
+#   E2_Scrivania    il medico siede dal lato -Y; la cassettiera a destra è vuota, fatta di pannelli
+#     E2_Cassetto   figlio della scrivania (il primo della cassettiera, con la serratura e il badge dentro);
+#                   origine al centro del frontale; si apre scorrendo verso -Y da 0 a 0,35 m
+#     E2_Cassetto_2, E2_Cassetto_3  figli della scrivania: il secondo (ricettario e campioni di farmaci) e il
+#                   terzo (cartelle cliniche appese); come il primo: origine al centro del frontale, scorrono verso
+#                   -Y da 0 a 0,35 m. I cassetti sono scatole aperte in alto.
 import math
 import comune as C
 
@@ -106,6 +109,17 @@ def _armadio():
 SW, SD, SH = 1.60, 0.70, 0.75
 
 
+def _scatola(nome, p0, p1, mat, s=0.008):
+    """Scatola del cassetto, aperta in alto: fondo, due fianchi e il retro (il davanti è il frontale)."""
+    (x0, y0, z0), (x1, y1, z1) = p0, p1
+    q = [C.box_da(nome + '_fondo', (x0, y0, z0), (x1, y1, z0 + s), mat, smussa=0)]
+    for sx in (-1, 1):
+        xa = x0 if sx < 0 else x1 - s
+        q.append(C.box_da(f'{nome}_fianco{sx}', (xa, y0, z0), (xa + s, y1, z1), mat, smussa=0.002, seg=1))
+    q.append(C.box_da(nome + '_retro', (x0 + s, y1 - s, z0), (x1 - s, y1, z1), mat, smussa=0.002, seg=1))
+    return q
+
+
 def _scrivania():
     p = []
     p.append(C.box_da('piano', (-SW / 2, -SD / 2, SH - 0.03), (SW / 2, SD / 2, SH), 'legno_chiaro', smussa=0.01, seg=3))
@@ -114,14 +128,20 @@ def _scrivania():
         p.append(C.box_da(f'gamba{sy}', (-SW / 2 + 0.03, sy * (SD / 2 - 0.05) - 0.025, 0), (-SW / 2 + 0.08, sy * (SD / 2 - 0.05) + 0.025, SH - 0.03), 'ferro_medio', smussa=0.01))
     p.append(C.box_da('traverso', (-SW / 2 + 0.03, -SD / 2 + 0.05, 0.0), (-SW / 2 + 0.08, SD / 2 - 0.05, 0.04), 'ferro_medio', smussa=0.01))
     p.append(C.box_da('pannello_fondo', (-SW / 2 + 0.08, SD / 2 - 0.05, 0.3), (SW / 2 - 0.45, SD / 2 - 0.03, SH - 0.03), 'grigio_armadio', smussa=0.006))
-    # cassettiera a destra
+    # cassettiera a destra: vuota, a pannelli (fianchi, schiena, zoccolo, cielo e traversi davanti)
     xc0, xc1 = SW / 2 - 0.45, SW / 2 - 0.02
-    p.append(C.box_da('cassettiera', (xc0, -SD / 2 + 0.04, 0.0), (xc1, SD / 2 - 0.03, SH - 0.03), 'grigio_armadio', smussa=0.01))
+    yc0, yc1 = -SD / 2 + 0.04, SD / 2 - 0.03
+    t = 0.02
+    for s in (-1, 1):
+        xa = xc0 if s < 0 else xc1 - t
+        p.append(C.box_da(f'cassettiera_fianco{s}', (xa, yc0, 0.0), (xa + t, yc1, SH - 0.03), 'grigio_armadio', smussa=0.01))
+    p.append(C.box_da('cassettiera_schiena', (xc0 + t, yc1 - t, 0.0), (xc1 - t, yc1, SH - 0.03), 'grigio_armadio', smussa=0.004, seg=1))
+    p.append(C.box_da('cassettiera_zoccolo', (xc0 + t, yc0, 0.0), (xc1 - t, yc1 - t, 0.04), 'grigio_armadio', smussa=0.004, seg=1))
+    p.append(C.box_da('cassettiera_cielo', (xc0 + t, yc0, SH - 0.03 - t), (xc1 - t, yc1 - t, SH - 0.03), 'grigio_armadio', smussa=0.004, seg=1))
     hc = (SH - 0.03 - 0.06) / 3
     for k in (1, 2):
-        z0 = 0.04 + (2 - k) * hc
-        p.append(C.box_da(f'frontale{k}', (xc0 + 0.015, -SD / 2 + 0.02, z0 + 0.01), (xc1 - 0.015, -SD / 2 + 0.045, z0 + hc - 0.01), 'grigio_armadio', smussa=0.008))
-        p.append(C.box(f'maniglia{k}', (0.14, 0.025, 0.02), ((xc0 + xc1) / 2, -SD / 2 + 0.01, z0 + hc - 0.05), 'ferro_scuro', smussa=0.008))
+        z = 0.04 + k * hc
+        p.append(C.box_da(f'traverso{k}', (xc0 + t, yc0, z - 0.008), (xc1 - t, yc0 + 0.02, z + 0.008), 'grigio_armadio', smussa=0.003, seg=1))
     # sopra: computer, tastiera, cartelle dei turni, fonendoscopio e portapenne
     p.append(C.box('monitor_piede', (0.2, 0.14, 0.015), (-0.1, 0.18, SH + 0.008), 'plastica_nera', smussa=0.006))
     p.append(C.box('monitor_collo', (0.05, 0.03, 0.12), (-0.1, 0.2, SH + 0.07), 'plastica_nera', smussa=0.01))
@@ -146,25 +166,43 @@ def _scrivania():
         p.append(C.cil(f'penna{k}', 0.005, 0.15, (0.62 + dx, 0.22 + 0.01 * k - 0.01, SH + 0.12), col, seg=6))
     scr = C.unisci('E2_Scrivania', p)
 
-    # primo cassetto, mobile
-    z0 = 0.04 + 2 * hc
-    q = [C.box_da('frontale', (xc0 + 0.015, -SD / 2 + 0.02, z0 + 0.01), (xc1 - 0.015, -SD / 2 + 0.045, z0 + hc - 0.01), 'grigio_armadio', smussa=0.008)]
-    q.append(C.box_da('scatola', (xc0 + 0.03, -SD / 2 + 0.045, z0 + 0.03), (xc1 - 0.03, SD / 2 - 0.06, z0 + hc - 0.03), 'grigio_armadio', smussa=0.004))
-    q.append(C.box('maniglia', (0.14, 0.025, 0.02), ((xc0 + xc1) / 2, -SD / 2 + 0.01, z0 + hc - 0.05), 'ferro_scuro', smussa=0.008))
-    q.append(C.box('serratura', (0.025, 0.01, 0.025), ((xc0 + xc1) / 2, -SD / 2 + 0.016, z0 + hc - 0.025), 'ottone', smussa=0.003))
-    # dentro: un badge con il cordino
-    q.append(C.box('badge', (0.06, 0.09, 0.005), ((xc0 + xc1) / 2 - 0.05, -0.05, z0 + 0.035), 'plastica_bianca', smussa=0.004, seg=1))
-    q.append(C.box('badge_foto', (0.025, 0.03, 0.003), ((xc0 + xc1) / 2 - 0.06, -0.035, z0 + 0.039), 'cartella_azzurra', smussa=0, seg=1))
-    q.append(C.tubo('cordino', [((xc0 + xc1) / 2 - 0.05, -0.01, z0 + 0.035), ((xc0 + xc1) / 2 + 0.04, 0.05, z0 + 0.035), ((xc0 + xc1) / 2 + 0.08, -0.06, z0 + 0.035), ((xc0 + xc1) / 2 - 0.05, -0.09, z0 + 0.035)], 0.004, 'plastica_rossa'))
-    cas = C.unisci('E2_Cassetto', q, ((xc0 + xc1) / 2, -SD / 2 + 0.02, z0 + hc / 2))
-    C.figlio(cas, scr)
-    return scr, cas
+    # i tre cassetti, mobili: frontale, maniglia e scatola aperta in alto; il primo ha la serratura e il badge
+    xm = (xc0 + xc1) / 2
+    cassetti = []
+    for k in range(3):
+        z0 = 0.04 + (2 - k) * hc
+        q = [C.box_da(f'frontale{k}', (xc0 + 0.015, -SD / 2 + 0.02, z0 + 0.01), (xc1 - 0.015, -SD / 2 + 0.045, z0 + hc - 0.01), 'grigio_armadio', smussa=0.008)]
+        q += _scatola(f'scatola{k}', (xc0 + 0.03, -SD / 2 + 0.045, z0 + 0.03), (xc1 - 0.03, SD / 2 - 0.06, z0 + hc - 0.03), 'grigio_armadio')
+        q.append(C.box(f'maniglia{k}', (0.14, 0.025, 0.02), (xm, -SD / 2 + 0.01, z0 + hc - 0.05), 'ferro_scuro', smussa=0.008))
+        zf = z0 + 0.03 + 0.008          # fondo della scatola
+        if k == 0:
+            q.append(C.box('serratura', (0.025, 0.01, 0.025), (xm, -SD / 2 + 0.016, z0 + hc - 0.025), 'ottone', smussa=0.003))
+            # dentro: un badge con il cordino
+            q.append(C.box('badge', (0.06, 0.09, 0.005), (xm - 0.05, -0.05, zf + 0.0025), 'plastica_bianca', smussa=0.004, seg=1))
+            q.append(C.box('badge_foto', (0.025, 0.03, 0.003), (xm - 0.06, -0.035, zf + 0.0065), 'cartella_azzurra', smussa=0, seg=1))
+            q.append(C.tubo('cordino', [(xm - 0.05, -0.01, zf + 0.004), (xm + 0.04, 0.05, zf + 0.004), (xm + 0.08, -0.06, zf + 0.004), (xm - 0.05, -0.09, zf + 0.004)], 0.004, 'plastica_rossa'))
+        elif k == 1:
+            # il ricettario e due scatole di campioni di farmaci
+            q.append(C.box('ricettario', (0.15, 0.21, 0.018), (xm - 0.08, -0.12, zf + 0.009), 'carta', smussa=0.003, seg=1, rot=(0, 0, 0.08)))
+            q.append(C.box('ricettario_dorso', (0.152, 0.03, 0.02), (xm - 0.08 - 0.008, -0.225, zf + 0.009), 'plastica_verde', smussa=0.003, seg=1, rot=(0, 0, 0.08)))
+            for j, col in enumerate(('plastica_bianca', 'azzurro')):
+                q.append(C.box(f'campione{j}', (0.12, 0.06, 0.04), (xm + 0.09, 0.05 + j * 0.08, zf + 0.02), col, smussa=0.004, seg=1, rot=(0, 0, -0.1 * j)))
+        else:
+            # le cartelle cliniche appese, in fila
+            for j, col in enumerate(('cartella_gialla', 'cartella_azzurra', 'cartella_rossa', 'cartella_gialla', 'cartella_azzurra')):
+                q.append(C.box(f'cartella_appesa{j}', (0.3, 0.012, 0.15), (xm, -0.2 + j * 0.09, zf + 0.075), col, smussa=0.003, seg=1, rot=(math.radians(-6), 0, 0)))
+        nome = 'E2_Cassetto' if k == 0 else f'E2_Cassetto_{k + 1}'
+        cas = C.unisci(nome, q, (xm, -SD / 2 + 0.02, z0 + hc / 2))
+        C.figlio(cas, scr)
+        cassetti.append(cas)
+    return scr, cassetti
 
 
 def costruisci(contorno=True):
     C.collezione('E2 Armadio dei farmaci')
     armadio, anta = _armadio()
-    scr, cas = _scrivania()
+    scr, cassetti = _scrivania()
+    cas = cassetti[0]
 
     cont = []
     if contorno:
@@ -175,13 +213,15 @@ def costruisci(contorno=True):
             armadio.location = (-1.3, 0.29, 0)
             scr.location = (0.3, 0.18, 0)
             anta.rotation_euler.z = math.radians(-100 if aperto else 0)
-            cas.location.y = cas0 - (0.25 if aperto else 0)
+            for c, y, d in zip(cassetti, cas0, (0.25, 0.0, 0.18)):
+                c.location.y = y - (d if aperto else 0)
         return f
 
-    cas0 = cas.location.y
-    tutti = [armadio, anta, scr, cas] + cont
+    cas0 = [c.location.y for c in cassetti]
+    tutti = [armadio, anta, scr] + cassetti + cont
     return {
-        'nome': NOME, 'radici': [armadio, scr], 'contorno': cont, 'pezzi': {'anta': anta, 'cassetto': cas},
+        'nome': NOME, 'radici': [armadio, scr], 'contorno': cont,
+        'pezzi': {'anta': anta, 'cassetto': cas, 'cassetto_2': cassetti[1], 'cassetto_3': cassetti[2]},
         'viste': [dict(nome='chiuso', azimut=24, quota=16, lente=50, posa=posa(False), inquadra=tutti, margine=0.95, lato=(1300, 1000)),
                   dict(nome='aperto', azimut=24, quota=16, lente=50, posa=posa(True), inquadra=tutti, margine=0.95, lato=(1300, 1000))],
     }

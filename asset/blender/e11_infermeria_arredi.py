@@ -7,6 +7,10 @@
 #   E11_Comodino    bianco e grigio su ruote: piano con il bordo, cassetto, vano aperto sotto, portasciugamani
 #                   sul fianco destro; sopra un bicchiere d'acqua e una scatola di medicine
 #     E11_Cassetto  figlio del comodino; origine al centro del frontale; si apre scorrendo verso -Y da 0 a 0,30 m
+#     E11_Asciugamano  figlio del comodino: l'asciugamano azzurro piegato sul portasciugamani; origine nel punto
+#                   di aggancio, sull'asse della barra (x = 0,27, z = 0,72). Si prende.
+#     E11_Cambio    figlio del comodino: il cambio piegato sul ripiano del vano; origine al centro della faccia di
+#                   sotto (z = 0,375). Si prende. Ciabatte e rotolo di carta restano fusi nel comodino.
 #   E11_Tavolo      lato lungo su X; sopra una caraffa d'acqua, due bicchieri e una partita a carte (si siede ai
 #                   lati lunghi). Nessuna parte mobile.
 #   E11_Bilancia    bilancia a colonna con la stadera a due pesi scorrevoli e l'asta dell'altezza con la squadretta;
@@ -87,20 +91,22 @@ def _comodino():
     p.append(C.box_da('bordo_retro', (-a - 0.012, b - 0.012, CH), (a + 0.012, b + 0.005, CH + 0.025), 'plastica_grigia', smussa=0.006, seg=1))
     for sx in (-1, 1):
         p.append(C.box_da(f'bordo{sx}', (sx * (a + 0.012) - 0.017 * (sx > 0), -b + 0.04, CH), (sx * (a + 0.012) + 0.017 * (sx < 0), b + 0.005, CH + 0.025), 'plastica_grigia', smussa=0.006, seg=1))
-    # portasciugamani sul fianco destro, con l'asciugamano appeso
+    # portasciugamani sul fianco destro, con l'asciugamano appeso (oggetto a parte, si prende)
     xr = a + 0.045
     zr = 0.72
     p.append(C.cil('portasciugamani', 0.01, 0.34, (xr, 0, zr), 'inox', asse='Y', seg=10))
     for sy in (-1, 1):
         p.append(C.box_da(f'staffa{sy}', (a, sy * 0.17 - 0.008, zr - 0.012), (xr + 0.01, sy * 0.17 + 0.008, zr + 0.012), 'inox', smussa=0.003, seg=1))
+    s_ = []
     for s in (-1, 1):
-        p.append(C.box_da(f'asciugamano{s}', (xr + s * 0.014 - 0.006, -0.12, zr - (0.24 if s > 0 else 0.17)), (xr + s * 0.014 + 0.006, 0.12, zr), 'azzurro', smussa=0.005, seg=1))
-    p.append(C.cil('asciugamano_piega', 0.02, 0.24, (xr, 0, zr), 'azzurro', asse='Y', seg=10))
-    p.append(C.box_da('asciugamano_orlo', (xr + 0.002, -0.12, zr - 0.24), (xr + 0.026, 0.12, zr - 0.215), 'bianco_smalto', smussa=0.003, seg=1))
-    # nel vano: le ciabatte in fondo, un cambio piegato e un rotolo di carta sul ripiano
+        s_.append(C.box_da(f'asciugamano{s}', (xr + s * 0.014 - 0.006, -0.12, zr - (0.24 if s > 0 else 0.17)), (xr + s * 0.014 + 0.006, 0.12, zr), 'azzurro', smussa=0.005, seg=1))
+    s_.append(C.cil('asciugamano_piega', 0.02, 0.24, (xr, 0, zr), 'azzurro', asse='Y', seg=10))
+    s_.append(C.box_da('asciugamano_orlo', (xr + 0.002, -0.12, zr - 0.24), (xr + 0.026, 0.12, zr - 0.215), 'bianco_smalto', smussa=0.003, seg=1))
+    asciugamano = C.unisci('E11_Asciugamano', s_, (xr, 0, zr))
+    # nel vano: le ciabatte in fondo, un cambio piegato (oggetto a parte, si prende) e un rotolo di carta sul ripiano
     for sx in (-1, 1):
         p.append(C.box(f'ciabatta{sx}', (0.095, 0.25, 0.035), (sx * 0.07, -0.04, ZB + 0.008 + 0.0175), 'stoffa_blu', smussa=0.016, seg=2, rot=(0, 0, sx * 0.08)))
-    p.append(C.box('cambio', (0.26, 0.28, 0.09), (-0.06, 0.02, 0.375 + 0.045), 'stoffa_grigia', smussa=0.025, seg=2))
+    cambio = C.unisci('E11_Cambio', [C.box('cambio', (0.26, 0.28, 0.09), (-0.06, 0.02, 0.375 + 0.045), 'stoffa_grigia', smussa=0.025, seg=2)], (-0.06, 0.02, 0.375))
     p.append(C.cil('rotolo', 0.055, 0.1, (0.13, 0.03, 0.375 + 0.05), 'bianco_smalto', seg=12))
     p.append(C.cil('rotolo_anima', 0.02, 0.102, (0.13, 0.03, 0.375 + 0.05), 'cartone', seg=8))
     # sopra: il bicchiere d'acqua, la scatola di medicine e un blister
@@ -116,6 +122,8 @@ def _comodino():
             c, s = math.cos(-0.3), math.sin(-0.3)
             p.append(C.box(f'pillola{i}{j}', (0.012, 0.012, 0.006), (-0.06 + dx * c - dy * s, -0.07 + dx * s + dy * c, z + 0.005), 'plastica_bianca', smussa=0, rot=(0, 0, -0.3)))
     com = C.unisci('E11_Comodino', p)
+    C.figlio(asciugamano, com)
+    C.figlio(cambio, com)
 
     # cassetto: frontale grigio con la presa incassata, cassa bianca, dentro una lettera e un rosario
     q = []
@@ -290,7 +298,7 @@ def costruisci(contorno=True):
     asta = _asta()
     radici = [com, tav, bil, asta]
 
-    degenza, ambulatorio = [], []
+    degenza, ambulatorio, letto, sedie = [], [], None, []
     if contorno:
         # dalla degenza: il letto di E1 e due sedie della sala visite (D4)
         import e1_infermeria_letti as E1
@@ -299,10 +307,14 @@ def costruisci(contorno=True):
         letto = E1._letto()
         sedie = [D4._sedia(), D4._sedia()]
         degenza = C.plastico(-1.25, -2.85, 3.05, 0.0, muri=('N', 'W'), alto=2.3, zoccolo=1.2) + [letto] + sedie
+        degenza += list(letto.children_recursive) + [c for s in sedie for c in s.children_recursive if c not in sedie]
         ambulatorio = C.plastico(-0.9, -1.0, 0.65, 0.0, muri=('N', 'W'), alto=2.3, zoccolo=1.2)
         C.collezione('E11 Infermeria, arredi')
 
     cas0 = cas.location.y
+    panni = {o.name: o for o in com.children if o is not cas}
+    asc, cambio = panni['E11_Asciugamano'], panni['E11_Cambio']
+    pezzi_com = [com, cas, asc, cambio]
 
     def mostra(oggetti, si):
         for o in oggetti:
@@ -316,7 +328,7 @@ def costruisci(contorno=True):
         asta.rotation_euler.z = math.radians(15)
         tav.location = (2.05, -1.7, 0)
         if contorno:
-            letto, s1, s2 = degenza[-3:]
+            s1, s2 = sedie
             letto.location = (0, -1.03, 0)
             letto.rotation_euler.z = math.radians(-90)
             s1.location = (1.85, -2.38, 0)
@@ -325,12 +337,25 @@ def costruisci(contorno=True):
             s2.rotation_euler.z = math.radians(-6)
 
     def posa_ambulatorio():
-        mostra(degenza + [com, cas, asta, tav], False)
+        mostra(degenza + pezzi_com + [asta, tav], False)
         mostra(ambulatorio + [bil], True)
         bil.location = (-0.3, -0.27, 0)
 
+    def posa_aperto():
+        # il comodino da vicino: cassetto aperto, asciugamano tolto dalla barra e cambio tirato fuori dal vano,
+        # lasciati a terra davanti
+        mostra(degenza + ambulatorio + [bil, asta, tav], False)
+        mostra(pezzi_com, True)
+        com.location = (0, 0, 0)
+        cas.location.y = cas0 - 0.26
+        asc.location = (-0.42, -0.42, 0.02)
+        asc.rotation_euler = (0, math.radians(-90), math.radians(25))
+        cambio.location = (0.22, -0.55, 0)
+        cambio.rotation_euler.z = math.radians(-20)
+
     return {
-        'nome': NOME, 'radici': radici, 'contorno': degenza + ambulatorio, 'pezzi': {'cassetto': cas},
+        'nome': NOME, 'radici': radici, 'contorno': degenza + ambulatorio, 'pezzi': {'cassetto': cas, 'asciugamano': asc, 'cambio': cambio},
         'viste': [dict(nome='degenza', azimut=30, quota=22, lente=50, posa=posa_degenza, inquadra=[com, cas, tav, asta] + degenza, margine=0.95, lato=(1300, 1000)),
-                  dict(nome='ambulatorio', azimut=28, quota=16, lente=50, posa=posa_ambulatorio, inquadra=[bil] + ambulatorio, margine=0.95, lato=(900, 1100))],
+                  dict(nome='ambulatorio', azimut=28, quota=16, lente=50, posa=posa_ambulatorio, inquadra=[bil] + ambulatorio, margine=0.95, lato=(900, 1100)),
+                  dict(nome='aperto', azimut=30, quota=24, lente=50, posa=posa_aperto, inquadra=pezzi_com, margine=0.8, lato=(1000, 1100))],
     }

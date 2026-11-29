@@ -7,8 +7,11 @@
 #   H3_Parabola      parabola Ø 1,20 m su un supporto zavorrato 1,10 × 1,10 m; guarda verso -Y, alzata di 35°.
 #   H3_Fotovoltaico  una fila di quattro pannelli (2 × 2) inclinati di 25° verso -Y, 2,10 × 3,40 m.
 #   H3_Serbatoio     serbatoio dell'acqua Ø 2,20 m, h 2,45 m su un telaio, con la scaletta alla marinara (sul fianco +X)
-#                    e il passo d'uomo in alto.
-# Nessuna parte mobile.
+#                    e il passo d'uomo in alto: un collo aperto Ø 0,52 m, con l'acqua 0,28 m più giù.
+#     H3_Coperchio   figlio del serbatoio: il coperchio a vite del passo d'uomo (Ø 0,64 m con le prese); origine al
+#                    centro della faccia di sotto (z = 2,40). Non ha cerniera: si svita ruotando su Z (0 → +90°),
+#                    poi si alza lungo Z e si toglie.
+# Le altre parti non si muovono.
 import math
 import bpy
 from mathutils import Vector, Matrix
@@ -16,7 +19,7 @@ import comune as C
 
 NOME = 'H3-impianti-tetto'
 
-C.colori({'h3_cella': ('#3A5F96', 0.25, 0)})
+C.colori({'h3_cella': ('#3A5F96', 0.25, 0), 'h3_buio': ('#26303A', 0.90, 0)})
 
 
 # ---------------------------------------------------------------- attrezzi di questo file
@@ -161,14 +164,14 @@ def _serbatoio():
     for x in (-R + 0.1, R - 0.1):
         p.append(C.box_da(f'appoggio{x}', (x - 0.1, -0.75, 0), (x + 0.1, 0.75, 0.08), 'cemento', smussa=0.012))
     t = z0 + H
-    prof = [(0, z0), (R - 0.06, z0), (R, z0 + 0.06), (R, t - 0.12), (R - 0.12, t), (0.4, t + 0.1), (0, t + 0.12)]
+    # il fusto ha in cima il collo del passo d'uomo, aperto: sotto il coperchio si vede l'acqua scura
+    prof = [(0, z0), (R - 0.06, z0), (R, z0 + 0.06), (R, t - 0.12), (R - 0.12, t), (0.4, t + 0.1), (0.3, t + 0.1), (0.3, t + 0.13),
+            (0.26, t + 0.13), (0.26, t - 0.15), (0, t - 0.15)]
     p.append(C.tornio('fusto', prof, (0, 0, 0), 'azzurro', seg=36))
+    p.append(C.cil('buio', 0.259, 0.01, (0, 0, t - 0.143), 'h3_buio', seg=24))
+    p.append(C.cil('acqua', 0.259, 0.006, (0, 0, t - 0.132), 'acqua', seg=24))
     for k in range(5):
         p.append(C.cil(f'costola{k}', R + 0.02, 0.06, (0, 0, z0 + 0.3 + k * 0.33), 'azzurro', seg=36, smussa=0.02))
-    p.append(C.cil('coperchio', 0.32, 0.08, (0, 0, t + 0.14), 'plastica_nera', seg=24, smussa=0.02))
-    for k in range(8):
-        a = 2 * math.pi * k / 8
-        p.append(C.box(f'presa{k}', (0.06, 0.03, 0.05), (0.33 * math.cos(a), 0.33 * math.sin(a), t + 0.15), 'plastica_nera', smussa=0.008, rot=(0, 0, a)))
     # scaletta alla marinara sul fianco +X
     xs = R + 0.18
     for y in (-0.2, 0.2):
@@ -191,7 +194,15 @@ def _serbatoio():
     for z in (z0 + 0.15, t - 0.15):
         p.append(C.cil(f'livello_attacco{z}', 0.025, 0.05, (-0.35, -R + 0.0, z), 'plastica_grigia', asse='Y', seg=8))
     p.append(C.cil('livello_acqua', 0.0125, (H - 0.3) * 0.62, (-0.35, -R - 0.025, z0 + 0.15 + (H - 0.3) * 0.31), 'acqua', seg=8))
-    return C.unisci('H3_Serbatoio', p, (0, 0, 0))
+    serb = C.unisci('H3_Serbatoio', p, (0, 0, 0))
+    # coperchio a vite del passo d'uomo, con le otto prese
+    q = [C.cil('coperchio', 0.32, 0.08, (0, 0, t + 0.14), 'plastica_nera', seg=24, smussa=0.02)]
+    for k in range(8):
+        a = 2 * math.pi * k / 8
+        q.append(C.box(f'presa{k}', (0.06, 0.03, 0.05), (0.33 * math.cos(a), 0.33 * math.sin(a), t + 0.15), 'plastica_nera', smussa=0.008, rot=(0, 0, a)))
+    cop = C.unisci('H3_Coperchio', q, (0, 0, t + 0.1))
+    C.figlio(cop, serb)
+    return serb, cop
 
 
 def costruisci(contorno=True):
@@ -199,7 +210,7 @@ def costruisci(contorno=True):
     antenna = _antenna()
     parabola = _parabola()
     foto = _fotovoltaico()
-    serbatoio = _serbatoio()
+    serbatoio, coperchio = _serbatoio()
     radici = [antenna, parabola, foto, serbatoio]
 
     cont = []
@@ -216,7 +227,15 @@ def costruisci(contorno=True):
         parabola.location = (3.2, -0.6, 0)
         parabola.rotation_euler.z = math.radians(-25)
 
+    def posa_aperto():
+        # il serbatoio da vicino, con il coperchio svitato e posato sul tetto accanto
+        posa()
+        foto.hide_render = True            # sta davanti al serbatoio: in questa vista lo coprirebbe
+        coperchio.location = (0.5, -1.6, 0.0)
+        coperchio.rotation_euler.z = math.radians(20)
+
     return {
-        'nome': NOME, 'radici': radici, 'contorno': cont,
-        'viste': [dict(nome='', azimut=24, quota=20, lente=45, posa=posa, inquadra=radici + cont, margine=0.95, lato=(1400, 1050))],
+        'nome': NOME, 'radici': radici, 'contorno': cont, 'pezzi': {'coperchio': coperchio},
+        'viste': [dict(nome='', azimut=24, quota=20, lente=45, posa=posa, inquadra=radici + cont, margine=0.95, lato=(1400, 1050)),
+                  dict(nome='aperto', azimut=30, quota=40, lente=50, posa=posa_aperto, inquadra=[serbatoio, coperchio], margine=0.9, lato=(1100, 1100))],
     }

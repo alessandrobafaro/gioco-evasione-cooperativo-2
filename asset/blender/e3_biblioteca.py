@@ -6,7 +6,13 @@
 #   E3_Scaffale        bifacciale, lungo X; libri da tutte e due le parti (-Y e +Y). Nessuna parte mobile:
 #                      un libro scavato, se serve, è un oggetto a parte da infilare in un vuoto della fila.
 #   E3_Tavolo          tavolo di lettura, lungo X
-#   E3_BancoPrestito   il bibliotecario siede dal lato -Y; l'alzata con lo schedario e il cartello sta a +Y
+#   E3_BancoPrestito   il bibliotecario siede dal lato -Y; l'alzata con lo schedario e il cartello sta a +Y.
+#                      La cassettiera (a sinistra) e lo schedario sono vuoti, fatti di pannelli.
+#     E3_Cassetto_1…3  figli del banco: i cassetti della cassettiera, dall'alto in basso (schede del prestito e
+#                      penne; libri da riparare; registri vecchi); scatole aperte in alto, origine al centro del
+#                      frontale; si aprono scorrendo verso -Y da 0 a 0,35 m
+#     E3_Cassettino_1…6  figli del banco: i cassettini dello schedario (1–3 la fila alta da sinistra, 4–6 la bassa),
+#                      pieni di schede; origine al centro del frontale; scorrono verso -Y da 0 a 0,30 m
 import math
 import random
 import comune as C
@@ -115,24 +121,55 @@ def _banco():
     for s in (-1, 1):
         p.append(C.box_da(f'fianco{s}', (s * L / 2 - (0.035 if s > 0 else 0), -W / 2 + 0.02, 0), (s * L / 2 + (0 if s > 0 else 0.035), W / 2, H - 0.035), 'legno_scuro', smussa=0.008))
     p.append(C.box_da('fondo', (-L / 2 + 0.035, W / 2 - 0.03, 0.06), (L / 2 - 0.035, W / 2, H - 0.035), 'legno_scuro', smussa=0.006))
-    p.append(C.box_da('cassettiera', (-L / 2 + 0.035, -W / 2 + 0.04, 0), (-L / 2 + 0.45, W / 2 - 0.03, H - 0.035), 'legno_scuro', smussa=0.008))
+    # cassettiera vuota, a pannelli: il fianco a sinistra è quello del banco, il fondo fa da schiena
+    xc0, xc1, yc0, yc1 = -L / 2 + 0.035, -L / 2 + 0.45, -W / 2 + 0.04, W / 2 - 0.03
+    p.append(C.box_da('cassettiera_fianco', (xc1 - 0.02, yc0, 0), (xc1, yc1, H - 0.035), 'legno_scuro', smussa=0.008))
+    p.append(C.box_da('cassettiera_zoccolo', (xc0, yc0, 0), (xc1 - 0.02, yc1, 0.04), 'legno_scuro', smussa=0.004, seg=1))
+    p.append(C.box_da('cassettiera_cielo', (xc0, yc0, H - 0.055), (xc1 - 0.02, yc1, H - 0.035), 'legno_scuro', smussa=0.004, seg=1))
+    p.append(C.box_da('cassettiera_schiena', (xc0, yc1 - 0.02, 0.04), (xc1 - 0.02, yc1, H - 0.055), 'legno_scuro', smussa=0))
+    for k in range(1, 3):
+        z = 0.05 + k * 0.215 - 0.0075
+        p.append(C.box_da(f'traverso{k}', (xc0, yc0, z - 0.0075), (xc1 - 0.02, yc0 + 0.02, z + 0.0075), 'legno_scuro', smussa=0.002, seg=1))
+    cassetti = []
     for k in range(3):
         z0 = 0.05 + k * 0.215
-        p.append(C.box_da(f'cassetto{k}', (-L / 2 + 0.05, -W / 2 + 0.025, z0), (-L / 2 + 0.435, -W / 2 + 0.045, z0 + 0.2), 'legno_chiaro', smussa=0.008))
-        p.append(C.cil(f'pomolo{k}', 0.018, 0.03, (-L / 2 + 0.243, -W / 2 + 0.015, z0 + 0.13), 'ottone', asse='Y', smussa=0.006, seg=10))
+        q = [C.box_da(f'cassetto{k}', (-L / 2 + 0.05, -W / 2 + 0.025, z0), (-L / 2 + 0.435, -W / 2 + 0.045, z0 + 0.2), 'legno_chiaro', smussa=0.008)]
+        q.append(C.cil(f'pomolo{k}', 0.018, 0.03, (-L / 2 + 0.243, -W / 2 + 0.015, z0 + 0.13), 'ottone', asse='Y', smussa=0.006, seg=10))
+        q += _scatola(f'scatola{k}', (-L / 2 + 0.065, -W / 2 + 0.045, z0 + 0.02), (-L / 2 + 0.42, W / 2 - 0.06, z0 + 0.17), 'legno_chiaro')
+        _dentro_cassetto(k, -L / 2 + 0.243, z0 + 0.03, q)
+        cas = C.unisci(f'E3_Cassetto_{3 - k}', q, (-L / 2 + 0.243, -W / 2 + 0.025, z0 + 0.1))
+        cassetti.append(cas)
     # alzata sul retro: schedario a cassettini con le maniglie d'ottone, fila di libri, cartello
     za = H
     p.append(C.box_da('alzata', (-L / 2, W / 2 - 0.2, za), (L / 2, W / 2, za + 0.03), 'legno_scuro', smussa=0.008))
     xs0, xs1 = -L / 2 + 0.04, -L / 2 + 0.52
-    p.append(C.box_da('schedario', (xs0, W / 2 - 0.42, za), (xs1, W / 2 - 0.02, za + 0.34), 'legno_scuro', smussa=0.01))
-    for i in range(3):
-        for j in range(2):
-            x0 = xs0 + 0.02 + i * (xs1 - xs0 - 0.04) / 3
-            x1 = x0 + (xs1 - xs0 - 0.04) / 3 - 0.012
+    ys0, ys1 = W / 2 - 0.42, W / 2 - 0.02
+    # lo schedario è un casellario di pannelli: base, cielo, fianchi, schiena, ripiano e due divisori
+    wc = (xs1 - xs0 - 0.04) / 3
+    p.append(C.box_da('schedario_base', (xs0, ys0, za), (xs1, ys1, za + 0.025), 'legno_scuro', smussa=0.006, seg=1))
+    p.append(C.box_da('schedario_cielo', (xs0, ys0, za + 0.32), (xs1, ys1, za + 0.34), 'legno_scuro', smussa=0.01))
+    p.append(C.box_da('schedario_fianco_sx', (xs0, ys0, za + 0.025), (xs0 + 0.02, ys1, za + 0.32), 'legno_scuro', smussa=0.006, seg=1))
+    p.append(C.box_da('schedario_fianco_dx', (xs0 + 0.02 + 3 * wc - 0.012, ys0, za + 0.025), (xs1, ys1, za + 0.32), 'legno_scuro', smussa=0.006, seg=1))
+    p.append(C.box_da('schedario_schiena', (xs0 + 0.02, ys1 - 0.02, za + 0.025), (xs1 - 0.03, ys1, za + 0.32), 'legno_scuro', smussa=0))
+    p.append(C.box_da('schedario_ripiano', (xs0 + 0.02, ys0, za + 0.165), (xs1 - 0.03, ys1 - 0.02, za + 0.18), 'legno_scuro', smussa=0))
+    for i in (1, 2):
+        x = xs0 + 0.02 + i * wc
+        p.append(C.box_da(f'schedario_divisorio{i}', (x - 0.012, ys0, za + 0.025), (x, ys1 - 0.02, za + 0.32), 'legno_scuro', smussa=0))
+    cassettini = []
+    for j in (1, 0):
+        for i in range(3):
+            x0 = xs0 + 0.02 + i * wc
+            x1 = x0 + wc - 0.012
             z0 = za + 0.025 + j * 0.155
-            p.append(C.box_da(f'cassettino{i}{j}', (x0, W / 2 - 0.43, z0), (x1, W / 2 - 0.415, z0 + 0.14), 'legno_chiaro', smussa=0.006))
-            p.append(C.box(f'maniglietta{i}{j}', (0.06, 0.014, 0.018), ((x0 + x1) / 2, W / 2 - 0.437, z0 + 0.1), 'ottone', smussa=0.006))
-            p.append(C.box(f'etichetta{i}{j}', (0.05, 0.006, 0.025), ((x0 + x1) / 2, W / 2 - 0.433, z0 + 0.06), 'carta', smussa=0.002, seg=1))
+            q = [C.box_da(f'cassettino{i}{j}', (x0, W / 2 - 0.43, z0), (x1, W / 2 - 0.415, z0 + 0.14), 'legno_chiaro', smussa=0.006)]
+            q.append(C.box(f'maniglietta{i}{j}', (0.06, 0.014, 0.018), ((x0 + x1) / 2, W / 2 - 0.437, z0 + 0.1), 'ottone', smussa=0.006))
+            q.append(C.box(f'etichetta{i}{j}', (0.05, 0.006, 0.025), ((x0 + x1) / 2, W / 2 - 0.433, z0 + 0.06), 'carta', smussa=0.002, seg=1))
+            # cassettino aperto in alto, pieno di schede in piedi con un separatore colorato
+            q += _scatola(f'cassettino_scatola{i}{j}', (x0 + 0.008, W / 2 - 0.415, z0 + 0.008), (x1 - 0.008, ys1 - 0.025, z0 + 0.12), 'legno_chiaro', s=0.008, smussa=0)
+            q.append(C.box(f'schede{i}{j}', (x1 - x0 - 0.035, 0.26, 0.09), ((x0 + x1) / 2, 0.14, z0 + 0.016 + 0.045), 'carta', smussa=0))
+            sep = ('cartella_azzurra', 'cartella_rossa', 'cartella_gialla', 'plastica_verde')[(i + 3 * j) % 4]
+            q.append(C.box(f'separatore{i}{j}', (x1 - x0 - 0.035, 0.004, 0.11), ((x0 + x1) / 2, 0.05 + 0.04 * i, z0 + 0.016 + 0.055), sep, smussa=0))
+            cassettini.append(C.unisci(f'E3_Cassettino_{len(cassettini) + 1}', q, ((x0 + x1) / 2, W / 2 - 0.43, z0 + 0.07)))
     libri('libri_alzata', -0.2, L / 2 - 0.05, W / 2 - 0.19, za + 0.03, -1, p, seme=7, hmax=0.26, prof=0.15, pieno=0.95)
     # cartello PRESTITO su due ritti, sopra la fila di libri
     zc0, zc1 = 1.1, 1.3
@@ -153,26 +190,68 @@ def _banco():
     p.append(C.box('timbro_base', (0.07, 0.04, 0.02), (0.5, -0.08, H + 0.01), 'plastica_nera', smussa=0.004))
     for k in range(4):
         p.append(C.box(f'reso{k}', (0.16 - 0.01 * k, 0.23 - 0.012 * k, 0.03 + 0.008 * (k % 2)), (0.72, 0.0, H + 0.017 + k * 0.035), COPERTINE[(k * 3 + 1) % len(COPERTINE)], smussa=0.004, seg=1, rot=(0, 0, 0.12 * ((-1) ** k))))
-    return C.unisci('E3_BancoPrestito', p)
+    banco = C.unisci('E3_BancoPrestito', p)
+    for o in cassetti + cassettini:
+        C.figlio(o, banco)
+    return banco, cassetti[::-1], cassettini
+
+
+def _scatola(nome, p0, p1, mat, s=0.01, smussa=0.002):
+    """Scatola del cassetto, aperta in alto: fondo, due fianchi e il retro (il davanti è il frontale)."""
+    (x0, y0, z0), (x1, y1, z1) = p0, p1
+    q = [C.box_da(nome + '_fondo', (x0, y0, z0), (x1, y1, z0 + s), mat, smussa=0)]
+    for sx in (-1, 1):
+        xa = x0 if sx < 0 else x1 - s
+        q.append(C.box_da(f'{nome}_fianco{sx}', (xa, y0, z0), (xa + s, y1, z1), mat, smussa=smussa, seg=1))
+    q.append(C.box_da(nome + '_retro', (x0 + s, y1 - s, z0), (x1 - s, y1, z1), mat, smussa=smussa, seg=1))
+    return q
+
+
+def _dentro_cassetto(k, xm, z, q):
+    """Qualcosa in ogni cassetto del banco: dal basso, due registri vecchi; libri da riparare; le schede del prestito."""
+    if k == 0:
+        for j, col in enumerate(('legno_scuro', 'stoffa_verde')):
+            q.append(C.box(f'registro_vecchio{j}', (0.24, 0.32, 0.04), (xm + 0.02 * j, 0.0 - 0.02 * j, z + 0.02 + j * 0.04), col, smussa=0.004, seg=1, rot=(0, 0, 0.06 * j)))
+    elif k == 1:
+        for j, col in enumerate(('stoffa_rossa', 'cartella_gialla', 'stoffa_blu')):
+            q.append(C.box(f'da_riparare{j}', (0.16, 0.23, 0.035), (xm - 0.04 + 0.05 * (j % 2), -0.1 + 0.2 * (j // 2), z + 0.0175 + 0.035 * (j % 2)), col, smussa=0.004, seg=1, rot=(0, 0, 0.15 * (j - 1))))
+    else:
+        q.append(C.box('schede_prestito', (0.1, 0.15, 0.05), (xm - 0.07, -0.08, z + 0.025), 'carta', smussa=0.004, seg=1))
+        q.append(C.box('elastico', (0.104, 0.012, 0.052), (xm - 0.07, -0.08, z + 0.025), 'plastica_rossa', smussa=0.002, seg=1))
+        for j, col in enumerate(('plastica_blu', 'plastica_rossa', 'inchiostro')):
+            q.append(C.cil(f'penna{j}', 0.006, 0.14, (xm + 0.08, 0.02 + 0.03 * j, z + 0.006), col, asse='Y', seg=6))
 
 
 def costruisci(contorno=True):
     C.collezione('E3 Biblioteca')
     scaffale = _scaffale()
     tavolo = _tavolo()
-    banco = _banco()
+    banco, cassetti, cassettini = _banco()
     radici = [scaffale, tavolo, banco]
 
     cont = []
     if contorno:
         cont = C.plastico(-2.6, -1.45, 2.4, 0.95, muri=('N', 'W'), alto=2.3, zoccolo=1.2)
 
+    y0 = [o.location.y for o in cassetti + cassettini]
+
     def posa():
         banco.location = (-1.55, 0.6, 0)
         scaffale.location = (1.4, 0.3, 0)
         tavolo.location = (-0.6, -0.75, 0)
 
+    def posa_aperto():
+        # il banco da vicino: due cassetti e due cassettini dello schedario tirati fuori
+        posa()
+        tavolo.hide_render = True          # sta davanti al banco: in questa vista copre i cassetti
+        corse = [0.3, 0.0, 0.18] + [0.0, 0.2, 0.0, 0.12, 0.0, 0.0]
+        for o, y, d in zip(cassetti + cassettini, y0, corse):
+            o.location.y = y - d
+
+    mobili = cassetti + cassettini
     return {
         'nome': NOME, 'radici': radici, 'contorno': cont,
-        'viste': [dict(nome='', azimut=28, quota=22, lente=50, posa=posa, inquadra=radici + cont, margine=0.95, lato=(1300, 1000))],
+        'pezzi': {o.name[3:].lower(): o for o in mobili},
+        'viste': [dict(nome='', azimut=28, quota=22, lente=50, posa=posa, inquadra=radici + cont, margine=0.95, lato=(1300, 1000)),
+                  dict(nome='aperto', azimut=16, quota=26, lente=50, posa=posa_aperto, inquadra=[banco] + mobili, margine=0.9, lato=(1200, 1000))],
     }

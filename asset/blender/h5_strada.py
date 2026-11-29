@@ -6,10 +6,14 @@
 #   H5_Strada        tratto di una corsia d'asfalto 2,00 × 3,50 m (piano a 0,00) con un pezzo di linea tratteggiata
 #                    sul bordo -Y (la mezzeria); si accosta ogni 2,00 m.
 #   H5_Lampione      palo di 6,50 m con il braccio verso -Y e la lampada; origine al piede del palo.
+#     H5_Portello    figlio del lampione: il portello d'ispezione dei collegamenti elettrici, in basso sul palo verso -Y
+#                    (0,12 × 0,35 m, da 0,40 a 0,75 m); dietro c'è il vano con la morsettiera e il fusibile.
+#                    Perno sull'asse della cerniera, spigolo davanti a sinistra (x = -0,06, y = -0,14); si apre
+#                    ruotando su Z da 0 a -100°.
 #   H5_Divieto       cartello rotondo di divieto di sosta su palo (2,60 m); il cartello guarda -Y.
 #   H5_SensoUnico    cartello rettangolare di senso unico (freccia verso +X) su palo; il cartello guarda -Y.
 #   H5_Pericolo      cartello triangolare di pericolo generico (punto esclamativo) su palo; il cartello guarda -Y.
-# Nessuna parte mobile. Cartelli generici del codice della strada, senza marchi né scritte di luoghi.
+# Cartelli generici del codice della strada, senza marchi né scritte di luoghi.
 import math
 import bpy, bmesh
 import comune as C
@@ -84,9 +88,16 @@ def _lampione():
     p = []
     H = 6.2
     prof = [(0.13, 0.0), (0.13, 0.9), (0.1, 0.95), (0.085, 1.2), (0.06, H)]
-    p.append(C.tornio('palo', prof, (0, 0, 0), 'ferro_scuro', seg=14))
+    palo = C.tornio('palo', prof, (0, 0, 0), 'ferro_scuro', seg=14)
+    # dietro il portello, il vano dei collegamenti scavato nel palo (profondo 9 cm), con la morsettiera e il fusibile
+    C.buca(palo, 'vano', (0.09, 0.16, 0.31), (0, -0.12, 0.575))
+    p.append(palo)
+    p.append(C.box_da('morsettiera', (-0.03, -0.055, 0.5), (0.03, -0.04, 0.62), 'plastica_grigia', smussa=0.004, seg=1))
+    for k in range(3):
+        p.append(C.box_da(f'morsetto{k}', (-0.025 + k * 0.018, -0.065, 0.585), (-0.013 + k * 0.018, -0.055, 0.605), 'ottone', smussa=0))
+    p.append(C.cil('fusibile', 0.008, 0.06, (0.0, -0.06, 0.66), 'plastica_bianca', seg=8))
+    p.append(C.box_da('cavi', (-0.012, -0.05, 0.42), (0.012, -0.04, 0.5), 'gomma_nera', smussa=0))
     p.append(C.box_da('plinto', (-0.22, -0.22, -0.02), (0.22, 0.22, 0.08), 'cemento', smussa=0.015))
-    p.append(C.box_da('portello', (-0.06, -0.14, 0.4), (0.06, -0.11, 0.75), 'ferro_medio', smussa=0.008))
     p.append(C.cil('anello', 0.11, 0.05, (0, 0, 0.95), 'ferro_medio', seg=14))
     # braccio curvo verso -Y e lampada a piatto, con la luce sotto
     p.append(C.tubo('braccio', [(0, 0, H - 0.3), (0, -0.15, H + 0.2), (0, -0.7, H + 0.4), (0, -1.4, H + 0.38)], 0.045, 'ferro_scuro', seg=10))
@@ -95,7 +106,12 @@ def _lampione():
     yl = -1.7
     p.append(C.box('lampada', (0.36, 0.7, 0.12), (0, yl, H + 0.33), 'plastica_grigia', smussa=0.04, seg=3, rot=(math.radians(-5), 0, 0)))
     p.append(C.box('lampada_vetro', (0.28, 0.56, 0.03), (0, yl - 0.01, H + 0.265), 'luce_neon', smussa=0.01, rot=(math.radians(-5), 0, 0)))
-    return C.unisci('H5_Lampione', p, (0, 0, 0))
+    lamp = C.unisci('H5_Lampione', p, (0, 0, 0))
+    q = [C.box_da('portello', (-0.06, -0.14, 0.4), (0.06, -0.11, 0.75), 'ferro_medio', smussa=0.008)]
+    q.append(C.cil('portello_serratura', 0.009, 0.006, (0.035, -0.142, 0.575), 'inchiostro', asse='Y', seg=8))
+    portello = C.unisci('H5_Portello', q, (-0.06, -0.14, 0))
+    C.figlio(portello, lamp)
+    return lamp, portello
 
 
 # ---------------------------------------------------------------- cartelli
@@ -148,7 +164,7 @@ def costruisci(contorno=True):
     C.collezione('H5 Strada')
     marc = _marciapiede()
     strada = _strada()
-    lamp = _lampione()
+    lamp, portello = _lampione()
     divieto = _divieto()
     senso = _senso_unico()
     pericolo = _pericolo()
@@ -178,7 +194,13 @@ def costruisci(contorno=True):
         senso.location = (2.0, -0.55, MH)
         pericolo.location = (3.6, -0.55, MH)
 
+    def posa_aperto():
+        # il piede del lampione da vicino, con il portello aperto
+        posa()
+        portello.rotation_euler.z = math.radians(-100)
+
     return {
-        'nome': NOME, 'radici': radici, 'contorno': cont + copie,
-        'viste': [dict(nome='', azimut=22, quota=16, lente=40, posa=posa, inquadra=radici + cont + copie, margine=0.95, lato=(1300, 1000))],
+        'nome': NOME, 'radici': radici, 'contorno': cont + copie, 'pezzi': {'portello': portello},
+        'viste': [dict(nome='', azimut=22, quota=16, lente=40, posa=posa, inquadra=radici + cont + copie, margine=0.95, lato=(1300, 1000)),
+                  dict(nome='aperto', azimut=28, quota=14, lente=50, posa=posa_aperto, inquadra=[portello], margine=0.22, lato=(900, 1000))],
     }

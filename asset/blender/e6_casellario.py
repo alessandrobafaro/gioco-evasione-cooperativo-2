@@ -5,9 +5,11 @@
 # cassetta 0,90 × 0,60 m.
 #
 # Oggetti per il gioco (un kit: le radici sono esportate nell'origine; origine a terra al centro dell'ingombro):
-#   E6_Casellario       scaffale metallico a quattro piani con 16 sacchi numerati (da 101 a 116), davanti verso -Y.
-#                       I sacchi fanno parte dello scaffale; per prenderne uno, si nasconde e si fa comparire un
-#                       sacco sciolto (stessa forma) in mano al giocatore.
+#   E6_Casellario       scaffale metallico a quattro piani per 16 sacchi numerati (da 101 a 116), davanti verso -Y;
+#                       il posto del 116 è vuoto. Nessuno sportello né cassetto: è uno scaffale aperto.
+#     E6_Sacco_101…115  figli del casellario: i sacchi di tela con gli abiti civili, uno per oggetto (con il laccio e
+#                       il cartellino col numero); origine al centro della faccia di sotto, sul piano dello scaffale
+#                       (z = 0,12 / 0,60 / 1,08 / 1,56). Si prendono staccandoli dallo scaffale.
 #   E6_CassettaValori   cassa blindata a terra, davanti (lucchetto) verso -Y; dentro, un vassoio a scomparti con
 #                       buste, orologio, telefono, chiavi di casa e portafoglio
 #     E6_Coperchio      figlio della cassetta; perno sull'asse delle cerniere (orlo di dietro, in alto);
@@ -15,6 +17,7 @@
 import math
 import bpy
 import random
+from mathutils import Matrix
 import comune as C
 
 NOME = 'E6-casellario'
@@ -86,7 +89,8 @@ def _casellario():
             p.append(C.box(f'etichetta{i}', (0.22, 0.006, 0.02), (-SL / 2 + 0.25, -SP / 2 - 0.003, z - 0.0125), 'targhetta', smussa=0.002, seg=1))
     for s in (-1, 1):
         p.append(C.tubo(f'crociera{s}', [(-s * (SL / 2 - 0.04), SP / 2 - 0.02, 0.15), (s * (SL / 2 - 0.04), SP / 2 - 0.02, SH - 0.1)], 0.007, 'ferro_scuro'))
-    # i sacchi: quattro per piano
+    # i sacchi: quattro per piano, ognuno un oggetto a parte (si prendono)
+    sacchi = []
     n = 101
     for i, z in enumerate(LIV):
         for j in range(4):
@@ -94,9 +98,15 @@ def _casellario():
                 n += 1
                 continue                  # un posto vuoto: il sacco è stato ritirato
             x = -SL / 2 + 0.29 + j * (SL - 0.58) / 3 + rnd.uniform(-0.03, 0.03)
-            _sacco(f'sacco{n}', x, rnd.uniform(-0.03, 0.02), z, n, rnd, p)
+            y = rnd.uniform(-0.03, 0.02)
+            q = []
+            _sacco(f'sacco{n}', x, y, z, n, rnd, q)
+            sacchi.append(C.unisci(f'E6_Sacco_{n}', q, (x, y, z)))
             n += 1
-    return C.unisci('E6_Casellario', p)
+    cas = C.unisci('E6_Casellario', p)
+    for o in sacchi:
+        C.figlio(o, cas)
+    return cas, sacchi
 
 
 def _cassetta():
@@ -183,7 +193,7 @@ def _lucchetto():
 
 def costruisci(contorno=True):
     C.collezione('E6 Casellario')
-    cas = _casellario()
+    cas, sacchi = _casellario()
     cassa, cop = _cassetta()
 
     cont = []
@@ -202,7 +212,18 @@ def costruisci(contorno=True):
             luc.location = (0.8, -1.3, 0.0125)
             luc.rotation_euler = (math.radians(90), 0, math.radians(30))
 
+    def posa_aperto():
+        # due sacchi tolti dallo scaffale e posati a terra davanti; il coperchio della cassetta resta aperto
+        posa()
+        bpy.context.view_layer.update()
+        dove = {'E6_Sacco_106': ((0.35, -0.75, 0.0), 0.5), 'E6_Sacco_111': ((-0.3, -0.95, 0.0), -0.3)}
+        for o in sacchi:
+            if o.name in dove:
+                (x, y, z), rz = dove[o.name]
+                o.matrix_world = Matrix.Translation((x, y, z)) @ Matrix.Rotation(rz, 4, 'Z')
+
     return {
-        'nome': NOME, 'radici': [cas, cassa], 'contorno': cont, 'pezzi': {'coperchio': cop},
-        'viste': [dict(nome='', azimut=24, quota=20, lente=50, posa=posa, inquadra=[cas, cassa, cop] + cont, margine=0.95, lato=(1300, 1100))],
+        'nome': NOME, 'radici': [cas, cassa], 'contorno': cont, 'pezzi': {'coperchio': cop, **{o.name[3:].lower(): o for o in sacchi}},
+        'viste': [dict(nome='', azimut=24, quota=20, lente=50, posa=posa, inquadra=[cas, cassa, cop] + sacchi + cont, margine=0.95, lato=(1300, 1100)),
+                  dict(nome='aperto', azimut=24, quota=20, lente=50, posa=posa_aperto, inquadra=[cas, cassa, cop] + sacchi + cont, margine=0.95, lato=(1300, 1100))],
     }

@@ -10,7 +10,13 @@
 #   E8_DistributoreSnack davanti verso -Y: vetrina con cinque piani di merendine, tastiera a destra
 #     E8_Ribalta         figlia del distributore: la ribalta del vano di prelievo; perno sull'orlo alto,
 #                        si spinge dentro ruotando su X da 0 a +60°
-#   E8_DistributoreCaffe davanti verso -Y: pannello illustrato, pulsanti, vano del bicchiere illuminato
+#   E8_DistributoreCaffe davanti verso -Y: pannello illustrato, pulsanti, vano del bicchiere illuminato; in basso il
+#                        vano dei rifiuti (secchio dei liquidi e cassetto dei fondi), profondo 0,40 m
+#     E8_SportelloServizio figlio del distributore del caffè: lo sportello di servizio con la serratura (0,65 × 0,28 m);
+#                        perno sull'asse delle cerniere, sullo spigolo davanti a sinistra (x = -0,325, y = -0,292);
+#                        si apre ruotando su Z da 0 a -105°
+# Il banco ha sul davanti (lato dei detenuti) quattro pannelli di rivestimento fissi, e dal lato dello spaccio è
+# chiuso: non ha ante né cassetti. Il pannello frontale dei distributori non si apre.
 import math
 import random
 import comune as C
@@ -159,7 +165,7 @@ def _snack():
 
 def _caffe():
     p = []
-    _cassa('cassa', 'bianco_smalto', p)
+    corpo = _cassa('cassa', 'bianco_smalto', p)
     yf = -DP / 2 + 0.02
     # pannello illustrato: tazzina fumante su fondo marrone
     x0, x1, z0, z1 = -DW / 2 + 0.05, DW / 2 - 0.22, 0.95, DH - 0.1
@@ -190,18 +196,32 @@ def _caffe():
     p.append(C.box_da('vano_griglia', (vx0, yf - 0.1, vz0), (vx1, yf - 0.03, vz0 + 0.02), 'ferro_medio', smussa=0.004))
     p.append(C.tornio('bicchierino', [(0.0, vz0 + 0.02), (0.025, vz0 + 0.02), (0.033, vz0 + 0.11), (0.031, vz0 + 0.11)], ((vx0 + vx1) / 2, yf - 0.065, 0), 'plastica_bianca', seg=12))
     p.append(C.cil('bicchierino_caffe', 0.029, 0.004, ((vx0 + vx1) / 2, yf - 0.065, vz0 + 0.1), 'e8_marrone_caffe', seg=12))
-    # sportello di servizio con la serratura, in basso
-    p.append(C.box_da('servizio', (-DW / 2 + 0.05, yf - 0.012, 0.12), (DW / 2 - 0.05, yf + 0.002, 0.4), 'bianco_smalto', smussa=0.008))
-    p.append(C.cil('serratura', 0.018, 0.012, (DW / 2 - 0.12, yf - 0.018, 0.3), 'acciaio_anello', asse='Y', smussa=0.004, seg=10))
+    # dietro lo sportello di servizio: il vano dei rifiuti, scavato nel mobile (il foro esce dal davanti e si ferma
+    # a 0,40 m di profondità: verificato che il .glb lo tiene vuoto), con il secchio dei liquidi e il cassetto dei fondi
+    vx0, vx1, vz0, vz1 = -DW / 2 + 0.07, DW / 2 - 0.07, 0.14, 0.38
+    C.buca(corpo, 'vano_rifiuti', (vx1 - vx0, 0.42 * 2, vz1 - vz0), ((vx0 + vx1) / 2, yf, (vz0 + vz1) / 2))
+    p.append(C.box_da('vano_fondo', (vx0, yf + 0.405, vz0), (vx1, yf + 0.42, vz1), 'ferro_medio', smussa=0))
+    p.append(C.tornio('secchio', [(0.0, vz0), (0.085, vz0), (0.095, vz0 + 0.2), (0.09, vz0 + 0.2), (0.08, vz0 + 0.012), (0.0, vz0 + 0.012)], (-0.15, yf + 0.2, 0), 'plastica_grigia', seg=14))
+    p.append(C.cil('secchio_liquido', 0.083, 0.004, (-0.15, yf + 0.2, vz0 + 0.1), 'e8_marrone_caffe', seg=14))
+    p.append(C.box_da('cassetto_fondi', (0.0, yf + 0.06, vz0), (0.26, yf + 0.36, vz0 + 0.16), 'plastica_nera', smussa=0.008))
+    p.append(C.box_da('fondi', (0.015, yf + 0.075, vz0 + 0.16), (0.245, yf + 0.345, vz0 + 0.17), 'e8_marrone_caffe', smussa=0.004, seg=1))
     p.append(C.box_da('fascia', (-DW / 2 - 0.004, yf - 0.006, DH - 0.06), (DW / 2 + 0.004, DP / 2 + 0.004, DH - 0.03), 'e8_marrone_caffe', smussa=0.006))
-    return C.unisci('E8_DistributoreCaffe', p)
+    caffe = C.unisci('E8_DistributoreCaffe', p)
+    # sportello di servizio con la serratura, in basso: si apre sulle cerniere a sinistra
+    q = [C.box_da('servizio', (-DW / 2 + 0.05, yf - 0.012, 0.12), (DW / 2 - 0.05, yf + 0.002, 0.4), 'bianco_smalto', smussa=0.008)]
+    q.append(C.cil('serratura', 0.018, 0.012, (DW / 2 - 0.12, yf - 0.018, 0.3), 'acciaio_anello', asse='Y', smussa=0.004, seg=10))
+    for z in (0.16, 0.36):
+        q.append(C.cil(f'cerniera{z}', 0.008, 0.04, (-DW / 2 + 0.05, yf - 0.012, z), 'ferro_medio', seg=8))
+    sv = C.unisci('E8_SportelloServizio', q, (-DW / 2 + 0.05, yf - 0.012, 0))
+    C.figlio(sv, caffe)
+    return caffe, sv
 
 
 def costruisci(contorno=True):
     C.collezione('E8 Spaccio e distributori')
     banco, sp = _banco()
     snack, rib = _snack()
-    caffe = _caffe()
+    caffe, sv = _caffe()
 
     cont = []
     if contorno:
@@ -213,7 +233,14 @@ def costruisci(contorno=True):
         snack.location = (1.75, 0.33, 0)
         caffe.location = (2.6, 0.33, 0)
 
+    def posa_aperto():
+        # i distributori da vicino: la ribalta spinta dentro e lo sportello di servizio del caffè aperto
+        posa()
+        rib.rotation_euler.x = math.radians(60)
+        sv.rotation_euler.z = math.radians(-105)
+
     return {
-        'nome': NOME, 'radici': [banco, snack, caffe], 'contorno': cont, 'pezzi': {'sportello': sp, 'ribalta': rib},
-        'viste': [dict(nome='', azimut=22, quota=14, lente=50, posa=posa, inquadra=[banco, sp, snack, rib, caffe] + cont, margine=0.95, lato=(1400, 1000))],
+        'nome': NOME, 'radici': [banco, snack, caffe], 'contorno': cont, 'pezzi': {'sportello': sp, 'ribalta': rib, 'sportello_servizio': sv},
+        'viste': [dict(nome='', azimut=22, quota=14, lente=50, posa=posa, inquadra=[banco, sp, snack, rib, caffe, sv] + cont, margine=0.95, lato=(1400, 1000)),
+                  dict(nome='aperto', azimut=28, quota=16, lente=50, posa=posa_aperto, inquadra=[snack, rib, caffe, sv], margine=0.9, lato=(1200, 1100))],
     }

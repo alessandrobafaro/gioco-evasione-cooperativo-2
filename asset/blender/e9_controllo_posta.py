@@ -7,15 +7,28 @@
 #                     la pila della posta da aprire, il taglierino, il timbro con il tampone, la vaschetta
 #                     "CONTROLLATO". Si siede dai due lati lunghi (±Y).
 #     E9_Pacco        figlio del tavolo: il pacco aperto, da frugare (vestiti e una scatola di biscotti);
-#                     origine al centro del fondo, sul piano del tavolo. Nessuna parte mobile.
+#                     origine al centro del fondo, sul piano del tavolo. I lembi sono fissi, già aperti.
+#       E9_Maglione, E9_Maglietta, E9_Pantaloni  figli del pacco: i vestiti piegati dentro (il maglione sul fondo,
+#                     maglietta e pantaloni sopra); origine al centro della faccia di sotto. Si prendono.
+#       E9_MagliettaVerde  figlio del pacco: la maglietta tirata fuori e lasciata sul lembo davanti (inclinata);
+#                     origine al centro della faccia di sotto. Si prende.
+#       E9_Latta      figlio del pacco: la latta dei biscotti aperta, appoggiata sui pantaloni; origine al centro del
+#                     fondo. Si prende.
+#     E9_CoperchioLatta  figlio del tavolo: il coperchio della latta, lasciato sul tavolo; origine al centro della
+#                     faccia di sotto. Si prende e si rimette sulla latta (sta 0,09 m sopra il suo fondo).
 #   E9_Lettera        lettera aperta sulla sua busta tagliata, da raccogliere: origine al centro, distesa sul
 #                     piano XY (nell'anteprima sta sul tavolo).
 #   E9_Registratore   origine a terra al centro, davanti verso -Y, retro contro il muro: mobile d'acciaio con
 #                     sopra il registratore a quattro linee (display e lucina REC per ogni telefono), le cuffie
-#                     appese, il registro delle chiamate. Nessuna parte mobile.
+#                     appese, il registro delle chiamate. Il mobile è vuoto, a pannelli, con un ripiano (dentro
+#                     raccoglitori, nastri e il gruppo di continuità). Le quattro unità del registratore sono fisse.
+#     E9_Anta_1       figlia del registratore: l'anta sinistra; perno sull'asse delle cerniere, spigolo davanti a
+#                     sinistra (x = -0,575, y = -0,22); si apre ruotando su Z da 0 a -105°
+#     E9_Anta_2       figlia del registratore: l'anta destra, con la serratura; perno sullo spigolo davanti a destra
+#                     (x = +0,575, y = -0,22); si apre ruotando su Z da 0 a +105°
 import math
 import bpy
-from mathutils import Matrix
+from mathutils import Matrix, Vector
 import comune as C
 
 NOME = 'E9-controllo-posta'
@@ -140,9 +153,9 @@ def _tavolo():
     p += sposta(_busta('aperta1', 0.22, 0.11, 'carta', tagliata=True), 0.4, 0.29, z, 0.1)
     p += sposta(_foglio('foglio2', righe=6), 0.5, 0.0, z, 0.3)
     p += sposta(_busta('aperta2', 0.22, 0.11, 'bianco_smalto', 'plastica_blu', tagliata=True), 0.52, -0.33, z, -0.15)
-    # il coperchio della latta dei biscotti, tolto e lasciato sul tavolo
-    p.append(C.cil('coperchio_latta', 0.09, 0.016, (-0.24, -0.33, z + 0.008), 'e9_latta', seg=16))
-    p.append(C.cil('coperchio_orlo', 0.092, 0.006, (-0.24, -0.33, z + 0.003), 'ottone', seg=16))
+    # il coperchio della latta dei biscotti, tolto e lasciato sul tavolo (oggetto a parte: si rimette sulla latta)
+    coperchio = C.unisci('E9_CoperchioLatta', [C.cil('coperchio_latta', 0.09, 0.016, (-0.24, -0.33, z + 0.008), 'e9_latta', seg=16),
+                                                C.cil('coperchio_orlo', 0.092, 0.006, (-0.24, -0.33, z + 0.003), 'ottone', seg=16)], (-0.24, -0.33, z))
     # il taglierino giallo con la lama fuori
     t = []
     t.append(C.box('taglierino', (0.15, 0.03, 0.02), (0, 0, 0.01), 'plastica_gialla', smussa=0.008, seg=2))
@@ -176,6 +189,7 @@ def _tavolo():
         v.append(C.box(f'vasca_lettera{k}', (0.22, 0.3, 0.003), (0.004 * k, 0.006 * k, sp + 0.002 + k * 0.004), mat, smussa=0.001, seg=1, rot=(0, 0, 0.04 * (k - 1.5))))
     p += sposta(v, 0.86, 0.2, z, 0.0)
     tavolo = C.unisci('E9_Tavolo', p)
+    C.figlio(coperchio, tavolo)
     pacco = _pacco()
     pacco.location = (-0.38, 0.08, TH)
     pacco.rotation_euler.z = math.radians(-6)
@@ -221,9 +235,11 @@ def _pacco():
     for k, l in enumerate((0.11, 0.09, 0.1)):
         p.append(C.box(f'etichetta_riga{k}', (l, 0.002, 0.007), (-0.08 - 0.065 + l / 2 + 0.01, -b - 0.0025, PH * 0.45 + 0.022 - k * 0.022), 'inchiostro', smussa=0))
     # dentro: un maglione piegato sul fondo, una maglietta e i pantaloni piegati sopra, la latta dei biscotti
-    p.append(C.box('maglione', (PL - 0.03, PW - 0.03, 0.08), (0, 0.0, t + 0.04), 'stoffa_rossa', smussa=0.025, seg=2))
-    p.append(C.box('maglietta', (0.19, 0.22, 0.035), (-0.095, 0.01, t + 0.08 + 0.0175), 'stoffa_grigia', smussa=0.012, seg=2, rot=(0, 0, 0.12)))
-    p.append(C.box('pantaloni', (0.19, 0.25, 0.04), (0.1, 0.0, t + 0.08 + 0.02), 'stoffa_blu', smussa=0.014, seg=2, rot=(0, 0, -0.06)))
+    # (ogni vestito e la latta sono oggetti a parte, figli del pacco: si tirano fuori)
+    figli = []
+    figli.append(C.unisci('E9_Maglione', [C.box('maglione', (PL - 0.03, PW - 0.03, 0.08), (0, 0.0, t + 0.04), 'stoffa_rossa', smussa=0.025, seg=2)], (0, 0, t)))
+    figli.append(C.unisci('E9_Maglietta', [C.box('maglietta', (0.19, 0.22, 0.035), (-0.095, 0.01, t + 0.08 + 0.0175), 'stoffa_grigia', smussa=0.012, seg=2, rot=(0, 0, 0.12))], (-0.095, 0.01, t + 0.08)))
+    figli.append(C.unisci('E9_Pantaloni', [C.box('pantaloni', (0.19, 0.25, 0.04), (0.1, 0.0, t + 0.08 + 0.02), 'stoffa_blu', smussa=0.014, seg=2, rot=(0, 0, -0.06))], (0.1, 0.0, t + 0.08)))
     # una maglietta verde tirata fuori e lasciata sul lembo davanti
     al = math.radians(115)
     rx = math.pi / 2 + al
@@ -236,18 +252,22 @@ def _pacco():
     M = Matrix.Translation((-0.07, cy + ny * 0.01, cz + nz * 0.01)) @ Matrix.Rotation(rx, 4, 'X')
     for o in m:
         o.matrix_basis = M @ o.matrix_basis
-    p += m
+    figli.append(C.unisci('E9_MagliettaVerde', m, tuple(M @ Vector((0, 0, -0.007)))))
     # la latta dei biscotti, aperta, con i biscotti in vista
     xl, yl = 0.1, 0.0
     zl = t + 0.12
-    p.append(C.cil('latta', 0.085, 0.09, (xl, yl, zl + 0.045), 'e9_latta', seg=16))
-    p.append(C.cil('latta_bordo', 0.087, 0.012, (xl, yl, zl + 0.084), 'ottone', seg=16))
-    p.append(C.cil('latta_carta', 0.078, 0.004, (xl, yl, zl + 0.091), 'carta', seg=16))
+    q = [C.cil('latta', 0.085, 0.09, (xl, yl, zl + 0.045), 'e9_latta', seg=16)]
+    q.append(C.cil('latta_bordo', 0.087, 0.012, (xl, yl, zl + 0.084), 'ottone', seg=16))
+    q.append(C.cil('latta_carta', 0.078, 0.004, (xl, yl, zl + 0.091), 'carta', seg=16))
     for k in range(5):
         an = 2 * math.pi * k / 5 + 0.3
         rr = 0.045 if k else 0.0
-        p.append(C.cil(f'biscotto{k}', 0.026, 0.012, (xl + rr * math.cos(an), yl + rr * math.sin(an), zl + 0.093 + 0.006), 'pane', seg=12))
-    return C.unisci('E9_Pacco', p, (0, 0, 0))
+        q.append(C.cil(f'biscotto{k}', 0.026, 0.012, (xl + rr * math.cos(an), yl + rr * math.sin(an), zl + 0.093 + 0.006), 'pane', seg=12))
+    figli.append(C.unisci('E9_Latta', q, (xl, yl, zl)))
+    pacco = C.unisci('E9_Pacco', p, (0, 0, 0))
+    for o in figli:
+        C.figlio(o, pacco)
+    return pacco
 
 
 # ---------------------------------------------------------------- lettera da raccogliere
@@ -297,18 +317,26 @@ def _lettera():
 def _registratore():
     p = []
     a, b = RW / 2, RP / 2
-    # mobile d'acciaio a due ante, con le feritoie di aerazione
-    p.append(C.box_da('mobile', (-a, -b + 0.02, 0.07), (a, b, RH - 0.03), 'grigio_armadio', smussa=0.012, seg=2))
+    # mobile d'acciaio a due ante, con le feritoie di aerazione: vuoto, a pannelli, con un ripiano a metà
+    t = 0.02
+    for s in (-1, 1):
+        p.append(C.box_da(f'fianco{s}', (s * a - t * (s > 0), -b + 0.02, 0.07), (s * a + t * (s < 0), b, RH - 0.03), 'grigio_armadio', smussa=0.012, seg=2))
+    p.append(C.box_da('schiena', (-a + t, b - t, 0.07), (a - t, b, RH - 0.03), 'grigio_armadio', smussa=0.004, seg=1))
+    p.append(C.box_da('fondo', (-a + t, -b + 0.02, 0.07), (a - t, b - t, 0.1), 'grigio_armadio', smussa=0.004, seg=1))
+    p.append(C.box_da('cielo', (-a + t, -b + 0.02, RH - 0.06), (a - t, b - t, RH - 0.03), 'grigio_armadio', smussa=0.004, seg=1))
+    p.append(C.box_da('ripiano', (-a + t, -b + 0.04, 0.42), (a - t, b - t, 0.435), 'grigio_armadio', smussa=0.003, seg=1))
     p.append(C.box_da('zoccolo', (-a + 0.03, -b + 0.05, 0), (a - 0.03, b - 0.03, 0.075), 'ferro_scuro', smussa=0.006, seg=1))
     p.append(C.box_da('piano', (-a - 0.01, -b, RH - 0.03), (a + 0.01, b + 0.005, RH), 'ferro_medio', smussa=0.01, seg=2))
-    for s in (-1, 1):
-        x0, x1 = (-a + 0.025, -0.008) if s < 0 else (0.008, a - 0.025)
-        p.append(C.box_da(f'anta{s}', (x0, -b + 0.005, 0.1), (x1, -b + 0.022, RH - 0.06), 'grigio_armadio', smussa=0.008, seg=1))
-        xm = (x0 + x1) / 2
-        for k in range(3):
-            p.append(C.box(f'feritoia{s}{k}', (0.3, 0.004, 0.014), (xm, -b + 0.004, RH - 0.15 - k * 0.04), 'ferro_scuro', smussa=0))
-        p.append(C.box(f'maniglia{s}', (0.022, 0.025, 0.14), (s * 0.04, -b - 0.006, 0.45), 'ferro_scuro', smussa=0.008, seg=1))
-    p.append(C.cil('serratura', 0.013, 0.01, (0.04, -b + 0.0, 0.58), 'ottone', asse='Y', seg=10))
+    # dentro: in basso i raccoglitori dei tabulati delle chiamate, sul ripiano le scatole dei nastri e il gruppo
+    # di continuità del registratore
+    for k, col in enumerate(('cartella_azzurra', 'cartella_rossa', 'cartella_azzurra', 'cartella_gialla', 'cartella_azzurra')):
+        p.append(C.box_da(f'raccoglitore{k}', (-a + 0.05 + k * 0.075, -0.12, 0.1), (-a + 0.115 + k * 0.075, 0.17, 0.4), col, smussa=0.006, seg=1))
+        p.append(C.box_da(f'raccoglitore_etichetta{k}', (-a + 0.06 + k * 0.075, -0.124, 0.28), (-a + 0.105 + k * 0.075, -0.12, 0.36), 'targhetta', smussa=0))
+    for k in range(6):
+        p.append(C.box_da(f'nastri{k}', (-0.5 + k * 0.07, -0.1, 0.435), (-0.44 + k * 0.07, 0.12, 0.6), 'plastica_nera', smussa=0.004, seg=1))
+        p.append(C.box_da(f'nastri_etichetta{k}', (-0.49 + k * 0.07, -0.104, 0.5), (-0.45 + k * 0.07, -0.1, 0.56), 'targhetta', smussa=0))
+    p.append(C.box_da('ups', (0.2, -0.12, 0.435), (0.5, 0.15, 0.64), 'plastica_nera', smussa=0.012, seg=2))
+    p.append(C.box_da('ups_spia', (0.42, -0.124, 0.58), (0.46, -0.12, 0.6), 'led_verde', smussa=0))
 
     # il registratore: armadietto rack con quattro cassetti, uno per linea
     z0 = RH
@@ -364,14 +392,32 @@ def _registratore():
     reg.append(C.cil('reg_penna_tappo', 0.0065, 0.035, (0.08 + 0.06 * math.cos(0.5), -0.02 + 0.06 * math.sin(0.5), 0.026), 'inchiostro', seg=8))
     reg[-1].rotation_euler = (0, math.pi / 2, 0.5)
     p += sposta(reg, xl, yl, RH, 0.08)
-    return C.unisci('E9_Registratore', p)
+    mobile = C.unisci('E9_Registratore', p)
+
+    # le due ante, con le cerniere sugli spigoli esterni: la sinistra si apre ruotando su Z verso -Y (angolo negativo),
+    # la destra (con la serratura) dall'altra parte (angolo positivo)
+    ante = []
+    for s in (-1, 1):
+        x0, x1 = (-a + 0.025, -0.008) if s < 0 else (0.008, a - 0.025)
+        q = [C.box_da(f'anta{s}', (x0, -b + 0.005, 0.1), (x1, -b + 0.022, RH - 0.06), 'grigio_armadio', smussa=0.008, seg=1)]
+        xm = (x0 + x1) / 2
+        for k in range(3):
+            q.append(C.box(f'feritoia{s}{k}', (0.3, 0.004, 0.014), (xm, -b + 0.004, RH - 0.15 - k * 0.04), 'ferro_scuro', smussa=0))
+        q.append(C.box(f'maniglia{s}', (0.022, 0.025, 0.14), (s * 0.04, -b - 0.006, 0.45), 'ferro_scuro', smussa=0.008, seg=1))
+        if s > 0:
+            q.append(C.cil('serratura', 0.013, 0.01, (0.04, -b + 0.0, 0.58), 'ottone', asse='Y', seg=10))
+        xc = x0 if s < 0 else x1
+        anta = C.unisci(f'E9_Anta_{1 if s < 0 else 2}', q, (xc, -b + 0.005, 0))
+        C.figlio(anta, mobile)
+        ante.append(anta)
+    return mobile, ante
 
 
 def costruisci(contorno=True):
     C.collezione('E9 Controllo della posta')
     tavolo, pacco = _tavolo()
     lettera, zl = _lettera()
-    reg = _registratore()
+    reg, ante = _registratore()
     radici = [tavolo, lettera, reg]
 
     cont = []
@@ -402,9 +448,32 @@ def costruisci(contorno=True):
                 tel.location = (0.0, y, 0)
                 tel.rotation_euler.z = math.radians(90)
 
-    tutti = radici + [pacco] + cont
+    nel_pacco = {o.name: o for o in pacco.children}
+    coperchio = [o for o in tavolo.children if o.name == 'E9_CoperchioLatta'][0]
+    sciolti = list(nel_pacco.values()) + [coperchio]
+
+    def posa_aperto():
+        # le ante del mobile aperte; il maglione e la maglietta tirati fuori dal pacco e posati sul tavolo, la latta
+        # tolta e richiusa con il suo coperchio
+        posa()
+        ante[0].rotation_euler.z = math.radians(-105)
+        ante[1].rotation_euler.z = math.radians(100)
+        bpy.context.view_layer.update()
+        xt, yt = 3.0, -2.1
+
+        def metti(o, x, y, z, rz):
+            o.matrix_world = Matrix.Translation((xt + x, yt + y, TH + z)) @ Matrix.Rotation(rz, 4, 'Z')
+        metti(nel_pacco['E9_Maglione'], -0.12, -0.27, 0.0, 0.1)
+        metti(nel_pacco['E9_Maglietta'], -0.1, -0.28, 0.08, 0.3)
+        metti(nel_pacco['E9_Latta'], -0.06, 0.35, 0.0, 0.0)
+        metti(coperchio, -0.06, 0.35, 0.09, 0.0)
+        lettera.location.x += 0.15
+
+    tutti = radici + [pacco] + ante + sciolti + cont
     return {
-        'nome': NOME, 'radici': radici, 'contorno': cont, 'pezzi': {'pacco': pacco},
+        'nome': NOME, 'radici': radici, 'contorno': cont,
+        'pezzi': {'pacco': pacco, 'anta_1': ante[0], 'anta_2': ante[1], **{o.name[3:].lower(): o for o in sciolti}},
         'viste': [dict(nome='', azimut=34, quota=22, lente=50, posa=posa, inquadra=tutti, margine=0.95, lato=(1300, 1000)),
-                  dict(nome='tavolo', azimut=18, quota=42, lente=50, posa=posa, inquadra=[tavolo, pacco, lettera], margine=0.9, lato=(1300, 900))],
+                  dict(nome='tavolo', azimut=18, quota=42, lente=50, posa=posa, inquadra=[tavolo, pacco, lettera], margine=0.9, lato=(1300, 900)),
+                  dict(nome='aperto', azimut=24, quota=24, lente=50, posa=posa_aperto, inquadra=[reg, tavolo, pacco, lettera] + ante + sciolti, margine=0.95, lato=(1300, 1000))],
     }

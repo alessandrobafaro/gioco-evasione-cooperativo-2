@@ -5,6 +5,9 @@
 # Oggetti per il gioco (a terra sul tetto, origine al centro dell'ingombro, davanti verso -Y):
 #   H4_Altana     garitta 2,80 × 2,80 m su uno zoccolo di 0,45 m, vetrata su tutti i lati, porta e scalini dietro (+Y);
 #                 h 3,50 m al tetto della garitta.
+#     H4_Porta    figlia dell'altana: la porta blindata (0,91 × 2,13 m) con lo spioncino e le maniglie dai due lati.
+#                 Perno sull'asse delle cerniere, a sinistra guardando da dentro (x = -0,48, y = +1,38, filo interno
+#                 del muro); si apre verso dentro ruotando su Z da 0 a -100°.
 #   H4_Faro       figlio dell'altana: la testa del faro (forcella e proiettore). Perno sull'asse del piedistallo,
 #                 in cima (z = 3,92). Ruota su Z (360°, gira tutto); a riposo guarda verso -Y.
 #   H4_Piedistallo  il faro da solo: piedistallo di 1,20 m con la scaletta; origine al piede.
@@ -101,13 +104,12 @@ def _altana():
     p.append(C.cil('sgabello', 0.18, 0.05, (0.1, -0.3, zf + 0.68), 'plastica_rossa', seg=14, smussa=0.012))
     p.append(C.cil('sgabello_gamba', 0.03, 0.65, (0.1, -0.3, zf + 0.33), 'ferro_medio', seg=8))
     p.append(C.cil('sgabello_piede', 0.18, 0.03, (0.1, -0.3, zf + 0.02), 'ferro_medio', seg=14))
-    # porta blindata dietro con gli scalini
-    p.append(C.box_da('porta', (-0.48, a - 0.02, zf + 0.02), (0.43, a + 0.03, zf + 2.15), 'verde_blindo', smussa=0.012))
+    # porta blindata dietro con gli scalini (la porta è un oggetto a parte, vedi sotto)
     p.append(C.box_da('porta_telaio_su', (-0.52, a, zf + 2.15), (0.47, a + 0.05, zf + 2.22), 'ferro_scuro', smussa=0.008))
     for x in (-0.52, 0.43):
         p.append(C.box_da(f'porta_telaio{x}', (x, a, zf), (x + 0.04, a + 0.05, zf + 2.2), 'ferro_scuro', smussa=0.008))
-    p.append(C.box_da('spioncino', (-0.2, a + 0.03, zf + 1.5), (0.15, a + 0.04, zf + 1.8), 'vetro_blindato', smussa=0.005))
-    p.append(C.box_da('maniglia', (0.25, a + 0.03, zf + 1.0), (0.37, a + 0.08, zf + 1.05), 'ferro_medio', smussa=0.01))
+    for z in (zf + 0.3, zf + 1.85):
+        p.append(C.cil(f'cardine{z}', 0.022, 0.1, (-0.48, a - 0.02, z), 'ferro_scuro', seg=10))
     for k in range(2):
         p.append(C.box_da(f'scalino{k}', (-0.55, a + 0.0, 0), (0.5, a + 0.32 * (2 - k), ZB * (k + 1) / 3), 'cemento', smussa=0.012))
     # tetto con il gocciolatoio, piedistallo e faro
@@ -121,7 +123,16 @@ def _altana():
     altana = C.unisci('H4_Altana', p, (0, 0, 0))
     faro = _testa('H4_Faro', ZF)
     C.figlio(faro, altana)
-    return altana, faro
+    # la porta: si apre verso dentro, sulle cerniere a sinistra (x = -0,48, filo interno)
+    q = [C.box_da('porta', (-0.48, a - 0.02, zf + 0.02), (0.43, a + 0.03, zf + 2.15), 'verde_blindo', smussa=0.012)]
+    q.append(C.box_da('spioncino', (-0.2, a + 0.03, zf + 1.5), (0.15, a + 0.04, zf + 1.8), 'vetro_blindato', smussa=0.005))
+    q.append(C.box_da('maniglia', (0.25, a + 0.03, zf + 1.0), (0.37, a + 0.08, zf + 1.05), 'ferro_medio', smussa=0.01))
+    q.append(C.box_da('maniglia_dentro', (0.25, a - 0.07, zf + 1.0), (0.37, a - 0.02, zf + 1.05), 'ferro_medio', smussa=0.01))
+    for z in (zf + 0.42, zf + 1.73):
+        q.append(C.cil(f'cerniera{z}', 0.022, 0.12, (-0.48, a - 0.02, z), 'ferro_scuro', seg=10))
+    porta = C.unisci('H4_Porta', q, (-0.48, a - 0.02, 0))
+    C.figlio(porta, altana)
+    return altana, faro, porta
 
 
 def _faro_da_solo():
@@ -143,7 +154,7 @@ def _faro_da_solo():
 
 def costruisci(contorno=True):
     C.collezione('H4 Altana e faro')
-    altana, faro = _altana()
+    altana, faro, porta = _altana()
     ped, faro2 = _faro_da_solo()
 
     cont = []
@@ -161,7 +172,16 @@ def costruisci(contorno=True):
         ped.location = (3.4, -1.4, 0)
         faro2.rotation_euler.z = math.radians(25)
 
+    def posa_aperto():
+        # l'altana da dietro, con la porta aperta verso dentro; il parapetto nord coprirebbe gli scalini
+        posa()
+        porta.rotation_euler.z = math.radians(-100)
+        for o in cont:
+            if o.name.endswith('_N'):
+                o.hide_render = True
+
     return {
-        'nome': NOME, 'radici': [altana, ped], 'contorno': cont, 'pezzi': {'faro': faro, 'faro_palo': faro2},
-        'viste': [dict(nome='', azimut=30, quota=16, lente=45, posa=posa, inquadra=[altana, faro, ped, faro2] + cont, margine=0.95, lato=(1200, 1100))],
+        'nome': NOME, 'radici': [altana, ped], 'contorno': cont, 'pezzi': {'faro': faro, 'faro_palo': faro2, 'porta': porta},
+        'viste': [dict(nome='', azimut=30, quota=16, lente=45, posa=posa, inquadra=[altana, faro, ped, faro2, porta] + cont, margine=0.95, lato=(1200, 1100)),
+                  dict(nome='aperto', azimut=158, quota=20, lente=45, posa=posa_aperto, inquadra=[altana, faro, porta], margine=0.9, lato=(1100, 1100))],
     }

@@ -3,15 +3,24 @@
 #
 # Oggetti per il gioco (un kit: le radici sono tutte esportate nell'origine; origine a terra al centro dell'ingombro):
 #   E1_Lettino        lungo X, la testa (lo schienale rialzato e il rotolo di carta) verso -X
-#   E1_LettoDegenza   lungo X, la testiera verso -X; sponde laterali e ruote con il freno
+#     E1_LenzuolaPiegate  figlio del lettino: la pila di lenzuola piegate sul ripiano basso, da prendere;
+#                     origine al centro della faccia di sotto (sul ripiano, z = 0,20)
+#   E1_LettoDegenza   lungo X, la testiera verso -X; sponde laterali e ruote con il freno. Il materasso è del letto.
+#     E1_Lenzuolo     figlio del letto: il lenzuolo sul materasso, con il risvolto sopra la coperta;
+#                     origine al centro della faccia di sotto. Si prende.
+#     E1_Coperta      figlio del letto: la coperta blu; origine al centro della faccia di sotto. Si prende.
+#     E1_Cuscino      figlio del letto: il cuscino appoggiato sullo schienale alzato (inclinato di 30°);
+#                     origine al centro della faccia di sotto. Si prende.
 #   E1_Paravento      tre pannelli di tela su ruote; il pannello centrale è fisso, i due di lato sono figli:
 #     E1_PannelloSx   perno sulla cerniera a x = -0,31; ruota su Z da -90° a +90° (positivo = si chiude verso -Y)
 #     E1_PannelloDx   perno sulla cerniera a x = +0,31; ruota su Z da -90° a +90° (negativo = si chiude verso -Y)
 #                     si esporta disteso, in linea retta
-#   E1_Carrello       davanti (cassetti) verso -Y, maniglione a +X
-#     E1_Cassetto1…3  figli del carrello, dall'alto in basso; origine al centro del frontale;
-#                     si aprono scorrendo verso -Y da 0 a 0,30 m
+#   E1_Carrello       davanti (cassetti) verso -Y, maniglione a +X; il mobile è vuoto, fatto di pannelli
+#     E1_Cassetto1…3  figli del carrello, dall'alto in basso; origine al centro del frontale; scatole aperte in alto
+#                     (garze e bende, guanti e siringhe, flaconi); si aprono scorrendo verso -Y da 0 a 0,30 m
 import math
+import bpy
+from mathutils import Matrix, Euler
 import comune as C
 
 NOME = 'E1-infermeria-letti'
@@ -47,7 +56,7 @@ def _lettino():
         p.append(C.box(f'longherone{sy}', (L - 0.1, 0.04, 0.06), (0, sy * (W / 2 - 0.06), h - 0.11), 'bianco_smalto', smussa=0.01))
     # ripiano basso per le lenzuola
     p.append(C.box('ripiano', (L - 0.3, W - 0.14, 0.02), (0.05, 0, 0.19), 'bianco_smalto', smussa=0.006))
-    p.append(C.box('lenzuola_piegate', (0.4, 0.35, 0.1), (0.35, 0, 0.25), 'lenzuolo', smussa=0.03, seg=3))
+    lenzuola = C.unisci('E1_LenzuolaPiegate', [C.box('lenzuola_piegate', (0.4, 0.35, 0.1), (0.35, 0, 0.25), 'lenzuolo', smussa=0.03, seg=3)], (0.35, 0, 0.20))
     # imbottitura: parte piana e schienale rialzato verso -X
     lp = 1.25
     xp = L / 2 - lp / 2
@@ -69,7 +78,9 @@ def _lettino():
     w_c = W - 0.12
     p.append(C.box('carta_schienale', (ls - 0.02, w_c, 0.006), (xs + 0.01 * math.cos(a), 0, zs + 0.047 / math.cos(a)), 'carta', smussa=0.002, seg=1, rot=(0, a, 0)))
     p.append(C.box('carta_piano', (lp - 0.25, w_c, 0.006), (xp - 0.12, 0, h + 0.032), 'carta', smussa=0.002, seg=1))
-    return C.unisci('E1_Lettino', p)
+    lettino = C.unisci('E1_Lettino', p)
+    C.figlio(lenzuola, lettino)
+    return lettino
 
 
 # ---------------------------------------------------------------- letto della degenza
@@ -114,11 +125,16 @@ def _letto():
     zs = zm + 0.07 + ls / 2 * math.sin(a)
     p.append(C.box('materasso_schiena', (ls, W - 0.1, 0.14), (xs, 0, zs), 'materasso', smussa=0.04, seg=4, rot=(0, a, 0)))
     # cuscino adagiato sullo schienale: n = normale, t = verso la testa lungo la pendenza
+    # (cuscino, lenzuolo e coperta sono oggetti a parte, figli del letto: si prendono)
     n, t = (math.sin(a), math.cos(a)), (-math.cos(a), math.sin(a))
-    p.append(C.box('cuscino', (0.36, W - 0.3, 0.11), (xs + n[0] * 0.12 + t[0] * 0.1, 0, zs + n[1] * 0.12 + t[1] * 0.1), 'lenzuolo', smussa=0.045, seg=4, rot=(0, a, 0)))
-    p.append(C.box('lenzuolo', (lpiano + 0.01, W - 0.08, 0.1), (xpiano + 0.005, 0, zm + 0.1), 'lenzuolo', smussa=0.03, seg=3))
-    p.append(C.box('coperta', (lpiano - 0.3, W - 0.05, 0.1), (xpiano + 0.155, 0, zm + 0.108), 'stoffa_blu', smussa=0.03, seg=3))
-    p.append(C.box('risvolto', (0.12, W - 0.04, 0.104), (xpiano - lpiano / 2 + 0.22, 0, zm + 0.112), 'lenzuolo', smussa=0.03, seg=3))
+    cc = (xs + n[0] * 0.12 + t[0] * 0.1, 0, zs + n[1] * 0.12 + t[1] * 0.1)
+    cuscino = C.unisci('E1_Cuscino', [C.box('cuscino', (0.36, W - 0.3, 0.11), cc, 'lenzuolo', smussa=0.045, seg=4, rot=(0, a, 0))],
+                       (cc[0] - n[0] * 0.055, 0, cc[2] - n[1] * 0.055))
+    lenzuolo = C.unisci('E1_Lenzuolo', [C.box('lenzuolo', (lpiano + 0.01, W - 0.08, 0.1), (xpiano + 0.005, 0, zm + 0.1), 'lenzuolo', smussa=0.03, seg=3),
+                                        C.box('risvolto', (0.12, W - 0.04, 0.104), (xpiano - lpiano / 2 + 0.22, 0, zm + 0.112), 'lenzuolo', smussa=0.03, seg=3)],
+                        (xpiano + 0.005, 0, zm + 0.05))
+    coperta = C.unisci('E1_Coperta', [C.box('coperta', (lpiano - 0.3, W - 0.05, 0.1), (xpiano + 0.155, 0, zm + 0.108), 'stoffa_blu', smussa=0.03, seg=3)],
+                       (xpiano + 0.155, 0, zm + 0.058))
     # sponde laterali abbassabili (metà verso la testa)
     for sy in (-1, 1):
         y = sy * (W / 2 + 0.02)
@@ -133,7 +149,10 @@ def _letto():
     p.append(C.box('cartella', (0.012, 0.24, 0.3), (L / 2 + 0.035, -0.12, 0.62), 'cartella_azzurra', smussa=0.006))
     p.append(C.box('cartella_foglio', (0.006, 0.2, 0.25), (L / 2 + 0.043, -0.12, 0.61), 'carta', smussa=0.003, seg=1))
     p.append(C.box('cartella_molla', (0.016, 0.1, 0.03), (L / 2 + 0.044, -0.12, 0.75), 'ferro_medio', smussa=0.006))
-    return C.unisci('E1_LettoDegenza', p)
+    letto = C.unisci('E1_LettoDegenza', p)
+    for o in (lenzuolo, coperta, cuscino):
+        C.figlio(o, letto)
+    return letto
 
 
 # ---------------------------------------------------------------- paravento
@@ -186,7 +205,17 @@ def _carrello():
     for sx in (-1, 1):
         for sy in (-1, 1):
             _ruota(f'ruota{sx}{sy}', sx * (CW / 2 - 0.06), sy * (CP / 2 - 0.06), 0.04, p, zt=zb)
-    p.append(C.box_da('mobile', (-CW / 2, -CP / 2 + 0.02, zb), (CW / 2, CP / 2, CH - 0.04), 'bianco_smalto', smussa=0.015, seg=2))
+    # mobile vuoto, a pannelli: fianchi, schiena, fondo, cielo e i traversi davanti fra un cassetto e l'altro
+    t = 0.02
+    for s in (-1, 1):
+        p.append(C.box_da(f'fianco{s}', (s * CW / 2 - t * (s > 0), -CP / 2 + 0.02, zb), (s * CW / 2 + t * (s < 0), CP / 2, CH - 0.04), 'bianco_smalto', smussa=0.015, seg=2))
+    p.append(C.box_da('schiena', (-CW / 2 + t, CP / 2 - t, zb), (CW / 2 - t, CP / 2, CH - 0.04), 'bianco_smalto', smussa=0.004, seg=1))
+    p.append(C.box_da('fondo', (-CW / 2 + t, -CP / 2 + 0.02, zb), (CW / 2 - t, CP / 2 - t, zb + t), 'bianco_smalto', smussa=0.004, seg=1))
+    p.append(C.box_da('cielo', (-CW / 2 + t, -CP / 2 + 0.02, CH - 0.04 - t), (CW / 2 - t, CP / 2 - t, CH - 0.04), 'bianco_smalto', smussa=0.004, seg=1))
+    hc = (CH - 0.04 - zb - 0.06) / 3
+    for k in range(1, 3):
+        z = CH - 0.05 - k * hc
+        p.append(C.box_da(f'traverso{k}', (-CW / 2 + t, -CP / 2 + 0.02, z - 0.01), (CW / 2 - t, -CP / 2 + 0.04, z + 0.01), 'bianco_smalto', smussa=0.003, seg=1))
     p.append(C.box_da('paracolpi', (-CW / 2 - 0.015, -CP / 2 + 0.005, zb), (CW / 2 + 0.015, CP / 2 + 0.015, zb + 0.05), 'plastica_grigia', smussa=0.02, seg=3))
     # piano con il bordo rialzato
     p.append(C.box_da('piano', (-CW / 2 - 0.02, -CP / 2 - 0.01, CH - 0.04), (CW / 2 + 0.02, CP / 2 + 0.02, CH - 0.01), 'plastica_grigia', smussa=0.012))
@@ -207,13 +236,33 @@ def _carrello():
     p.append(C.box('garze', (0.16, 0.1, 0.07), (0.08, -0.12, CH + 0.025), 'carta', smussa=0.008, rot=(0, 0, 0.2)))
     p.append(C.box('garze_striscia', (0.162, 0.03, 0.072), (0.08, -0.12, CH + 0.025), 'plastica_blu', smussa=0.004, rot=(0, 0, 0.2)))
     cassetti = []
-    hc = (CH - 0.04 - zb - 0.06) / 3
     for k in range(3):
         z0 = CH - 0.05 - (k + 1) * hc
         q = [C.box_da(f'frontale{k}', (-CW / 2 + 0.02, -CP / 2 - 0.004, z0 + 0.006), (CW / 2 - 0.02, -CP / 2 + 0.02, z0 + hc - 0.006), ('azzurro', 'plastica_verde', 'plastica_gialla')[k], smussa=0.012, seg=2)]
-        q.append(C.box_da(f'cassetto_scatola{k}', (-CW / 2 + 0.04, -CP / 2 + 0.02, z0 + 0.02), (CW / 2 - 0.04, CP / 2 - 0.04, z0 + hc - 0.03), 'plastica_bianca', smussa=0.006))
+        # la scatola del cassetto, aperta in alto
+        x0, x1, y0, y1, zz0, zz1, s = -CW / 2 + 0.04, CW / 2 - 0.04, -CP / 2 + 0.02, CP / 2 - 0.04, z0 + 0.02, z0 + hc - 0.03, 0.01
+        q.append(C.box_da(f'scatola_fondo{k}', (x0, y0, zz0), (x1, y1, zz0 + s), 'plastica_bianca', smussa=0))
+        for sx in (-1, 1):
+            xa = x0 if sx < 0 else x1 - s
+            q.append(C.box_da(f'scatola_lato{k}{sx}', (xa, y0, zz0), (xa + s, y1, zz1), 'plastica_bianca', smussa=0.003, seg=1))
+        q.append(C.box_da(f'scatola_retro{k}', (x0 + s, y1 - s, zz0), (x1 - s, y1, zz1), 'plastica_bianca', smussa=0.003, seg=1))
         q.append(C.box(f'maniglia{k}', (0.26, 0.03, 0.025), (0, -CP / 2 - 0.02, z0 + hc - 0.04), 'inox', smussa=0.01))
         q.append(C.box(f'etichetta{k}', (0.1, 0.006, 0.04), (0, -CP / 2 - 0.006, z0 + hc / 2 - 0.02), 'targhetta', smussa=0.004, seg=1))
+        # dentro: rotoli di benda e garze; guanti e siringhe; flaconi
+        zf = zz0 + s
+        if k == 0:
+            for j in range(3):
+                q.append(C.cil(f'benda{j}', 0.035, 0.07, (-0.19 + j * 0.08, -0.08, zf + 0.035), 'carta', asse='Y', seg=10))
+            q.append(C.box(f'garze_cas', (0.2, 0.14, 0.06), (0.12, 0.0, zf + 0.03), 'carta', smussa=0.006, seg=1, rot=(0, 0, 0.1)))
+            q.append(C.box(f'garze_cas_striscia', (0.202, 0.04, 0.062), (0.12, 0.0, zf + 0.03), 'plastica_blu', smussa=0.003, seg=1, rot=(0, 0, 0.1)))
+        elif k == 1:
+            q.append(C.box('guanti', (0.24, 0.12, 0.08), (-0.1, 0.02, zf + 0.04), 'azzurro', smussa=0.008, seg=1, rot=(0, 0, -0.05)))
+            q.append(C.box('guanti_buco', (0.1, 0.06, 0.004), (-0.1, 0.02, zf + 0.081), 'plastica_bianca', smussa=0.002, seg=1, rot=(0, 0, -0.05)))
+            for j in range(4):
+                q.append(C.cil(f'siringa{j}', 0.01, 0.15, (0.13, -0.1 + j * 0.035, zf + 0.01), 'plastica_bianca', asse='X', seg=8))
+        else:
+            for j, (x, col) in enumerate(((-0.18, 'acqua'), (-0.08, 'plastica_bianca'), (0.15, 'cartone'))):
+                q.append(C.tornio(f'flacone_cas{j}', [(0.035, zf), (0.035, zf + 0.1), (0.015, zf + 0.12), (0.015, zf + 0.135)], (x, 0.02 - 0.03 * j, 0), col, seg=10))
         cas = C.unisci(f'E1_Cassetto{k + 1}', q, (0, -CP / 2, z0 + hc / 2))
         cassetti.append(cas)
     carr = C.unisci('E1_Carrello', p)
@@ -234,6 +283,9 @@ def costruisci(contorno=True):
     if contorno:
         cont = C.plastico(-2.55, -1.2, 2.7, 1.0, muri=('N', 'W'), alto=2.0, zoccolo=1.2)
 
+    biancheria = {o.name[3:].lower(): o for o in lettino.children + letto.children}
+    y0 = [c.location.y for c in cassetti]
+
     def posa():
         lettino.location = (-1.45, 0.55, 0)
         letto.location = (1.5, 0.45, 0)
@@ -243,11 +295,27 @@ def costruisci(contorno=True):
         pdx.rotation_euler.z = math.radians(-35)
         carrello.location = (-0.85, -0.75, 0)
         carrello.rotation_euler.z = math.radians(-10)
-        cassetti[0].location.y -= 0.22
+        cassetti[0].location.y = y0[0] - 0.22
 
-    tutti = radici + [psx, pdx] + cassetti + cont
+    def metti(o, loc, rz=0.0, ry=0.0):
+        """Sposta un pezzo in coordinate di mondo (il padre resta quello)."""
+        o.matrix_world = Matrix.Translation(loc) @ Euler((0, ry, rz)).to_matrix().to_4x4()
+
+    def posa_aperto():
+        # cassetti aperti; la coperta tolta dal letto e buttata sul lettino, il cuscino disteso ai piedi del letto,
+        # le lenzuola pulite prese dal ripiano del lettino e posate sul materasso; il lenzuolo resta
+        posa()
+        for c, d, y in zip(cassetti, (0.28, 0.2, 0.12), y0):
+            c.location.y = y - d
+        bpy.context.view_layer.update()
+        metti(biancheria['coperta'], (-1.45 + 0.32, 0.55, 0.755), rz=math.radians(6))
+        metti(biancheria['cuscino'], (1.5 + 0.62, 0.45 - 0.05, 0.605), rz=math.radians(-10), ry=math.radians(-30))
+        metti(biancheria['lenzuolapiegate'], (1.5 + 0.2, 0.45 + 0.05, 0.605), rz=math.radians(15))
+
+    tutti = radici + [psx, pdx] + cassetti + list(biancheria.values()) + cont
     return {
         'nome': NOME, 'radici': radici, 'contorno': cont,
-        'pezzi': {'pannello_sx': psx, 'pannello_dx': pdx, **{f'cassetto{k + 1}': c for k, c in enumerate(cassetti)}},
-        'viste': [dict(nome='', azimut=26, quota=22, lente=50, posa=posa, inquadra=tutti, margine=0.95, lato=(1400, 1000))],
+        'pezzi': {'pannello_sx': psx, 'pannello_dx': pdx, **{f'cassetto{k + 1}': c for k, c in enumerate(cassetti)}, **biancheria},
+        'viste': [dict(nome='', azimut=26, quota=22, lente=50, posa=posa, inquadra=tutti, margine=0.95, lato=(1400, 1000)),
+                  dict(nome='aperto', azimut=20, quota=30, lente=50, posa=posa_aperto, inquadra=[lettino, letto, carrello] + cassetti + list(biancheria.values()), margine=0.95, lato=(1400, 900))],
     }
