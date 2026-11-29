@@ -1,14 +1,17 @@
 # B10 · Ripostiglio del reparto di isolamento: la pila dei materassi tolti dalle celle (in pianta 0,90 × 1,90 m) e il
 # mucchio di arredi rotti (in pianta 1,20 × 1,20 m). Dietro la pila e dentro il mucchio ci si nasconde.
 #
-# Oggetti per il gioco (nessuna parte mobile; due radici esportate nell'origine):
+# Oggetti per il gioco (due radici esportate nell'origine):
 #   B10_PilaMaterassi   sette materassi 1,90 × 0,80 m uno sull'altro, un po' storti, e uno arrotolato in cima:
 #                       origine a terra al centro; lunghezza su X; alta circa 1,15 m
+#   B10_Cuscino         figli della pila, sul materasso in cima: il cuscino schiacciato contro il rotolo e un lenzuolo
+#   B10_Lenzuolo        piegato. Origine al centro della faccia di sotto; si prendono
 #   B10_ArrediRotti     mucchio di 1,20 × 1,20 m, alto circa 1,15 m: tavolo rovesciato con una gamba spezzata, sedia di
 #                       plastica, sgabello capovolto, testiera di branda appoggiata, assi, cassetta e secchio.
 #                       Origine a terra al centro
 import math
 import bpy
+from mathutils import Matrix
 import comune as C
 
 NOME = 'B10-ripostiglio-isolamento'
@@ -36,9 +39,24 @@ def _pila():
     p.append(C.cil('rotolo_cuore', 0.07, W - 0.03, (-0.25, 0.0, zr), 'materasso', asse='Y', seg=16))
     for y in (-0.22, 0.22):
         p.append(C._oggetto(f'cinghia{y}', C._toro(0.165, 0.012, 18, 5, 0.5), 'gomma_nera', (-0.25, y, zr), (math.radians(90), 0, 0), 0, 1))
-    # un cuscino schiacciato contro il rotolo
-    p.append(C.box('cuscino', (0.36, 0.5, 0.1), (0.22, 0.04, z + 0.05), 'lenzuolo', smussa=0.045, seg=4, rot=(0, math.radians(-6), math.radians(14))))
-    return C.unisci('B10_PilaMaterassi', p, (0, 0, 0))
+    pila = C.unisci('B10_PilaMaterassi', p, (0, 0, 0))
+    # sopra, a parte: un cuscino schiacciato contro il rotolo e un lenzuolo piegato (la riga chiara è la piega)
+    q = [C.box('cuscino', (0.36, 0.5, 0.1), (0.22, 0.04, z + 0.05), 'lenzuolo', smussa=0.045, seg=4, rot=(0, math.radians(-6), math.radians(14)))]
+    cuscino = C.unisci('B10_Cuscino', q, _base(q))
+    rz = (0, 0, math.radians(-8))
+    q = [C.box('lenzuolo', (0.36, 0.28, 0.06), (0.64, -0.02, z + 0.025), 'lenzuolo', smussa=0.018, seg=3, rot=rz),
+         C.box('lenzuolo_piega', (0.366, 0.272, 0.008), (0.64, -0.02, z + 0.025), 'materasso', smussa=0.003, seg=1, rot=rz)]
+    lenzuolo = C.unisci('B10_Lenzuolo', q, _base(q))
+    for o in (cuscino, lenzuolo):
+        C.figlio(o, pila)
+    return pila, cuscino, lenzuolo
+
+
+def _base(parti):
+    """Centro della faccia di sotto dei pezzi (in XY il centro dell'ingombro, in Z il punto più basso)."""
+    bpy.context.view_layer.update()
+    pts = C._punti(parti)
+    return ((min(p.x for p in pts) + max(p.x for p in pts)) / 2, (min(p.y for p in pts) + max(p.y for p in pts)) / 2, min(p.z for p in pts))
 
 
 def _sedia_plastica(p, loc, rz, inclina):
@@ -104,7 +122,7 @@ def _mucchio():
 
 def costruisci(contorno=True):
     C.collezione('B10 Ripostiglio dell\'isolamento')
-    pila = _pila()
+    pila, cuscino, lenzuolo = _pila()
     mucchio = _mucchio()
 
     cont = []
@@ -116,7 +134,15 @@ def costruisci(contorno=True):
         mucchio.location = (1.25, -0.68, 0)
         mucchio.rotation_euler.z = math.radians(-8)
 
+    def aperto():
+        posa()
+        # il cuscino e il lenzuolo tolti dalla pila e posati per terra davanti
+        bpy.context.view_layer.update()
+        lenzuolo.matrix_world = Matrix.Translation((-0.25, -1.1, 0.0)) @ Matrix.Rotation(math.radians(12), 4, 'Z')
+        cuscino.matrix_world = Matrix.Translation((-0.95, -1.1, 0.0)) @ Matrix.Rotation(math.radians(85), 4, 'Z')
+
     return {
-        'nome': NOME, 'radici': [pila, mucchio], 'contorno': cont,
-        'viste': [dict(nome='', azimut=30, quota=22, lente=50, posa=posa, inquadra=[pila, mucchio] + cont, margine=0.95, lato=(1200, 1000))],
+        'nome': NOME, 'radici': [pila, mucchio], 'contorno': cont, 'pezzi': {'cuscino': cuscino, 'lenzuolo': lenzuolo},
+        'viste': [dict(nome='', azimut=30, quota=22, lente=50, posa=posa, inquadra=[pila, mucchio] + cont, margine=0.95, lato=(1200, 1000)),
+                  dict(nome='aperto', azimut=30, quota=22, lente=50, posa=aperto, inquadra=[pila, mucchio] + cont, margine=0.95, lato=(1200, 1000))],
     }

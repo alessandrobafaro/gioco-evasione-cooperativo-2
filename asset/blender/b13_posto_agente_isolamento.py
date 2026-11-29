@@ -8,6 +8,9 @@
 # Oggetti per il gioco:
 #   B13_Bancone        origine a terra al centro; l'agente siede dal lato -Y, i monitor guardano -Y; piano a 0,76 m.
 #                      Gli schermi hanno luce propria (materiali b13_*).
+#   B13_Cassetto_1…3   figli del bancone: i cassetti della cassettiera a destra (1 in alto, 3 in basso, il più alto).
+#                      Origine al centro della faccia davanti del frontale; scorrono su -Y da 0 a 0,50 m. Dentro:
+#                      1 i moduli e la penna, 2 la torcia, 3 un faldone coricato
 #   B13_Mensola        pensile aperto 2,40 × 0,30 × 0,40 m: origine sul muro (y = 0) al centro del retro, sporge
 #                      verso -Y; va con il centro a circa 1,65 m da terra.
 #   B13_QuadroChiavi   tavola di legno 1,00 × 0,42 m: origine sul muro (y = 0) al centro, sporge verso -Y; va con il
@@ -181,17 +184,79 @@ def _registro(p, x, y, z, ang):
     p.append(pen)
 
 
+CASSETTI = ((0.52, 0.7), (0.32, 0.5), (0.05, 0.3))      # frontali dei cassetti 1, 2, 3 (dall'alto)
+
+
+def _fora(ob, nome, p0, p1):
+    """Foro fatto con un parallelepipedo DOPO lo smusso (al contrario di C.buca): gli orli del foro restano vivi."""
+    t = bpy.data.objects.new(nome, bpy.data.meshes.new(nome))
+    bm = C._box(*(abs(p1[i] - p0[i]) for i in range(3)))
+    bm.to_mesh(t.data)
+    bm.free()
+    C._coll.objects.link(t)
+    t.location = tuple((p0[i] + p1[i]) / 2 for i in range(3))
+    t.hide_render = True
+    t.display_type = 'WIRE'
+    m = ob.modifiers.new('Foro', 'BOOLEAN')
+    m.operation = 'DIFFERENCE'
+    m.object = t
+    return t
+
+
+def _cassettiera(xc0, xc1, yf, yb, zc, p, nome, roba=None):
+    """Cassettiera vuota sotto il piano: il corpo è lo stesso blocco smussato di prima, scavato dentro (il vano, aperto
+    in alto sotto il piano) e forato davanti con le tre bocche dei cassetti; i fori vengono dopo lo smusso, così gli
+    orli restano vivi e i frontali li coprono (da chiusa la cassettiera è identica). Il corpo va nelle parti p;
+    restituisce i cassetti, oggetti a parte. yf = faccia davanti del corpo, yb = retro, zc = sotto del piano; i
+    frontali sporgono 1,5 cm da yf."""
+    s = 0.02
+    corpo = C.box_da('cassettiera', (xc0, yf, 0.0), (xc1, yb, zc), 'blu_agenti', smussa=0.012, seg=1)
+    _fora(corpo, 'vano_cass', (xc0 + s, yf + s, 0.05), (xc1 - s, yb - 0.015, zc + 0.05))
+    for k, (z0, z1) in enumerate(CASSETTI):
+        _fora(corpo, f'bocca_cass{k}', (xc0 + s + 0.005, yf - 0.01, z0 + 0.005), (xc1 - s - 0.005, yf + s + 0.01, z1 - 0.005))
+    p.append(corpo)
+    xm = (xc0 + xc1) / 2
+    yd = yf - 0.015                          # faccia davanti dei frontali
+    cassetti = []
+    for k, (z0, z1) in enumerate(CASSETTI):
+        q = []
+        q.append(C.box_da(f'frontale{k}', (xc0 + s, yd, z0), (xc1 - s, yf + 0.01, z1), 'grigio_armadio', smussa=0.008, seg=1))
+        q.append(C.box_da(f'maniglia{k}', (xm - 0.07, yd - 0.017, z1 - 0.05), (xm + 0.07, yd + 0.001, z1 - 0.03), 'ferro_scuro', smussa=0.006, seg=1))
+        # la scatola del cassetto, aperta in alto
+        a0, a1, b1 = xc0 + s + 0.006, xc1 - s - 0.006, yb - 0.03
+        zb, zt = z0 + 0.01, z1 - 0.03
+        for x0, x1 in ((a0, a0 + 0.012), (a1 - 0.012, a1)):
+            q.append(C.box_da(f'sponda{k}{x0}', (x0, yf + 0.01, zb), (x1, b1, zt), 'grigio_armadio', smussa=0.003, seg=1))
+        q.append(C.box_da(f'retro{k}', (a0 + 0.012, b1 - 0.012, zb), (a1 - 0.012, b1, zt), 'grigio_armadio', smussa=0.003, seg=1))
+        q.append(C.box_da(f'fondo{k}', (a0 + 0.012, yf + 0.01, zb), (a1 - 0.012, b1 - 0.012, zb + 0.012), 'grigio_armadio', smussa=0.003, seg=1))
+        if roba:
+            roba(k, xm, (yf + b1) / 2, zb + 0.012, q)
+        cassetti.append(C.unisci(f'{nome}_Cassetto_{k + 1}', q, (xm, yd, (z0 + z1) / 2)))
+    return cassetti
+
+
+def _roba_cassetti(k, x, y, z, q):
+    """Dentro i cassetti: moduli e penna, la torcia, un faldone coricato."""
+    if k == 0:
+        q.append(C.box('moduli', (0.21, 0.29, 0.03), (x - 0.06, y + 0.04, z + 0.015), 'carta', smussa=0.004, seg=1, rot=(0, 0, math.radians(-4))))
+        q.append(C.cil('penna', 0.006, 0.14, (x + 0.12, y - 0.1, z + 0.006), 'plastica_rossa', asse='Y', seg=8))
+    elif k == 1:
+        q.append(C.cil('torcia', 0.024, 0.2, (x - 0.03, y - 0.05, z + 0.024), 'plastica_nera', asse='Y', seg=12))
+        q.append(C.cil('torcia_testa', 0.034, 0.05, (x - 0.03, y - 0.17, z + 0.034), 'plastica_nera', asse='Y', smussa=0.008, seg=12))
+        q.append(C.cil('torcia_vetro', 0.027, 0.006, (x - 0.03, y - 0.196, z + 0.034), 'luce_gialla', asse='Y', seg=12))
+    else:
+        q.append(C.box('faldone', (0.3, 0.36, 0.08), (x, y - 0.05, z + 0.04), 'cartella_gialla', smussa=0.006, seg=1, rot=(0, 0, math.radians(3))))
+        q.append(C.box('faldone_etichetta', (0.12, 0.004, 0.05), (x, y - 0.23, z + 0.04), 'carta', smussa=0, rot=(0, 0, math.radians(3))))
+
+
 def _bancone():
     p = []
     a, b = BW / 2, BD / 2
     p.append(C.box_da('piano', (-a, -b, HB - 0.035), (a, b, HB), 'grigio_armadio', smussa=0.012, seg=2))
     p.append(C.box_da('bordo', (-a - 0.005, -b - 0.005, HB - 0.03), (a + 0.005, b + 0.005, HB - 0.012), 'plastica_nera', smussa=0.006, seg=1))
-    # cassettiera a destra, fianco a sinistra, pannello di fondo
+    # cassettiera a destra (vuota, con i cassetti a parte), fianco a sinistra, pannello di fondo
     xc0, xc1 = a - 0.48, a - 0.02
-    p.append(C.box_da('cassettiera', (xc0, -b + 0.02, 0.0), (xc1, b - 0.02, HB - 0.035), 'blu_agenti', smussa=0.012, seg=1))
-    for k, (z0, z1) in enumerate(((0.05, 0.3), (0.32, 0.5), (0.52, 0.7))):
-        p.append(C.box_da(f'cassetto{k}', (xc0 + 0.02, -b + 0.005, z0), (xc1 - 0.02, -b + 0.03, z1), 'grigio_armadio', smussa=0.008, seg=1))
-        p.append(C.box_da(f'maniglia{k}', ((xc0 + xc1) / 2 - 0.07, -b - 0.012, z1 - 0.05), ((xc0 + xc1) / 2 + 0.07, -b + 0.006, z1 - 0.03), 'ferro_scuro', smussa=0.006, seg=1))
+    cassetti = _cassettiera(xc0, xc1, -b + 0.02, b - 0.02, HB - 0.035, p, 'B13', roba=_roba_cassetti)
     p.append(C.box_da('fianco', (-a + 0.01, -b + 0.02, 0), (-a + 0.04, b - 0.02, HB - 0.035), 'blu_agenti', smussa=0.01, seg=1))
     p.append(C.box_da('fondo', (-a + 0.04, b - 0.05, 0.18), (xc0, b - 0.03, HB - 0.035), 'blu_agenti', smussa=0.008, seg=1))
     # quattro monitor, il registro, il telefono
@@ -200,7 +265,10 @@ def _bancone():
     _registro(p, -0.45, -0.17, HB, 4)
     _telefono(p, 0.62, -0.15)
     p.append(C.box('canalina', (1.7, 0.04, 0.025), (0, b - 0.03, HB + 0.0125), 'plastica_grigia', smussa=0))
-    return C.unisci('B13_Bancone', p, (0, 0, 0))
+    bancone = C.unisci('B13_Bancone', p, (0, 0, 0))
+    for c in cassetti:
+        C.figlio(c, bancone)
+    return bancone, cassetti
 
 
 # ---------------------------------------------------------------- pensile
@@ -309,7 +377,7 @@ def _quadro():
 
 def costruisci(contorno=True):
     C.collezione('B13 Posto agente isolamento')
-    bancone = _bancone()
+    bancone, cassetti = _bancone()
     mensola = _mensola()
     quadro, chiavi = _quadro()
 
@@ -338,10 +406,18 @@ def costruisci(contorno=True):
         if sedia:
             sedia.hide_render = seduta.hide_render = True
 
+    riposo = {c.name: c.location.y for c in cassetti}
+
+    def aperto():
+        posa_bancone()
+        for c, d in zip(cassetti, (0.42, 0.0, 0.32)):
+            c.location.y = riposo[c.name] - d
+
     radici = [bancone, mensola, quadro]
     return {
-        'nome': NOME, 'radici': radici, 'contorno': cont, 'pezzi': {k.name: k for k in chiavi},
-        'viste': [dict(nome='', azimut=30, quota=24, lente=50, posa=posa, inquadra=radici + chiavi + cont, margine=0.95, lato=(1300, 1050)),
-                  dict(nome='bancone', azimut=16, quota=20, lente=50, posa=posa_bancone, inquadra=[bancone], margine=0.92, lato=(1300, 850)),
-                  dict(nome='chiavi', azimut=60, quota=8, lente=50, posa=posa, inquadra=[quadro] + chiavi, margine=0.8, lato=(1100, 800))],
+        'nome': NOME, 'radici': radici, 'contorno': cont, 'pezzi': {**{k.name: k for k in chiavi}, **{c.name: c for c in cassetti}},
+        'viste': [dict(nome='', azimut=30, quota=24, lente=50, posa=posa, inquadra=radici + chiavi + cassetti + cont, margine=0.95, lato=(1300, 1050)),
+                  dict(nome='bancone', azimut=16, quota=20, lente=50, posa=posa_bancone, inquadra=[bancone] + cassetti, margine=0.92, lato=(1300, 850)),
+                  dict(nome='chiavi', azimut=60, quota=8, lente=50, posa=posa, inquadra=[quadro] + chiavi, margine=0.8, lato=(1100, 800)),
+                  dict(nome='aperto', azimut=34, quota=32, lente=50, posa=aperto, inquadra=[bancone] + cassetti, margine=0.9, lato=(1300, 850))],
     }

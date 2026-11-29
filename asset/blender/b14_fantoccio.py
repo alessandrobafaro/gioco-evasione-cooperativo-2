@@ -6,7 +6,9 @@
 #
 # Oggetti per il gioco (in B1 la testa del letto è verso -X e il lato aperto verso -Y):
 #   B14_Fantoccio  origine al centro della faccia di sotto (sul piano del materasso): va sul materasso del letto
-#                  basso di B1, nel punto (-0,03, 0, 0,49) del letto, senza rotazione
+#                  basso di B1, nel punto (-0,03, 0, 0,49) del letto, senza rotazione. Il materasso di sotto di B1 è
+#                  l'oggetto B1_MaterassoSotto, che si solleva: conviene agganciare il fantoccio a lui (nel suo spazio il
+#                  punto è (-0,03, -0,37, 0))
 #   B14_Coperta    figlia del fantoccio, con la stessa origine: la coperta con il risvolto del lenzuolo, adagiata sulla
 #                  sagoma e ricadente sui fianchi del materasso. È rigida: si solleva o si toglie intera (per esempio
 #                  tirandola su e verso -Y). Nell'anteprima "scoperto" c'è una sua copia piegata indietro verso i piedi.

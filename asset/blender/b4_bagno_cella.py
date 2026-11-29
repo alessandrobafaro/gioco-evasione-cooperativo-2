@@ -6,11 +6,16 @@
 #   B4_WC         origine a terra al centro dell'ingombro; la cassetta va contro il muro (+Y), si siede verso -Y
 #   B4_Coperchio  figlio del WC, perno sull'asse delle cerniere (dietro il sedile); si alza ruotando su X da 0 a -95°
 #                 (a -95° si appoggia alla cassetta)
+#   B4_CoperchioCassetta  figlio del WC: il coperchio della cassetta con il pulsante doppio, appoggiato sull'orlo.
+#                 Origine al centro della sua faccia di sotto (z = 0,77). Non ha cerniere: si solleva su Z (prima 2 cm,
+#                 per uscire dall'orlo) e poi si toglie e si posa dove si vuole. Sotto c'è la cassetta vuota con l'acqua,
+#                 il galleggiante e il tubo di troppo pieno: il nascondiglio classico
 #   B4_Lavabo     origine a terra al centro dell'ingombro; il retro va contro il muro (+Y); piano a 0,86 m
 #   B4_Muretto    origine a terra al centro; lungo 1,20 m su X, spesso 7 cm su Y, alto 1,50 m. La testa libera
 #                 (con il paraspigolo) è quella a -X; l'altra va contro il muro
 import math
 import bpy
+from mathutils import Matrix
 import comune as C
 
 NOME = 'B4-bagno-cella'
@@ -56,6 +61,36 @@ def _ellisse(nome, r, h, loc, mat, sy, seg=24, smussa=0.0, r2=None):
     return o
 
 
+def _anello(bm, hx, hy, rc, z, n=3):
+    """Rettangolo con gli angoli arrotondati alla quota z (vertici in senso antiorario), come in B9."""
+    pts = []
+    for k, (sx, sy) in enumerate(((1, 1), (-1, 1), (-1, -1), (1, -1))):
+        cx, cy = sx * (hx - rc), sy * (hy - rc)
+        for i in range(n + 1):
+            a = math.pi / 2 * (k + i / n)
+            pts.append(bm.verts.new((cx + rc * math.cos(a), cy + rc * math.sin(a), z)))
+    return pts
+
+
+def _vasca_aperta(nome, p0, p1, r, t, mat):
+    """Cassetta di ceramica aperta in alto (da p0 a p1): fuori come un parallelepipedo smussato di r, pareti spesse t."""
+    import bmesh
+    hx, hy = (p1[0] - p0[0]) / 2, (p1[1] - p0[1]) / 2
+    z0, z1 = p0[2], p1[2]
+    profilo = [(r - r * math.sin(math.radians(a)), z0 + r - r * math.cos(math.radians(a))) for a in (0, 30, 60, 90)]
+    profilo += [(0, z1), (t, z1), (t, z0 + t + 0.01), (t + 0.01, z0 + t)]
+    bm = bmesh.new()
+    anelli = [_anello(bm, hx - d, hy - d, max(0.004, r - d), z) for d, z in profilo]
+    for A, B in zip(anelli, anelli[1:]):
+        for i in range(len(A)):
+            j = (i + 1) % len(A)
+            bm.faces.new((A[i], A[j], B[j], B[i]))
+    bm.faces.new(anelli[0])
+    bm.faces.new(anelli[-1])
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    return C._oggetto(nome, bm, mat, ((p0[0] + p1[0]) / 2, (p0[1] + p1[1]) / 2, 0), (0, 0, 0), 0, 1)
+
+
 def _wc():
     p = []
     # tazza: piede, ventre e orlo, con l'interno svasato fino allo scarico
@@ -67,13 +102,15 @@ def _wc():
     p.append(_ellisse('acqua', 0.06, 0.01, (0, YC - 0.01, 0.235), 'acqua', SY, seg=16))
     # collo che unisce la tazza al muro, sotto la cassetta
     p.append(C.box_da('collo', (-0.11, YC + 0.05, 0.0), (0.11, YW - 0.03, ZR - 0.01), 'ceramica', smussa=0.04, seg=3))
-    # cassetta con il coperchio e il pulsante doppio
+    # cassetta aperta in alto (il coperchio è a parte): dentro l'acqua, il galleggiante e il tubo di troppo pieno
     yc0 = YW - 0.17
-    p.append(C.box_da('cassetta', (-0.2, yc0, ZR - 0.02), (0.2, YW, 0.78), 'ceramica', smussa=0.04, seg=3))
-    p.append(C.box_da('cassetta_coperchio', (-0.21, yc0 - 0.01, 0.77), (0.21, YW, 0.81), 'ceramica', smussa=0.018, seg=3))
-    p.append(C.cil('pulsante_ghiera', 0.04, 0.012, (0, yc0 + 0.085, 0.815), 'inox', smussa=0.004, seg=16))
-    p.append(C.box('pulsante_a', (0.032, 0.05, 0.01), (-0.017, yc0 + 0.085, 0.824), 'inox', smussa=0.004, seg=1))
-    p.append(C.box('pulsante_b', (0.032, 0.05, 0.01), (0.017, yc0 + 0.085, 0.822), 'acciaio_anello', smussa=0.004, seg=1))
+    p.append(_vasca_aperta('cassetta', (-0.2, yc0, ZR - 0.02), (0.2, YW, 0.78), 0.04, 0.018, 'ceramica'))
+    yi = yc0 + 0.085
+    p.append(C.box_da('acqua_cassetta', (-0.175, yc0 + 0.022, 0.675), (0.175, YW - 0.022, 0.685), 'acqua', smussa=0))
+    p.append(C.cil('troppo_pieno', 0.016, 0.3, (0.06, yi + 0.01, ZR + 0.02 + 0.15), 'plastica_bianca', seg=10))
+    p.append(C.cil('troppo_pieno_bocca', 0.022, 0.016, (0.06, yi + 0.01, ZR + 0.32), 'plastica_bianca', seg=10))
+    p.append(C.cil('valvola', 0.014, 0.28, (-0.13, yi, ZR + 0.02 + 0.14), 'plastica_grigia', seg=10))
+    p.append(C.cil('galleggiante', 0.03, 0.05, (-0.13, yi, 0.69), 'plastica_grigia', smussa=0.008, seg=12))
     # sedile nero sull'orlo e le cerniere
     s = C._oggetto('sedile', C._toro(0.15, 0.024, 24, 6, 0.45), 'plastica_nera', (0, YC, ZR + 0.011), (0, 0, 0), 0, 1)
     s.scale = (1, SY * 0.97, 1)
@@ -90,6 +127,15 @@ def _wc():
     q.append(C.cil('coperchio_cerniera', 0.012, 0.09, (0, CER[1], CER[2] - 0.012), 'plastica_nera', asse='X', seg=10))
     coperchio = C.unisci('B4_Coperchio', q, CER)
     C.figlio(coperchio, wc)
+
+    # coperchio della cassetta con il pulsante doppio: si toglie (resta figlio del WC; costruisci lo ritrova fra i figli)
+    r = []
+    r.append(C.box_da('cassetta_coperchio', (-0.21, yc0 - 0.01, 0.77), (0.21, YW, 0.81), 'ceramica', smussa=0.018, seg=3))
+    r.append(C.cil('pulsante_ghiera', 0.04, 0.012, (0, yc0 + 0.085, 0.815), 'inox', smussa=0.004, seg=16))
+    r.append(C.box('pulsante_a', (0.032, 0.05, 0.01), (-0.017, yc0 + 0.085, 0.824), 'inox', smussa=0.004, seg=1))
+    r.append(C.box('pulsante_b', (0.032, 0.05, 0.01), (0.017, yc0 + 0.085, 0.822), 'acciaio_anello', smussa=0.004, seg=1))
+    cassetta = C.unisci('B4_CoperchioCassetta', r, (0, (yc0 - 0.01 + YW) / 2, 0.77))
+    C.figlio(cassetta, wc)
     return wc, coperchio
 
 
@@ -141,6 +187,7 @@ def _muretto():
 def costruisci(contorno=True):
     C.collezione('B4 Angolo bagno della cella')
     wc, coperchio = _wc()
+    cassetta = next(o for o in wc.children if o.name == 'B4_CoperchioCassetta')
     lavabo = _lavabo()
     muretto = _muretto()
 
@@ -154,15 +201,29 @@ def costruisci(contorno=True):
         cont.append(C.box_da('portarotolo', (xm, -0.55, 0.66), (xm + 0.02, -0.47, 0.74), 'inox', smussa=0.005))
         cont.append(C.cil('rotolo', 0.055, 0.1, (xm + 0.07, -0.51, 0.66), 'carta', asse='Y', smussa=0.01, seg=16))
         cont.append(C.cil('perno_rotolo', 0.012, 0.12, (xm + 0.07, -0.51, 0.66), 'inox', asse='Y', seg=8))
+        # nella cassetta, a galla sull'acqua: un pacchetto chiuso nella plastica (si vede a coperchio tolto)
+        pacco = [C.box('pacco', (0.11, 0.075, 0.045), (-0.035, YW - 0.085, 0.69), 'cartone', smussa=0.012, rot=(0, 0, math.radians(10))),
+                 C.box('pacco_nastro', (0.025, 0.079, 0.049), (-0.015, YW - 0.082, 0.69), 'alluminio', smussa=0.006, rot=(0, 0, math.radians(10)))]
+        cont += pacco
 
     def posa():
+        for o in cont[-2:]:
+            C.figlio(o, wc)          # il pacchetto va con il WC (solo anteprima)
         wc.location = (-0.15, 0, 0)
         coperchio.rotation_euler.x = math.radians(-95)
         lavabo.location = (0.58, YW - 0.19, 0)
         muretto.location = (-0.65, YW - 0.6, 0)
         muretto.rotation_euler.z = math.radians(90)
 
+    def aperto():
+        posa()
+        # il coperchio del sedile abbassato e quello della cassetta tolto e posato per terra davanti al WC
+        coperchio.rotation_euler.x = 0
+        bpy.context.view_layer.update()
+        cassetta.matrix_world = Matrix.Translation((0.02, -0.6, 0.0)) @ Matrix.Rotation(math.radians(-14), 4, 'Z')
+
     return {
-        'nome': NOME, 'radici': [wc, lavabo, muretto], 'contorno': cont, 'pezzi': {'coperchio': coperchio},
-        'viste': [dict(nome='', azimut=30, quota=22, lente=50, posa=posa, inquadra=[wc, coperchio, lavabo, muretto] + cont, margine=0.94, lato=(1200, 1100))],
+        'nome': NOME, 'radici': [wc, lavabo, muretto], 'contorno': cont, 'pezzi': {'coperchio': coperchio, 'cassetta': cassetta},
+        'viste': [dict(nome='', azimut=30, quota=22, lente=50, posa=posa, inquadra=[wc, coperchio, lavabo, muretto] + cont, margine=0.94, lato=(1200, 1100)),
+                  dict(nome='aperto', azimut=16, quota=62, lente=50, posa=aperto, inquadra=[wc, coperchio, cassetta], margine=0.8, lato=(1100, 1100))],
     }

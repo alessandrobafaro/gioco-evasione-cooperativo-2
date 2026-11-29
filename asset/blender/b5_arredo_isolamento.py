@@ -4,10 +4,12 @@
 # sono il blocco unico d'acciaio da carcere: tazza senza sedile, lavandino in testa, pulsanti a pressione.
 # Lo sportello passavivande sta nella porta blindata della cella, con il pezzo di porta che lo contiene.
 #
-# Oggetti per il gioco (nessuno ha rotazioni; tutte le radici sono esportate nell'origine):
+# Oggetti per il gioco (tutte le radici sono esportate nell'origine):
 #   B5_Branda         origine a terra al centro; lunga 2,00 m su X, il lato lungo +Y è gettato nel muro; piano a 0,42 m
-#   B5_Materassino    materassino ignifugo con la coperta piegata: origine al centro della faccia di sotto
-#                     (va sulla branda a z = 0,42); si può togliere
+#   B5_Materassino    materassino ignifugo: origine al centro della faccia di sotto (va sulla branda a z = 0,42);
+#                     si può togliere
+#   B5_Coperta        figlia del materassino: la coperta grigia piegata in fondo. Origine al centro della faccia di
+#                     sotto; si prende
 #   B5_Tavolo         origine a terra al centro; 0,90 × 0,40 m, il retro (+Y) è gettato nel muro; piano a 0,75 m
 #   B5_WCLavabo       blocco d'acciaio: origine a terra al centro dell'ingombro (0,55 × 0,70 m); schiena contro il muro (+Y)
 #   B5_Passavivande   pezzo di porta 0,86 × 0,60 × 0,06 m con il vano 0,40 × 0,20 m: origine al centro del lato basso,
@@ -17,6 +19,7 @@
 #                     si apre ruotando su X da 0 a +90° e fa da mensola per il vassoio
 import math
 import bpy
+from mathutils import Matrix
 import comune as C
 
 NOME = 'B5-arredo-isolamento'
@@ -70,11 +73,14 @@ def _materassino():
     L, P, H = 1.90, 0.72, 0.08
     p.append(C.box_da('materasso', (-L / 2, -P / 2, 0), (L / 2, P / 2, H), 'stoffa_blu', smussa=0.03, seg=3))
     p.append(C.box_da('cucitura', (-L / 2 - 0.004, -P / 2 - 0.004, H / 2 - 0.007), (L / 2 + 0.004, P / 2 + 0.004, H / 2 + 0.007), 'stoffa_grigia', smussa=0.006))
-    # coperta grigia piegata in fondo
+    mat = C.unisci('B5_Materassino', p, (0, 0, 0))
+    # coperta grigia piegata in fondo: a parte, si prende
     xc = L / 2 - 0.3
-    p.append(C.box('coperta', (0.40, P - 0.12, 0.09), (xc, 0, H + 0.04), 'stoffa_grigia', smussa=0.03, seg=3, rot=(0, 0, math.radians(-4))))
-    p.append(C.box('coperta_piega', (0.405, P - 0.115, 0.016), (xc, 0, H + 0.045), 'coperta_bordo', smussa=0.006, rot=(0, 0, math.radians(-4))))
-    return C.unisci('B5_Materassino', p, (0, 0, 0))
+    q = [C.box('coperta', (0.40, P - 0.12, 0.09), (xc, 0, H + 0.04), 'stoffa_grigia', smussa=0.03, seg=3, rot=(0, 0, math.radians(-4))),
+         C.box('coperta_piega', (0.405, P - 0.115, 0.016), (xc, 0, H + 0.045), 'coperta_bordo', smussa=0.006, rot=(0, 0, math.radians(-4)))]
+    coperta = C.unisci('B5_Coperta', q, (xc, 0, H - 0.005))
+    C.figlio(coperta, mat)
+    return mat, coperta
 
 
 def _tavolo():
@@ -193,7 +199,7 @@ def _porta_anteprima():
 def costruisci(contorno=True):
     C.collezione('B5 Arredo dell\'isolamento')
     branda = _branda()
-    materassino = _materassino()
+    materassino, coperta = _materassino()
     tavolo = _tavolo()
     wcl = _wc_lavabo()
     pezzo, sportello = _passavivande()
@@ -217,16 +223,21 @@ def costruisci(contorno=True):
             wcl.location = (0.8, -0.35, 0)
             pezzo.location = (8, -0.07, 0.85)
             sportello.rotation_euler.x = math.radians(90 if vista == 'sportello' else 0)
-            for o in cella + cont_cella:
-                o.hide_render = vista != 'cella'
+            for o in cella + [coperta] + cont_cella:
+                o.hide_render = vista not in ('cella', 'aperto')
+            if vista == 'aperto':
+                # la coperta tolta dal materassino e posata sul tavolo
+                bpy.context.view_layer.update()
+                coperta.matrix_world = Matrix.Translation((-0.34, -0.2, ZT)) @ Matrix.Rotation(math.radians(84), 4, 'Z')
             for o in [pezzo, sportello] + cont_porta:
                 o.hide_render = vista != 'sportello'
         return f
 
     return {
-        'nome': NOME, 'radici': cella + [pezzo], 'contorno': cont_cella + cont_porta, 'pezzi': {'sportello': sportello},
+        'nome': NOME, 'radici': cella + [pezzo], 'contorno': cont_cella + cont_porta, 'pezzi': {'sportello': sportello, 'coperta': coperta},
         'viste': [
             dict(nome='cella', azimut=32, quota=24, lente=50, posa=posa('cella'), inquadra=cella + cont_cella, margine=0.95, lato=(1200, 1000)),
             dict(nome='sportello', azimut=24, quota=12, lente=50, posa=posa('sportello'), inquadra=[pezzo, sportello] + cont_porta, margine=0.94, lato=(1000, 1100)),
+            dict(nome='aperto', azimut=32, quota=24, lente=50, posa=posa('aperto'), inquadra=cella + cont_cella, margine=0.95, lato=(1200, 1000)),
         ],
     }

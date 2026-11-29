@@ -9,8 +9,14 @@
 #                  si apre ruotando su Z da 0 a -100° (verso fuori, a sinistra di chi guarda l'armadietto)
 #   B2_Mensola     mensola a muro 0,80 × 0,22 m su due squadrette: origine sul muro (y = 0), al centro, alla quota
 #                  del piano d'appoggio; sporge verso -Y. Nella cella va a 1,50 m da terra.
+#   La roba dentro l'armadietto, figlia dell'armadietto; si prende (origine al centro della faccia di sotto):
+#   B2_Vestito_1…3 tre indumenti piegati uno sull'altro sul ripiano alto (blu, grigio, blu; il primo è quello sotto)
+#   B2_Lenzuolo    il lenzuolo di ricambio piegato, sul ripiano basso
+#   B2_Asciugamano asciugamano arancio piegato, sopra il lenzuolo
+#   B2_AsciugamanoAppeso  l'asciugamano bianco appeso al gancio: origine nel punto d'aggancio (sul gancio, in cima)
 import math
 import bpy
+from mathutils import Matrix
 import comune as C
 
 NOME = 'B2-armadietto-cella'
@@ -103,6 +109,37 @@ def _armadietto(suff=''):
     return corpo, anta
 
 
+def _base(parti):
+    """Centro della faccia di sotto dei pezzi (in XY il centro dell'ingombro, in Z il punto più basso)."""
+    bpy.context.view_layer.update()
+    pts = C._punti(parti)
+    return ((min(p.x for p in pts) + max(p.x for p in pts)) / 2, (min(p.y for p in pts) + max(p.y for p in pts)) / 2, min(p.z for p in pts))
+
+
+def _roba(corpo):
+    """Indumenti, lenzuolo e asciugamani dentro l'armadietto: oggetti a parte, figli dell'armadietto."""
+    roba = []
+
+    def pezzo(nome, parti, perno=None):
+        ob = C.unisci(nome, parti, perno or _base(parti))
+        C.figlio(ob, corpo)
+        roba.append(ob)
+        return ob
+    # sul ripiano alto: indumenti piegati
+    for k, (m, h) in enumerate((('stoffa_blu', 0.05), ('stoffa_grigia', 0.045), ('stoffa_blu', 0.04))):
+        zc = 1.432 + 0.05 * k + h / 2
+        pezzo(f'B2_Vestito_{k + 1}', [C.box(f'piegato{k}', (0.30 - 0.02 * k, 0.24, h), (0.02 * (k % 2), 0.02, zc), m, smussa=0.018, seg=3, rot=(0, 0, math.radians(4 - 5 * k)))])
+    # sul ripiano basso: il lenzuolo piegato (la riga chiara è la piega) e sopra l'asciugamano arancio
+    zl, hl = 0.312, 0.05
+    rz = (0, 0, math.radians(-3))
+    pezzo('B2_Lenzuolo', [C.box('lenzuolo', (0.33, 0.27, hl), (0.03, 0.04, zl + hl / 2), 'lenzuolo', smussa=0.016, seg=3, rot=rz),
+                          C.box('lenzuolo_piega', (0.336, 0.262, 0.008), (0.03, 0.04, zl + hl / 2), 'materasso', smussa=0.003, seg=1, rot=rz)])
+    pezzo('B2_Asciugamano', [C.box('ripiegato', (0.25, 0.12, 0.06), (0.06, 0.05, zl + hl + 0.03), 'stoffa_arancio', smussa=0.02, seg=3)])
+    # appeso al gancio sul fondo
+    pezzo('B2_AsciugamanoAppeso', [C.box('asciugamano', (0.24, 0.03, 0.42), (0.0, 0.15, 0.93), 'lenzuolo', smussa=0.012, seg=3)], (0.0, 0.15, 1.14))
+    return roba
+
+
 def _mensola():
     p = []
     L, P, T = 0.80, 0.22, 0.025
@@ -121,6 +158,8 @@ def _mensola():
 def costruisci(contorno=True):
     C.collezione('B2 Armadietto della cella')
     corpo, anta = _armadietto()
+    roba = _roba(corpo)
+    lenzuolo, asciugamano = roba[3], roba[4]
     mensola = _mensola()
 
     cont = []
@@ -131,12 +170,6 @@ def costruisci(contorno=True):
         c2, a2 = _armadietto('_2')
         c2.location.x = W + 0.01
         cont += [c2, a2]
-        # nell'armadietto aperto: indumenti piegati e un asciugamano appeso
-        for k, (m, h) in enumerate((('stoffa_blu', 0.05), ('stoffa_grigia', 0.045), ('stoffa_blu', 0.04))):
-            zc = 1.432 + 0.05 * k + h / 2
-            cont.append(C.box(f'piegato{k}', (0.30 - 0.02 * k, 0.24, h), (0.02 * (k % 2), 0.02, zc), m, smussa=0.018, seg=3, rot=(0, 0, math.radians(4 - 5 * k))))
-        cont.append(C.box('asciugamano', (0.24, 0.03, 0.42), (0.0, 0.15, 0.93), 'lenzuolo', smussa=0.012, seg=3))
-        cont.append(C.box('ripiegato', (0.25, 0.12, 0.06), (0.06, 0.05, 0.342), 'stoffa_arancio', smussa=0.02, seg=3))
         # sulla mensola: due libri e una tazza
         xm, zm = 1.32, 1.50
         cont.append(C.box('libro1', (0.035, 0.15, 0.21), (xm - 0.25, D / 2 - 0.1, zm + 0.105), 'cartella_rossa', smussa=0.006))
@@ -148,7 +181,15 @@ def costruisci(contorno=True):
         mensola.location = (1.32, D / 2, 1.50)
         anta.rotation_euler.z = math.radians(-100)
 
+    def aperto():
+        posa()
+        # il lenzuolo tolto e posato per terra davanti all'armadietto, con l'asciugamano sopra
+        bpy.context.view_layer.update()
+        lenzuolo.matrix_world = Matrix.Translation((0.12, -0.62, 0.0)) @ Matrix.Rotation(math.radians(18), 4, 'Z')
+        asciugamano.matrix_world = Matrix.Translation((0.16, -0.6, 0.05)) @ Matrix.Rotation(math.radians(-20), 4, 'Z')
+
     return {
-        'nome': NOME, 'radici': [corpo, mensola], 'contorno': cont, 'pezzi': {'anta': anta},
-        'viste': [dict(nome='', azimut=30, quota=18, lente=50, posa=posa, inquadra=[corpo, anta, mensola] + cont, margine=0.94, lato=(1200, 1100))],
+        'nome': NOME, 'radici': [corpo, mensola], 'contorno': cont, 'pezzi': {'anta': anta, **{o.name: o for o in roba}},
+        'viste': [dict(nome='', azimut=30, quota=18, lente=50, posa=posa, inquadra=[corpo, anta, mensola] + cont, margine=0.94, lato=(1200, 1100)),
+                  dict(nome='aperto', azimut=30, quota=18, lente=50, posa=aperto, inquadra=[corpo, anta, mensola] + cont, margine=0.94, lato=(1200, 1100))],
     }

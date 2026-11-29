@@ -2,14 +2,17 @@
 # una panca per cambiarsi (in pianta 2,80 × 0,40 m) e l'appendiabiti a muro. Tubi a vista, come nelle docce comuni
 # degli istituti: miscelatore a leva a 1,10 m, tubo che sale e soffione a 2,05 m.
 #
-# Oggetti per il gioco (nessuna parte mobile; tutte le radici sono esportate nell'origine):
+# Oggetti per il gioco (tutte le radici sono esportate nell'origine):
 #   B8_Doccia         origine sul muro (y = 0) a livello del pavimento, sotto l'asse del tubo: le quote sono vere;
 #                     sporge verso -Y (il soffione a 0,32 m dal muro). Una per posto doccia, ogni 0,95 m
 #   B8_Panca          origine a terra al centro; lunga 2,80 m su X, seduta a 0,45 m, imbullonata
 #   B8_Appendiabiti   tavola con sei ganci doppi: origine sul muro (y = 0) al centro della tavola; sporge verso -Y.
 #                     Va a circa 1,65 m da terra
+#   B8_Asciugamano    figlio dell'appendiabiti: l'asciugamano arancio appeso al quarto gancio da sinistra. Origine nel
+#                     punto d'aggancio (sul gancio, in cima all'asciugamano); si prende
 import math
 import bpy
+from mathutils import Matrix
 import comune as C
 
 NOME = 'B8-docce'
@@ -105,14 +108,19 @@ def _appendiabiti():
         p.append(C.sfera(f'punta{k}', 0.011, (x, -0.135, 0.092), 'inox', seg=6))
     for x in (-L / 2 + 0.04, L / 2 - 0.04):
         p.append(C.cil(f'vite{x}', 0.008, 0.006, (x, -0.024, 0), 'ferro_medio', asse='Y', seg=8))
-    return C.unisci('B8_Appendiabiti', p, (0, 0, 0))
+    app = C.unisci('B8_Appendiabiti', p, (0, 0, 0))
+    # asciugamano appeso al quarto gancio: il braccio lungo gli passa dentro, in cima
+    x = -L / 2 + 0.1 + 3 * (L - 0.2) / 5
+    asc = C.unisci('B8_Asciugamano', [C.box('asciugamano', (0.26, 0.03, 0.5), (x, -0.12, -0.2), 'stoffa_arancio', smussa=0.012, seg=3)], (x, -0.12, 0.05))
+    C.figlio(asc, app)
+    return app, asc
 
 
 def costruisci(contorno=True):
     C.collezione('B8 Docce')
     doccia = _doccia()
     panca = _panca()
-    app = _appendiabiti()
+    app, asc = _appendiabiti()
 
     cont = []
     if contorno:
@@ -138,8 +146,6 @@ def costruisci(contorno=True):
         for k in range(25):
             x = -1.2 + k * 0.1
             cont.append(C.box_da(f'fessura{k}', (x - 0.02, -0.64, 0.002), (x + 0.02, -0.56, 0.006), 'ferro_scuro', smussa=0))
-        # asciugamano appeso
-        cont.append(C.box('asciugamano', (0.03, 0.26, 0.5), (x0 + 0.12, -0.95, 1.45), 'stoffa_arancio', smussa=0.012, seg=3))
 
     def posa():
         doccia.location = (-0.47, -0.014, 0)
@@ -147,7 +153,14 @@ def costruisci(contorno=True):
         app.location = (x0, -1.05, 1.65)
         app.rotation_euler.z = math.radians(90)
 
+    def aperto():
+        posa()
+        # l'asciugamano tolto dal gancio e steso sulla panca
+        bpy.context.view_layer.update()
+        asc.matrix_world = Matrix.Translation((-0.9, -1.56, 0.465)) @ Matrix.Rotation(math.radians(-88), 4, 'Z') @ Matrix.Rotation(math.radians(90), 4, 'X')
+
     return {
-        'nome': NOME, 'radici': [doccia, panca, app], 'contorno': cont,
-        'viste': [dict(nome='', azimut=30, quota=22, lente=50, posa=posa, inquadra=[doccia, panca, app] + cont, margine=0.95, lato=(1200, 1100))],
+        'nome': NOME, 'radici': [doccia, panca, app], 'contorno': cont, 'pezzi': {'asciugamano': asc},
+        'viste': [dict(nome='', azimut=30, quota=22, lente=50, posa=posa, inquadra=[doccia, panca, app] + cont, margine=0.95, lato=(1200, 1100)),
+                  dict(nome='aperto', azimut=30, quota=22, lente=50, posa=aperto, inquadra=[doccia, panca, app] + cont, margine=0.95, lato=(1200, 1100))],
     }

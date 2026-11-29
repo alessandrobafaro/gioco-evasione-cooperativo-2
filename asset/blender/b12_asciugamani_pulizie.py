@@ -27,6 +27,13 @@
 #   B12_Cartello         cartello giallo a cavalletto "PAVIMENTO BAGNATO", 0,31 × 0,31 m, h 0,61 m: due pannelli con la
 #                        maniglia forata in cima, il triangolo con l'omino che scivola su tutte e due le facce, la scritta
 #                        solo davanti (-Y)
+#   Biancheria e sacchi che si prendono (origine al centro della faccia di sotto; il gioco dà un pezzo alla volta):
+#   B12_PilaTeli_1…3     figlie dello scaffale degli asciugamani: le tre pile di teli doccia sul ripiano in basso
+#   B12_PilaAsciugamani_1…10  le pile di asciugamani: 1–4 sul secondo ripiano, 5–6 sul terzo (a destra), 7–10 sul quarto
+#   B12_Arrotolati       gli asciugamani arrotolati a piramide sul terzo ripiano, a sinistra
+#   B12_Sacchi_1, _2     figli dello scaffale delle pulizie: i rotoli di sacchi neri (1 sul secondo ripiano, 2 sul quarto)
+#   B12_Sacco            figlio del carrello: il sacco nero appeso all'anello giallo. Origine nel punto d'aggancio, al
+#                        centro dell'anello; si sgancia e si porta via
 import math
 import bpy, bmesh
 from mathutils import Matrix, Vector
@@ -265,28 +272,40 @@ def _asciugamani():
     p = []
     _struttura(AL, AP, APIANI[-1], APIANI, p)
     yf = -AP / 2
+    pile = []
+
+    def pila(nome, x, z, *arg):
+        """Una pila = un oggetto a parte, con l'origine al centro della sua base."""
+        q = []
+        _pila('pezzo_' + nome, x, 0.0, z, *arg, q)
+        pile.append(C.unisci(nome, q, (x, 0.0, z)))
     # in basso: teli doccia grandi
     for j, col in enumerate(([BIANCO], [BIANCO], [ARANCIO])):
-        _pila(f'telo{j}', -0.54 + j * 0.54, 0.0, APIANI[0], 0.46, 0.34, 0.066, 4 - (j == 1), col, p)
+        pila(f'B12_PilaTeli_{j + 1}', -0.54 + j * 0.54, APIANI[0], 0.46, 0.34, 0.066, 4 - (j == 1), col)
     # secondo: asciugamani da mano
     for j, col in enumerate(([BIANCO], [BIANCO], [ARANCIO, ARANCIO, BIANCO], [BIANCO])):
-        _pila(f'mano{j}', -0.6 + j * 0.4, 0.0, APIANI[1], 0.33, 0.3, 0.056, 5 - (j == 3) * 2, col, p)
+        pila(f'B12_PilaAsciugamani_{j + 1}', -0.6 + j * 0.4, APIANI[1], 0.33, 0.3, 0.056, 5 - (j == 3) * 2, col)
     # terzo: arrotolati a piramide a sinistra, due pile a destra
     r, z = 0.062, APIANI[2]
+    q = []
     for k in range(4):
-        _arrotolato(f'rotolo{k}', r, 0.3, (-0.74 + r + k * 2 * r, -0.02, z + r), ARANCIO[0] if k == 2 else BIANCO[0], p)
+        _arrotolato(f'rotolo{k}', r, 0.3, (-0.74 + r + k * 2 * r, -0.02, z + r), ARANCIO[0] if k == 2 else BIANCO[0], q)
     for k in range(3):
-        _arrotolato(f'rotolo_su{k}', r, 0.3, (-0.74 + 2 * r + k * 2 * r, -0.02, z + 3 * r * 0.95), BIANCO[0], p)
+        _arrotolato(f'rotolo_su{k}', r, 0.3, (-0.74 + 2 * r + k * 2 * r, -0.02, z + 3 * r * 0.95), BIANCO[0], q)
+    pile.append(C.unisci('B12_Arrotolati', q, (-0.74 + 4 * r, -0.02, z)))
     for j, col in enumerate(([BIANCO], [BIANCO, ARANCIO])):
-        _pila(f'mezzo{j}', 0.2 + j * 0.42, 0.0, z, 0.36, 0.3, 0.058, 5 - j, col, p)
+        pila(f'B12_PilaAsciugamani_{j + 5}', 0.2 + j * 0.42, z, 0.36, 0.3, 0.058, 5 - j, col)
     # quarto: ancora pile, una quasi finita
     for j, (col, n) in enumerate((([BIANCO], 4), ([ARANCIO], 4), ([BIANCO], 2), ([BIANCO], 5))):
-        _pila(f'alto{j}', -0.6 + j * 0.4, 0.0, APIANI[3], 0.33, 0.3, 0.056, n, col, p)
+        pila(f'B12_PilaAsciugamani_{j + 7}', -0.6 + j * 0.4, APIANI[3], 0.33, 0.3, 0.056, n, col)
     # cartellino in cima, sull'orlo dell'ultimo ripiano
     zc = APIANI[-1]
     p.append(C.box_da('cartellino', (-0.34, yf - 0.014, zc - 0.035), (0.34, yf - 0.002, zc + 0.11), 'blu_agenti', smussa=0.006, seg=1))
     p.append(_scritta('cartellino_scritta', 'ASCIUGAMANI', 0.072, 0.004, (0, yf - 0.016, zc + 0.037), (math.pi / 2, 0, 0), 'bianco_smalto', grassetto=0.0018, spazio=1.12))
-    return C.unisci('B12_Asciugamani', p, (0, 0, 0))
+    scaffale = C.unisci('B12_Asciugamani', p, (0, 0, 0))
+    for o in pile:
+        C.figlio(o, scaffale)
+    return scaffale, pile
 
 
 # ---------------------------------------------------------------- scaffale delle pulizie
@@ -358,6 +377,7 @@ def _sacchi(nome, x, y, z, p):
 
 def _pulizie():
     p = []
+    sacchi = []
     _struttura(PL, PP, PH, PPIANI, p)
     z = PPIANI[0]
     _pacco_carta('pacco0', -0.6, 0.0, z, p)
@@ -368,7 +388,9 @@ def _pulizie():
     _scatola_saponi('saponi', -0.52, 0.01, z, p)
     _spugne('spugna', -0.06, -0.02, z, 6, p)
     _spugne('spugna_b', 0.1, 0.03, z, 4, p)
-    _sacchi('sacchi', 0.52, 0.0, z, p)
+    q = []
+    _sacchi('sacchi', 0.52, 0.0, z, q)
+    sacchi.append(C.unisci('B12_Sacchi_1', q, (0.52, 0.0, z)))
     z = PPIANI[2]
     flaconi = (('plastica_blu', 'plastica_blu'), ('plastica_rossa', 'plastica_rossa'), ('plastica_verde', 'plastica_verde'),
                ('plastica_gialla', 'plastica_gialla'), ('plastica_blu', 'azzurro'))
@@ -378,11 +400,16 @@ def _pulizie():
     _tanica('tanica_b', 0.42, 0.03, z, 'plastica_gialla', 'plastica_gialla', p)
     z = PPIANI[3]
     _pacco_carta('pacco2', -0.55, 0.0, z, p, colonne=4, righe=2)
-    _sacchi('sacchi_b', 0.12, 0.0, z, p)
+    q = []
+    _sacchi('sacchi_b', 0.12, 0.0, z, q)
+    sacchi.append(C.unisci('B12_Sacchi_2', q, (0.12, 0.0, z)))
     z = PPIANI[4]
     p.append(C.box_da('scatola_alta0', (-0.75, -0.14, z), (-0.25, 0.15, z + 0.17), 'cartone', smussa=0.01, seg=1))
     p.append(C.box_da('scatola_alta1', (0.2, -0.12, z), (0.62, 0.14, z + 0.13), 'cartone', smussa=0.01, seg=1))
-    return C.unisci('B12_ScaffalePulizie', p, (0, 0, 0))
+    scaffale = C.unisci('B12_ScaffalePulizie', p, (0, 0, 0))
+    for o in sacchi:
+        C.figlio(o, scaffale)
+    return scaffale, sacchi
 
 
 # ---------------------------------------------------------------- carrello delle pulizie
@@ -438,16 +465,19 @@ def _carrello():
         p.append(C.cil(f'anello_lungo{sy}', 0.012, XB1 - XB0, ((XB0 + XB1) / 2, sy * YB, ZH), 'plastica_gialla', asse='X', seg=10))
     for x in (XB0, XB1):
         p.append(C.cil(f'anello_corto{x}', 0.012, 2 * YB, (x, 0, ZH), 'plastica_gialla', asse='Y', seg=10))
-    # sacco nero: pancia sotto l'anello, risvolto sopra i tubi, dentro aperto
+    # sacco nero: pancia sotto l'anello, risvolto sopra i tubi, dentro aperto (a parte: si sgancia)
     hx, hy = (XB1 - XB0) / 2, YB
-    p.append(_guscio('sacco', hx, hy, 0.05, [(0.075, 0.19), (0.032, 0.235), (0.021, 0.42), (0.018, 0.6), (0.016, 0.70), (-RISV, 0.70), (-RISV, ZH),
-                                            (-0.014, ZH + 0.022), (0.014, ZH + 0.022), (0.016, ZH - 0.03), (0.03, 0.6)], 'plastica_nera', ((XB0 + XB1) / 2, 0, 0)))
+    sacco = _guscio('sacco', hx, hy, 0.05, [(0.075, 0.19), (0.032, 0.235), (0.021, 0.42), (0.018, 0.6), (0.016, 0.70), (-RISV, 0.70), (-RISV, ZH),
+                                           (-0.014, ZH + 0.022), (0.014, ZH + 0.022), (0.016, ZH - 0.03), (0.03, 0.6)], 'plastica_nera', ((XB0 + XB1) / 2, 0, 0))
+    sacco = C.unisci('B12_Sacco', [sacco], ((XB0 + XB1) / 2, 0, ZH))
     # vaschetta gialla in alto, dietro, con tre spruzzini
     xv, yv, hvx, hvy = (XB0 + XB1) / 2, 0.13, 0.18, 0.105
     p.append(_guscio('vaschetta', hvx, hvy, 0.03, [(0.01, 0.985), (0.0, 1.065), (0.009, 1.065), (0.016, 0.995)], 'plastica_gialla', (xv, yv, 0)))
     for k, (corpo, testa, rz) in enumerate((('azzurro', 'plastica_bianca', 20), ('plastica_verde', 'plastica_bianca', -10), ('b12_rosa', 'plastica_rossa', 35))):
         _spruzzino(f'spruzzino{k}', xv - 0.11 + k * 0.11, yv + 0.005 * (k % 2), 0.996, corpo, testa, math.radians(rz), p)
-    return C.unisci('B12_Carrello', p, (0, 0, 0))
+    carrello = C.unisci('B12_Carrello', p, (0, 0, 0))
+    C.figlio(sacco, carrello)
+    return carrello, sacco
 
 
 def _leva():
@@ -615,9 +645,9 @@ def _piastrelle(x0, x1, alto=2.2):
 
 def costruisci(contorno=True):
     C.collezione('B12 Asciugamani e pulizie')
-    asciugamani = _asciugamani()
-    pulizie = _pulizie()
-    carrello = _carrello()
+    asciugamani, pile = _asciugamani()
+    pulizie, sacchi = _pulizie()
+    carrello, sacco = _carrello()
     leva = _leva()
     C.figlio(leva, carrello)
     mocio = _mocio()
@@ -648,8 +678,8 @@ def costruisci(contorno=True):
         # vista 2: lo stanzino delle pulizie
         cont2 = C.plastico(-1.35, -1.5, 1.5, 0, muri=('N', 'W'), alto=2.4)
         C.collezione('B12 Asciugamani e pulizie')
-    scena1 = [asciugamani, cartello] + cont1
-    scena2 = [pulizie, carrello, leva, mocio, secchio] + cont2
+    scena1 = [asciugamani, cartello] + pile + cont1
+    scena2 = [pulizie, carrello, leva, mocio, secchio, sacco] + sacchi + cont2
 
     def posa(vista):
         def f():
@@ -661,16 +691,22 @@ def costruisci(contorno=True):
             carrello.rotation_euler.z = math.radians(-12)
             secchio.location = (-0.75, -1.05, 0)
             for o in scena1:
-                o.hide_render = vista != 1
+                o.hide_render = vista not in (1, 'aperto')
             for o in scena2:
                 o.hide_render = vista != 2
+            if vista == 'aperto':
+                # una pila di asciugamani presa (non c'è più) e una pila di teli posata per terra davanti allo scaffale
+                bpy.context.view_layer.update()
+                pile[4].hide_render = True
+                pile[2].matrix_world = Matrix.Translation((0.55, -1.25, 0.0)) @ Matrix.Rotation(math.radians(-15), 4, 'Z')
         return f
 
     return {
         'nome': NOME, 'radici': [asciugamani, pulizie, carrello, secchio, cartello], 'contorno': cont1 + cont2,
-        'pezzi': {'leva': leva, 'mocio': mocio},
+        'pezzi': {'leva': leva, 'mocio': mocio, 'sacco': sacco, **{o.name: o for o in pile + sacchi}},
         'viste': [
             dict(nome='', azimut=28, quota=16, lente=50, posa=posa(1), inquadra=scena1, margine=0.96, lato=(1200, 1100)),
             dict(nome='pulizie', azimut=30, quota=16, lente=50, posa=posa(2), inquadra=scena2, margine=0.96, lato=(1200, 1100)),
+            dict(nome='aperto', azimut=28, quota=16, lente=50, posa=posa('aperto'), inquadra=scena1, margine=0.96, lato=(1200, 1100)),
         ],
     }
