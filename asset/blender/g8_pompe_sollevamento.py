@@ -15,6 +15,10 @@
 #                  manometro, poi vanno al muro e ci entrano a 2,45 m; il quadretto di comando sul muro (+Y, a 0,85 m
 #                  dal centro della vasca) con le spie, i selettori, l'interruttore e il lampeggiante; la canalina
 #                  dei cavi e i due galleggianti appesi nella vasca. Fisse.
+#     G8_Sportello figlio delle pompe: lo sportello bianco del quadretto con i comandi (targa, spie, selettori,
+#                  interruttore, serratura, tutti fusi). Perno sull'asse delle cerniere, a sinistra (x = -0,168,
+#                  y = 0,678), verticale. Ruota su Z da 0° (chiuso) a -110° (aperto: il bordo destro viene avanti).
+#                  Dentro: piastra arancio con i due teleruttori, tre interruttori e la morsettiera.
 import math
 import bpy
 import bmesh
@@ -31,6 +35,7 @@ YT = 0.27                         # asse dei tubi di mandata
 ZA = -0.55                        # pelo dell'acqua
 YM = 0.85                         # faccia del muro dietro
 ZQ = 1.32                         # fondo del quadretto
+QW, QD, QH = 0.36, 0.17, 0.5      # quadretto: larghezza, sporgenza dal muro, altezza
 Q = 1.05                          # nell'anteprima tutto si alza (sotto lo zero c'è la terra delle ombre)
 
 C.colori({
@@ -274,26 +279,29 @@ def _pompe():
             p.append(C.box_da(f'staffa_braccio{i}{z}', (x - 0.012, YM - 0.04, z - 0.015), (x + 0.012, YM, z + 0.015), 'ferro_scuro', smussa=0))
         p.append(C.cil(f'rosone{i}', 0.075, 0.015, (x, YM - 0.0075, 2.45), 'ferro_scuro', asse='Y', seg=12))
 
-    # quadretto di comando a muro, fra i due tubi
-    w, d, h = 0.36, 0.17, 0.5
+    # quadretto di comando a muro, fra i due tubi: cassetta vuota fatta di pannelli (lo sportello con i comandi è a
+    # parte), dentro la piastra arancio con i due teleruttori, gli interruttori e la morsettiera
+    w, d, h = QW, QD, QH
     yq = YM - d
-    p.append(C.box_da('quadretto', (-w / 2, yq + 0.01, ZQ), (w / 2, YM, ZQ + h), 'plastica_grigia', smussa=0.015, seg=1))
-    p.append(C.box_da('sportello', (-w / 2 + 0.012, yq, ZQ + 0.012), (w / 2 - 0.012, yq + 0.012, ZQ + h - 0.012), 'plastica_bianca', smussa=0.01, seg=1))
-    yf = yq - 0.002
-    p.append(C.box_da('targa', (-0.12, yf - 0.002, ZQ + h - 0.085), (0.12, yf + 0.002, ZQ + h - 0.035), 'giallo_sicurezza', smussa=0))
-    p.append(scritta('scritta', 'POMPE', 0.036, (0, yf - 0.004, ZQ + h - 0.06), DAVANTI, 'inchiostro'))
-    for k, m in enumerate(('led_verde', 'led_verde', 'led_rosso', 'luce_gialla')):
-        xk = -0.105 + k * 0.07
-        p.append(C.cil(f'spia{k}', 0.017, 0.016, (xk, yf - 0.008, ZQ + 0.35), m, asse='Y', seg=10))
-    for s in (-1, 1):
-        xs = s * 0.08
-        p.append(C.cil(f'selettore{s}', 0.03, 0.02, (xs, yf - 0.01, ZQ + 0.22), 'plastica_nera', asse='Y', seg=12))
-        p.append(C.box(f'selettore_tacca{s}', (0.008, 0.012, 0.045), (xs, yf - 0.02, ZQ + 0.22), 'bianco_smalto', smussa=0, rot=(0, math.radians(35 * s), 0)))
-        p.append(C.box_da(f'selettore_targa{s}', (xs - 0.035, yf - 0.002, ZQ + 0.155), (xs + 0.035, yf + 0.002, ZQ + 0.175), 'targhetta', smussa=0))
-    p.append(C.box_da('interruttore_piastra', (-0.055, yf - 0.006, ZQ + 0.03), (0.055, yf, ZQ + 0.13), 'giallo_sicurezza', smussa=0.006, seg=1))
-    p.append(C.cil('interruttore', 0.025, 0.025, (0, yf - 0.018, ZQ + 0.08), 'rosso_sicurezza', asse='Y', seg=10))
-    p.append(C.box('interruttore_leva', (0.11, 0.02, 0.026), (0, yf - 0.03, ZQ + 0.08), 'rosso_sicurezza', smussa=0.008, seg=1))
-    p.append(C.cil('serratura', 0.01, 0.01, (w / 2 - 0.035, yf - 0.003, ZQ + 0.25), 'ferro_scuro', asse='Y', seg=8))
+    t = 0.012
+    p.append(C.box_da('quadretto_retro', (-w / 2, YM - t, ZQ), (w / 2, YM, ZQ + h), 'plastica_grigia', smussa=0.006, seg=1))
+    p.append(C.box_da('quadretto_cielo', (-w / 2, yq + 0.01, ZQ + h - t), (w / 2, YM, ZQ + h), 'plastica_grigia', smussa=0.006, seg=1))
+    p.append(C.box_da('quadretto_fondo', (-w / 2, yq + 0.01, ZQ), (w / 2, YM, ZQ + t), 'plastica_grigia', smussa=0.006, seg=1))
+    for x in (-w / 2, w / 2 - t):
+        p.append(C.box_da(f'quadretto_fianco{x}', (x, yq + 0.01, ZQ), (x + t, YM, ZQ + h), 'plastica_grigia', smussa=0.006, seg=1))
+    yp = YM - t - 0.006
+    p.append(C.box_da('quadretto_piastra', (-w / 2 + 0.03, yp, ZQ + 0.03), (w / 2 - 0.03, YM - t, ZQ + h - 0.03), 'arancio', smussa=0.003, seg=1))
+    for k, x in enumerate((-0.08, 0.02)):
+        p.append(C.box_da(f'teleruttore{k}', (x - 0.04, yp - 0.1, ZQ + 0.3), (x + 0.04, yp, ZQ + 0.42), 'plastica_grigia', smussa=0.008, seg=1))
+        p.append(C.box_da(f'teleruttore_fronte{k}', (x - 0.025, yp - 0.104, ZQ + 0.34), (x + 0.025, yp - 0.1, ZQ + 0.38), 'plastica_bianca', smussa=0, seg=1))
+    for k in range(3):
+        x = 0.09 + k * 0.03
+        p.append(C.box_da(f'interr{k}', (x - 0.013, yp - 0.07, ZQ + 0.31), (x + 0.013, yp, ZQ + 0.41), 'plastica_bianca', smussa=0.003, seg=1))
+        p.append(C.box_da(f'interr_levetta{k}', (x - 0.006, yp - 0.085, ZQ + 0.36), (x + 0.006, yp - 0.07, ZQ + 0.38), 'plastica_blu', smussa=0, seg=1))
+    p.append(C.box_da('canalina_q', (-w / 2 + 0.04, yp - 0.05, ZQ + 0.2), (w / 2 - 0.04, yp, ZQ + 0.25), 'plastica_grigia', smussa=0.004, seg=1))
+    for k in range(9):
+        x = -0.12 + k * 0.03
+        p.append(C.box_da(f'morsetto{k}', (x - 0.012, yp - 0.045, ZQ + 0.07), (x + 0.012, yp, ZQ + 0.15), 'plastica_grigia' if k % 4 else 'giallo_sicurezza', smussa=0, seg=1))
     # lampeggiante dell'allarme sul quadretto
     p.append(C.cil('lampeggiante_base', 0.04, 0.025, (0.1, YM - d / 2, ZQ + h + 0.0125), 'plastica_nera', seg=12))
     p.append(C.tornio('lampeggiante', [(0.032, ZQ + h + 0.025), (0.032, ZQ + h + 0.07), (0.02, ZQ + h + 0.09), (0, ZQ + h + 0.095)], (0.1, YM - d / 2, 0), 'plastica_arancio', seg=12))
@@ -306,13 +314,37 @@ def _pompe():
     _galleggiante('galleggiante1', (0.05, 0.08, ZA + 0.03), (math.radians(-80), 0, math.radians(10)), 'plastica_arancio', p)
     p.append(_tubo('cavo_gall2', [(0.05, 0.3, -0.03), (0.1, 0.3, -0.2)], 0.006, 'gomma_nera', passi=1))
     _galleggiante('galleggiante2', (0.1, 0.3, -0.325), (0, 0, 0), 'plastica_nera', p)
-    return C.unisci('G8_Pompe', p, (0, 0, 0))
+    pompe = C.unisci('G8_Pompe', p, (0, 0, 0))
+
+    # sportello del quadretto con i comandi: targa, spie, selettori, interruttore generale, serratura
+    q = []
+    q.append(C.box_da('sportello', (-w / 2 + 0.012, yq, ZQ + 0.012), (w / 2 - 0.012, yq + 0.012, ZQ + h - 0.012), 'plastica_bianca', smussa=0.01, seg=1))
+    for z in (ZQ + 0.08, ZQ + h - 0.08):
+        q.append(C.cil(f'cerniera{z}', 0.008, 0.05, (-w / 2 + 0.012, yq - 0.002, z), 'plastica_grigia', seg=8))
+    yf = yq - 0.002
+    q.append(C.box_da('targa', (-0.12, yf - 0.002, ZQ + h - 0.085), (0.12, yf + 0.002, ZQ + h - 0.035), 'giallo_sicurezza', smussa=0))
+    q.append(scritta('scritta', 'POMPE', 0.036, (0, yf - 0.004, ZQ + h - 0.06), DAVANTI, 'inchiostro'))
+    for k, m in enumerate(('led_verde', 'led_verde', 'led_rosso', 'luce_gialla')):
+        xk = -0.105 + k * 0.07
+        q.append(C.cil(f'spia{k}', 0.017, 0.016, (xk, yf - 0.008, ZQ + 0.35), m, asse='Y', seg=10))
+    for s in (-1, 1):
+        xs = s * 0.08
+        q.append(C.cil(f'selettore{s}', 0.03, 0.02, (xs, yf - 0.01, ZQ + 0.22), 'plastica_nera', asse='Y', seg=12))
+        q.append(C.box(f'selettore_tacca{s}', (0.008, 0.012, 0.045), (xs, yf - 0.02, ZQ + 0.22), 'bianco_smalto', smussa=0, rot=(0, math.radians(35 * s), 0)))
+        q.append(C.box_da(f'selettore_targa{s}', (xs - 0.035, yf - 0.002, ZQ + 0.155), (xs + 0.035, yf + 0.002, ZQ + 0.175), 'targhetta', smussa=0))
+    q.append(C.box_da('interruttore_piastra', (-0.055, yf - 0.006, ZQ + 0.03), (0.055, yf, ZQ + 0.13), 'giallo_sicurezza', smussa=0.006, seg=1))
+    q.append(C.cil('interruttore', 0.025, 0.025, (0, yf - 0.018, ZQ + 0.08), 'rosso_sicurezza', asse='Y', seg=10))
+    q.append(C.box('interruttore_leva', (0.11, 0.02, 0.026), (0, yf - 0.03, ZQ + 0.08), 'rosso_sicurezza', smussa=0.008, seg=1))
+    q.append(C.cil('serratura', 0.01, 0.01, (w / 2 - 0.035, yf - 0.003, ZQ + 0.25), 'ferro_scuro', asse='Y', seg=8))
+    sportello = C.unisci('G8_Sportello', q, (-w / 2 + 0.012, yq - 0.002, 0))
+    C.figlio(sportello, pompe)
+    return pompe, sportello
 
 
 def costruisci(contorno=True):
     C.collezione('G8 Pompe di sollevamento')
     pozzetto, grigliato = _pozzetto()
-    pompe = _pompe()
+    pompe, sportello = _pompe()
 
     cont = []
     if contorno:
@@ -331,11 +363,12 @@ def costruisci(contorno=True):
             pozzetto.location.z = Q
             pompe.location.z = Q
             grigliato.rotation_euler.x = math.radians(-95 if aperto else 0)
+            sportello.rotation_euler.z = math.radians(-110 if aperto else 0)
         return f
 
-    tutti = [pozzetto, grigliato, pompe] + cont
+    tutti = [pozzetto, grigliato, pompe, sportello] + cont
     return {
-        'nome': NOME, 'radici': [pozzetto, pompe], 'contorno': cont, 'pezzi': {'grigliato': grigliato},
+        'nome': NOME, 'radici': [pozzetto, pompe], 'contorno': cont, 'pezzi': {'grigliato': grigliato, 'sportello': sportello},
         'viste': [dict(nome='aperto', azimut=18, quota=50, lente=45, posa=posa(True), inquadra=tutti, margine=0.95, lato=(1100, 1200)),
                   dict(nome='chiuso', azimut=26, quota=24, lente=45, posa=posa(False), inquadra=tutti, margine=0.95, lato=(1100, 1200))],
     }

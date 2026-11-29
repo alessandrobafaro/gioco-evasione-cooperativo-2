@@ -3,7 +3,15 @@
 # Le divise sono di colori diversi per chi le porta: blu i detenuti, verde e arancio i lavoranti, bianco i cuochi.
 #
 # Oggetti per il gioco (due radici, a terra, origine al centro dell'ingombro, davanti verso -Y):
-#   G4_Scaffale    una campata 2,10 × 0,45 m, h 2,00 m, con le pile di biancheria; due affiancate fanno lo scaffale della pianta.
+#   G4_Scaffale    una campata 2,10 × 0,45 m, h 2,00 m; due affiancate fanno lo scaffale della pianta.
+#     le pile di biancheria, figlie dello scaffale: un oggetto per pila (il gioco dà un capo alla volta), origine al
+#     centro della base della pila, sul ripiano. Cinque ripiani (piano di appoggio a 0,10 / 0,50 / 0,90 / 1,30 / 1,70 m),
+#     tre pile per ripiano da sinistra:
+#       G4_Asciugamani_1..3       asciugamani azzurri e bianchi
+#       G4_DiviseCuoco_1..3       giacche bianche e grembiuli grigi dei cuochi
+#       G4_DiviseLavorante_1..3   divise da lavorante: verdi le prime due, arancio la terza
+#       G4_DiviseDetenuto_1..3    divise blu dei detenuti (con qualche grigia)
+#       G4_Lenzuola_1, G4_Lenzuola_2, G4_Coperte   lenzuola bianche e coperte marroni
 #   G4_Armadio     armadio giallo dei detersivi 1,20 × 0,50 m, h 1,95 m, con flaconi e taniche sui ripiani.
 #   G4_AntaS       figlia dell'armadio, anta sinistra: perno sulla cerniera (x = -0,60); ruota su Z da 0° a -110°.
 #   G4_AntaD       figlia dell'armadio, anta destra: perno sulla cerniera (x = +0,60); ruota su Z da 0° a +110°.
@@ -15,6 +23,14 @@ NOME = 'G4-scaffale-pulito'
 SL, SP, SH = 2.10, 0.45, 2.00          # campata dello scaffale
 PIANI = (0.1, 0.5, 0.9, 1.3, 1.7)      # quota dei ripiani (piano di appoggio)
 AW, AD, AH = 1.20, 0.50, 1.95          # armadio
+# nomi delle pile, ripiano per ripiano dal basso, da sinistra
+NOMI_PILE = [
+    ('G4_Asciugamani_1', 'G4_Asciugamani_2', 'G4_Asciugamani_3'),
+    ('G4_DiviseCuoco_1', 'G4_DiviseCuoco_2', 'G4_DiviseCuoco_3'),
+    ('G4_DiviseLavorante_1', 'G4_DiviseLavorante_2', 'G4_DiviseLavorante_3'),
+    ('G4_DiviseDetenuto_1', 'G4_DiviseDetenuto_2', 'G4_DiviseDetenuto_3'),
+    ('G4_Lenzuola_1', 'G4_Lenzuola_2', 'G4_Coperte'),
+]
 
 C.colori({'g4_interno': ('#E5D9A8', 0.60, 0)})
 
@@ -60,11 +76,13 @@ def _testo_largo(nome, s, alto, spessore, loc, rot, mat, spazio=1.25):
     return ob
 
 
-def _pila(nome, x, y, z, larg, prof, n, colori, p, alto=0.065):
-    """Pila di capi piegati, un po' storta come le pile vere."""
+def _pila(nome, x, y, z, larg, prof, n, colori, alto=0.065):
+    """Pila di capi piegati, un po' storta come le pile vere: un oggetto solo, origine al centro della base."""
+    p = []
     for k in range(n):
         p.append(C.box(f'{nome}{k}', (larg - 0.01 * (k % 2), prof, alto), (x + 0.01 * ((k * 7) % 3 - 1), y + 0.008 * ((k * 5) % 3 - 1), z + alto / 2 + k * alto * 0.97),
                        colori[k % len(colori)], smussa=alto * 0.4, seg=2, rot=(0, 0, math.radians(((k * 11) % 5 - 2) * 1.3))))
+    return C.unisci(nome, p, (x, y, z))
 
 
 # ---------------------------------------------------------------- scaffale del pulito
@@ -93,14 +111,18 @@ def _scaffale():
         (['lenzuolo'], 4, 0.07, [('lenzuolo',), ('lenzuolo',), ('coperta',)]),
     ]
     larg = 0.56
+    pile = []
     for i, (z, (_, n, alto, colonne)) in enumerate(zip(PIANI, righe)):
         for j, col in enumerate(colonne):
             x = -SL / 2 + 0.12 + larg / 2 + j * (larg + 0.12)
             nn = n - ((i + j) % 3 == 2)
-            _pila(f'pila{i}{j}', x, -0.01, z, larg, 0.36, nn, list(col), p, alto=alto)
+            pile.append(_pila(NOMI_PILE[i][j], x, -0.01, z, larg, 0.36, nn, list(col), alto=alto))
         # cartellino sull'orlo del ripiano
         p.append(C.box_da(f'cartellino{i}', (-0.06, yf - 0.004, z - 0.045), (0.06, yf, z - 0.005), 'targhetta', smussa=0))
-    return C.unisci('G4_Scaffale', p, (0, 0, 0))
+    scaffale = C.unisci('G4_Scaffale', p, (0, 0, 0))
+    for o in pile:
+        C.figlio(o, scaffale)
+    return scaffale, pile
 
 
 # ---------------------------------------------------------------- armadio dei detersivi
@@ -199,33 +221,55 @@ def _armadio():
     return armadio, ante
 
 
+def _copia(o, padre=None):
+    """Copia di un oggetto con tutti i figli (stessa mesh), solo per l'anteprima: [radice, figli...]."""
+    c = o.copy()
+    C.collezione('Anteprima (non si esporta)').objects.link(c)
+    if padre is not None:
+        c.parent = padre
+        c.matrix_parent_inverse = o.matrix_parent_inverse.copy()     # assegnare il padre la azzera
+    out = [c]
+    for f in o.children:
+        out += _copia(f, c)
+    return out
+
+
 def costruisci(contorno=True):
     C.collezione('G4 Scaffale del pulito')
-    scaffale = _scaffale()
+    scaffale, pile = _scaffale()
     armadio, ante = _armadio()
 
     cont, copie = [], []
     if contorno:
         cont = C.plastico(-3.2, -1.6, 2.85, 0.0, muri=('N', 'W'), alto=2.6)
-        c = scaffale.copy()
-        C.collezione('Anteprima (non si esporta)').objects.link(c)
-        copie.append(c)
+        copie = _copia(scaffale)
+    riposo = {o.name: o.matrix_local.copy() for o in pile}
 
-    def posa(apri=0):
+    def posa(apri=0, prese=False):
         def f():
             scaffale.location = (-2.08, -SP / 2 - 0.02, 0)
-            for c in copie:
-                c.location = (0.05, -SP / 2 - 0.02, 0)
+            if copie:
+                copie[0].location = (0.05, -SP / 2 - 0.02, 0)
             armadio.location = (1.98, -AD / 2 - 0.02, 0)
             ante[0].rotation_euler.z = math.radians(-apri)
             ante[1].rotation_euler.z = math.radians(apri)
+            for o in pile:
+                o.matrix_local = riposo[o.name].copy()
+                o.hide_render = False
+            if prese:
+                # una pila di divise da lavorante è a terra davanti allo scaffale, una di lenzuola non c'è più
+                o = next(o for o in pile if o.name == 'G4_DiviseLavorante_3')
+                o.location = (0.55, -0.75, 0.0)
+                o.rotation_euler.z = math.radians(-12)
+                next(o for o in pile if o.name == 'G4_Lenzuola_2').hide_render = True
         return f
 
-    tutti = [scaffale, armadio] + ante + copie
+    tutti = [scaffale, armadio] + ante + pile + copie
     return {
         'nome': NOME, 'radici': [scaffale, armadio], 'contorno': cont + copie, 'pezzi': {'anta_s': ante[0], 'anta_d': ante[1]},
         'viste': [
             dict(nome='', azimut=24, quota=16, lente=45, posa=posa(105), inquadra=tutti + cont, margine=0.95, lato=(1400, 1000)),
             dict(nome='armadio-chiuso', azimut=30, quota=14, lente=50, posa=posa(0), inquadra=[armadio] + ante, margine=0.86, lato=(1000, 1000)),
+            dict(nome='aperto', azimut=20, quota=18, lente=50, posa=posa(105, True), inquadra=[scaffale] + pile, margine=0.9, lato=(1200, 1000)),
         ],
     }

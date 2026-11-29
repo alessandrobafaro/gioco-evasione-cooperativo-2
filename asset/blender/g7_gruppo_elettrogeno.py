@@ -6,6 +6,11 @@
 # Oggetti per il gioco (due radici, a terra, origine al centro dell'ingombro, davanti verso -Y):
 #   G7_Gruppo       motore diesel giallo con radiatore (verso -X), alternatore (verso +X), quadretto di comando,
 #                   marmitta appesa al soffitto; 4,00 × 1,50 m, h 3,00 m con il tubo di scarico.
+#     G7_Sportello  figlio del gruppo: lo sportello del quadretto di comando, con il display, gli strumenti, le spie,
+#                   la chiave d'avviamento e il fungo d'emergenza (tutti fusi nello sportello). Perno sull'asse delle
+#                   cerniere, a sinistra (x = 0,894, y = -0,544), verticale. Ruota su Z da 0° (chiuso) a -110° (aperto:
+#                   il bordo destro viene avanti). Dentro: piastra arancio con gli interruttori, il controllore e la
+#                   morsettiera.
 #   G7_Cisterna     cisterna verticale Ø 1,90 m, h 2,30 m, su un basamento di cemento; il tubo del gasolio esce
 #                   davanti in basso, passa dalla valvola e scende nel pavimento.
 #   G7_Volantino    figlio della cisterna: il volantino rosso della valvola, perno sull'asse dello stelo (lungo Y,
@@ -22,6 +27,7 @@ ZU = 0.5                         # quota del tubo d'uscita del gasolio
 YV = -RC - 0.3                   # piano del tubo con la valvola
 XV = -0.25                       # valvola
 YW = YV - 0.24                   # volantino
+QX, QY = 1.25, -0.42             # quadretto di comando del gruppo (centro in pianta, senza lo sportello)
 
 C.colori({
     'g7_verde_cisterna': ('#5D7F4E', 0.55, 0),
@@ -116,22 +122,29 @@ def _gruppo():
     p.append(C.box_da('morsettiera', (0.95, -0.3, 1.3), (1.55, 0.3, 1.58), 'giallo_sicurezza', smussa=0.03, seg=2))
     for k, y in enumerate((-0.15, 0, 0.15)):
         p.append(C.tubo(f'cavo{k}', [(1.3, y + 0.3, 1.45), (1.45, 0.75, 1.3), (1.6, 0.85, 0.6), (1.62, 0.86, 0.0)], 0.035, 'gomma_nera', seg=8))
-    # quadretto di comando sul davanti dell'alternatore, con il fungo d'emergenza
-    xq, yq = 1.25, -0.42
+    # quadretto di comando sul davanti dell'alternatore: cassetta vuota fatta di pannelli (lo sportello con i comandi
+    # è a parte), dentro la piastra arancio con gli interruttori, il controllore e la morsettiera
+    xq, yq = QX, QY
     for x in (xq - 0.25, xq + 0.25):
         p.append(_segmento(f'palo{x}', (x, yq + 0.12, 1.3), (x, yq + 0.12, 1.62), 0.025, 'ferro_scuro', seg=8))
-    p.append(C.box_da('quadretto', (xq - 0.36, yq - 0.12, 1.6), (xq + 0.36, yq + 0.16, 2.1), 'ferro_scuro', smussa=0.025, seg=2))
-    yf = yq - 0.12
-    p.append(C.box_da('display', (xq - 0.28, yf - 0.006, 1.9), (xq + 0.02, yf, 2.03), 'schermo_acceso', smussa=0))
-    _quadrante('contagiri', 0.06, xq + 0.12, yf, 1.96, p, ago=-40)
-    _quadrante('temperatura', 0.06, xq + 0.27, yf, 1.96, p, ago=25)
-    for k, m in enumerate(('led_verde', 'luce_gialla', 'led_rosso')):
-        p.append(C.sfera(f'spia{k}', 0.018, (xq - 0.25 + k * 0.07, yf - 0.006, 1.8), m, seg=10))
-    p.append(C.cil('chiave_blocco', 0.03, 0.02, (xq + 0.02, yf - 0.01, 1.78), 'ferro_medio', asse='Y', seg=12))
-    p.append(C.box('chiave', (0.015, 0.03, 0.05), (xq + 0.02, yf - 0.03, 1.79), 'ottone', smussa=0.004))
-    p.append(C.box_da('fungo_anello', (xq + 0.12, yf - 0.012, 1.66), (xq + 0.3, yf, 1.84), 'giallo_sicurezza', smussa=0.012))
-    p.append(C.cil('fungo_gambo', 0.03, 0.04, (xq + 0.21, yf - 0.03, 1.75), 'rosso_sicurezza', asse='Y', seg=12))
-    p.append(C.sfera('fungo', 0.065, (xq + 0.21, yf - 0.06, 1.75), 'rosso_sicurezza', seg=16, scala=(1, 0.55, 1)))
+    x0, x1, y0, y1, z0, z1, t = xq - 0.36, xq + 0.36, yq - 0.1, yq + 0.16, 1.6, 2.1, 0.02
+    p.append(C.box_da('quadretto_retro', (x0, y1 - t, z0), (x1, y1, z1), 'ferro_scuro', smussa=0.012))
+    p.append(C.box_da('quadretto_cielo', (x0, y0, z1 - t), (x1, y1, z1), 'ferro_scuro', smussa=0.012))
+    p.append(C.box_da('quadretto_fondo', (x0, y0, z0), (x1, y1, z0 + t), 'ferro_scuro', smussa=0.012))
+    for x in (x0, x1 - t):
+        p.append(C.box_da(f'quadretto_fianco{x}', (x, y0, z0), (x + t, y1, z1), 'ferro_scuro', smussa=0.012))
+    yp = y1 - t - 0.008
+    p.append(C.box_da('quadretto_piastra', (x0 + 0.04, yp, z0 + 0.04), (x1 - 0.04, y1 - t, z1 - 0.04), 'arancio', smussa=0.004))
+    p.append(C.box_da('quadretto_guida', (x0 + 0.06, yp - 0.008, 1.94), (x0 + 0.38, yp, 1.98), 'ferro_medio', smussa=0))
+    for k in range(5):
+        x = x0 + 0.09 + k * 0.06
+        p.append(C.box_da(f'quadretto_interr{k}', (x - 0.025, yp - 0.075, 1.91), (x + 0.025, yp - 0.008, 2.01), 'plastica_bianca', smussa=0.004, seg=1))
+        p.append(C.box_da(f'quadretto_levetta{k}', (x - 0.01, yp - 0.09, 1.96), (x + 0.01, yp - 0.075, 1.985), 'plastica_blu' if k else 'rosso_sicurezza', smussa=0))
+    p.append(C.box_da('quadretto_controllore', (x0 + 0.44, yp - 0.09, 1.82), (x1 - 0.06, yp, 2.02), 'plastica_nera', smussa=0.01))
+    p.append(C.box_da('quadretto_canalina', (x0 + 0.06, yp - 0.06, 1.74), (x1 - 0.06, yp, 1.8), 'plastica_grigia', smussa=0.006))
+    for k in range(14):
+        x = x0 + 0.08 + k * 0.04
+        p.append(C.box_da(f'quadretto_morsetto{k}', (x - 0.016, yp - 0.05, 1.65), (x + 0.016, yp, 1.72), 'plastica_grigia' if k % 5 else 'giallo_sicurezza', smussa=0, seg=1))
     # batteria sul basamento
     p.append(C.box_da('batteria', (0.7, -0.74, 0.2), (1.12, -0.5, 0.45), 'plastica_nera', smussa=0.015))
     for x, m in ((0.78, 'rosso_sicurezza'), (1.04, 'inchiostro')):
@@ -156,7 +169,28 @@ def _gruppo():
     # targa
     p.append(C.box_da('targa', (-0.85, -0.475, 0.75), (-0.35, -0.45, 0.92), 'targhetta', smussa=0.008))
     p.append(C.testo('targa_scritta', '500 kVA', 0.07, 0.004, (-0.6, -0.477, 0.835), (math.pi / 2, 0, 0), 'inchiostro', grassetto=0.0015))
-    return C.unisci('G7_Gruppo', p, (0, 0, 0))
+    gruppo = C.unisci('G7_Gruppo', p, (0, 0, 0))
+
+    # sportello del quadretto con i comandi: display, contagiri, termometro, spie, chiave d'avviamento, fungo
+    q = []
+    yf = yq - 0.12
+    q.append(C.box_da('sportello', (x0, yf, z0), (x1, y0, z1), 'ferro_scuro', smussa=0.012))
+    for z in (1.68, 2.02):
+        q.append(C.cil(f'cerniera{z}', 0.012, 0.07, (x0 + 0.004, yf - 0.004, z), 'ferro_medio', seg=8))
+    q.append(C.cil('serratura', 0.014, 0.012, (x1 - 0.04, yf - 0.006, 1.85), 'ferro_medio', asse='Y', seg=10))
+    q.append(C.box_da('display', (xq - 0.28, yf - 0.006, 1.9), (xq + 0.02, yf, 2.03), 'schermo_acceso', smussa=0))
+    _quadrante('contagiri', 0.06, xq + 0.12, yf, 1.96, q, ago=-40)
+    _quadrante('temperatura', 0.06, xq + 0.27, yf, 1.96, q, ago=25)
+    for k, m in enumerate(('led_verde', 'luce_gialla', 'led_rosso')):
+        q.append(C.sfera(f'spia{k}', 0.018, (xq - 0.25 + k * 0.07, yf - 0.006, 1.8), m, seg=10))
+    q.append(C.cil('chiave_blocco', 0.03, 0.02, (xq + 0.02, yf - 0.01, 1.78), 'ferro_medio', asse='Y', seg=12))
+    q.append(C.box('chiave', (0.015, 0.03, 0.05), (xq + 0.02, yf - 0.03, 1.79), 'ottone', smussa=0.004))
+    q.append(C.box_da('fungo_anello', (xq + 0.12, yf - 0.012, 1.66), (xq + 0.3, yf, 1.84), 'giallo_sicurezza', smussa=0.012))
+    q.append(C.cil('fungo_gambo', 0.03, 0.04, (xq + 0.21, yf - 0.03, 1.75), 'rosso_sicurezza', asse='Y', seg=12))
+    q.append(C.sfera('fungo', 0.065, (xq + 0.21, yf - 0.06, 1.75), 'rosso_sicurezza', seg=16, scala=(1, 0.55, 1)))
+    sportello = C.unisci('G7_Sportello', q, (x0 + 0.004, yf - 0.004, 0))
+    C.figlio(sportello, gruppo)
+    return gruppo, sportello
 
 
 # ---------------------------------------------------------------- cisterna del gasolio
@@ -222,19 +256,31 @@ def _cisterna():
 
 def costruisci(contorno=True):
     C.collezione('G7 Gruppo elettrogeno')
-    gruppo = _gruppo()
+    gruppo, sportello = _gruppo()
     cisterna, vol = _cisterna()
 
     cont = []
     if contorno:
         cont = C.plastico(-2.7, -2.2, 4.35, 1.25, muri=('N', 'W'), alto=3.0)
+        # solo per inquadrare da vicino il quadretto aperto: una scatola invisibile attorno
+        C.collezione('Anteprima (non si esporta)')
+        riquadro = C.box_da('riquadro_quadretto', (QX - 0.75, QY - 0.75, 1.25), (QX + 0.55, QY + 0.2, 2.25), 'pavimento', smussa=0)
+        riquadro.hide_render = True
+        cont.append(riquadro)
+        centro = riquadro.location.copy()
 
-    def posa():
-        gruppo.location = (-0.45, 0.2, 0)
-        cisterna.location = (3.15, 0.1, 0)
+    def posa(aperto=False):
+        def f():
+            gruppo.location = (-0.45, 0.2, 0)
+            cisterna.location = (3.15, 0.1, 0)
+            sportello.rotation_euler.z = math.radians(-110 if aperto else 0)
+            if contorno:
+                riquadro.location = centro + gruppo.location
+        return f
 
-    tutti = [gruppo, cisterna, vol]
+    tutti = [gruppo, cisterna, vol, sportello]
     return {
-        'nome': NOME, 'radici': [gruppo, cisterna], 'contorno': cont, 'pezzi': {'volantino': vol},
-        'viste': [dict(nome='', azimut=24, quota=18, lente=45, posa=posa, inquadra=tutti + cont, margine=0.95, lato=(1400, 1000))],
+        'nome': NOME, 'radici': [gruppo, cisterna], 'contorno': cont, 'pezzi': {'volantino': vol, 'sportello': sportello},
+        'viste': [dict(nome='', azimut=24, quota=18, lente=45, posa=posa(), inquadra=tutti + cont[:-1], margine=0.95, lato=(1400, 1000)),
+                  dict(nome='aperto', azimut=16, quota=14, lente=50, posa=posa(True), inquadra=[sportello] + cont[-1:], margine=0.9, lato=(1000, 1000))],
     }

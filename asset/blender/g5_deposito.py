@@ -3,13 +3,19 @@
 # È un kit: ogni pezzo è una radice a sé, esportata nell'origine; il davanti guarda verso -Y.
 #   G5_Scaffalatura  una campata 2,00 × 0,50 m, h 2,20 m: spalle blu, correnti arancio, ripiani di truciolare
 #                    con il piano di appoggio a 0,15 / 0,75 / 1,35 / 1,95 m. Le campate si accostano ogni 2,00 m.
-#   G5_Coperte       pila di coperte e lenzuola da ripiano (0,58 × 0,42 m, h 0,47 m); origine sotto, al centro.
+#   G5_Coperte       pila di coperte da ripiano con la fascetta di carta (0,58 × 0,42 m, h 0,47 m con le lenzuola);
+#                    origine sotto, al centro. Un oggetto per pila: il gioco dà una coperta alla volta.
+#     G5_Lenzuola    figlia: le due lenzuola piegate in cima alla pila (le "lenzuola per una corda"); origine al centro
+#                    della sua base, a 0,326 m sopra quella delle coperte.
 #   G5_Latta         latta di vernice da 5 litri con il manico: oggetto da raccogliere, origine al centro della latta
 #                    (sta 0,105 m sotto e sopra l'origine: per appoggiarla si alza di 0,105).
 #   G5_Ferramenta    cassettine di viti, matassa di fil di ferro, cassetta degli attrezzi e scatola (0,90 × 0,40 m);
-#                    origine sotto, al centro.
+#                    origine sotto, al centro. Nella cassetta: martello, cacciavite e chiave inglese (fusi).
+#     G5_CoperchioCassetta  figlio: il coperchio rosso della cassetta degli attrezzi con il manico. Perno sull'asse
+#                    della cerniera, sul bordo di dietro (x = 0,32, y = 0,005, z = 0,135), lungo X. Ruota su X da 0°
+#                    (chiuso) a -110° (aperto: il davanti si alza e il coperchio va all'indietro).
 #   G5_Brande        brande smontate legate in pila su due travetti, a terra (2,00 × 0,90 m, h 0,50 m).
-# Nessuna parte mobile.
+# Parte mobile: il coperchio della cassetta degli attrezzi.
 import math
 import comune as C
 
@@ -17,6 +23,7 @@ NOME = 'G5-deposito'
 SL, SP, SH = 2.00, 0.50, 2.20
 PIANI = (0.15, 0.75, 1.35, 1.95)
 HL = 0.21                        # altezza della latta
+CERNIERA_CASSETTA = (0.32, 0.005, 0.135)     # asse del coperchio della cassetta degli attrezzi (lungo X)
 
 C.colori({'g5_truciolare': ('#D9C29A', 0.85, 0)})
 
@@ -49,19 +56,23 @@ def _scaffalatura():
 
 # ---------------------------------------------------------------- coperte
 def _coperte():
-    p = []
+    """Pila di cinque coperte con la fascetta di carta (G5_Coperte) e sopra due lenzuola (G5_Lenzuola, figlia)."""
+    p, q = [], []
     colori = ['coperta', 'stoffa_grigia', 'coperta', 'coperta_bordo', 'stoffa_grigia', 'lenzuolo', 'lenzuolo']
     alto = 0.068
     for k, m in enumerate(colori):
         a = math.radians(((k * 7) % 5 - 2) * 1.5)
-        p.append(C.box(f'capo{k}', (0.56 - 0.02 * (k % 2), 0.4, alto), (0.008 * ((k * 3) % 3 - 1), 0.006 * ((k * 5) % 3 - 1), alto / 2 + k * alto * 0.96), m,
-                       smussa=0.028, seg=2, rot=(0, 0, a)))
+        (p if k < 5 else q).append(C.box(f'capo{k}', (0.56 - 0.02 * (k % 2), 0.4, alto), (0.008 * ((k * 3) % 3 - 1), 0.006 * ((k * 5) % 3 - 1), alto / 2 + k * alto * 0.96), m,
+                                         smussa=0.028, seg=2, rot=(0, 0, a)))
     # piega visibile sul davanti delle coperte
     for k in (0, 2):
         p.append(C.box(f'piega{k}', (0.5, 0.01, 0.012), (0, -0.203, alto / 2 + k * alto * 0.96), 'coperta_bordo', smussa=0))
     # fascetta di carta con l'etichetta
     p.append(C.box('fascetta', (0.07, 0.43, 0.25), (-0.15, 0, 0.13), 'carta', smussa=0.01))
-    return C.unisci('G5_Coperte', p, (0, 0, 0))
+    coperte = C.unisci('G5_Coperte', p, (0, 0, 0))
+    lenzuola = C.unisci('G5_Lenzuola', q, (0, 0, 5 * alto * 0.96))
+    C.figlio(lenzuola, coperte)
+    return coperte, lenzuola
 
 
 # ---------------------------------------------------------------- latta di vernice
@@ -117,18 +128,36 @@ def _ferramenta():
         p.append(C.toro(f'filo{k}', 0.11 - 0.006 * k, 0.009, (0.17 + 0.004 * k, 0.09 - 0.003 * k, 0.01 + k * 0.016), 'acciaio_zincato',
                         rot=(math.radians(3 * (k - 1)), math.radians(2 * k), 0), seg=24))
     p.append(C.box('legaccio', (0.03, 0.03, 0.07), (0.28, 0.09, 0.035), 'arancio', smussa=0.008))
-    # cassetta degli attrezzi rossa
+    # cassetta degli attrezzi rossa: scatola vuota fatta di pannelli, dentro martello, cacciavite e chiave inglese
     xa = 0.31
-    p.append(C.box_da('cassetta', (xa - 0.1, -0.18, 0), (xa + 0.12, 0.0, 0.12), 'rosso_sicurezza', smussa=0.012))
-    p.append(C.box_da('cassetta_coperchio', (xa - 0.105, -0.185, 0.12), (xa + 0.125, 0.005, 0.15), 'rosso_sicurezza', smussa=0.012))
+    x0, x1, y0, y1, t = xa - 0.1, xa + 0.12, -0.18, 0.0, 0.01
+    p.append(C.box_da('cassetta_fondo', (x0, y0, 0), (x1, y1, 0.012), 'rosso_sicurezza', smussa=0.005))
+    for s in (0, 1):
+        x = (x0, x1 - t)[s]
+        p.append(C.box_da(f'cassetta_fianco{s}', (x, y0, 0), (x + t, y1, 0.12), 'rosso_sicurezza', smussa=0.005))
+        y = (y0, y1 - t)[s]
+        p.append(C.box_da(f'cassetta_parete{s}', (x0, y, 0), (x1, y + t, 0.12), 'rosso_sicurezza', smussa=0.005))
     p.append(C.box_da('cassetta_fermo', (xa - 0.01, -0.19, 0.08), (xa + 0.03, -0.18, 0.14), 'ferro_medio', smussa=0.004))
-    for x in (xa - 0.05, xa + 0.07):
-        p.append(C.box_da(f'cassetta_piede{x}', (x - 0.01, -0.1, 0.15), (x + 0.01, -0.08, 0.18), 'plastica_nera', smussa=0.004))
-    p.append(C.cil('cassetta_manico', 0.012, 0.15, (xa + 0.01, -0.09, 0.185), 'plastica_nera', asse='X', seg=8, smussa=0.004))
+    p.append(C.box('martello_manico', (0.17, 0.024, 0.02), (xa + 0.0, -0.05, 0.03), 'legno_chiaro', smussa=0.006, rot=(0, 0, math.radians(4))))
+    p.append(C.box('martello_testa', (0.03, 0.09, 0.03), (xa + 0.09, -0.044, 0.035), 'ferro_scuro', smussa=0.006, rot=(0, 0, math.radians(4))))
+    p.append(C.cil('cacciavite_manico', 0.013, 0.07, (xa - 0.04, -0.12, 0.027), 'plastica_gialla', asse='X', seg=8, smussa=0.004))
+    p.append(C.cil('cacciavite_lama', 0.0045, 0.09, (xa + 0.04, -0.12, 0.027), 'ferro_medio', asse='X', seg=6))
+    p.append(C.box('chiave_inglese', (0.16, 0.026, 0.012), (xa + 0.01, -0.145, 0.05), 'ferro_medio', smussa=0.004, rot=(0, 0, math.radians(-8))))
+    p.append(C.box('chiave_testa', (0.04, 0.05, 0.014), (xa + 0.085, -0.155, 0.05), 'ferro_medio', smussa=0.006, rot=(0, 0, math.radians(-8))))
     # scatola di cartone dietro
     p.append(C.box_da('scatola', (0.06, 0.04, 0), (0.44, 0.2, 0.2), 'cartone', smussa=0.008))
     p.append(C.box_da('scatola_nastro', (0.235, 0.035, 0.12), (0.265, 0.205, 0.202), 'tela_grezza', smussa=0))
-    return C.unisci('G5_Ferramenta', p, (0, 0, 0))
+    ferramenta = C.unisci('G5_Ferramenta', p, (0, 0, 0))
+
+    # coperchio della cassetta degli attrezzi, con il manico: cerniera sul bordo di dietro
+    q = []
+    q.append(C.box_da('coperchio', (xa - 0.105, -0.185, 0.12), (xa + 0.125, 0.005, 0.15), 'rosso_sicurezza', smussa=0.012))
+    for x in (xa - 0.05, xa + 0.07):
+        q.append(C.box_da(f'piede{x}', (x - 0.01, -0.1, 0.15), (x + 0.01, -0.08, 0.18), 'plastica_nera', smussa=0.004))
+    q.append(C.cil('manico', 0.012, 0.15, (xa + 0.01, -0.09, 0.185), 'plastica_nera', asse='X', seg=8, smussa=0.004))
+    coperchio = C.unisci('G5_CoperchioCassetta', q, CERNIERA_CASSETTA)
+    C.figlio(coperchio, ferramenta)
+    return ferramenta, coperchio
 
 
 # ---------------------------------------------------------------- brande smontate
@@ -174,12 +203,25 @@ def _brande():
     return C.unisci('G5_Brande', p, (0, 0, 0))
 
 
+def _copia(o, padre=None):
+    """Copia di un oggetto con tutti i figli (stessa mesh), solo per l'anteprima: [radice, figli...]."""
+    c = o.copy()
+    C.collezione('Anteprima (non si esporta)').objects.link(c)
+    if padre is not None:
+        c.parent = padre
+        c.matrix_parent_inverse = o.matrix_parent_inverse.copy()     # assegnare il padre la azzera
+    out = [c]
+    for f in o.children:
+        out += _copia(f, c)
+    return out
+
+
 def costruisci(contorno=True):
     C.collezione('G5 Deposito')
     scaff = _scaffalatura()
-    coperte = _coperte()
+    coperte, lenzuola = _coperte()
     latta = _latta('G5_Latta', 'verde_istituto')
-    ferr = _ferramenta()
+    ferr, coperchio = _ferramenta()
     brande = _brande()
     radici = [scaff, coperte, latta, ferr, brande]
 
@@ -190,10 +232,9 @@ def costruisci(contorno=True):
         # seconda campata e altra roba sui ripiani, solo per l'anteprima
         dove = []
         def copia(o, loc, rz=0.0):
-            c = o.copy()
-            C.collezione('Anteprima (non si esporta)').objects.link(c)
-            dove.append((c, loc, rz))
-            copie.append(c)
+            cc = _copia(o)
+            dove.append((cc[0], loc, rz))
+            copie.extend(cc)
         copia(scaff, (1.0, -0.27, 0))
         copia(coperte, (0.42, -0.29, PIANI[3]), math.radians(4))
         copia(coperte, (1.45, -0.28, PIANI[3]), math.radians(2))
@@ -210,20 +251,31 @@ def costruisci(contorno=True):
         cont_pose = dove
     else:
         cont_pose = []
+    riposo = lenzuola.matrix_local.copy()
 
-    def posa():
-        scaff.location = (-1.02, -0.27, 0)
-        coperte.location = (-1.55, -0.28, PIANI[3])
-        ferr.location = (-1.0, -0.27, PIANI[1])
-        latta.location = (-1.6, -0.3, PIANI[2] + HL / 2)
-        brande.location = (-0.3, -1.55, 0)
-        brande.rotation_euler.z = math.radians(-6)
-        for c, loc, rz in cont_pose:
-            if loc is not None:
-                c.location = loc
-                c.rotation_euler.z = rz
+    def posa(aperto=False):
+        def f():
+            scaff.location = (-1.02, -0.27, 0)
+            coperte.location = (-1.55, -0.28, PIANI[3])
+            ferr.location = (-1.0, -0.27, PIANI[1])
+            latta.location = (-1.6, -0.3, PIANI[2] + HL / 2)
+            brande.location = (-0.3, -1.55, 0)
+            brande.rotation_euler.z = math.radians(-6)
+            for c, loc, rz in cont_pose:
+                if loc is not None:
+                    c.location = loc
+                    c.rotation_euler.z = rz
+            coperchio.rotation_euler.x = math.radians(-110 if aperto else 0)
+            lenzuola.matrix_local = riposo.copy()
+            if aperto:
+                # le lenzuola prese dalla pila sono a terra, sulle brande
+                lenzuola.location = (1.05, -1.2, 0.42 - PIANI[3])
+                lenzuola.rotation_euler.z = math.radians(-20)
+        return f
 
+    tutti = radici + [lenzuola, coperchio]
     return {
-        'nome': NOME, 'radici': radici, 'contorno': cont + copie,
-        'viste': [dict(nome='', azimut=26, quota=20, lente=45, posa=posa, inquadra=radici + copie + cont, margine=0.95, lato=(1300, 1100))],
+        'nome': NOME, 'radici': radici, 'contorno': cont + copie, 'pezzi': {'coperchio': coperchio},
+        'viste': [dict(nome='', azimut=26, quota=20, lente=45, posa=posa(), inquadra=tutti + copie + cont, margine=0.95, lato=(1300, 1100)),
+                  dict(nome='aperto', azimut=22, quota=24, lente=50, posa=posa(True), inquadra=[ferr, coperchio, coperte, lenzuola, latta, brande], margine=0.92, lato=(1200, 1000))],
     }

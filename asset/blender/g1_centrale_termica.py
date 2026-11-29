@@ -3,6 +3,11 @@
 # due accumuli Ø 1,40 m e un vaso Ø 0,90 m, tubi che li collegano.
 # È un kit: ogni pezzo è una radice a sé, esportata nell'origine (a terra, al centro dell'ingombro, davanti verso -Y).
 #   G1_Caldaia          1,20 × 1,90 m, h 1,66 m (la canna fumaria sale fino al soffitto, 3,00 m)
+#     G1_Portellone     figlio della caldaia: il portellone tondo davanti con il bruciatore rosso montato sopra (si apre
+#                       con lui), i pomoli di chiusura e la spia della fiamma. Perno sull'asse delle cerniere, a destra
+#                       (x = 0,56, y = -0,61), verticale. Ruota su Z da 0° (chiuso) a +100° (aperto: il bordo libero
+#                       viene avanti verso -Y e va a destra). Dietro c'è la piastra con la bocca del focolare e i tubi
+#                       di fumo; il tubo giallo del gas resta fisso (va staccato per aprire, come nella realtà).
 #   G1_Accumulo         Ø 1,40 m, h 2,30 m (più il ritorno che sale sul fianco +X)
 #   G1_VasoEspansione   Ø 0,84 m, h 1,35 m
 #   G1_Pompe            due pompe di circolazione sullo stesso basamento, 1,40 × 0,60 m
@@ -10,7 +15,7 @@
 #                       origine a terra sotto il centro del tratto, i tratti si accostano ogni 2,00 m.
 # Regola dei tubi: tutte le tubazioni corrono a quota ZT = 2,55 m, la mandata (rossa) a y = -0,14 e il ritorno (blu)
 # a y = +0,14 dall'asse della fila. I tubi che salgono dalle macchine arrivano lì: messe in fila sullo stesso asse Y
-# sotto i tratti di G1_Tubazione, tutto si collega da solo. Nessuna parte mobile.
+# sotto i tratti di G1_Tubazione, tutto si collega da solo. Parte mobile: solo il portellone della caldaia.
 import math
 import bpy
 from mathutils import Vector, Matrix
@@ -75,6 +80,19 @@ def _risalita(nome, x, y, z0, mat, parti, gomito=True):
         parti.append(_gomito(nome + '_gomito', (x, y, ZT), mat))
 
 
+def _copia(o, padre=None):
+    """Copia di un oggetto con tutti i figli (stessa mesh), solo per l'anteprima: [radice, figli...]."""
+    c = o.copy()
+    C.collezione('Anteprima (non si esporta)').objects.link(c)
+    if padre is not None:
+        c.parent = padre
+        c.matrix_parent_inverse = o.matrix_parent_inverse.copy()     # assegnare il padre la azzera
+    out = [c]
+    for f in o.children:
+        out += _copia(f, c)
+    return out
+
+
 # ---------------------------------------------------------------- caldaia
 def _caldaia():
     p = []
@@ -91,25 +109,23 @@ def _caldaia():
     p.append(C.cil('canna', 0.15, SOFFITTO - (zc + 0.45), (0, 0.79, (SOFFITTO + zc + 0.45) / 2), 'acciaio_zincato', seg=18))
     for z in (zc + 0.62, 2.3):
         p.append(C.cil(f'canna_anello{z}', 0.168, 0.05, (0, 0.79, z), 'ferro_scuro', seg=18, smussa=0.008))
-    # portellone davanti, con le cerniere, i pomoli di chiusura e la spia della fiamma
+    # dietro il portellone: piastra tubiera con la bocca del focolare e le due file dei tubi di fumo
+    yq0 = y0 - 0.002
+    p.append(C.cil('piastra', R - 0.05, 0.006, (0, yq0, zc), 'ferro_scuro', asse='Y', seg=32))
+    p.append(C.cil('focolare_flangia', 0.3, 0.008, (0.05, yq0 - 0.004, zc - 0.08), 'ferro_medio', asse='Y', seg=24))
+    p.append(C.cil('focolare', 0.25, 0.008, (0.05, yq0 - 0.008, zc - 0.08), 'lente', asse='Y', seg=24))
+    for z, xs in ((zc + 0.3, (-0.3, -0.2, -0.1, 0.0, 0.1, 0.2, 0.3)), (zc + 0.41, (-0.2, -0.1, 0.0, 0.1, 0.2))):
+        for x in xs:
+            p.append(C.cil(f'tubo_fumo{x}{z}', 0.03, 0.006, (x, yq0 - 0.005, z), 'lente', asse='Y', seg=8))
+    # cerniere: il perno fisso con le due alette saldate al corpo (il portellone ha le sue boccole)
     yp = y0 - 0.05
-    p.append(C.cil('portellone', R - 0.03, 0.1, (0, yp, zc), 'ferro_scuro', asse='Y', smussa=0.02, seg=32))
+    xc = R - 0.04
     for z in (zc - 0.3, zc + 0.3):
-        p.append(C.cil(f'cerniera{z}', 0.035, 0.1, (R - 0.04, yp, z), 'ferro_medio', smussa=0.006, seg=10))
-    for a in (45, 135, 225, 315):
-        x, z = 0.46 * math.cos(math.radians(a)), zc + 0.46 * math.sin(math.radians(a))
-        p.append(C.cil(f'pomolo{a}', 0.025, 0.06, (x, yp - 0.07, z), 'ferro_medio', asse='Y', seg=10))
-        p.append(C.sfera(f'pomolo_testa{a}', 0.036, (x, yp - 0.1, z), 'ferro_medio', seg=10))
-    p.append(C.cil('spia_ghiera', 0.06, 0.04, (-0.2, yp - 0.06, zc + 0.17), 'ferro_medio', asse='Y', smussa=0.008, seg=14))
-    p.append(C.cil('spia', 0.04, 0.02, (-0.2, yp - 0.08, zc + 0.17), 'g1_fiamma', asse='Y', seg=14))
-    # bruciatore: scatola rossa con il ventilatore e il motorino; il gas arriva da un tubo giallo
+        p.append(C.cil(f'cerniera_perno{z}', 0.014, 0.2, (xc, yp, z), 'ferro_medio', seg=8))
+        for s in (-1, 1):
+            p.append(C.box_da(f'cerniera_aletta{z}{s}', (xc - 0.07, yp - 0.03, z + s * 0.0625 - 0.0125), (xc + 0.03, y0 + 0.03, z + s * 0.0625 + 0.0125), 'ferro_medio', smussa=0.006))
+    # il gas arriva da terra con un tubo giallo fino al bruciatore (che sta sul portellone)
     yb0, yb1 = yp - 0.05, yp - 0.38
-    p.append(C.cil('boccaglio', 0.09, 0.06, (0.05, yb0 - 0.03, zc - 0.08), 'ferro_medio', asse='Y', seg=14))
-    p.append(C.box_da('bruciatore', (-0.13, yb1, zc - 0.3), (0.25, yb0 - 0.05, zc + 0.12), 'rosso_sicurezza', smussa=0.06, seg=3))
-    p.append(C.cil('ventola', 0.15, 0.06, (0.27, (yb0 + yb1) / 2 - 0.02, zc - 0.09), 'ferro_medio', asse='X', smussa=0.012, seg=20))
-    for k in range(3):
-        p.append(C.box(f'griglia{k}', (0.012, 0.2, 0.025), (0.305, (yb0 + yb1) / 2 - 0.02, zc - 0.15 + k * 0.06), 'ferro_scuro', smussa=0))
-    p.append(C.cil('motorino', 0.075, 0.16, (0.04, (yb0 + yb1) / 2, zc + 0.2), 'ferro_medio', smussa=0.012, seg=14))
     p.append(C.tubo('gas', [(-0.13, yb1 + 0.1, zc - 0.2), (-0.3, yb1 + 0.12, zc - 0.28), (-0.42, yb1 + 0.2, 0.3), (-0.42, yb1 + 0.25, 0.1)], 0.028, 'giallo_sicurezza', seg=8))
     p.append(C.box_da('gas_valvola', (-0.47, yb1 + 0.18, 0.36), (-0.37, yb1 + 0.28, 0.46), 'giallo_sicurezza', smussa=0.012))
     # quadretto di comando sopra il davanti: due quadranti, due spie e un pulsante
@@ -127,7 +143,31 @@ def _caldaia():
     _risalita('ritorno', -0.25, YR, zc + R - 0.05, 'plastica_blu', p)
     for (x, y, m) in ((0.25, YM, 'rosso_sicurezza'), (-0.25, YR, 'plastica_blu')):
         p.append(C.cil(f'attacco{x}', RT * 1.6, 0.06, (x, y, zc + R - 0.01), m, seg=14, smussa=0.008))
-    return C.unisci('G1_Caldaia', p, (0, 0, 0))
+    caldaia = C.unisci('G1_Caldaia', p, (0, 0, 0))
+
+    # portellone (parte mobile): disco con le boccole delle cerniere, i pomoli di chiusura, la spia della fiamma,
+    # il tappo di refrattario dietro e il bruciatore montato davanti (scatola rossa con il ventilatore e il motorino)
+    q = []
+    q.append(C.cil('portellone', R - 0.03, 0.1, (0, yp, zc), 'ferro_scuro', asse='Y', smussa=0.02, seg=32))
+    q.append(C.cil('refrattario', 0.24, 0.05, (0.05, y0 + 0.02, zc - 0.08), 'cemento', asse='Y', smussa=0.012, seg=20))
+    for z in (zc - 0.3, zc + 0.3):
+        q.append(C.cil(f'cerniera{z}', 0.035, 0.1, (xc, yp, z), 'ferro_medio', smussa=0.006, seg=10))
+        q.append(C.box_da(f'cerniera_braccio{z}', (xc - 0.12, yp - 0.025, z - 0.03), (xc - 0.02, yp + 0.025, z + 0.03), 'ferro_medio', smussa=0.008))
+    for a in (45, 135, 225, 315):
+        x, z = 0.46 * math.cos(math.radians(a)), zc + 0.46 * math.sin(math.radians(a))
+        q.append(C.cil(f'pomolo{a}', 0.025, 0.06, (x, yp - 0.07, z), 'ferro_medio', asse='Y', seg=10))
+        q.append(C.sfera(f'pomolo_testa{a}', 0.036, (x, yp - 0.1, z), 'ferro_medio', seg=10))
+    q.append(C.cil('spia_ghiera', 0.06, 0.04, (-0.2, yp - 0.06, zc + 0.17), 'ferro_medio', asse='Y', smussa=0.008, seg=14))
+    q.append(C.cil('spia', 0.04, 0.02, (-0.2, yp - 0.08, zc + 0.17), 'g1_fiamma', asse='Y', seg=14))
+    q.append(C.cil('boccaglio', 0.09, 0.06, (0.05, yb0 - 0.03, zc - 0.08), 'ferro_medio', asse='Y', seg=14))
+    q.append(C.box_da('bruciatore', (-0.13, yb1, zc - 0.3), (0.25, yb0 - 0.05, zc + 0.12), 'rosso_sicurezza', smussa=0.06, seg=3))
+    q.append(C.cil('ventola', 0.15, 0.06, (0.27, (yb0 + yb1) / 2 - 0.02, zc - 0.09), 'ferro_medio', asse='X', smussa=0.012, seg=20))
+    for k in range(3):
+        q.append(C.box(f'griglia{k}', (0.012, 0.2, 0.025), (0.305, (yb0 + yb1) / 2 - 0.02, zc - 0.15 + k * 0.06), 'ferro_scuro', smussa=0))
+    q.append(C.cil('motorino', 0.075, 0.16, (0.04, (yb0 + yb1) / 2, zc + 0.2), 'ferro_medio', smussa=0.012, seg=14))
+    portellone = C.unisci('G1_Portellone', q, (xc, yp, 0))
+    C.figlio(portellone, caldaia)
+    return caldaia, portellone
 
 
 # ---------------------------------------------------------------- accumulo e vaso d'espansione
@@ -238,7 +278,7 @@ def _tubazione(L=2.0):
 
 def costruisci(contorno=True):
     C.collezione('G1 Centrale termica')
-    caldaia = _caldaia()
+    caldaia, portellone = _caldaia()
     accumulo = _accumulo()
     vaso = _vaso()
     pompe = _pompe()
@@ -251,19 +291,25 @@ def costruisci(contorno=True):
         cont = C.plastico(-5.0, -1.7, 3.6, 1.0, muri=('N', 'W'), alto=3.0)
         C.collezione('Anteprima (non si esporta)')
         for o, x in ((caldaia, -2.3), (tubo, -2.0), (tubo, 0.0), (tubo, 2.0)):
-            c = o.copy()
-            c.location.x = x
-            C.collezione('Anteprima (non si esporta)').objects.link(c)
-            copie.append(c)
+            cc = _copia(o)
+            cc[0].location.x = x
+            copie += cc
 
-    def posa():
-        caldaia.location.x = -4.05
-        tubo.location.x = -4.0
-        pompe.location.x = -0.75
-        accumulo.location.x = 0.95
-        vaso.location.x = 2.75
+    def posa(aperto=False):
+        def f():
+            caldaia.location.x = -4.05
+            tubo.location.x = -4.0
+            pompe.location.x = -0.75
+            accumulo.location.x = 0.95
+            vaso.location.x = 2.75
+            portellone.rotation_euler.z = math.radians(100 if aperto else 0)
+            for o in cont:                       # da davanti a sinistra il muro ovest coprirebbe la caldaia
+                if o.name.startswith(('muro_W', 'zoccolo_W')):
+                    o.hide_render = aperto
+        return f
 
     return {
-        'nome': NOME, 'radici': radici, 'contorno': cont + copie,
-        'viste': [dict(nome='', azimut=26, quota=20, lente=45, posa=posa, inquadra=radici + copie + cont, margine=0.95, lato=(1500, 1000))],
+        'nome': NOME, 'radici': radici, 'contorno': cont + copie, 'pezzi': {'portellone': portellone},
+        'viste': [dict(nome='', azimut=26, quota=20, lente=45, posa=posa(), inquadra=radici + copie + cont, margine=0.95, lato=(1500, 1000)),
+                  dict(nome='aperto', azimut=-28, quota=14, lente=50, posa=posa(True), inquadra=[caldaia, portellone], margine=0.9, lato=(1100, 1000))],
     }
