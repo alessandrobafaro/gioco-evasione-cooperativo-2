@@ -53,6 +53,13 @@ Regole comuni per tutti gli oggetti di `asset/`. Gli esempi da copiare sono i pr
 - **Oggetti da raccogliere:** origine al centro, appoggiati sul piano XY come se fossero a terra.
 - **Parti mobili** (ante, cassetti, coperchi, sportelli, leve, valvole): oggetti separati, con l'origine sull'asse
   di rotazione o di scorrimento, agganciati al pezzo fisso con `C.figlio(parte, padre)`. Si esportano chiusi.
+  **Tutto quello che nella realtà si apre si deve aprire**: porte, ante, sportelli, portelli, coperchi di mobili,
+  macchine e veicoli, e i cassetti. Dietro ci dev'essere un vano vero (pannelli, o un foro passante chiuso da un
+  fondo), non il blocco pieno; i cassetti sono scatole aperte in alto.
+- **Biancheria e vestiti** (lenzuola, coperte, cuscini, asciugamani, divise, biancheria sporca): ogni pezzo è un
+  oggetto separato, figlio del mobile su cui sta, con l'origine al centro della faccia di sotto (o nel punto di
+  aggancio se è appeso), così il gioco lo può prendere. Le pile di pezzi uguali sono un oggetto per pila; i pezzi
+  singoli da dare al giocatore sono in L18.
 - **Kit e serie** (pezzi di muro, set di oggetti): più radici nello stesso file, tutte esportate nell'origine;
   per l'anteprima si mettono in fila con `C.in_fila(radici)` dentro `posa`.
 - La messa in scena dell'anteprima (spostamenti, aperture, oggetti in fila) va sempre dentro `posa()`, che gira

@@ -33,7 +33,7 @@ contenuto della pagina accanto a sé, nella cartella `strumenti/`.
 
 ### `asset/` — gli oggetti 3D, fatti in Blender
 
-Tutti gli oggetti dell'elenco, 130 voci in 11 categorie, con lo stile approvato sulle prime quattro: grafica
+Tutti gli oggetti dell'elenco, 131 voci in 11 categorie, con lo stile approvato sulle prime quattro: grafica
 da cartone, forme semplici e arrotondate, colori pieni, niente texture. Le misure sono quelle vere delle
 planimetrie, in metri; gli oggetti da raccogliere più piccoli di 15 cm sono ingranditi (fino al doppio) perché si
 leggano da lontano.
@@ -49,7 +49,7 @@ leggano da lontano.
 | G1–G8 | Sotterraneo: centrale termica, quadro generale, lavanderia, deposito, gruppo elettrogeno, pompe del cunicolo |
 | H1–H6 | Cortile con il campo e la sbarra, tetti, altana con il faro, strada |
 | I1–I4 | Elementi che si ripetono: telecamere, lettori di badge, luci, estintori e cartelli |
-| L1–L17 | Oggetti da raccogliere per l'inventario (anche corda calata, mazzi di chiavi, pranzi al sacco e cibo scaduto) |
+| L1–L18 | Oggetti da raccogliere per l'inventario (anche corda calata, mazzi di chiavi, pranzi al sacco, cibo scaduto e biancheria) |
 | M1–M3 | Personaggi: i 4 detenuti giocabili con i travestimenti, l'agente, 6 personaggi non giocanti |
 
 | Cartella | Che cosa c'è |
@@ -59,9 +59,10 @@ leggano da lontano.
 | `blender/` | Gli script che costruiscono gli oggetti, uno per voce; `comune.py` con la palette e gli attrezzi; `personaggi.py` con il corpo dei personaggi; `STILE.md` con le regole da seguire per farne di nuovi. |
 
 I contorni neri e l'ombra a bande delle anteprime imitano lo shader del gioco: nei `.glb` ci sono solo forme e
-colori, l'effetto cartone lo farà il motore. Le parti che si muovono (ante, cassetti, sportelli, leve, pulsanti,
-volantini, la testa delle telecamere e del faro) sono oggetti separati con il perno già al posto giusto; in testa a
-ogni script c'è scritto come si muovono. I personaggi sono in T-pose, senza scheletro.
+colori, l'effetto cartone lo farà il motore. Le parti che si muovono (porte, ante, cassetti, sportelli, coperchi,
+leve, pulsanti, volantini, la testa delle telecamere e del faro) sono oggetti separati con il perno già al posto
+giusto, e dietro ogni anta c'è un vano vero; in testa a ogni script c'è scritto come si muovono. Lenzuola, coperte,
+asciugamani e divise sono oggetti separati che si possono prendere. I personaggi sono in T-pose, senza scheletro.
 
 Per rifare tutto dopo una modifica serve Python 3.13 con il modulo di Blender (`pip install bpy`):
 `python asset/blender/genera.py` rifà tutto e le tavole (ci vuole circa un'ora); `python asset/blender/genera.py B1`
