@@ -16,7 +16,10 @@
 #   F14_Spia_1…6        figlie della stazione: la lucina di carica sul davanti di ogni posto, origine al centro.
 #                       Verde = carica, rossa = in carica (qui la 4 e la 6); il gioco cambia il materiale
 #                       (led_verde / led_rosso) o la spegne quando il posto è vuoto.
-# Nessuna parte mobile oltre a queste.
+#   F14_AntaSx, F14_AntaDx  figlie della stazione: le due ante del mobile, perno sull'asse delle cerniere (spigoli
+#                       esterni dell'anta, a metà spessore, x = ∓0,585, y = -0,231); si aprono su Z: sinistra 0 → -110°,
+#                       destra 0 → +110°. Dentro, il vano a pannelli con un ripiano: un faldone e la scatola delle
+#                       batterie di ricambio sul ripiano, la valigetta delle radio e uno scatolone sul fondo (fusi)
 import math
 import bpy, bmesh
 from mathutils import Matrix, Vector
@@ -149,14 +152,36 @@ def radio(nome, piede):
 
 # ---------------------------------------------------------------- mobile, stazione e rastrelliera
 def _mobile(p):
+    """Mobile basso: vano a pannelli con un ripiano e quello che ci sta dentro (in p); restituisce le due ante."""
     a, b = MW / 2, MD / 2
+    t = 0.018
+    zf, zc = 0.1, MH - 0.03                   # sopra il fondo, sotto il piano
     p.append(C.box_da('zoccolo', (-a + 0.03, -b + 0.03, 0), (a - 0.03, b, 0.07), 'gomma_nera', smussa=0.01, seg=1))
-    p.append(C.box_da('corpo', (-a, -b, 0.07), (a, b, MH - 0.03), 'grigio_armadio', smussa=0.012, seg=1))
+    for nome, q0, q1 in (('fianco_sx', (-a, -b, 0.07), (-a + t, b, zc)), ('fianco_dx', (a - t, -b, 0.07), (a, b, zc)),
+                         ('fondo', (-a, -b, 0.07), (a, b, zf)), ('retro', (-a, b - t, 0.07), (a, b, zc)),
+                         ('traverso', (-a, -b, MH - 0.06), (a, -b + 0.03, zc))):
+        p.append(C.box_da(nome, q0, q1, 'grigio_armadio', smussa=0.006, seg=1))
     p.append(C.box_da('piano', (-a - 0.01, -b - 0.012, MH - 0.03), (a + 0.01, b, MH), 'plastica_grigia', smussa=0.012, seg=2))
+    zr = 0.43
+    p.append(C.box_da('ripiano', (-a + t, -b + 0.03, zr - 0.016), (a - t, b - t, zr), 'grigio_armadio', smussa=0.004, seg=1))
+    # sul ripiano: faldone coricato e scatola delle batterie; sul fondo: valigetta delle radio e scatolone
+    p.append(C.box_da('faldone', (-0.5, -0.12, zr), (-0.18, 0.13, zr + 0.07), 'cartella_rossa', smussa=0.006, seg=1))
+    p.append(C.box_da('faldone_etichetta', (-0.4, -0.123, zr + 0.015), (-0.28, -0.12, zr + 0.055), 'carta', smussa=0, seg=1))
+    p.append(C.box_da('batterie', (0.12, -0.1, zr), (0.42, 0.1, zr + 0.11), 'ferro_scuro', smussa=0.008, seg=1))
+    p.append(C.box_da('batterie_etichetta', (0.2, -0.103, zr + 0.035), (0.34, -0.1, zr + 0.075), 'plastica_gialla', smussa=0, seg=1))
+    p.append(C.box_da('valigetta', (-0.52, -0.14, zf), (-0.06, 0.16, zf + 0.13), 'plastica_nera', smussa=0.02, seg=2))
+    p.append(C.box_da('valigetta_maniglia', (-0.35, -0.155, zf + 0.05), (-0.23, -0.14, zf + 0.075), 'ferro_medio', smussa=0.005, seg=1))
+    for x in (-0.46, -0.12):
+        p.append(C.box_da(f'valigetta_chiusura{x}', (x - 0.02, -0.146, zf + 0.085), (x + 0.02, -0.14, zf + 0.11), 'ferro_medio', smussa=0, seg=1))
+    p.append(C.box_da('scatolone', (0.06, -0.12, zf), (0.5, 0.17, zf + 0.24), 'cartone', smussa=0.008, seg=1))
+    p.append(C.box_da('scatolone_nastro', (0.06, 0.01, zf + 0.236), (0.5, 0.04, zf + 0.242), 'cartella_gialla', smussa=0))
+    ante = []
     for s in (-1, 1):
         x0, x1 = sorted((s * 0.006, s * (a - 0.015)))
-        p.append(C.box_da(f'anta{s}', (x0, -b - 0.012, 0.1), (x1, -b, MH - 0.06), 'plastica_grigia', smussa=0.006, seg=1))
-        p.append(C.box_da(f'maniglia{s}', (s * 0.045 - 0.01, -b - 0.03, 0.52), (s * 0.045 + 0.01, -b - 0.012, 0.66), 'ferro_scuro', smussa=0.006, seg=1))
+        q = [C.box_da('anta', (x0, -b - 0.012, 0.1), (x1, -b, MH - 0.06), 'plastica_grigia', smussa=0.006, seg=1),
+             C.box_da('maniglia', (s * 0.045 - 0.01, -b - 0.03, 0.52), (s * 0.045 + 0.01, -b - 0.012, 0.66), 'ferro_scuro', smussa=0.006, seg=1)]
+        ante.append(C.unisci('F14_AntaSx' if s < 0 else 'F14_AntaDx', q, (s * (a - 0.015), -b - 0.006, 0)))
+    return ante
 
 
 def _altoparlante(p, x, y):
@@ -235,11 +260,13 @@ def _rastrelliera(p):
 def costruisci(contorno=True):
     C.collezione('F14 Radio sala controllo')
     p = []
-    _mobile(p)
+    ante = _mobile(p)
     _altoparlante(p, -0.515, 0.04)
     _stazione(p, -0.27, 0.06)
     ya = _rastrelliera(p)
     stazione = C.unisci('F14_StazioneRadio', p, (0, 0, 0))
+    for o in ante:
+        C.figlio(o, stazione)
 
     radio_ = []
     spie = []
@@ -259,15 +286,21 @@ def costruisci(contorno=True):
         # pianta → plastico: X = x - 52,4, Y = 0,525 - y; il muro N dietro il mobile, il muro E a 0,60 m
         cont += C.plastico(-0.95, -0.95, 1.2, MD / 2, muri=('N', 'E'), alto=1.9)
 
-    def posa():
-        # la radio 4 tolta dal posto e posata sul piano, coricata come in L7
-        r = radio_[3]
-        r.parent = None
-        r.rotation_euler = (0, 0, math.radians(8))
-        r.location = (0.18, -0.15, MH + zr)
+    def posa(aperto=False):
+        def f():
+            # la radio 4 tolta dal posto e posata sul piano, coricata come in L7
+            r = radio_[3]
+            r.parent = None
+            r.rotation_euler = (0, 0, math.radians(8))
+            r.location = (0.18, -0.15, MH + zr)
+            ante[0].rotation_euler.z = math.radians(-105 if aperto else 0)
+            ante[1].rotation_euler.z = math.radians(100 if aperto else 0)
+        return f
 
     return {
-        'nome': NOME, 'radici': [stazione], 'contorno': cont, 'pezzi': {**{r.name: r for r in radio_}, **{s.name: s for s in spie}},
-        'viste': [dict(nome='', azimut=-30, quota=22, lente=50, posa=posa, inquadra=[stazione] + radio_ + cont, margine=0.95, lato=(1200, 1000)),
-                  dict(nome='ricarica', azimut=-16, quota=22, lente=50, posa=posa, inquadra=radio_ + spie, margine=0.9, lato=(1200, 900))],
+        'nome': NOME, 'radici': [stazione], 'contorno': cont,
+        'pezzi': {**{r.name: r for r in radio_}, **{s.name: s for s in spie}, 'anta_sx': ante[0], 'anta_dx': ante[1]},
+        'viste': [dict(nome='', azimut=-30, quota=22, lente=50, posa=posa(), inquadra=[stazione] + radio_ + cont, margine=0.95, lato=(1200, 1000)),
+                  dict(nome='ricarica', azimut=-16, quota=22, lente=50, posa=posa(), inquadra=radio_ + spie, margine=0.9, lato=(1200, 900)),
+                  dict(nome='aperto', azimut=-24, quota=16, lente=50, posa=posa(True), inquadra=[stazione] + ante + radio_, margine=0.92, lato=(1200, 1000))],
     }

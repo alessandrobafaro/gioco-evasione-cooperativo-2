@@ -7,6 +7,12 @@
 #   F11_Stampante        origine a terra al centro dell'ingombro, davanti (pannello, cassetti della carta) verso -Y
 #   F11_Coperchio        figlio della stampante: alimentatore e coperchio dello scanner, perno sulla cerniera
 #                        dietro; si alza ruotando su X da 0 a -70°
+#   F11_CassettoCarta_1, F11_CassettoCarta_2   figli della stampante: i due cassetti della carta nel mobiletto
+#                        (1 = in alto), con la risma dentro. Origine al centro del frontale chiuso, a metà spessore;
+#                        si aprono traslando verso -Y da 0 a 0,32 m
+#   F11_SportelloToner   figlio della stampante: lo sportello davanti al corpo, incernierato in basso (perno sull'orlo
+#                        basso, a metà spessore: y = -0,331, z = 0,47); si apre ruotando su X da 0 a +90° (si abbassa
+#                        verso -Y). Dietro, nel vano, la cartuccia del toner con la presa arancione e la leva di sblocco
 #   F11_Plastificatrice  da tavolo: origine al centro della base, sul piano d'appoggio; la fessura d'uscita guarda -Y
 #   F11_Rastrelliera     origine sul muro (piano y = 0) al centro del retro; sporge verso -Y; centro a circa 1,50 m
 #   F11_Badge_01…18      figli della rastrelliera, origine al centro del badge (si possono prendere);
@@ -58,19 +64,27 @@ DAVANTI = (math.pi / 2, 0, 0)
 def _stampante():
     p = []
     a, y0, y1 = PW / 2, -PD / 2, PD / 2
-    # mobiletto con due cassetti della carta, su rotelle
+    # mobiletto con due cassetti della carta, su rotelle: guscio a pannelli, i cassetti sono oggetti a parte
+    t = 0.015
     for sx in (-1, 1):
         for sy in (-1, 1):
             p.append(C.cil(f'rotella{sx}{sy}', 0.025, 0.02, (sx * (a - 0.06), sy * (PD / 2 - 0.06), 0.025), 'gomma_nera', asse='X', seg=10))
-    p.append(C.box_da('mobiletto', (-a, y0, 0.05), (a, y1, 0.44), 'plastica_bianca', smussa=0.015))
-    for k, z in enumerate((0.07, 0.26)):
-        p.append(C.box_da(f'cassetto{k}', (-a + 0.015, y0 - 0.012, z), (a - 0.015, y0, z + 0.16), 'plastica_grigia', smussa=0.008))
-        p.append(C.box_da(f'presa{k}', (-0.1, y0 - 0.016, z + 0.11), (0.1, y0 - 0.008, z + 0.14), 'plastica_nera', smussa=0.006))
-        p.append(C.box_da(f'livello{k}', (a - 0.1, y0 - 0.016, z + 0.03), (a - 0.04, y0 - 0.01, z + 0.05), 'schermo_verde', smussa=0, seg=1))
-    # corpo con il vano d'uscita dei fogli
-    p.append(C.box_da('corpo_basso', (-a, y0, 0.44), (a, y1, 0.78), 'plastica_bianca', smussa=0.015))
-    p.append(C.box_da('sportello', (-a + 0.015, y0 - 0.012, 0.47), (a - 0.015, y0, 0.75), 'plastica_bianca', smussa=0.008))
-    p.append(C.box_da('presa_sportello', (-0.12, y0 - 0.02, 0.7), (0.12, y0 - 0.008, 0.725), 'plastica_grigia', smussa=0.006))
+    for nome, q0, q1 in (('mob_fianco_sx', (-a, y0, 0.05), (-a + t, y1, 0.44)), ('mob_fianco_dx', (a - t, y0, 0.05), (a, y1, 0.44)),
+                         ('mob_fondo', (-a, y0, 0.05), (a, y1, 0.07)), ('mob_retro', (-a, y1 - t, 0.05), (a, y1, 0.44)),
+                         ('mob_divisorio', (-a + t, y0, 0.233), (a - t, y1 - t, 0.257)), ('mob_cielo', (-a, y0, 0.42), (a, y1, 0.44))):
+        p.append(C.box_da(nome, q0, q1, 'plastica_bianca', smussa=0.006 if 'divisorio' in nome else 0.015))
+    # corpo con lo sportello del toner (a parte) e il vano dietro, poi il vano d'uscita dei fogli
+    for nome, q0, q1 in (('corpo_fianco_sx', (-a, y0, 0.44), (-a + t, y1, 0.78)), ('corpo_fianco_dx', (a - t, y0, 0.44), (a, y1, 0.78)),
+                         ('corpo_fondo', (-a, y0, 0.44), (a, y1, 0.47)), ('corpo_cielo', (-a, y0, 0.75), (a, y1, 0.78))):
+        p.append(C.box_da(nome, q0, q1, 'plastica_bianca', smussa=0.015))
+    # nel vano: il fondo del meccanismo, la cartuccia del toner coricata con la presa arancione, la leva di sblocco blu
+    yv = y0 + 0.2
+    p.append(C.box_da('meccanismo', (-a + t, yv, 0.47), (a - t, y1, 0.75), 'plastica_grigia', smussa=0.006, seg=1))
+    p.append(C.box_da('toner', (-a + 0.05, yv - 0.11, 0.56), (a - 0.06, yv, 0.66), 'plastica_nera', smussa=0.025, seg=2))
+    p.append(C.box_da('toner_presa', (-0.09, yv - 0.13, 0.585), (0.09, yv - 0.105, 0.635), 'plastica_arancio', smussa=0.01, seg=1))
+    p.append(C.box_da('toner_etichetta', (-a + 0.08, yv - 0.113, 0.6), (-0.13, yv - 0.11, 0.64), 'targhetta', smussa=0, seg=1))
+    p.append(C.box_da('guida_toner', (-a + t, yv - 0.13, 0.535), (a - t, yv, 0.55), 'plastica_grigia', smussa=0.004, seg=1))
+    p.append(C.box('leva_sblocco', (0.03, 0.08, 0.025), (a - 0.06, yv - 0.04, 0.7), 'plastica_blu', smussa=0.008, seg=1, rot=(math.radians(-20), 0, 0)))
     p.append(C.box_da('vano_pilastro', (a - 0.12, y0, 0.78), (a, y1, 0.9), 'plastica_bianca', smussa=0.012))
     p.append(C.box_da('vano_fondo', (-a, y0 + 0.02, 0.78), (a - 0.12, y1, 0.8), 'plastica_grigia', smussa=0.006))
     p.append(C.box_da('vano_retro', (-a, y1 - 0.12, 0.8), (a - 0.12, y1, 0.9), 'plastica_bianca', smussa=0.01))
@@ -86,6 +100,27 @@ def _stampante():
     p.append(C.box_da('vetro_scanner', (-a + 0.04, y0 + 0.04, 1.0), (a - 0.04, y1 - 0.04, 1.004), 'schermo', smussa=0, seg=1))
     stampante = C.unisci('F11_Stampante', p, (0, 0, 0))
 
+    # cassetti della carta: frontale grigio con la presa e la spia del livello, cassa aperta in alto con la risma
+    cassetti = []
+    for i, z in enumerate((0.26, 0.07)):
+        xi0, xi1, yi1 = -a + t + 0.008, a - t - 0.008, y1 - t - 0.02
+        q = [C.box_da('frontale', (-a + 0.015, y0 - 0.012, z), (a - 0.015, y0, z + 0.16), 'plastica_grigia', smussa=0.008),
+             C.box_da('presa', (-0.1, y0 - 0.016, z + 0.11), (0.1, y0 - 0.008, z + 0.14), 'plastica_nera', smussa=0.006),
+             C.box_da('livello', (a - 0.1, y0 - 0.016, z + 0.03), (a - 0.04, y0 - 0.01, z + 0.05), 'schermo_verde', smussa=0, seg=1)]
+        for nome, q0, q1 in (('fondo', (xi0, y0, z + 0.01), (xi1, yi1, z + 0.02)), ('sponda_sx', (xi0, y0, z + 0.01), (xi0 + 0.01, yi1, z + 0.12)),
+                             ('sponda_dx', (xi1 - 0.01, y0, z + 0.01), (xi1, yi1, z + 0.12)), ('sponda_retro', (xi0, yi1 - 0.01, z + 0.01), (xi1, yi1, z + 0.12))):
+            q.append(C.box_da(nome, q0, q1, 'plastica_grigia', smussa=0.003, seg=1))
+        q.append(C.box_da('risma', (-0.15, y0 + 0.08, z + 0.02), (0.15, y0 + 0.5, z + 0.08), 'carta', smussa=0.003, seg=1))
+        cas = C.unisci(f'F11_CassettoCarta_{i + 1}', q, (0, y0 - 0.006, z + 0.08))
+        C.figlio(cas, stampante)
+        cassetti.append(cas)
+
+    # sportello del toner, incernierato in basso
+    q = [C.box_da('sportello', (-a + 0.015, y0 - 0.012, 0.47), (a - 0.015, y0, 0.75), 'plastica_bianca', smussa=0.008),
+         C.box_da('presa_sportello', (-0.12, y0 - 0.02, 0.7), (0.12, y0 - 0.008, 0.725), 'plastica_grigia', smussa=0.006)]
+    sportello = C.unisci('F11_SportelloToner', q, (0, y0 - 0.006, 0.47))
+    C.figlio(sportello, stampante)
+
     # coperchio con l'alimentatore dei fogli, incernierato dietro
     q = []
     q.append(C.box_da('coperchio', (-a + 0.01, y0 + 0.01, 1.004), (a - 0.01, y1 - 0.01, 1.05), 'plastica_bianca', smussa=0.012))
@@ -95,7 +130,7 @@ def _stampante():
     q.append(C.box_da('presa_coperchio', (-0.1, y0 + 0.0, 1.02), (0.1, y0 + 0.012, 1.04), 'plastica_grigia', smussa=0.005))
     coperchio = C.unisci('F11_Coperchio', q, (0, y1 - 0.01, 1.004))
     C.figlio(coperchio, stampante)
-    return stampante, coperchio
+    return stampante, coperchio, cassetti, sportello
 
 
 # ---------------------------------------------------------------- plastificatrice
@@ -208,7 +243,7 @@ def _armadio():
 
 def costruisci(contorno=True):
     C.collezione('F11 Stampante e badge')
-    stampante, coperchio = _stampante()
+    stampante, coperchio, cassetti, sportello = _stampante()
     plast = _plastificatrice()
     rast, badge = _rastrelliera()
     armadio, ante = _armadio()
@@ -223,18 +258,26 @@ def costruisci(contorno=True):
             for y in (-0.01, 0.41):
                 cont.append(C.box_da(f'tavolino_gamba{x}{y}', (x - 0.02, y - 0.02, 0), (x + 0.02, y + 0.02, 0.7), 'ferro_medio', smussa=0.006))
 
-    def posa():
-        armadio.location = (-1.4, 0.27, 0)
-        ante[1].rotation_euler.z = math.radians(105)
-        rast.location = (-0.3, 0.5, 1.5)
-        badge[7].hide_render = True              # un badge preso
-        plast.location = (0.6, 0.18, 0.73)
-        stampante.location = (1.6, 0.15, 0)
-        coperchio.rotation_euler.x = math.radians(-35)
+    def posa(aperto=False):
+        def f():
+            armadio.location = (-1.4, 0.27, 0)
+            ante[1].rotation_euler.z = math.radians(105)
+            ante[0].rotation_euler.z = math.radians(-100 if aperto else 0)
+            rast.location = (-0.3, 0.5, 1.5)
+            badge[7].hide_render = True              # un badge preso
+            plast.location = (0.6, 0.18, 0.73)
+            stampante.location = (1.6, 0.15, 0)
+            coperchio.rotation_euler.x = math.radians(-35)
+            cassetti[1].location.y = -PD / 2 - 0.006 - (0.3 if aperto else 0)
+            sportello.rotation_euler.x = math.radians(88 if aperto else 0)
+        return f
 
+    figli_st = [coperchio, sportello] + cassetti
     return {
         'nome': NOME, 'radici': [stampante, plast, rast, armadio], 'contorno': cont,
-        'pezzi': {'coperchio': coperchio, 'anta_sx': ante[0], 'anta_dx': ante[1], **{f'badge_{i + 1:02d}': b for i, b in enumerate(badge)}},
-        'viste': [dict(nome='', azimut=26, quota=20, lente=50, posa=posa, inquadra=[stampante, rast, armadio, plast] + cont, margine=0.95, lato=(1200, 1050)),
-                  dict(nome='badge', azimut=16, quota=12, lente=50, posa=posa, inquadra=[rast, plast], margine=0.9, lato=(1100, 1000))],
+        'pezzi': {'coperchio': coperchio, 'anta_sx': ante[0], 'anta_dx': ante[1], 'sportello_toner': sportello,
+                  **{f'cassetto_carta_{i + 1}': c for i, c in enumerate(cassetti)}, **{f'badge_{i + 1:02d}': b for i, b in enumerate(badge)}},
+        'viste': [dict(nome='', azimut=26, quota=20, lente=50, posa=posa(), inquadra=[stampante, rast, armadio, plast] + cont, margine=0.95, lato=(1200, 1050)),
+                  dict(nome='badge', azimut=16, quota=12, lente=50, posa=posa(), inquadra=[rast, plast], margine=0.9, lato=(1100, 1000)),
+                  dict(nome='aperto', azimut=28, quota=16, lente=50, posa=posa(True), inquadra=[stampante] + figli_st, margine=0.9, lato=(1000, 1100))],
     }

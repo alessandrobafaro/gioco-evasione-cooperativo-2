@@ -5,8 +5,17 @@
 # snodata e il registro delle consegne con la penna legata al cordino. Nessuna arma sul tavolo.
 #
 # Oggetti per il gioco:
-#   F15_Tavolo   tutto fuso in un oggetto: origine a terra al centro, il davanti (con il cassetto) verso -Y.
-#                La lampadina della lampada ha luce propria (luce_gialla). Nessuna parte mobile.
+#   F15_Tavolo   il tavolo con quello che c'è sopra, fuso: origine a terra al centro, il davanti (con il cassetto)
+#                verso -Y. La lampadina della lampada ha luce propria (luce_gialla).
+#   F15_Cassetto          figlio del tavolo: il cassetto (frontale e cassa aperta in alto, con un cacciavite, una
+#                         scatolina di scovolini e un quaderno). Origine al centro del frontale chiuso (0,35, -0,462,
+#                         0,7925); si apre traslando verso -Y da 0 a 0,45 m. Scorre su due guide appese sotto il piano
+#   F15_CoperchioCassetta figlio del tavolo: il coperchio della cassetta rossa del kit di pulizia, con la maniglia.
+#                         Perno sulla cerniera (spigolo alto di dietro della cassetta: -0,12, 0,26, 1,016); si esporta
+#                         chiuso e si apre ruotando su X da 0 a -108° (ribaltato indietro, come nelle anteprime)
+#   F15_PilaStracci       figlio del tavolo: la pila di tre stracci piegati sul ripiano sotto, un oggetto per la pila;
+#                         origine al centro della faccia di sotto (sul ripiano, z = 0,18)
+#   F15_Stracci           figlio del tavolo: gli stracci appallottolati sul piano; origine al centro della faccia di sotto
 import math
 import bpy, bmesh
 from mathutils import Vector
@@ -15,6 +24,8 @@ import comune as C
 NOME = 'F15-tavolo-armeria'
 TW, TD, TH = 2.20, 0.90, 0.90          # tavolo
 ZT = TH + 0.006                        # sopra il tappetino
+CX0, CX1 = 0.05, 0.65                  # cassetto: frontale da x0 a x1,
+CZ0, CZ1 = TH - 0.17, TH - 0.045       # da z0 a z1
 
 C.colori({
     'f15_tappetino': ('#3F7D5A', 0.85, 0),
@@ -119,19 +130,48 @@ def _tavolo(p):
             p.append(C.box_da(f'gamba{sx}{sy}', (x - 0.03, y - 0.03, 0.02), (x + 0.03, y + 0.03, zp), 'ferro_scuro', smussa=0.008, seg=1))
             p.append(C.box_da(f'piede{sx}{sy}', (x - 0.04, y - 0.04, 0), (x + 0.04, y + 0.04, 0.02), 'gomma_nera', smussa=0))
         p.append(C.box_da(f'traverso_f{sx}', (sx * (a - 0.09), -b + 0.04, zp - 0.08), (sx * (a - 0.03), b - 0.04, zp), 'ferro_scuro', smussa=0.006, seg=1))
-    for sy in (-1, 1):
-        p.append(C.box_da(f'traverso{sy}', (-a + 0.09, sy * (b - 0.06) - 0.02, zp - 0.08), (a - 0.09, sy * (b - 0.06) + 0.02, zp), 'ferro_scuro', smussa=0.006, seg=1))
+    # traverso di dietro intero; quello davanti è interrotto dove passa il cassetto
+    yd = -(b - 0.06)
+    p.append(C.box_da('traverso1', (-a + 0.09, b - 0.06 - 0.02, zp - 0.08), (a - 0.09, b - 0.06 + 0.02, zp), 'ferro_scuro', smussa=0.006, seg=1))
+    for nome, x0, x1 in (('traverso-1', -a + 0.09, CX0 - 0.01), ('traverso-1d', CX1 + 0.01, a - 0.09)):
+        p.append(C.box_da(nome, (x0, yd - 0.02, zp - 0.08), (x1, yd + 0.02, zp), 'ferro_scuro', smussa=0.006, seg=1))
+    # guide del cassetto, appese sotto il piano dal traverso davanti a quello di dietro
+    for nome, x0, x1 in (('guida_s', CX0 - 0.01, CX0 + 0.005), ('guida_d', CX1 - 0.005, CX1 + 0.01)):
+        p.append(C.box_da(nome, (x0, yd - 0.02, CZ0 - 0.01), (x1, b - 0.06 - 0.02, zp), 'ferro_scuro', smussa=0.004, seg=1))
     p.append(C.box_da('ripiano', (-a + 0.03, -b + 0.03, 0.15), (a - 0.03, b - 0.03, 0.18), 'grigio_armadio', smussa=0.008, seg=1))
-    # cassetto davanti, a destra del centro
-    p.append(C.box_da('cassetto', (0.05, -b - 0.012, zp - 0.13), (0.65, -b + 0.04, zp - 0.005), 'grigio_armadio', smussa=0.008, seg=1))
-    p.append(C.box_da('cassetto_maniglia', (0.27, -b - 0.035, zp - 0.075), (0.43, -b - 0.012, zp - 0.05), 'ferro_medio', smussa=0.006, seg=1))
-    p.append(C.box_da('cassetto_etichetta', (0.08, -b - 0.014, zp - 0.06), (0.2, -b - 0.012, zp - 0.025), 'targhetta', smussa=0))
     # sul ripiano: uno scatolone e una pila di stracci piegati
     p.append(C.box_da('scatolone', (-0.9, -0.25, 0.18), (-0.45, 0.25, 0.46), 'cartone', smussa=0.008, seg=1))
     p.append(C.box_da('scatolone_nastro', (-0.9, -0.03, 0.456), (-0.45, 0.03, 0.462), 'cartella_gialla', smussa=0))
+
+
+def _pila_stracci():
+    q = []
     for k in range(3):
-        p.append(C.box(f'pila_stracci{k}', (0.3, 0.24, 0.045), (0.55 + k * 0.01, 0.05 - k * 0.012, 0.205 + k * 0.045), ('tela_grezza', 'stoffa_grigia', 'tela_grezza')[k],
+        q.append(C.box(f'pila_stracci{k}', (0.3, 0.24, 0.045), (0.55 + k * 0.01, 0.05 - k * 0.012, 0.205 + k * 0.045), ('tela_grezza', 'stoffa_grigia', 'tela_grezza')[k],
                        smussa=0.018, seg=1, rot=(0, 0, math.radians(k * 4 - 4))))
+    return C.unisci('F15_PilaStracci', q, (0.56, 0.04, 0.18))
+
+
+def _cassetto():
+    """Cassetto davanti, a destra del centro: frontale con maniglia ed etichetta, cassa aperta in alto e il contenuto."""
+    b = TD / 2
+    yf = -b - 0.012                                  # faccia del frontale
+    q = [C.box_da('cassetto', (CX0, yf, CZ0), (CX1, -b + 0.04, CZ1), 'grigio_armadio', smussa=0.008, seg=1),     # frontale pieno come prima
+         C.box_da('cassetto_maniglia', (0.27, yf - 0.023, CZ1 - 0.07), (0.43, yf, CZ1 - 0.045), 'ferro_medio', smussa=0.006, seg=1),
+         C.box_da('cassetto_etichetta', (0.08, yf - 0.002, CZ1 - 0.055), (0.2, yf, CZ1 - 0.02), 'targhetta', smussa=0)]
+    xi0, xi1, yi0, yi1 = CX0 + 0.02, CX1 - 0.02, -b + 0.04, 0.3
+    zb, zs = CZ0 + 0.005, CZ1 - 0.03
+    for nome, q0, q1 in (('cassa_fondo', (xi0, yi0, zb), (xi1, yi1, zb + 0.01)), ('cassa_s', (xi0, yi0, zb), (xi0 + 0.01, yi1, zs)),
+                         ('cassa_d', (xi1 - 0.01, yi0, zb), (xi1, yi1, zs)), ('cassa_retro', (xi0, yi1 - 0.01, zb), (xi1, yi1, zs))):
+        q.append(C.box_da(nome, q0, q1, 'grigio_armadio', smussa=0.003, seg=1))
+    zf = zb + 0.01
+    # cacciavite, scatolina di scovolini di ricambio, quaderno
+    q.append(C.cil('cacciavite_manico', 0.013, 0.1, (0.2, -0.33, zf + 0.013), 'plastica_rossa', asse='X', seg=8))
+    q.append(C.cil('cacciavite_lama', 0.0035, 0.13, (0.315, -0.33, zf + 0.013), 'acciaio_anello', asse='X', seg=6))
+    q.append(C.box_da('scatolina', (0.42, -0.38, zf), (0.58, -0.26, zf + 0.05), 'cartone', smussa=0.004, seg=1))
+    q.append(C.box_da('scatolina_etichetta', (0.45, -0.383, zf + 0.012), (0.55, -0.38, zf + 0.038), 'carta', smussa=0, seg=1))
+    q.append(C.box('quaderno', (0.15, 0.21, 0.012), (0.27, -0.12, zf + 0.006), 'cartella_azzurra', smussa=0.003, seg=1, rot=(0, 0, math.radians(-7))))
+    return C.unisci('F15_Cassetto', q, ((CX0 + CX1) / 2, yf, (CZ0 + CZ1) / 2))
 
 
 # ---------------------------------------------------------------- cassetta del kit di pulizia
@@ -148,27 +188,21 @@ def _cassetta(p, xc, yc):
     p.append(C.box_da('cass_divisorio', (x0 + s, yc - 0.004, z + s), (x1 - s, yc + 0.004, z + h - 0.03), mat, smussa=0))
     for sx in (-1, 1):
         p.append(C.box_da(f'cass_chiusura{sx}', (xc + sx * 0.12 - 0.02, y0 - 0.008, z + h - 0.04), (xc + sx * 0.12 + 0.02, y0, z + h - 0.005), 'ferro_medio', smussa=0))
-    # coperchio ribaltato indietro attorno alla cerniera (spigolo alto di dietro), con la maniglia
-    alfa = math.radians(-108)
-    cop = C.box('cass_coperchio', (w, d, 0.025), (xc, yc, z + h + 0.0125), mat, smussa=0.006, seg=1)
-    man = C.box('cass_maniglia', (0.14, 0.03, 0.02), (xc, yc, z + h + 0.035), 'plastica_nera', smussa=0.007, seg=1)
-    fodera = C.box('cass_fodera', (w - 0.04, d - 0.04, 0.006), (xc, yc, z + h - 0.003), 'gomma_nera', smussa=0)
-    for o in (cop, man, fodera):
-        # rotazione attorno all'asse X per la cerniera (yc + d/2, z + h)
-        ry, rz = o.location.y - y1, o.location.z - (z + h)
-        c, sn = math.cos(alfa), math.sin(alfa)
-        o.location.y, o.location.z = y1 + ry * c - rz * sn, z + h + ry * sn + rz * c
-        o.rotation_euler.x = alfa
-        p.append(o)
+    # coperchio con la maniglia e la fodera di gomma: oggetto a parte, chiuso, perno sulla cerniera (spigolo alto di dietro)
+    q = [C.box('cass_coperchio', (w, d, 0.025), (xc, yc, z + h + 0.0125), mat, smussa=0.006, seg=1),
+         C.box('cass_maniglia', (0.14, 0.03, 0.02), (xc, yc, z + h + 0.035), 'plastica_nera', smussa=0.007, seg=1),
+         C.box('cass_fodera', (w - 0.04, d - 0.04, 0.006), (xc, yc, z + h - 0.003), 'gomma_nera', smussa=0)]
+    coperchio = C.unisci('F15_CoperchioCassetta', q, (xc, y1, z + h))
     # scomparto davanti: due spazzolini e lo straccio arrotolato; dietro: flacone e barattolo
     for k in range(2):
         _spazzolino(p, f'cass_sp{k}', xc - 0.08 + k * 0.05, yc - 0.06 + k * 0.012, z + s + 0.008 + k * 0.012, 84 + k * 10)
     p.append(C.cil('cass_rotolo', 0.022, 0.12, (xc + 0.11, yc - 0.06, z + s + 0.022), 'tela_grezza', asse='X', seg=10))
-    p.append(C.cil('flacone', 0.025, 0.1, (xc - 0.1, yc + 0.06, z + s + 0.05), 'plastica_bianca', seg=12))
-    p.append(C.cil('flacone_tappo', 0.012, 0.03, (xc - 0.1, yc + 0.06, z + s + 0.115), 'plastica_rossa', seg=10))
-    p.append(C.cil('flacone_etichetta', 0.0255, 0.045, (xc - 0.1, yc + 0.06, z + s + 0.045), 'cartella_gialla', seg=12))
+    p.append(C.cil('flacone', 0.025, 0.07, (xc - 0.1, yc + 0.06, z + s + 0.035), 'plastica_bianca', seg=12))
+    p.append(C.cil('flacone_tappo', 0.012, 0.02, (xc - 0.1, yc + 0.06, z + s + 0.08), 'plastica_rossa', seg=10))
+    p.append(C.cil('flacone_etichetta', 0.0255, 0.04, (xc - 0.1, yc + 0.06, z + s + 0.035), 'cartella_gialla', seg=12))
     p.append(C.cil('barattolo', 0.035, 0.05, (xc + 0.06, yc + 0.06, z + s + 0.025), 'ferro_medio', seg=12))
     p.append(C.cil('barattolo_coperchio', 0.037, 0.01, (xc + 0.06, yc + 0.06, z + s + 0.055), 'ferro_scuro', seg=12))
+    return coperchio
 
 
 def _spazzolino(p, nome, x, y, z, ang):
@@ -201,12 +235,13 @@ def _scovolo(p, nome, x0, x1, y, ang, colore):
     p.append(asta(nome + '_spazzola', P(L - 0.06, 0.014), P(L, 0.014), 0.009, 'ottone', seg=8))
 
 
-def _stracci(p, x, y):
-    """Stracci appallottolati: tre pezzi di stoffa morbida accavallati, uno macchiato d'olio."""
-    p.append(C.box('straccio0', (0.24, 0.17, 0.03), (x, y, ZT + 0.015), 'tela_grezza', smussa=0.014, seg=2, rot=(0, 0, math.radians(18))))
-    p.append(C.box('straccio1', (0.16, 0.13, 0.035), (x + 0.05, y + 0.02, ZT + 0.04), 'stoffa_grigia', smussa=0.015, seg=2, rot=(math.radians(6), math.radians(-5), math.radians(-25))))
-    p.append(C.sfera('straccio2', 0.05, (x - 0.06, y - 0.03, ZT + 0.04), 'tela_grezza', seg=8, scala=(1.3, 1, 0.55)))
-    p.append(faccia('macchia', [(x - 0.02 + 0.03 * math.cos(t * math.pi / 4), y - 0.04 + 0.022 * math.sin(t * math.pi / 4)) for t in range(8)], ZT + 0.0305, 'ferro_scuro'))
+def _stracci(x, y):
+    """Stracci appallottolati: tre pezzi di stoffa morbida accavallati, uno macchiato d'olio (un oggetto solo)."""
+    q = [C.box('straccio0', (0.24, 0.17, 0.03), (x, y, ZT + 0.015), 'tela_grezza', smussa=0.014, seg=2, rot=(0, 0, math.radians(18))),
+         C.box('straccio1', (0.16, 0.13, 0.035), (x + 0.05, y + 0.02, ZT + 0.04), 'stoffa_grigia', smussa=0.015, seg=2, rot=(math.radians(6), math.radians(-5), math.radians(-25))),
+         C.sfera('straccio2', 0.05, (x - 0.06, y - 0.03, ZT + 0.04), 'tela_grezza', seg=8, scala=(1.3, 1, 0.55)),
+         faccia('macchia', [(x - 0.02 + 0.03 * math.cos(t * math.pi / 4), y - 0.04 + 0.022 * math.sin(t * math.pi / 4)) for t in range(8)], ZT + 0.0305, 'ferro_scuro')]
+    return C.unisci('F15_Stracci', q, (x, y, ZT))
 
 
 def _lampada(p, x, y, mira):
@@ -259,11 +294,13 @@ def costruisci(contorno=True):
     C.collezione('F15 Tavolo armeria')
     p = []
     _tavolo(p)
-    _cassetta(p, -0.12, 0.14)
+    coperchio = _cassetta(p, -0.12, 0.14)
     _oliatore(p, 0.24, 0.24)
     _scovolo(p, 'scovolo1', -0.95, -0.12, -0.18, 3, 'plastica_rossa')
     _scovolo(p, 'scovolo2', -0.9, -0.3, -0.28, -4, 'plastica_blu')
-    _stracci(p, 0.24, -0.12)
+    stracci = _stracci(0.24, -0.12)
+    pila = _pila_stracci()
+    cassetto = _cassetto()
     _spazzolino(p, 'spazzolino', -0.05, -0.2, ZT + 0.005, 160)
     _lampada(p, -0.92, 0.3, (-0.6, -0.15, ZT))
     capo = _registro(p, 0.68, -0.1, -6)
@@ -273,6 +310,9 @@ def costruisci(contorno=True):
     p.append(C.cil('occhiello_vite', 0.006, 0.006, (occ[0], occ[1], ZT + 0.0), 'ferro_medio', seg=8))
     p.append(_tubo('cordino', [(occ[0], occ[1], ZT + 0.004), (0.95, 0.15, ZT + 0.003), (0.9, 0.0, ZT + 0.02), capo], 0.0025, 'plastica_rossa', passi=3))
     tavolo = C.unisci('F15_Tavolo', p, (0, 0, 0))
+    figli = [cassetto, coperchio, pila, stracci]
+    for o in figli:
+        C.figlio(o, tavolo)
 
     cont = []
     if contorno:
@@ -281,12 +321,22 @@ def costruisci(contorno=True):
         C.collezione('Anteprima (non si esporta)')
         import f4_armeria as F4
         for x in (-1.0, 1.0):
-            rack, barra, lucchetto = F4._rastrelliera()
-            rack.location = (x, 1.55, 0)
-            cont += [rack, barra, lucchetto]
+            r = F4._rastrelliera()
+            r = list(r) if isinstance(r, (tuple, list)) else [r]
+            r[0].location = (x, 1.55, 0)
+            cont += r + [c for c in r[0].children_recursive if c not in r]
+
+    def posa(aperto=False):
+        def f():
+            coperchio.rotation_euler.x = math.radians(-108)      # la cassetta è sempre aperta
+            cassetto.location.y = -TD / 2 - 0.012 - (0.4 if aperto else 0)
+            stracci.hide_render = aperto                         # aperto: gli stracci sono stati presi
+        return f
 
     return {
         'nome': NOME, 'radici': [tavolo], 'contorno': cont,
-        'viste': [dict(nome='', azimut=28, quota=22, lente=50, inquadra=[tavolo] + cont, margine=0.95, lato=(1300, 1000)),
-                  dict(nome='piano', azimut=20, quota=38, lente=50, inquadra=[tavolo], margine=0.9, lato=(1300, 900))],
+        'pezzi': {'cassetto': cassetto, 'coperchio_cassetta': coperchio, 'pila_stracci': pila, 'stracci': stracci},
+        'viste': [dict(nome='', azimut=28, quota=22, lente=50, posa=posa(), inquadra=[tavolo] + figli + cont, margine=0.95, lato=(1300, 1000)),
+                  dict(nome='piano', azimut=20, quota=38, lente=50, posa=posa(), inquadra=[tavolo] + figli, margine=0.9, lato=(1300, 900)),
+                  dict(nome='aperto', azimut=22, quota=30, lente=50, posa=posa(True), inquadra=[tavolo] + figli, margine=0.9, lato=(1300, 950))],
     }

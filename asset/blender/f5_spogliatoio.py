@@ -13,8 +13,20 @@
 #                        si aprono su Z da 0 a -110°. Con la panca a 0,55 m come in pianta, oltre -65° l'anta
 #                        (larga 0,60 m) arriva sopra la panca: nel gioco conviene fermarla lì.
 #   F5_Lucchetto_1…5     figli delle ante, origine in cima all'arco; si tolgono (lucchetti da poco)
+#   Dentro ogni armadietto, figli del blocco (il travestimento da agente: si prendono):
+#   F5_Cappello_1…5      il cappello sul ripiano: origine al centro della faccia di sotto (sul ripiano, z = 1,615)
+#   F5_Giacca_1…5        la giacca della divisa con la gruccia: origine nel punto di aggancio, sull'asse dell'asta
+#                        (z = 1,54); il ripiano e l'asta restano nel blocco
+#   F5_Anfibi_1…5        il paio di anfibi sul fondo: origine al centro della faccia di sotto (z = 0,12)
 #   F5_Panca             la panca, con l'appendiabiti a colonna sul cavalletto di mezzo (quattro ganci doppi a 1,70 m)
-#   F5_Cesta             il carrello delle divise sporche (com'era)
+#   Figli della panca (si prendono):
+#   F5_Asciugamano       l'asciugamano piegato sul piano: origine al centro della faccia di sotto (z = 0,45)
+#   F5_GiaccaPanca       la giacca appesa al gancio davanti a destra: origine nel punto di aggancio, in fondo al gancio
+#   F5_Telo              il telo appeso al gancio dietro a sinistra: origine nel punto di aggancio
+#   F5_CappelloPanca     il cappello in cima alla colonna: origine al centro della faccia di sotto (z = 1,72)
+#   F5_Cesta             il carrello delle divise sporche, con il mucchio nel sacco
+#   F5_DivisaSporca_1, F5_DivisaSporca_2   figli della cesta: i due pezzi in cima al mucchio (pantaloni blu e camicia
+#                        azzurra), origine al centro della faccia di sotto; si prendono
 import math
 import bpy
 import comune as C
@@ -84,28 +96,35 @@ DAVANTI = (math.pi / 2, 0, 0)
 
 # ---------------------------------------------------------------- armadietti
 def _contenuto(i, x, p):
-    """Ripiano con il cappello, giacca sulla gruccia, anfibi sul fondo."""
+    """Ripiano e asta nel blocco (in p); cappello, giacca con la gruccia e anfibi sono oggetti a parte, che restituisce."""
     y0, y1 = -LD / 2, LD / 2
     zr = 1.6
+    t = 0.02
     p.append(C.box_da(f'ripiano{i}', (x - LW / 2 + 0.02, y0 + 0.03, zr), (x + LW / 2 - 0.02, y1 - 0.02, zr + 0.015), 'grigio_armadio', smussa=0.004, seg=1))
+    p.append(C.cil(f'asta{i}', 0.009, LW - 0.04, (x, 0.02, zr - 0.06), 'ferro_medio', asse='X', seg=8))
     # cappello: calotta, fascia e visiera
     xc = x - 0.06
-    p.append(C.cil(f'calotta{i}', 0.11, 0.06, (xc, 0.0, zr + 0.065), 'blu_agenti', smussa=0.02, seg=12))
-    p.append(C.cil(f'fascia{i}', 0.1, 0.035, (xc, 0.0, zr + 0.032), 'inchiostro', seg=12))
-    p.append(C.box(f'visiera{i}', (0.15, 0.08, 0.012), (xc, -0.1, zr + 0.02), 'plastica_nera', smussa=0.012, seg=2, rot=(math.radians(-12), 0, 0)))
-    # asta, gruccia e giacca
-    p.append(C.cil(f'asta{i}', 0.009, LW - 0.04, (x, 0.02, zr - 0.06), 'ferro_medio', asse='X', seg=8))
-    p.append(_tubo(f'gancio{i}', [(x, 0.02, zr - 0.05), (x + 0.015, 0.02, zr - 0.075), (x, 0.02, zr - 0.1)], 0.004, 'ferro_medio'))
+    q = [C.cil(f'calotta{i}', 0.11, 0.06, (xc, 0.0, zr + 0.065), 'blu_agenti', smussa=0.02, seg=12),
+         C.cil(f'fascia{i}', 0.1, 0.035, (xc, 0.0, zr + 0.032), 'inchiostro', seg=12),
+         C.box(f'visiera{i}', (0.15, 0.08, 0.012), (xc, -0.1, zr + 0.02), 'plastica_nera', smussa=0.012, seg=2, rot=(math.radians(-12), 0, 0))]
+    cappello = C.unisci(f'F5_Cappello_{i + 1}', q, (xc, 0.0, zr + 0.015))
+    # gruccia e giacca, appese all'asta
     zg = zr - 0.12
-    p.append(C.box(f'spalle{i}', (0.36, 0.13, 0.08), (x, 0.02, zg - 0.03), 'blu_agenti', smussa=0.035, seg=2))
-    p.append(C.box(f'giacca{i}', (0.32, 0.12, 0.62), (x, 0.02, zg - 0.34), 'blu_agenti', smussa=0.04, seg=2))
-    p.append(C.box(f'abbottonatura{i}', (0.015, 0.01, 0.5), (x, -0.042, zg - 0.32), 'inchiostro', smussa=0.004, seg=1))
-    p.append(C.box(f'mostrina{i}', (0.05, 0.01, 0.035), (x - 0.08, -0.044, zg - 0.14), 'ottone', smussa=0.004, seg=1))
-    # anfibi
+    q = [_tubo(f'gancio{i}', [(x, 0.02, zr - 0.05), (x + 0.015, 0.02, zr - 0.075), (x, 0.02, zr - 0.1)], 0.004, 'ferro_medio'),
+         C.box(f'spalle{i}', (0.36, 0.13, 0.08), (x, 0.02, zg - 0.03), 'blu_agenti', smussa=0.035, seg=2),
+         C.box(f'giacca{i}', (0.32, 0.12, 0.62), (x, 0.02, zg - 0.34), 'blu_agenti', smussa=0.04, seg=2),
+         C.box(f'abbottonatura{i}', (0.015, 0.01, 0.5), (x, -0.042, zg - 0.32), 'inchiostro', smussa=0.004, seg=1),
+         C.box(f'mostrina{i}', (0.05, 0.01, 0.035), (x - 0.08, -0.044, zg - 0.14), 'ottone', smussa=0.004, seg=1)]
+    giacca = C.unisci(f'F5_Giacca_{i + 1}', q, (x, 0.02, zr - 0.06))
+    # anfibi, appoggiati sul fondo
+    q = []
+    zf = Z0 + t
     for s in (-1, 1):
         xs = x + s * 0.075
-        p.append(C.box(f'gambale{i}{s}', (0.09, 0.1, 0.2), (xs, 0.06, Z0 + 0.04 + 0.1), 'gomma_nera', smussa=0.03, seg=1))
-        p.append(C.box(f'piede{i}{s}', (0.1, 0.24, 0.08), (xs, 0.0, Z0 + 0.03 + 0.04), 'gomma_nera', smussa=0.035, seg=1))
+        q.append(C.box(f'gambale{i}{s}', (0.09, 0.1, 0.2), (xs, 0.06, zf + 0.01 + 0.1), 'gomma_nera', smussa=0.03, seg=1))
+        q.append(C.box(f'piede{i}{s}', (0.1, 0.24, 0.08), (xs, 0.0, zf + 0.04), 'gomma_nera', smussa=0.035, seg=1))
+    anfibi = C.unisci(f'F5_Anfibi_{i + 1}', q, (x, 0.0, zf))
+    return [cappello, giacca, anfibi]
 
 
 def _armadietti():
@@ -124,9 +143,10 @@ def _armadietti():
     for k in range(N + 1):
         x = -a + k * LW
         p.append(C.box_da(f'divisorio{k}', (x - t / 2 if 0 < k < N else (x if k == 0 else x - t), y0, Z0), (x + t / 2 if 0 < k < N else (x + t if k == 0 else x), y1, LH), 'grigio_armadio', smussa=0.006))
-    for i in range(N):
-        _contenuto(i, -a + LW * (i + 0.5), p)
+    dentro = [_contenuto(i, -a + LW * (i + 0.5), p) for i in range(N)]
     blocco = C.unisci('F5_Armadietti', p, (0, 0, 0))
+    for o in sum(dentro, []):
+        C.figlio(o, blocco)
 
     ante, lucchetti = [], []
     yd0, yd1 = y0 - 0.02, y0
@@ -161,7 +181,7 @@ def _armadietti():
         C.figlio(anta, blocco)
         ante.append(anta)
         lucchetti.append(lucchetto)
-    return blocco, ante, lucchetti
+    return blocco, ante, lucchetti, dentro
 
 
 # ---------------------------------------------------------------- panca con l'appendiabiti
@@ -191,22 +211,39 @@ def _panca():
         c, s = math.cos(a), math.sin(a)
         p.append(_tubo(f'gancio{k}', [(0.03 * c, 0.03 * s, zt - 0.06), (0.13 * c, 0.13 * s, zt - 0.12), (0.17 * c, 0.17 * s, zt - 0.05)], 0.011, 'ferro_scuro'))
         p.append(_tubo(f'gancetto{k}', [(0.03 * c, 0.03 * s, zt - 0.08), (0.08 * c, 0.08 * s, zt - 0.2), (0.11 * c, 0.11 * s, zt - 0.15)], 0.009, 'ferro_scuro'))
-    # asciugamano piegato sulla panca; sulla colonna una giacca davanti, un telo dietro e il cappello in cima
-    p.append(C.box('asciugamano', (0.32, 0.22, 0.07), (0.85, 0.0, H + 0.035), 'lenzuolo', smussa=0.025, seg=3, rot=(0, 0, math.radians(8))))
-    p.append(C.box('asciugamano_riga', (0.325, 0.225, 0.015), (0.85, 0.0, H + 0.035), 'stoffa_blu', smussa=0.006, seg=1, rot=(0, 0, math.radians(8))))
+    panca = C.unisci('F5_Panca', p, (0, 0, 0))
+
+    # asciugamano piegato sulla panca; sulla colonna una giacca davanti, un telo dietro e il cappello in cima:
+    # oggetti a parte, figli della panca
+    r8 = (0, 0, math.radians(8))
+    q = [C.box('asciugamano', (0.32, 0.22, 0.07), (0.85, 0.0, H + 0.035), 'lenzuolo', smussa=0.025, seg=3, rot=r8),
+         C.box('asciugamano_riga', (0.325, 0.225, 0.015), (0.85, 0.0, H + 0.035), 'stoffa_blu', smussa=0.006, seg=1, rot=r8)]
+    asciugamano = C.unisci('F5_Asciugamano', q, (0.85, 0.0, H))
+
+    def aggancio(k):
+        """Fondo del gancio grande k (dove posa la stoffa appesa)."""
+        a = math.radians(45 + 90 * k)
+        return (0.13 * math.cos(a), 0.13 * math.sin(a), zt - 0.12)
+
     gx, gy = 0.1, -0.09                  # giacca appesa al gancio davanti a destra, col davanti verso -Y
-    p.append(C.box('giacca_spalle', (0.36, 0.11, 0.09), (gx, gy, zt - 0.15), 'blu_agenti', smussa=0.04, seg=2))
-    p.append(C.box('giacca', (0.32, 0.1, 0.52), (gx, gy, zt - 0.43), 'blu_agenti', smussa=0.04, seg=2))
-    p.append(C.box('giacca_bottoni', (0.015, 0.01, 0.42), (gx, gy - 0.051, zt - 0.42), 'inchiostro', smussa=0.004, seg=1))
-    p.append(C.box('giacca_mostrina', (0.05, 0.01, 0.035), (gx - 0.08, gy - 0.052, zt - 0.24), 'ottone', smussa=0.004, seg=1))
+    q = [C.box('giacca_spalle', (0.36, 0.11, 0.09), (gx, gy, zt - 0.15), 'blu_agenti', smussa=0.04, seg=2),
+         C.box('giacca', (0.32, 0.1, 0.52), (gx, gy, zt - 0.43), 'blu_agenti', smussa=0.04, seg=2),
+         C.box('giacca_bottoni', (0.015, 0.01, 0.42), (gx, gy - 0.051, zt - 0.42), 'inchiostro', smussa=0.004, seg=1),
+         C.box('giacca_mostrina', (0.05, 0.01, 0.035), (gx - 0.08, gy - 0.052, zt - 0.24), 'ottone', smussa=0.004, seg=1)]
+    giacca = C.unisci('F5_GiaccaPanca', q, aggancio(3))
     gx, gy = -0.1, 0.1                   # telo al gancio dietro a sinistra
-    p.append(C.box('telo', (0.18, 0.04, 0.46), (gx, gy, zt - 0.28), 'lenzuolo', smussa=0.016, seg=2))
-    p.append(C.box('telo_riga', (0.184, 0.044, 0.03), (gx, gy, zt - 0.44), 'stoffa_blu', smussa=0.005, seg=1))
-    zc = zt + 0.03
-    p.append(C.cil('calotta', 0.11, 0.06, (0, 0, zc + 0.05), 'blu_agenti', smussa=0.02, seg=12))
-    p.append(C.cil('fascia', 0.1, 0.035, (0, 0, zc + 0.017), 'inchiostro', seg=12))
-    p.append(C.box('visiera', (0.15, 0.08, 0.012), (0, -0.1, zc + 0.005), 'plastica_nera', smussa=0.012, seg=2, rot=(math.radians(-12), 0, 0)))
-    return C.unisci('F5_Panca', p, (0, 0, 0))
+    q = [C.box('telo', (0.18, 0.04, 0.46), (gx, gy, zt - 0.28), 'lenzuolo', smussa=0.016, seg=2),
+         C.box('telo_riga', (0.184, 0.044, 0.03), (gx, gy, zt - 0.44), 'stoffa_blu', smussa=0.005, seg=1)]
+    telo = C.unisci('F5_Telo', q, aggancio(1))
+    zc = zt                              # il cappello posa sulla cima della colonna
+    q = [C.cil('calotta', 0.11, 0.06, (0, 0, zc + 0.05), 'blu_agenti', smussa=0.02, seg=12),
+         C.cil('fascia', 0.1, 0.035, (0, 0, zc + 0.017), 'inchiostro', seg=12),
+         C.box('visiera', (0.15, 0.08, 0.012), (0, -0.1, zc + 0.005), 'plastica_nera', smussa=0.012, seg=2, rot=(math.radians(-12), 0, 0))]
+    cappello = C.unisci('F5_CappelloPanca', q, (0, 0, zc))
+    stoffe = [asciugamano, giacca, telo, cappello]
+    for o in stoffe:
+        C.figlio(o, panca)
+    return panca, stoffe
 
 
 # ---------------------------------------------------------------- carrello delle divise sporche
@@ -234,13 +271,22 @@ def _cesta():
     # cartellino cucito sul davanti
     p.append(C.box_da('cartellino', (-0.17, -P / 2 - 0.03, zr - 0.3), (0.17, -P / 2 - 0.022, zr - 0.18), 'targhetta', smussa=0.006))
     p.append(scritta('scritta', 'DIVISE', 0.06, (0, -P / 2 - 0.034, zr - 0.24), DAVANTI, 'inchiostro'))
-    # divise ammucchiate che spuntano dal sacco, e una manica che pende fuori
+    # divise ammucchiate che spuntano dal sacco, e una manica che pende fuori: il mucchio resta nella cesta,
+    # i due pezzi in cima (pantaloni blu e camicia azzurra) sono oggetti a parte
+    sopra = []
     for k, (x, y, z, r, sx, sy, sz, mat) in enumerate([
             (-0.18, -0.05, zr - 0.02, 12, 0.34, 0.3, 0.14, 'blu_agenti'), (0.15, 0.06, zr - 0.01, -20, 0.36, 0.28, 0.15, 'blu_agenti'),
             (0.02, -0.1, zr + 0.04, 35, 0.28, 0.2, 0.1, 'stoffa_blu'), (-0.05, 0.12, zr + 0.03, -5, 0.3, 0.18, 0.1, 'azzurro')]):
-        p.append(C.box(f'divisa{k}', (sx, sy, sz), (x, y, z), mat, smussa=0.05, seg=3, rot=(math.radians(4), math.radians(-6), math.radians(r))))
+        pezzo = C.box(f'divisa{k}', (sx, sy, sz), (x, y, z), mat, smussa=0.05, seg=3, rot=(math.radians(4), math.radians(-6), math.radians(r)))
+        if k < 2:
+            p.append(pezzo)
+        else:
+            sopra.append(C.unisci(f'F5_DivisaSporca_{k - 1}', [pezzo], (x, y, z - sz / 2)))
     p.append(C.tubo('manica', [(0.28, -0.12, zr + 0.03), (0.42, -0.2, zr + 0.02), (0.47, -0.3, zr - 0.08), (0.46, -0.33, zr - 0.25)], 0.04, 'blu_agenti', seg=8))
-    return C.unisci('F5_Cesta', p, (0, 0, 0))
+    cesta = C.unisci('F5_Cesta', p, (0, 0, 0))
+    for o in sopra:
+        C.figlio(o, cesta)
+    return cesta, sopra
 
 
 # ---------------------------------------------------------------- copie per l'anteprima
@@ -260,9 +306,9 @@ def _copia(o, padre=None):
 
 def costruisci(contorno=True):
     C.collezione('F5 Spogliatoio')
-    blocco, ante, lucchetti = _armadietti()
-    panca = _panca()
-    cesta = _cesta()
+    blocco, ante, lucchetti, dentro = _armadietti()
+    panca, stoffe = _panca()
+    cesta, sporche = _cesta()
     radici = [blocco, panca, cesta]
 
     # stanza come in pianta: x 43,40–54,00, y 16,50–23,50 (la y della pianta cresce verso sud: qui Y = 20 - y, X = x - 48,7)
@@ -289,6 +335,8 @@ def costruisci(contorno=True):
         for o in ante + lucchetti:
             o.hide_render = False
             o.rotation_euler.z = 0
+        for o in sum(dentro, []):
+            o.hide_render = False
         blocco.location, blocco.rotation_euler.z = (XA, YN, 0), 0
         for c, (x, y, rz) in zip(copie[:3], ((XB, YN, 0), (XA, YS, math.pi), (XB, YS, math.pi))):
             c[None].location = (x, y, 0)
@@ -309,6 +357,12 @@ def costruisci(contorno=True):
         ante[3].rotation_euler.z = math.radians(-100)
         lucchetti[3].hide_render = True          # il lucchetto dell'armadietto aperto è stato tolto
         panca.location = (-0.3, -1.05, 0)
+        # dall'armadietto aperto la giacca è stata presa e il cappello è posato sulla panca
+        cappello, giacca, _ = dentro[3]
+        giacca.hide_render = True
+        cappello.parent = None
+        cappello.location = (-0.3 + 0.45, -1.05 + 0.02, HP)
+        cappello.rotation_euler = (0, 0, math.radians(25))
         cesta.location = (2.15, -0.75, 0)
         cesta.rotation_euler.z = math.radians(-12)
 

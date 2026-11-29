@@ -22,6 +22,8 @@
 #                    (chiusa, si esporta così) a 0,2 (aperta: le pieghe si stringono contro la parete sinistra)
 #   F13_Leva         figlia del box: la leva del miscelatore, perno in cima alla cartuccia (0, -0,06, 1,17). A riposo
 #                    (acqua chiusa) punta in avanti, un po' in giù; si apre ruotando su X da 0 a -30° (la punta si alza)
+#   F13_Asciugamano  figlio del box: l'asciugamano appeso al gancio fuori dalla tenda (si prende). Origine nel punto
+#                    di aggancio, sul gancio (x = -0,475, y = -0,967, z = 1,74); il gancio resta nel box
 #   F13_Tappetino    tappetino antiscivolo da mettere davanti al box: origine a terra al centro (0,60 × 0,40 m)
 import math
 import bpy
@@ -192,17 +194,19 @@ def _telo(nome, righe, onde, col, y0, mat, spessore, strisce=(), mat2=None):
     return ob
 
 
-def _asciugamano(p):
-    """Gancio sul profilo di testa della parete sinistra e asciugamano appeso fuori dalla tenda, raccolto sul gancio."""
+def _asciugamano(p, nome):
+    """Gancio sul profilo di testa della parete sinistra (in p) e asciugamano appeso fuori dalla tenda, raccolto sul
+    gancio: l'asciugamano è un oggetto a parte, con l'origine nel punto di aggancio."""
     x, zg = -XP, 1.74
     p.append(C.box_da('gancio_base', (x - 0.017, YF - 0.012, zg - 0.04), (x + 0.017, YF + 0.002, zg + 0.03), 'inox', smussa=0.006, seg=1))
     p.append(_tubo('gancio', [(x, YF - 0.01, zg), (x, YF - 0.055, zg + 0.004), (x, YF - 0.07, zg + 0.04)], 0.008, 'inox', passi=2))
     ya = YF - 0.042
-    p.append(C.box('asciugamano_nodo', (0.09, 0.05, 0.08), (x, ya, zg - 0.01), 'stoffa_arancio', smussa=0.022, seg=2))
+    q = [C.box('asciugamano_nodo', (0.09, 0.05, 0.08), (x, ya, zg - 0.01), 'stoffa_arancio', smussa=0.022, seg=2)]
     righe = [(zg - dz, x - w, x + w, a) for dz, w, a in
              ((0.0, 0.035, 0.006), (0.1, 0.1, 0.016), (0.25, 0.125, 0.022), (0.44, 0.13, 0.024), (0.46, 0.13, 0.024),
               (0.49, 0.13, 0.025), (0.51, 0.13, 0.025), (0.6, 0.13, 0.026))]
-    p.append(_telo('asciugamano', righe, 2, 12, ya, 'stoffa_arancio', 0.018, strisce=(3, 5), mat2='lenzuolo'))
+    q.append(_telo('asciugamano', righe, 2, 12, ya, 'stoffa_arancio', 0.018, strisce=(3, 5), mat2='lenzuolo'))
+    return C.unisci(nome, q, (x, ya, zg))
 
 
 def _tenda(nome):
@@ -231,13 +235,14 @@ def _modulo(n='', divisorio=True):
     _miscelatore(p)
     _saliscendi(p)
     _mensola(p)
-    _asciugamano(p)
+    asciugamano = _asciugamano(p, 'F13_Asciugamano' + n)
     box = C.unisci('F13_Box' + n, p, (0, 0, 0))
     figli = [_tenda('F13_Tenda' + n), _leva('F13_Leva' + n)]
     if divisorio:
         d = []
         _parete(XP, 'dx', d)
         figli.append(C.unisci('F13_Divisorio' + n, d, (XP, 0, 0)))
+    figli.append(asciugamano)
     for f in figli:
         C.figlio(f, box)
     return [box] + figli
@@ -257,7 +262,7 @@ def _tappetino():
 
 def costruisci(contorno=True):
     C.collezione('F13 Docce degli agenti')
-    box, tenda, leva, div = _modulo()
+    box, tenda, leva, div, asciugamano = _modulo()
     tapp = _tappetino()
 
     cont, copia = [], []
@@ -289,12 +294,13 @@ def costruisci(contorno=True):
             for t in [tenda] + copia[1:2]:
                 t.scale.x = s
             leva.rotation_euler.x = math.radians(-30 if aperta else 0)
+            asciugamano.hide_render = aperta         # aperta: l'asciugamano è stato preso
         return f
 
-    tutti = [box, div, tenda, leva, tapp] + cont
+    tutti = [box, div, tenda, leva, asciugamano, tapp] + cont
     return {
         'nome': NOME, 'radici': [box, tapp], 'contorno': cont,
-        'pezzi': {'tenda': tenda, 'leva': leva, 'divisorio': div},
+        'pezzi': {'tenda': tenda, 'leva': leva, 'divisorio': div, 'asciugamano': asciugamano},
         'viste': [
             dict(nome='chiusa', azimut=26, quota=17, lente=50, posa=posa(False), inquadra=tutti, margine=0.95, lato=(1200, 1100)),
             dict(nome='aperta', azimut=26, quota=17, lente=50, posa=posa(True), inquadra=tutti, margine=0.95, lato=(1200, 1100)),

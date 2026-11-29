@@ -22,7 +22,12 @@
 #                    sotto l'asse del lavabo; sporge verso -Y. Fusi: specchio (0,50 × 0,63 m, da 1,17 m) con la
 #                    mensolina di vetro e il dispenser del sapone a muro (a +0,38 m). I due lavabi sono copie
 #   F12_Asciugamani  distributore di salviette di carta: origine sul muro (y = 0) al centro della scatola; va a 1,30 m
-#                    da terra. Fuso: il cestino a muro sotto (orlo a 0,80 m da terra, con la scatola a 1,30)
+#                    da terra. Fuso: il cestino a muro sotto (orlo a 0,80 m da terra, con la scatola a 1,30). La cassa è
+#                    aperta davanti e dentro c'è la pila delle salviette
+#   F12_SportelloSalviette  figlio del distributore: il coperchio davanti, con la finestrella del livello e la serratura
+#                    (si apre con la chiave per ricaricarlo). Perno sulla cerniera in basso, sull'orlo della cassa
+#                    (0, -0,098, -0,19 dall'origine del distributore); si apre ruotando su X da 0 a +100° (si abbassa
+#                    verso -Y)
 import math
 import bmesh
 import bpy
@@ -168,6 +173,27 @@ def _ritaglia(poli, x0, x1, z0, z1):
                 out.append(q)
         poli = out
     return poli
+
+
+def _guscio(nome, p0, p1, mat, smussa, seg, aperto, spessore=0.005):
+    """Scatola dagli angoli p0 e p1, aperta sul lato `aperto` ('-Y' o '+Y'): gli spigoli attorno all'apertura restano
+    vivi, gli altri si arrotondano come con lo smusso di box; poi il guscio prende spessore verso dentro. Serve per le
+    scatole che si aprono in due (coperchio e cassa) e da chiuse devono sembrare una scatola sola."""
+    bm = C._box(*(abs(p1[i] - p0[i]) for i in range(3)))
+    bmesh.ops.translate(bm, verts=bm.verts, vec=tuple((p0[i] + p1[i]) / 2 for i in range(3)))
+    verso = -1 if aperto == '-Y' else 1
+    bocca = next(f for f in bm.faces if f.normal.y * verso > 0.9)
+    vivi = set(bocca.edges)
+    bmesh.ops.bevel(bm, geom=[e for e in bm.edges if e not in vivi], offset=smussa, segments=seg, profile=0.5,
+                    affect='EDGES', clamp_overlap=True)
+    bm.normal_update()
+    bmesh.ops.delete(bm, geom=[f for f in bm.faces if f.normal.y * verso > 0.999], context='FACES_ONLY')
+    ob = C._oggetto(nome, bm, mat, (0, 0, 0), (0, 0, 0), 0, 1)
+    sol = ob.modifiers.new('Spessore', 'SOLIDIFY')
+    sol.thickness = spessore
+    sol.offset = -1
+    sol.use_even_offset = True
+    return ob
 
 
 def _ellisse(nome, r, h, loc, mat, sy, seg=24, smussa=0.0):
@@ -380,11 +406,14 @@ def _lavabo():
 def _asciugamani():
     p = []
     L, P, H = 0.28, 0.13, 0.38
-    p.append(C.box_da('scatola', (-L / 2, -P, -H / 2), (L / 2, 0, H / 2), 'plastica_bianca', smussa=0.03, seg=3))
-    # finestrella del livello, serratura in alto, fessura sotto con la salvietta che spunta
-    p.append(C.box_da('finestrella', (-0.014, -P - 0.004, -0.07), (0.014, -P + 0.006, 0.1), 'plastica_grigia', smussa=0.006, seg=1))
-    p.append(C.box_da('serratura', (-0.03, -P - 0.004, 0.13), (0.03, -P + 0.006, 0.16), 'plastica_grigia', smussa=0.006, seg=1))
-    p.append(C.box_da('toppa', (-0.004, -P - 0.006, 0.137), (0.004, -P - 0.002, 0.153), 'inchiostro', smussa=0, seg=1))
+    DC = 0.032                          # profondità del coperchio: quanto lo smusso, così da chiuso non si vede il taglio
+    # cassa aperta davanti (spigoli dietro arrotondati) con la pila delle salviette piegate
+    p.append(_guscio('cassa', (-L / 2, -P + DC, -H / 2), (L / 2, 0, H / 2), 'plastica_bianca', 0.03, 3, '-Y'))
+    p.append(C.box_da('pila', (-L / 2 + 0.025, -P + DC + 0.012, -H / 2 + 0.006), (L / 2 - 0.025, -0.012, H / 2 - 0.1), 'carta', smussa=0.006, seg=1))
+    for k in range(3):
+        z = -H / 2 + 0.06 + k * 0.065
+        p.append(C.box_da(f'pila_piega{k}', (-L / 2 + 0.03, -P + DC + 0.009, z), (L / 2 - 0.03, -P + DC + 0.013, z + 0.004), 'plastica_grigia', smussa=0, seg=1))
+    # fessura sotto con la salvietta che spunta
     p.append(C.box_da('fessura', (-0.11, -P + 0.035, -H / 2 - 0.004), (0.11, -P + 0.06, -H / 2 + 0.004), 'inchiostro', smussa=0.003, seg=1))
     p.append(C.box('salvietta', (0.2, 0.004, 0.1), (0, -P + 0.04, -H / 2 - 0.045), 'carta', smussa=0.0015, seg=1, rot=(math.radians(-16), 0, 0)))
     # cestino a muro, aperto in alto, con la carta usata dentro
@@ -399,7 +428,16 @@ def _asciugamani():
     p.append(C.box_da('carta_usata', (-lb / 2 + t, -pb + t, zb0 + t), (lb / 2 - t, -t, zb1 - 0.04), 'carta', smussa=0.01, seg=1))
     for k, (x, y, z, d, r) in enumerate(((-0.07, -0.1, zb1 - 0.03, 0.08, 20), (0.06, -0.13, zb1 - 0.02, 0.09, -35), (0.0, -0.06, zb1 - 0.04, 0.07, 60))):
         p.append(C.box(f'pallina{k}', (d, d * 0.9, d * 0.85), (x, y, z), 'carta', smussa=d * 0.38, seg=1, rot=(math.radians(r), math.radians(r * 0.7), math.radians(r * 1.3))))
-    return C.unisci('F12_Asciugamani', p, (0, 0, 0))
+    asc = C.unisci('F12_Asciugamani', p, (0, 0, 0))
+
+    # coperchio davanti (aperto dietro, spigoli davanti arrotondati), con la finestrella del livello e la serratura in alto
+    q = [_guscio('coperchio', (-L / 2, -P, -H / 2), (L / 2, -P + DC, H / 2), 'plastica_bianca', 0.03, 3, '+Y'),
+         C.box_da('finestrella', (-0.014, -P - 0.004, -0.07), (0.014, -P + 0.006, 0.1), 'plastica_grigia', smussa=0.006, seg=1),
+         C.box_da('serratura', (-0.03, -P - 0.004, 0.13), (0.03, -P + 0.006, 0.16), 'plastica_grigia', smussa=0.006, seg=1),
+         C.box_da('toppa', (-0.004, -P - 0.006, 0.137), (0.004, -P - 0.002, 0.153), 'inchiostro', smussa=0, seg=1)]
+    sportello = C.unisci('F12_SportelloSalviette', q, (0, -P + DC, -H / 2))
+    C.figlio(sportello, asc)
+    return asc, sportello
 
 
 def costruisci(contorno=True):
@@ -409,7 +447,7 @@ def costruisci(contorno=True):
     C.figlio(porta, cabina)
     wc, coperchio = _wc()
     lavabo = _lavabo()
-    asc = _asciugamani()
+    asc, sportello = _asciugamani()
 
     # anteprima: a sinistra il distributore e i due lavabi, poi il muro della zona bagnata (come in pianta) e la
     # cabina a destra, con il lato aperto contro quel muro
@@ -450,12 +488,13 @@ def costruisci(contorno=True):
             porta.rotation_euler.z = math.radians(-90 if aperta else 0)
             coperchio.rotation_euler.x = math.radians(-98 if aperta else 0)
             nottolino.rotation_euler.y = math.radians(0 if aperta else 90)   # chiusa: occupato
+            sportello.rotation_euler.x = math.radians(100 if aperta else 0)
         return f
 
-    tutti = [cabina, porta, nottolino, wc, coperchio, lavabo, asc] + cont
+    tutti = [cabina, porta, nottolino, wc, coperchio, lavabo, asc, sportello] + cont
     return {
         'nome': NOME, 'radici': [cabina, wc, lavabo, asc], 'contorno': cont,
-        'pezzi': {'porta': porta, 'nottolino': nottolino, 'coperchio': coperchio},
+        'pezzi': {'porta': porta, 'nottolino': nottolino, 'coperchio': coperchio, 'sportello_salviette': sportello},
         'viste': [
             dict(nome='chiusa', azimut=30, quota=20, lente=50, posa=posa(False), inquadra=tutti, margine=0.95, lato=(1200, 1000)),
             dict(nome='aperta', azimut=18, quota=18, lente=50, posa=posa(True), inquadra=tutti, margine=0.95, lato=(1200, 1000)),
