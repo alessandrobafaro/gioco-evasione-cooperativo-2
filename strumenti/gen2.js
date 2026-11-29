@@ -90,7 +90,7 @@ const floors = [];
   p.H(38.6, 46, 54, TI, [{ a: 46.4, b: 47.8, k: 'gl' }, { a: 48.2, b: 49.1, k: 'd', h: 's', s: -1, sec: true }, { a: 50.8, b: 52, k: 'd', h: 's', s: -1 }]);
   p.V(49.4, 34, 38.6, TI);
   p.H(34, 41, 54, TI, [{ a: 41.2, b: 43.2, k: 'o' }, { a: 47, b: 47.9, k: 'd', h: 's', s: 1, sec: true }]);
-  // bagno di guardie e visitatori (al primo piano: del personale), nell'angolo accanto alla scala S3
+  // bagno di guardie e visitatori, nell'angolo dell'atrio accanto al portone
   p.H(42.3, 51.2, 54, TP, [{ a: 51.5, b: 52.3, k: 'd', h: 's', s: -1 }]); p.V(51.2, 42.3, 44, TP);
   // Ala C
   p.V(43.4, 12, 34, TI, [{ a: 16, b: 17, k: 'd', h: 's', s: 1, sec: true }, { a: 24.5, b: 25.4, k: 'bd', h: 's', s: 1 }, { a: 30.5, b: 31.4, k: 'd', h: 's', s: 1, sec: true }]);
@@ -196,13 +196,16 @@ const floors = [];
   const p = mk();
   p.zone(0, 12, 13, 32, 'roof-lo'); p.zone(13, 12, 28, 22, 'void');
   p.rect(14.4, 5, 9.6, 2, 'void-b', 'zone'); p.rect(25.2, 5, 14.4, 2, 'void-b', 'zone');
+  // ufficio del comandante: un volume sul tetto basso dell'Ala B, contro la parete dell'Ala A
+  p.rect(0.25, 12.2, 5.95, 3.5, 'room', 'zone');
+  p.H(15.7, 0, 6.2, TI); p.V(6.2, 12, 15.7, TI, [{ a: 12.6, b: 13.5, k: 'd', h: 's', s: 1 }, { a: 14.1, b: 15.3, k: 'w' }]);
   p.V(0, 12, 44, 0.5); p.H(44, 0, 13, 0.5);
   p.line([[13, 12], [13, 34]], 'fl thick');
   p.H(0, 0, 54, TE, [{ a: 2, b: 3.5, k: 'w' }, { a: 6, b: 7.5, k: 'w' }, ...cellWins, { a: 45.5, b: 47, k: 'w' }, { a: 50, b: 51.5, k: 'w' }]);
   p.V(0, 0, 12, TE);
   p.H(12, 0, 13, TE, [{ a: 6.4, b: 7.8, k: 'w' }, { a: 11.2, b: 12.2, k: 'd', h: 's', s: 1, sec: true }]);
   p.H(12, 13, 41, TC, cellWins);
-  p.V(54, 0, 44, TE, [{ a: 19, b: 20.5, k: 'w' }, { a: 25.5, b: 27.5, k: 'w' }, { a: 31, b: 32.5, k: 'w' }, { a: 40, b: 42, k: 'w' }]);
+  p.V(54, 0, 44, TE, [{ a: 19, b: 20.5, k: 'w' }, { a: 25.5, b: 27.5, k: 'w' }, { a: 31, b: 32.5, k: 'w' }, { a: 40.6, b: 41.6, k: 'w' }]);
   p.V(41, 12, 34, TC, [{ a: 14, b: 16, k: 'w' }, { a: 19, b: 21, k: 'w' }, { a: 24, b: 26, k: 'w' }, { a: 29, b: 31, k: 'w' }]);
   p.H(34, 13, 41, TC, [{ a: 16, b: 18, k: 'w' }, { a: 22, b: 24, k: 'w' }, { a: 28, b: 30, k: 'w' }, { a: 35, b: 37, k: 'w' }]);
   p.H(44, 13, 54, TE, [{ a: 15, b: 17, k: 'w' }, { a: 24, b: 26.5, k: 'w' }, { a: 31.5, b: 33, k: 'w' }, { a: 37, b: 39, k: 'w' }, { a: 43, b: 45, k: 'w' }, { a: 49, b: 51, k: 'w' }]);
@@ -219,18 +222,23 @@ const floors = [];
   p.H(8, 43.4, 49, TI, [{ a: 46.2, b: 47.1, k: 'd', h: 's', s: 1, sec: true }]); p.V(43.4, 8, 12, TI);
   p.H(12, 41, 54, TI, [{ a: 41.3, b: 43.1, k: 'g' }]);
   // Ala C
-  p.V(43.4, 12, 34, TI, [{ a: 13.6, b: 14.5, k: 'd', h: 's', s: 1, sec: true }, { a: 19, b: 19.9, k: 'd', h: 's', s: 1 }, { a: 25.5, b: 26.4, k: 'd', h: 's', s: 1 }, { a: 31, b: 31.9, k: 'd', h: 's', s: 1 }]);
-  p.H(16.5, 43.4, 54, TI); p.H(23.5, 43.4, 54, TI); p.H(29.5, 43.4, 54, TI);
+  p.V(43.4, 12, 34, TI, [{ a: 13.6, b: 14.5, k: 'd', h: 's', s: 1, sec: true }, { a: 19, b: 19.9, k: 'd', h: 's', s: 1 }, { a: 25.5, b: 26.4, k: 'd', h: 's', s: 1 }]);
+  p.H(16.5, 43.4, 54, TI); p.H(23.5, 43.4, 54, TI);
   // Ala D
   p.H(34, 41, 54, TI, [{ a: 41.2, b: 43.2, k: 'o' }]);
-  p.H(36.4, 13, 49.4, TI, [{ a: 16, b: 16.9, k: 'd', h: 's', s: 1, sec: true }, { a: 31.6, b: 32.5, k: 'd', h: 's', s: 1 }, { a: 38, b: 38.9, k: 'd', h: 's', s: 1 }, { a: 45, b: 45.9, k: 'd', h: 's', s: 1 }]);
+  p.H(36.4, 13, 49.4, TI, [{ a: 16, b: 16.9, k: 'd', h: 's', s: 1, sec: true }, { a: 31.6, b: 32.5, k: 'd', h: 's', s: 1 }, { a: 38, b: 38.9, k: 'd', h: 's', s: 1 }, { a: 45, b: 45.9, k: 'd', h: 's', s: 1 }, { a: 48.1, b: 49, k: 'd', h: 's', s: 1 }]);
   p.V(21, 36.4, 44, TI); p.V(30, 36.4, 44, TI, [{ a: 39, b: 39.9, k: 'd', h: 'e', s: -1, sec: true }]); p.V(34.5, 36.4, 44, TI);
   p.V(49.4, 34, 38.6, TI, [{ a: 34.7, b: 35.7, k: 'd', h: 's', s: 1 }]); p.H(38.6, 49.4, 54, TI);
-  // bagno di guardie e visitatori (al primo piano: del personale), nell'angolo accanto alla scala S3
-  p.H(42.3, 51.2, 54, TP, [{ a: 51.5, b: 52.3, k: 'd', h: 's', s: -1 }]); p.V(51.2, 42.3, 44, TP);
+  // area bagni del personale: antibagno con i lavabi, tre gabinetti, un bagno accessibile
+  p.V(47.4, 36.4, 44, TI); p.V(49.4, 38.6, 40.3, TP); p.V(50.95, 38.6, 40.3, TP); p.V(52.5, 38.6, 40.3, TP);
+  p.H(40.3, 49.4, 54, TP, [{ a: 49.65, b: 50.45, k: 'd', h: 's', s: 1 }, { a: 51.2, b: 52.0, k: 'd', h: 's', s: 1 }, { a: 52.75, b: 53.55, k: 'd', h: 's', s: 1 }]);
+  p.H(41.8, 51.6, 54, TP); p.V(51.6, 41.8, 44, TP, [{ a: 42.5, b: 43.5, k: 'd', h: 's', s: -1 }]);
 
   // arredi
-  p.wc(53.75, 43.45, 90); p.sink(52.95, 42.4, 0);
+  p.wc(50.2, 38.75, 0); p.wc(51.75, 38.75, 0); p.wc(53.25, 38.75, 0); p.wc(53.75, 43.0, 90); p.sink(52.4, 41.9, 0);
+  p.sink(47.5, 39.6, -90); p.sink(47.5, 40.6, -90); p.sink(47.5, 41.6, -90);
+  p.rect(2.4, 13.2, 0.9, 1.9); p.circ(1.75, 14.15, 0.22); p.circ(3.75, 13.7, 0.18); p.circ(3.75, 14.6, 0.18);
+  p.rect(0.4, 12.35, 0.8, 0.8, 'f heavy'); p.rect(4.4, 15.05, 1.6, 0.45); p.rect(6.3, 12.3, 4.9, 1.3, 'fl dash');
   p.table4(3, 2.6); p.table4(6.6, 2.6); p.rect(0.3, 4.7, 3, 0.5); p.rect(10.9, 0.4, 1.8, 0.4);
   stairS1(p);
   p.vent(9.6, 10.9, 0.8, 0.8); p.rect(5.5, 10.4, 0.7, 1.1, 'f cart');
@@ -241,17 +249,21 @@ const floors = [];
   p.rect(45.5, 12.4, 8, 0.4, 'f heavy'); p.rect(45.5, 15.7, 8, 0.4, 'f heavy');
   p.rect(46, 17.1, 6, 0.45); p.rect(46, 18.1, 6, 0.3); p.rect(46, 18.95, 6, 0.45);
   p.shower(51.9, 22.4, 0.9, 0.9); p.shower(52.85, 22.4, 0.9, 0.9); p.wc(53.8, 21.2, 90);
-  p.rect(46, 25.8, 3, 1.2); for (const x of [46.6, 47.5, 48.4]) { p.circ(x, 25.45, 0.18); p.circ(x, 27.35, 0.18); }
-  p.rect(52.95, 24, 0.6, 3.2); p.rect(45, 28.5, 2.4, 0.6);
-  // frigorifero dei pranzi e tavolo dei microonde
-  p.rect(52.85, 27.4, 0.7, 0.8, 'f heavy'); p.rect(49.2, 28.6, 2.2, 0.6); p.rect(49.4, 28.7, 0.7, 0.4, 'f heavy'); p.rect(50.4, 28.7, 0.7, 0.4, 'f heavy');
-  p.rect(47.6, 31, 2.2, 0.9); p.circ(48.7, 32.3, 0.22);
+  // sala ristoro: pranzo a nord, relax a sud
+  p.rect(46.4, 26.0, 4.4, 1.2); for (const x of [47, 48.1, 49.2, 50.3]) { p.circ(x, 25.65, 0.18); p.circ(x, 27.55, 0.18); }
+  p.rect(47.4, 23.7, 5.2, 0.6); p.circ(48.2, 24.0, 0.15, 'fl'); p.circ(49.6, 24.0, 0.13, 'fl'); p.circ(50.0, 24.0, 0.13, 'fl');
+  p.rect(52.8, 23.7, 0.8, 0.8, 'f heavy');
+  p.rect(53.0, 25.6, 0.6, 2.1); p.rect(53.08, 25.75, 0.44, 0.7, 'f heavy'); p.rect(53.08, 26.75, 0.44, 0.7, 'f heavy');
+  p.rect(44.2, 23.65, 2.4, 0.14, 'f heavy'); p.rect(43.6, 27.6, 0.7, 0.9, 'f heavy'); p.rect(43.6, 28.6, 0.7, 0.9, 'f heavy');
+  p.rect(47.0, 30.3, 2.8, 0.9); p.rect(45.4, 31.4, 0.9, 2.0); p.rect(50.5, 31.5, 0.9, 0.9);
+  p.rect(47.7, 31.8, 1.4, 0.7); p.rect(47.5, 33.72, 1.8, 0.12, 'f heavy');
+  p.rect(51.9, 29.0, 0.8, 1.4); p.line([[51.9, 29.7], [52.7, 29.7]]);
+  p.circ(53.4, 33.4, 0.3, 'fl'); p.circ(44.0, 33.4, 0.3, 'fl'); p.circ(53.4, 28.5, 0.25, 'fl');
   for (let i = 0; i < 5; i++) p.rect(14 + i * 1.2, 37.9, 0.45, 5.4);
   p.rect(23, 41, 2.4, 1.0); p.circ(24.2, 42.5, 0.24); p.circ(23.6, 40.4, 0.19); p.circ(24.8, 40.4, 0.19);
   p.table4(27.6, 38.2, 2.2, 1.0); p.rect(21.3, 37.0, 0.7, 0.7, 'f heavy');
   p.rect(31.2, 40.2, 2, 0.8); p.circ(32.2, 41.4, 0.2); p.rect(33.7, 42, 0.5, 1.6);
-  for (const x of [36, 39.5, 43, 46.5]) for (const y of [39, 41.8]) { p.rect(x, y, 1.6, 0.8); p.circ(x + 0.8, y + 1.15, 0.19); }
-  p.rect(50.4, 40.4, 1.6, 0.8); p.circ(51.2, 41.55, 0.19);
+  for (const x of [36, 39.5, 43]) for (const y of [39, 41.8]) { p.rect(x, y, 1.6, 0.8); p.circ(x + 0.8, y + 1.15, 0.19); }
   stairS3(p);
   // tetto basso
   p.xbox(3, 16, 2, 3, 'sky'); p.xbox(7, 16, 2, 3, 'sky'); p.vent(6.3, 25.3, 0.8, 0.6); p.circ(6.7, 25.6, 0.75, 'fl');
@@ -264,9 +276,9 @@ const floors = [];
   p.lbl(19.2, 6.15, 'VUOTO SULLA SALA COMUNE', { cls: 'sm' }); p.lbl(30.3, 6.15, 'VUOTO', { cls: 'sm' });
   p.lbl(27, 4.6, 'BALLATOIO NORD', { cls: 'sm' }); p.lbl(27, 7.75, 'BALLATOIO SUD', { cls: 'sm' });
   p.lbl(48.2, 4.75, 'SALA CONTROLLO'); p.lbl(46.2, 10.95, 'MONITOR TVCC');
-  p.lbl(49.5, 14.3, 'ARMERIA'); p.lbl(48.6, 21.3, 'SPOGLIATOIO AGENTI'); p.lbl(48.6, 24.6, 'RISTORO AGENTI'); p.lbl(52.0, 28.9, 'FRIGO', { cls: 'sm' }); p.lbl(48.7, 33.3, 'COMANDANTE');
-  p.lbl(52.1, 43.55, 'WC', { cls: 'sm' });
-  p.lbl(20.3, 40.6, 'ARCHIVIO', { rot: -90 }); p.lbl(25.6, 39.75, 'DIRETTORE'); p.lbl(32.25, 38.75, 'SEGRETERIA'); p.lbl(42, 37.75, 'UFFICI');
+  p.lbl(49.5, 14.3, 'ARMERIA'); p.lbl(48.6, 21.3, 'SPOGLIATOIO AGENTI'); p.lbl(48.6, 29.25, 'SALA RISTORO AGENTI'); p.lbl(52.0, 25.2, 'FRIGO', { cls: 'sm' }); p.lbl(3.4, 16.6, 'COMANDANTE', { cls: 'sm' });
+  p.lbl(49.5, 43.0, 'BAGNI', { cls: 'sm' });
+  p.lbl(20.3, 40.6, 'ARCHIVIO', { rot: -90 }); p.lbl(25.6, 39.75, 'DIRETTORE'); p.lbl(32.25, 38.75, 'SEGRETERIA'); p.lbl(41, 37.75, 'UFFICI');
   p.lbl(6.5, 22.3, 'TETTO BASSO ALA B · +3,50'); p.lbl(4, 20.0, 'LUCERNARI MENSA', { cls: 'sm' });
   p.lbl(6.7, 27.0, 'CAMINO CAPPA', { cls: 'sm' }); p.lbl(4.5, 42.2, 'LUCERNARIO BAIA', { cls: 'sm' });
   p.lbl(1.2, 34, 'MURO DI CINTA +7,00', { cls: 'sm', rot: -90 });
@@ -278,9 +290,9 @@ const floors = [];
   floors.push({
     p,
     id: 'p1', code: 'P1 · +3,50', name: 'Primo piano', meta: 'ali A, C e D · l’Ala B si ferma al piano terra · h netta 3,20 m',
-    svg: p.svg('Pianta del primo piano: ballatoi del blocco celle affacciati sul vuoto, sala controllo e monitor in testata, armeria spogliatoio e ristoro degli agenti a est, direzione archivio e uffici a sud, tetto basso dell’ala ovest'),
-    what: 'Il blocco celle continua con altre 16 celle su due ballatoi affacciati sul vuoto della sala comune. Oltre il cancello di testata è territorio degli agenti: sala controllo e monitor, poi armeria, spogliatoio e ristoro nell’Ala C (nel ristoro, il frigorifero con i pranzi degli agenti e i microonde), direzione e uffici nell’Ala D, con il bagno del personale in fondo agli uffici, sopra quello dell’ingresso. L’Ala B ha un piano solo e il suo tetto fa da terrazza, chiusa su due lati dal muro di cinta.',
-    hooks: ['Porta di manutenzione in fondo al nodo ovest: dà sul tetto basso dell’Ala B.', 'Sala controllo: pulsantiera di tutti i cancelli, con vista sulla bussola del piano.', 'Armeria: sempre chiusa, a dieci metri dalla sala controllo.', 'Spogliatoio degli agenti: divise e badge negli armadietti.', 'Archivio: fascicoli, turni e le planimetrie dell’istituto.', 'Cassaforte del direttore: la chiave generale.', 'Uscita di sicurezza dell’Ala D sul tetto basso: collega gli uffici al blocco celle senza passare da un cancello.', 'Camino della cappa: arriva dalla cucina, largo quanto una persona magra.'],
+    svg: p.svg('Pianta del primo piano: ballatoi del blocco celle affacciati sul vuoto, sala controllo e monitor in testata, armeria spogliatoio e sala ristoro degli agenti a est, direzione archivio uffici e bagni a sud, tetto basso dell’ala ovest con l’ufficio del comandante'),
+    what: 'Il blocco celle continua con altre 16 celle su due ballatoi affacciati sul vuoto della sala comune. Oltre il cancello di testata è territorio degli agenti: sala controllo e monitor, poi armeria, spogliatoio e una grande sala ristoro nell’Ala C (con il frigorifero dei pranzi, i microonde, i divani e il televisore), direzione e uffici nell’Ala D, con l’area bagni del personale fra gli uffici e la scala S3. L’Ala B ha un piano solo e il suo tetto fa da terrazza, chiusa su due lati dal muro di cinta: lì sopra, contro la parete dell’Ala A, c’è l’ufficio del comandante.',
+    hooks: ['Porta di manutenzione in fondo al nodo ovest: dà sul tetto basso dell’Ala B e sull’ufficio del comandante.', 'Sala controllo: pulsantiera di tutti i cancelli, con vista sulla bussola del piano.', 'Armeria: sempre chiusa, a dieci metri dalla sala controllo.', 'Spogliatoio degli agenti: divise e badge negli armadietti.', 'Archivio: fascicoli, turni e le planimetrie dell’istituto.', 'Cassaforte del direttore: la chiave generale.', 'Uscita di sicurezza dell’Ala D sul tetto basso: collega gli uffici al blocco celle senza passare da un cancello.', 'Camino della cappa: arriva dalla cucina, largo quanto una persona magra.'],
   });
 }
 
@@ -391,6 +403,7 @@ const floors = [];
   p.xbox(3, 16, 2, 3, 'sky'); p.xbox(7, 16, 2, 3, 'sky'); p.vent(6.3, 25.3, 0.8, 0.6); p.circ(6.7, 25.6, 0.75, 'fl');
   p.xbox(2, 29, 2.5, 1.6); p.xbox(3, 37.5, 3, 4, 'sky');
   p.vent(8.8, 12.25, 0.6, 1.0); p.vent(11.95, 38.4, 1.0, 0.6);
+  p.rect(0.25, 12.15, 6.05, 3.65, 'roof-box'); p.lbl(3.3, 14.2, 'UFF. COMANDANTE', { cls: 'sm' });
   p.cam(3.0, 3.0, 40, 13, 50); p.cam(51, 41, 205, 16, 44); p.cam(27, 34.3, -90, 9, 60);
 
   p.lbl(27, 2.6, 'TETTO ALA A · +7,00'); p.lbl(27, 8.3, 'LUCERNARIO SULLA SALA COMUNE', { cls: 'sm' });

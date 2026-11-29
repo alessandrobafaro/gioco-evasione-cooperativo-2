@@ -266,12 +266,11 @@ step({
   lv: 'p1', crop: [32.6, 10.6, 54.4, 36.4], title: 'Il pranzo nel frigorifero', who: 'D',
   text: ['Chi fa le pulizie lava anche i corridoi degli agenti, al primo piano, ma nelle loro stanze non può entrare: se un agente di ronda lo vede varcare la porta della sala ristoro, è allarme. La telecamera guarda l’armeria e non arriva fin lì. D aspetta che la ronda giri l’angolo verso l’Ala D, poi entra.', 'Nel frigorifero ci sono quattro pranzi: pasta al ragù, cotoletta e patate, insalata di riso con tonno e uova, tofu e burger vegetale. La dose è una sola: D la mette nel tofu, aspetta di nuovo che la ronda si allontani ed esce.'],
 }, g => {
-  g.walk([[42.2, 12.6], [42.2, 25.2], [43.4, 25.95], [45, 26.2], [45.4, 27.9], [48.8, 27.9], [51.5, 27.4]], { who: 'D' });
-  g.act(53.2, 27.8, 'la dose nel tofu', { dx: 0.6, dy: -1.6, a: 'r', r: 11 });
+  g.walk([[42.2, 12.6], [42.2, 25.2], [43.4, 25.95], [45.2, 25.6], [46, 24.9], [50.7, 24.9]], { who: 'D' });
+  g.act(53.2, 24.1, 'la dose nel tofu', { dx: 0.6, dy: 4.2, a: 'r', r: 11 });
   g.npcPath([[42.6, 29], [42.6, 33.2], [41.6, 35.2], [39.2, 35.2]], 'G');
   g.chip(42.6, 31, 'la ronda gira l’angolo', { dx: -2, dy: 0.6, a: 'r', n: 1 });
   g.chip(42.2, 21.5, 'la telecamera arriva qui', { dx: -1.6, dy: 0, a: 'r', n: 1, lead: 1 });
-  g.chip(50.3, 28.9, 'microonde', { dx: 0, dy: 1.6, a: 'c', n: 1 });
 });
 phase('Fuga', 'tutti e quattro. Il lassativo fa effetto alle 14:30');
 step({
@@ -381,7 +380,7 @@ step({
 });
 step({
   lv: 't', crop: [-0.4, 11.6, 22, 44.6], title: 'Sul tetto basso', who: 'tutti e quattro',
-  text: ['Si esce dal camino della cappa, sul tetto dell’Ala B. Qui gli agenti non salgono mai. L’altana di nord-ovest guarda solo la parte alta del tetto: si va verso sud.', 'In fondo c’è la scala alla marinara del tetto dell’Ala D. Il primo tratto è alto: ancora la scaletta.'],
+  text: ['Si esce dal camino della cappa, sul tetto dell’Ala B. L’ufficio del comandante è all’altro capo, a nord, e verso sud ha una parete cieca: da questa parte non viene nessuno. L’altana di nord-ovest guarda solo la parte alta del tetto: si va verso sud.', 'In fondo c’è la scala alla marinara del tetto dell’Ala D. Il primo tratto è alto: ancora la scaletta.'],
 }, g => {
   g.act(6.7, 25.6, 'camino della cappa', { dx: 1.3, dy: -1.2 });
   g.walk([[6.9, 26.4], [8.4, 30], [11, 36], [12.3, 38.4], [14.4, 38.7]]);

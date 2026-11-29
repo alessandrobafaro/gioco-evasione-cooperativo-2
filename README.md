@@ -12,7 +12,7 @@ Sono pagine normali: si scaricano e si aprono con un doppio clic.
 | File | Che cos'è |
 |---|---|
 | `1-carcere-quattro-livelli.html` | Il carcere intero: un edificio a corte di 54 × 44 m su quattro livelli (sotterraneo, piano terra, primo piano, tetti), con la sezione e l'elenco di scale, montacarichi e condotti che uniscono i piani. |
-| `2-stanze-in-dettaglio.html` | 28 tavole, una per stanza (o gruppo di stanze piccole), ritagliate dalle piante del file 1: stesse misure, stesse porte. Ogni tavola dice dove sta la stanza, com'è nella realtà e che cosa ci si può fare in gioco. |
+| `2-stanze-in-dettaglio.html` | 29 tavole, una per stanza (o gruppo di stanze piccole), ritagliate dalle piante del file 1: stesse misure, stesse porte. Ogni tavola dice dove sta la stanza, com'è nella realtà e che cosa ci si può fare in gioco. |
 | `3-stanze-tipo-prima-bozza.html` | La prima bozza: 12 stanze di carcere "tipo", non legate a un edificio preciso. Serve come riferimento, le misure non coincidono con quelle dei file 1 e 2. |
 | `4-vie-di-fuga.html` | Le quattro vie di fuga (cunicolo, tetti, furgone, finestra dell'officina) raccontate a tavole, una per passo, sulle piante del file 1: dove sta ogni giocatore, che cosa prende, dove lo porta. |
 
@@ -48,8 +48,9 @@ Quattro ali attorno a un cortile di 28 × 22 m:
 
 Nel sotterraneo: lavanderia, deposito, centrale termica, gruppo elettrogeno e un cunicolo che arriva fin sotto la portineria.
 
-Nell'atrio d'ingresso, accanto al portone, c'è il bagno di guardie e visitatori; sopra, in fondo agli uffici, quello
-del personale. Nella sala ristoro degli agenti, al primo piano, ci sono il frigorifero dei pranzi e i microonde.
+Nell'atrio d'ingresso, accanto al portone, c'è il bagno di guardie e visitatori. Al primo piano l'area bagni del
+personale sta fra gli uffici e la scala S3. La sala ristoro degli agenti occupa il fondo dell'Ala C, con il frigorifero
+dei pranzi e i microonde; l'ufficio del comandante è un piccolo volume sul tetto basso dell'Ala B, contro l'Ala A.
 Il posto agente dell'isolamento ha una grata sul corridoio di servizio del sotterraneo, che in fondo ha una telecamera.
 
 ## Da sapere
