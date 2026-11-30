@@ -259,8 +259,9 @@ func messaggi() -> Array:
 # ------------------------------------------------------------------------------------------------ camminare
 
 ## Il personaggio che controllo cammina per i punti di pianta dati ([x, y] o Vector2, sul suo piano), con i tasti veri
-## (W e la telecamera girata verso il punto). false se resta bloccato o non arriva.
-func cammina(p: String, punti: Array, corsa: bool = false, tolleranza: float = 0.3) -> bool:
+## (W e la telecamera girata verso il punto). false se resta bloccato o non arriva. Se `arrivato` diventa vera si
+## smette prima (per esempio: è fuori sulla strada).
+func cammina(p: String, punti: Array, corsa: bool = false, tolleranza: float = 0.3, arrivato: Callable = Callable()) -> bool:
 	var gg := g(p)
 	if Gioco.mio() != p:
 		return ok(false, "cammina: non controllo %s" % p)
@@ -274,7 +275,7 @@ func cammina(p: String, punti: Array, corsa: bool = false, tolleranza: float = 0
 		while true:
 			var qui := gg.pianta()
 			var d := meta - qui
-			if d.length() < tolleranza:
+			if d.length() < tolleranza or (arrivato.is_valid() and arrivato.call()):
 				break
 			var rot := Mondo.rot_y(rad_to_deg(atan2(d.y, d.x)))
 			_gira_telecamera(gg, rot)

@@ -586,7 +586,7 @@ func _fase_fuga() -> void:
 	att.ok(await att.fino_alle("14:40", 3.0, func() -> bool: return via.in_portineria().is_empty()), "la portineria è vuota")
 	for p in ["C", "D", "B", "A"]:
 		await att.controlla(p)
-		att.ok(await att.cammina(p, [[48.1, 35.0]]), "%s va sotto la botola della portineria" % p)
+		att.ok(await att.cammina(p, [[48.1, 35.0]], true), "%s va sotto la botola della portineria" % p)
 		await att.guarda(p, 48.7, 35.0)
 		att.ok(await att.usa("scala:botola_portineria:basso", "Sali", 2.0), "%s: E «Sali la scala a pioli»" % p)
 		if p == "C":
@@ -599,17 +599,18 @@ func _fase_fuga() -> void:
 			await att.foto("portineria")
 			await att.foto_da("tracce", "pt", 47.4, 37.0, 1.7, 50.5, 41.5, 0.0)
 		# 18 · porta dell'atrio e portone, a mano al buio
-		att.ok(await att.cammina(p, [[48.6, 37.6]]), "%s va alla porta dell'atrio" % p)
+		att.ok(await att.cammina(p, [[48.6, 37.6]], true), "%s va alla porta dell'atrio" % p)
 		await att.guarda(p, 48.65, 38.6)
 		if not Gioco.porte.aperta("pt:95"):
 			att.ok(await att.usa("porta:pt:95", "Apri"), "%s apre a mano la porta dell'atrio" % p)
-		att.ok(await att.cammina(p, [[48.65, 39.4], [50.0, 43.0]]), "%s attraversa l'atrio" % p)
+		att.ok(await att.cammina(p, [[48.65, 39.4], [50.0, 43.0]], true), "%s attraversa l'atrio" % p)
 		await att.guarda(p, 50.0, 44.0)
 		if not Gioco.porte.aperta("pt:17"):
 			att.ok(await att.usa("porta:pt:17", "Apri"), "%s apre a mano il portone" % p)
 			if p == "C":
 				await att.foto("portone")
-		att.ok(await att.cammina(p, [[50.0, 45.6]]), "%s esce sulla strada" % p)
+		att.ok(await att.cammina(p, [[50.0, 45.6]], true, 0.3, func() -> bool: return Gioco.giornata.e_fuori(p) or Gioco.giornata.fase() == Gioco.giornata.FASE_VITTORIA),
+			"%s esce sulla strada" % p)
 		att.ok(await att.finche(func() -> bool: return Gioco.giornata.e_fuori(p) or not Gioco.giornata.in_corso(), 3.0), "%s è fuori" % p)
 	att.ok(await att.finche(func() -> bool: return Gioco.giornata.fase() == Gioco.giornata.FASE_VITTORIA, 3.0), "VITTORIA: tutti e quattro sulla strada")
 	att.ok(via.fatto(18), "passo 18")
