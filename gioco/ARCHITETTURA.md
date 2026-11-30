@@ -276,6 +276,10 @@ Le persone della simulazione aprono da sole le porte davanti a cui camminano (so
 - `strumenti/foto.sh res://test/integrazione/foto_partita.tscn [-- --ora 12:20 --vista mensa --buio]` — la partita
   intera, fotografata in quattordici ambienti più la vista del giocatore.
 - `strumenti/foto.sh res://test/<modulo>/<scena>.tscn` — con lo schermo finto, per salvare immagini in `foto/` e guardarle.
+- La via 1: `test/via1/prova_via1.tscn` (la via intera giocata in un processo solo, con il tempo accelerato; con
+  `foto.sh` salva anche le fotografie dei momenti chiave, `foto/via1_*.png`), `test/via1/prova_fallimenti.tscn` (che
+  cosa può andare storto, un giorno per prova), `bash test/via1/prova_rete.sh` (un client gioca un tratto della via,
+  un altro entra a metà e trova tutto com'è).
 - La documentazione delle classi di Godot 4.7 è in `/opt/godot/doc` (XML), se in questa macchina c'è.
 
 ## Lingua
