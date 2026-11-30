@@ -243,15 +243,36 @@ la scena `partita.tscn` aperta da sola fa giocare da soli con A.
 
 ### `gioco` — `src/gioco/`, `src/ui/`
 
-Le regole (`REGOLE.md`): interazioni, inventario, porte e chiavi, sguardo di agenti e telecamere, perquisizioni,
-allarme, giornata, e la via di fuga 1 dall'inizio alla fine.
+Le regole (`REGOLE.md`). `Partita` (`src/gioco/partita.gd`) crea un nodo per ogni sistema; ognuno si iscrive
+all'autoload `Gioco` (`src/gioco/gioco.gd`), che è il perno: segnali comuni (`giorno_iniziato`, `allarme_scattato`,
+`richiamo`, `perquisito`, `vittoria`), i riferimenti ai sistemi, le chiavi dello stato condiviso. I numeri stanno in
+`src/gioco/regole.gd`. **L'interfaccia completa di ogni sistema è in testa al suo script**; qui solo l'indice.
+
+| Sistema (`Gioco.<nome>`) | File | Che cosa fa | Stato condiviso |
+|---|---|---|---|
+| `giornata` | `giornata.gd`, `giornata_partenza.gd` | orologio, fasi, allarme, fine giornata, vittoria, `a_che_ora(ora, azione)` | `giorno`, `allarme`, `giornata/*` |
+| `zone` | `zone.gd`, `dati/zone.json` | permesso / fuori posto / vietato per personaggio e stanza; eccezioni del giorno | `zone/eccezioni` |
+| `sguardo` | `sguardo.gd` | coni di agenti, personale e telecamere; indicatore, richiami, perquisizioni; `segna`, `aggiungi_luogo`, `nascondi` | `sguardo/*` |
+| `taccuino` | `taccuino.gd`, `dati/indizi.json` | indizi scoperti (`scopri(id)`), restano di giorno in giorno | `taccuino` |
+| `oggetti` | `oggetti.gd`, `dati/oggetti.json` | catalogo, inventari, contenitori, posti degli oggetti, sequestro, ripristino | `ogg/<id>`, `inv/<A-D>`, `cont/<id>` |
+| `interazioni` | `interazioni.gd` | registro degli interagibili (E/F, tenere premuto, in due), leggere, frasi, scelte | `int/*` |
+| `porte` | `porte.gd`, `dati/porte.json` | permessi delle 127 porte (libera, chiusa, elettrica, con chiave, bloccata, fissa), fermaporta, corrente | `porta/<id>`, `porte` |
+| `movimenti` | `movimenti.gd` | scale a pioli, spostamenti guidati, agganci (portato, nel carrello), carrelli spinti | `mov/*` |
+| `via1` | `via1/via1.gd` | la via di fuga 1: i passi, i copioni dei PNG, gli indizi | `via1/*` |
+| interfaccia | `src/ui/hud.tscn`, `schermate.tscn`, `mappa.tscn`, `taccuino.tscn` | orologio e personaggi, inventario, azioni a tiro, indicatore dello sguardo, schermate di fine giornata, mappa (`M`), taccuino (`J`) | — |
+
+Una chiave che manca dallo stato vale il suo valore della mattina (`giorno` assente = 1, `allarme` assente = "").
+Le persone della simulazione aprono da sole le porte davanti a cui camminano (solo a vista, su ogni computer).
 
 ## Prove
 
 - `strumenti/prova.sh res://test/<modulo>/<prova>.gd` (o `.tscn`) — senza schermo; esce con 0 se va bene. In uno
   script lanciato come `.gd` (con `-s`) gli autoload non sono nomi globali: si prendono con `root.get_node("Sim")`,
   oppure la prova si fa come scena `.tscn`.
-- `bash test/rete/prova_multi.sh` — un server e più client in processi separati.
+- `bash test/rete/prova_multi.sh` — un server e più client in processi separati. Lo stesso per le regole:
+  `bash test/gioco_base/prova_rete.sh`, `bash test/gioco_sguardo/prova_rete.sh`.
+- Regole in un processo solo: `test/gioco_base/prova_base.tscn`, `test/gioco_sguardo/prova_sguardo.tscn`,
+  `test/gioco_sguardo/prova_zone.tscn`, `test/integrazione/prova_partita.tscn`.
 - `strumenti/foto.sh res://test/integrazione/foto_partita.tscn [-- --ora 12:20 --vista mensa --buio]` — la partita
   intera, fotografata in quattordici ambienti più la vista del giocatore.
 - `strumenti/foto.sh res://test/<modulo>/<scena>.tscn` — con lo schermo finto, per salvare immagini in `foto/` e guardarle.
