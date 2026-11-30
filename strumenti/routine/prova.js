@@ -10,7 +10,7 @@ const ok = (cond, msg) => { if (!cond) errori.push(msg); };
 
 /* ---- 1. ogni luogo e ogni tappa si raggiunge con il profilo giusto ---- */
 const M0 = new Mondo(R, geo, { seme: 1 });
-const soloAgenti = /^(box|controllo\.console|tvcc|portineria|isolamento|altana|ristoro|visite\.(scrivania|porta)|perquisizione\.agente|controllo\.agente|cortile\.agente|mensa\.agente)/;
+const soloAgenti = /^(box|controllo\.console|tvcc|portineria|isolamento|altana|ristoro|bagni|generatore|visite\.(scrivania|porta)|perquisizione\.agente|controllo\.agente|cortile\.agente|mensa\.agente)/;
 const soloVisitatori = /^(atrio|controllo\.(armadietti|metal|visitatore)|visite\.visitatore)/;
 const partenza = { detenuto: { piano: 'pt', x: 14.7, y: 2.8 }, agente: { piano: 'pt', x: 42.2, y: 6 }, visitatore: { piano: 'pt', x: 50, y: 43.5 } };
 let provati = 0;
@@ -44,6 +44,10 @@ const controlli = ['07:15', '07:55', '09:30', '11:00', '12:20', '13:45', '15:00'
 let rumoreFatto = false, rumoreGuardia = null, rumoreBase = null, ripresa = null;
 const passi = Math.round(((24 * 60 + 20) * M.spm) / 0.1);
 const mangiato = { colazione: new Set(), pranzo: new Set(), cena: new Set() };
+// regole che vengono dalle vie di fuga: pranzo del portiere, sotterraneo solo per la lavanderia, agente dell'isolamento che non si allontana
+const ag = id => M.agenti.find(a => a.id === id);
+const portiere = ag('A4'), sostituto = ag('A11'), isol = ag('A5');
+let pranzoVisto = null, sottoAbusivi = new Set(), isolPartenza = null, isolMax = 0, isolIndagine = false, rumoreIsol = false;
 for (let k = 0; k < passi; k++) {
   M.passo(0.1);
   const ora = M.ora();
@@ -56,6 +60,11 @@ for (let k = 0; k < passi; k++) {
     rumoreGuardia = M.agenti.find(a => a.stack.some(b => b.nome === 'indagine'));
     if (rumoreGuardia) rumoreBase = rumoreGuardia.stack[0].chiave;
   }
+  if (ora === '13:40' && !pranzoVisto) pranzoVisto = { portiere: M.stanza(portiere.piano, portiere.x, portiere.y), desc: portiere.desc, sostituto: M.stanza(sostituto.piano, sostituto.x, sostituto.y) };
+  if (k % 20 === 0) for (const a of M.agenti) if (a.tipo === 'detenuto' && a.piano === 's' && a.dati.lavoro !== 'lavanderia') sottoAbusivi.add(a.nome + ' (' + a.desc + ', ' + ora + ')');
+  const postoIsol = R.luoghi['isolamento.posto'].punti[0];
+  if (!rumoreIsol && ora >= '22:00' && Math.hypot(isol.x - postoIsol[0], isol.y - postoIsol[1]) < 0.5) { rumoreIsol = true; isolPartenza = { x: isol.x, y: isol.y }; M.rumore('s', 11.8, 19, 'bidone'); }
+  if (isolPartenza && isol.stack.some(b => b.nome === 'indagine')) { isolIndagine = true; isolMax = Math.max(isolMax, Math.hypot(isol.x - isolPartenza.x, isol.y - isolPartenza.y)); }
   if (rumoreGuardia && !ripresa && rumoreFatto && !rumoreGuardia.stack.some(b => b.nome === 'indagine')) ripresa = { ora, base: rumoreGuardia.stack[0].chiave, n: rumoreGuardia.stack.length };
 }
 console.log(`giornata simulata in ${((Date.now() - t0) / 1000).toFixed(1)} s`);
@@ -72,6 +81,12 @@ ok(M.stats.visite >= 3, 'meno di tre visite');
 ok(M.visite.filter(v => v.chiusa).length === M.visite.length, 'qualche visita non si è chiusa: ' + M.visite.map(v => v.id + ':' + v.stato + (v.colloquio ? '+' : '')).join(' '));
 ok(M.stats.bloccati === 0, `${M.stats.bloccati} volte qualcuno non ha trovato la strada`);
 ok(M.stats.casse >= 20, 'scaricate solo ' + M.stats.casse + ' casse');
+ok(pranzoVisto && pranzoVisto.portiere && pranzoVisto.portiere.id === 'ristoro', 'alle 13:40 il portiere non è nella sala ristoro: ' + JSON.stringify(pranzoVisto));
+ok(pranzoVisto && pranzoVisto.sostituto && pranzoVisto.sostituto.id === 'portineria', 'alle 13:40 in portineria non c’è il sostituto: ' + JSON.stringify(pranzoVisto));
+ok(!sottoAbusivi.size, 'nel sotterraneo ci sono detenuti che non lavorano in lavanderia: ' + [...sottoAbusivi].slice(0, 5).join('; '));
+ok(isolIndagine && isolMax <= R.agenti.find(g => g.id === 'A5').vicino + 1, `l’agente dell’isolamento non reagisce al rumore o si allontana troppo (${isolMax.toFixed(1)} m)`);
+ok(M.scorte.montacarichi === 0, 'a fine giornata nel montacarichi restano ' + M.scorte.montacarichi + ' casse');
+console.log('portiere alle 13:40:', pranzoVisto && pranzoVisto.desc, '| isolamento: si allontana al massimo', isolMax.toFixed(1), 'm');
 const err = M.logRighe.filter(r => r.tipo === 'errore');
 for (const r of err.slice(0, 10)) console.log('  ', r.ora, r.testo);
 console.log('\nregistro (rumore e visite):');

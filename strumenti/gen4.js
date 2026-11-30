@@ -1,286 +1,652 @@
-// Pagina 4: routine di detenuti e agenti, con il simulatore sopra le piante di gen2.js.
-// Tutto il testo delle tabelle viene da routine/dati.js, lo stesso file che muove la simulazione.
+// Vie di fuga: ogni via è una sequenza di tavole, una per passo, ritagliate dalle piante di gen2.js.
+// Coordinate in metri di edificio, come in gen2.js e gen3.js.
 const fs = require('fs');
 const path = require('path');
-const { esc } = require('./lib.js');
-const { floors } = require('./gen2.js');
-const R = require('./routine/dati.js');
+const { esc, f, publish } = require('./lib.js');
+const { floors, S } = require('./gen2.js');
 
-const leggi = f => fs.readFileSync(path.join(__dirname, f), 'utf8');
-const hhmm = s => { const [h, m] = s.split(':').map(Number); return h * 60 + m; };
-const durata = (da, a) => (hhmm(a) - hhmm(da) + 1440) % 1440;
-const sec = d => Array.isArray(d) ? (d[0] === d[1] ? `${d[0]} s` : `${String(d[0]).replace('.', ',')}–${String(d[1]).replace('.', ',')} s`) : d === 'resto' ? 'per il resto dell’attività' : '';
-const fasciaNome = id => { const f = R.fasce.find(x => x.id === id); return f ? f.nome : id; };
-const fasciaOre = id => { const f = R.fasce.find(x => x.id === id); return f ? `${f.da}–${f.a}` : ''; };
-const nomeLuogo = id => id === 'cella.letto' ? 'la propria branda' : (R.luoghi[id] ? R.luoghi[id].nome : id);
-const SCORTE = { piattiPuliti: 'pila dei piatti puliti', banco: 'banco', carrello: 'carrello dei vassoi', sporchi: 'vassoi sporchi in cucina', furgone: 'casse del furgone', viveri: 'dispensa', deposito: 'deposito', scivolo: 'sacchi sotto lo scivolo', biancheria: 'biancheria pulita', clienti: 'clienti allo spaccio' };
+const ML = 52, MT = 40;
+const X = v => ML + v * S, Y = v => MT + v * S;
+const LV = {
+  s: { id: 'sotterraneo', code: 'S', name: 'Sotterraneo', q: '−3,50' },
+  pt: { id: 'pt', code: 'PT', name: 'Piano terra', q: '±0,00' },
+  p1: { id: 'p1', code: 'P1', name: 'Primo piano', q: '+3,50' },
+  t: { id: 'tetto', code: 'T', name: 'Tetti', q: '+3,50 / +7,00' },
+};
 
-/* ---------------- geometria per il simulatore ---------------- */
-const GEO = {}; for (const f of floors) { const g = f.p.geo; GEO[f.id] = { walls: g.walls, ops: g.ops, furn: g.furn, circ: g.circ, zones: g.zones, cams: g.cams }; }
-const p0 = floors[0].p;
-const SCALA = { W: p0.W, H: p0.Hpx, ml: p0.ml, mt: p0.mt, S: p0.S };
-const piante = Object.keys(R.livelli).map(k => {
-  const f = floors.find(x => x.id === R.livelli[k].pianta);
-  return `<div class="sim-piano" data-piano="${k}"${k === 'pt' ? '' : ' hidden'}>${f.svg}</div>`;
-}).join('');
+// le piante, una volta sola, senza quote né agganci numerati: le tavole le richiamano con <use>
+const symbols = Object.entries(LV).map(([k, lv]) => {
+  const p = floors.find(o => o.id === lv.id).p;
+  p.L.mk = []; p.L.dim = [];
+  lv.W = p.W; lv.H = p.Hpx;
+  const inner = p.svg('').replace(/^<svg[^>]*>/, '').replace(/<\/svg>$/, '').replace(/<g class="dim scale">.*?<\/g>/s, '');
+  return `<symbol id="lv-${k}" viewBox="0 0 ${p.W} ${p.Hpx}">${inner}</symbol>`;
+}).join('\n');
 
-/* ---------------- passi in HTML ---------------- */
-function passi(lista) {
-  return `<ol class="passi">${lista.map(p => {
-    if (p.ramo) return `<li class="ramo"><ul>${p.ramo.map(r => `<li><b class="se">${r.se ? 'Se ' + esc(r.nome) : 'Altrimenti (' + esc(r.nome) + ')'}</b>${passi(r.passi)}</li>`).join('')}</ul></li>`;
-    const fai = Array.isArray(p.fai) ? p.fai.join(', oppure ') : p.fai;
-    const note = [];
-    if (p.prendi) note.push(`prende da: ${SCORTE[p.prendi] || p.prendi}${p.quanti ? ` (fino a ${p.quanti})` : ''}${p.seVuoto ? ', se è vuota salta' : ', se è vuota aspetta'}`);
-    if (p.prendiTutto) note.push(`prende tutto: ${SCORTE[p.prendiTutto]}`);
-    if (p.metti) note.push(`aggiunge a: ${SCORTE[p.metti] || p.metti}`);
-    if (p.mettiTutto) note.push(`scarica in: ${SCORTE[p.mettiTutto]}`);
-    if (p.coda) note.push('se è occupato aspetta in fila');
-    if (p.via) note.push('passa dal ' + p.via.map(v => R.collegamenti.find(c => c.id === v).nome).join(', '));
-    if (p.bagna) note.push('lascia il pavimento bagnato');
-    if (p.inizioTurno) note.push('solo a inizio turno');
-    if (p.cliente) note.push('aspetta lo spesino, al massimo 45 s');
-    if (p.servi) note.push('serve il primo cliente al banco');
-    const dove = p.percorso ? `percorso: ${p.percorso === 'settore' ? 'il suo settore' : esc(R.percorsi[p.percorso].nome)}` : esc(nomeLuogo(p.vai));
-    return `<li><span class="dove">${dove}</span> <span class="fai">${esc(fai)}</span>${p.durata ? ` <span class="dur">${sec(p.durata)}</span>` : p.giri ? ` <span class="dur">${p.giri[0]}–${p.giri[1]} giri</span>` : ''}${note.length ? `<span class="nota">${esc(note.join(' · '))}</span>` : ''}</li>`;
-  }).join('')}</ol>`;
+/* ---------- disegno di una tavola ---------- */
+class G {
+  constructor(lv, crop, wide) {
+    this.lv = lv; this.crop = crop; this.wide = wide;
+    const [a, b, c, d] = crop;
+    this.x0 = X(a); this.y0 = Y(b); this.cw = (c - a) * S; this.ch = (d - b) * S;
+    const maxW = wide ? 1000 : 470, maxH = wide ? 470 : 560;
+    this.z = Math.min(maxW / this.cw, maxH / this.ch, 1.6);
+    this.k = 1 / this.z;
+    this.lines = []; this.marks = []; this.labels = [];
+  }
+  d(pts, gap = 0) {
+    const P = pts.map(([x, y]) => [X(x), Y(y)]);
+    if (gap) {
+      const [x1, y1] = P[P.length - 2], [x2, y2] = P[P.length - 1], L = Math.hypot(x2 - x1, y2 - y1) || 1;
+      P[P.length - 1] = [x2 - (x2 - x1) / L * gap, y2 - (y2 - y1) / L * gap];
+    }
+    const r = 7 * this.k;
+    let s = `M${f(P[0][0])} ${f(P[0][1])}`;
+    for (let i = 1; i < P.length - 1; i++) {
+      const [px, py] = P[i - 1], [cx, cy] = P[i], [nx, ny] = P[i + 1];
+      const l1 = Math.hypot(cx - px, cy - py) || 1, l2 = Math.hypot(nx - cx, ny - cy) || 1, rr = Math.min(r, l1 / 2, l2 / 2);
+      s += `L${f(cx - (cx - px) / l1 * rr)} ${f(cy - (cy - py) / l1 * rr)}Q${f(cx)} ${f(cy)} ${f(cx + (nx - cx) / l2 * rr)} ${f(cy + (ny - cy) / l2 * rr)}`;
+    }
+    const e = P[P.length - 1];
+    return s + `L${f(e[0])} ${f(e[1])}`;
+  }
+  _line(pts, cls, o = {}) {
+    const k = this.k, d = this.d(pts, o.gap ? o.gap * k : 0), w = (o.w ?? 2.6) * k;
+    const dash = o.dash ? ` stroke-dasharray="${f(o.dash[0] * k)} ${f(o.dash[1] * k)}"` : '';
+    this.lines.push(`<path class="rt-halo" d="${d}" stroke-width="${f(w + 4 * k)}"/><path class="${cls}" d="${d}" stroke-width="${f(w)}"${dash} marker-end="url(#${cls === 'rt-npc' ? 'ah-n' : 'ah-a'})"/>`);
+  }
+  // percorso di un giocatore: con `who` mette il segnalino in fondo
+  walk(pts, o = {}) {
+    this._line(pts, 'rt-walk', { gap: o.who ? 13 : (o.gap ?? 0) });
+    if (o.who) this.tok(o.who, ...pts[pts.length - 1], o);
+    return this;
+  }
+  obj(pts, o = {}) { this._line(pts, 'rt-obj', { dash: [2, 6], w: 2.4, gap: o.gap ?? 0 }); return this; }
+  npcPath(pts, who) {
+    this._line(pts, 'rt-npc', { dash: [7, 5], w: 2.2, gap: who ? 13 : 0 });
+    if (who) this.npc(who, ...pts[pts.length - 1]);
+    return this;
+  }
+  tok(l, x, y, o = {}) {
+    const k = this.k, dash = o.hid ? ` stroke-dasharray="${f(3 * k)} ${f(2.4 * k)}"` : '';
+    this.marks.push(`<g class="tk${o.hid ? ' hid' : ''}"><circle cx="${f(X(x))}" cy="${f(Y(y))}" r="${f(10 * k)}" stroke-width="${f(1.6 * k)}"${dash}/><text x="${f(X(x))}" y="${f(Y(y) + 4.2 * k)}" text-anchor="middle" font-size="${f(12 * k)}">${l}</text></g>`);
+    return this;
+  }
+  npc(l, x, y) {
+    const k = this.k, r = 9 * k;
+    this.marks.push(`<g class="np"><rect x="${f(X(x) - r)}" y="${f(Y(y) - r)}" width="${f(2 * r)}" height="${f(2 * r)}" rx="${f(3 * k)}" stroke-width="${f(1.4 * k)}"/><text x="${f(X(x))}" y="${f(Y(y) + 4 * k)}" text-anchor="middle" font-size="${f(11.5 * k)}">${l}</text></g>`);
+    return this;
+  }
+  // etichetta: dx, dy in metri dal punto; a = 'l' (parte dal punto verso destra), 'r' (verso sinistra), 'c'
+  chip(x, y, text, o = {}) {
+    const k = this.k, fs = 11 * k, w = text.length * fs * 0.602 + 12 * k, h = 19 * k;
+    const dx = o.dx ?? 0, dy = o.dy ?? 0, a = o.a ?? 'l';
+    const ax = X(x + dx), ay = Y(y + dy);
+    const m = 3 * k, cl = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
+    const rx = cl(a === 'l' ? ax : a === 'r' ? ax - w : ax - w / 2, this.x0 + m, this.x0 + this.cw - w - m);
+    const ry = cl(ay - h / 2, this.y0 + m, this.y0 + this.ch - h - m), cy = ry + h / 2;
+    let s = `<g class="chip${o.n ? ' n' : ''}">`;
+    if (o.lead) s += `<line x1="${f(X(x))}" y1="${f(Y(y))}" x2="${f(cl(X(x), rx, rx + w))}" y2="${f(cy)}" stroke-width="${f(1.2 * k)}"/>`;
+    s += `<rect x="${f(rx)}" y="${f(ry)}" width="${f(w)}" height="${f(h)}" rx="${f(2 * k)}" stroke-width="${f(1.2 * k)}"/><text x="${f(rx + w / 2)}" y="${f(cy + 3.8 * k)}" text-anchor="middle" font-size="${f(fs)}">${esc(text)}</text></g>`;
+    this.labels.push(s);
+    return this;
+  }
+  // punto in cui si usa o si prende qualcosa
+  act(x, y, text, o = {}) {
+    const k = this.k;
+    this.lines.push(`<circle class="act" cx="${f(X(x))}" cy="${f(Y(y))}" r="${f((o.r ?? 12) * k)}" stroke-width="${f(1.8 * k)}"/>`);
+    if (text) this.chip(x, y, text, { dx: o.dx ?? 1.1, dy: o.dy ?? 0, a: o.a, lead: true });
+    return this;
+  }
+  poo(x, y) { this.marks.push(`<ellipse class="poo" cx="${f(X(x))}" cy="${f(Y(y))}" rx="${f(4.6 * this.k)}" ry="${f(3.4 * this.k)}" stroke-width="${f(1.2 * this.k)}"/>`); return this; }
+  box(x, y, w, h, cls) { this.lines.push(`<rect class="${cls}" x="${f(X(x))}" y="${f(Y(y))}" width="${f(w * S)}" height="${f(h * S)}" stroke-width="${f(1.4 * this.k)}"/>`); return this; }
+  svg(label) {
+    const { x0, y0, cw, ch, z } = this, W = Math.round(cw * z), H = Math.round(ch * z), lv = LV[this.lv];
+    return `<svg class="plan" viewBox="${f(x0)} ${f(y0)} ${f(cw)} ${f(ch)}" width="${W}" height="${H}" style="aspect-ratio:${W}/${H}${this.wide ? `;min-width:min(${W}px,640px)` : ''}" role="img" aria-label="${esc(label)}"><use href="#lv-${this.lv}" width="${lv.W}" height="${lv.H}"/>${this.lines.join('')}${this.marks.join('')}${this.labels.join('')}</svg>`;
+  }
 }
-const fmtM = m => String(Math.floor(m / 60)).padStart(2, '0') + ':' + String(m % 60).padStart(2, '0');
-function quando(t) {
-  const parti = t.fasce.map(id => {
-    const f = R.fasce.find(x => x.id === id);
-    if (f.tipo === 'pasto' || f.tipo === 'conta') return f.nome.toLowerCase();
-    const da = Math.max(hhmm(f.da), t.da ? hhmm(t.da) : 0), a = Math.min(hhmm(f.a), t.a ? hhmm(t.a) : 1440);
-    return fmtM(da) + '–' + fmtM(a);
-  });
-  let txt = parti.join(', ');
-  if (t.finoA != null) txt += `, fino a ${-t.finoA} minuti dalla fine`;
-  if (t.ultimi != null) txt += `, negli ultimi ${t.ultimi} minuti`;
-  return esc(txt.charAt(0).toUpperCase() + txt.slice(1));
-}
-const num = v => String(v).replace('.', ',');
 
-/* ---------------- orario ---------------- */
-const attive = R.fasce.filter(f => f.id !== 'notte');
-const BREVI = { sveglia: 'Conta', colazione: 'Colazione', mattina: 'Lavoro', aria: 'Aria', mattina2: '', pranzo: 'Pranzo', conta: 'Conta', pomeriggio: 'Lavoro e visite', sera: '', cena: 'Cena', serale: 'Sezione', chiusura: '' };
-const T0 = hhmm('07:00'), TT = durata('07:00', '21:30');
-const striscia = attive.map(f => `<div class="seg t-${f.tipo}" style="flex:${durata(f.da, f.a)}" title="${esc(f.nome)} ${f.da}–${f.a}"><span>${esc(BREVI[f.id] || '')}</span></div>`).join('');
-const tacche = [7, 9, 11, 13, 15, 17, 19, 21].map(h => `<span style="left:${((h * 60 - T0) / TT * 100).toFixed(2)}%">${String(h).padStart(2, '0')}</span>`).join('');
-const agentiPerFascia = id => R.agenti.flatMap(g => (g.orario || []).filter(o => o.fasce && o.fasce.includes(id)).map(o => `${g.nome}: ${o.compito.tipo === 'ronda' ? R.percorsi[o.compito.percorso].nome.toLowerCase() : o.compito.tipo}`));
-const orarioRighe = R.fasce.map(f => {
-  const ag = agentiPerFascia(f.id).concat(R.agenti.flatMap(g => (g.orario || []).filter(o => o.da && o.compito.tipo === 'pausa' && hhmm(o.da) >= hhmm(f.da) && hhmm(o.da) < hhmm(f.a)).map(o => `${o.da} ${g.nome} in pausa`)));
-  const visite = f.id === 'pomeriggio' ? `Visite ${R.visite.orario.join('–')}. ` : '';
-  const furgone = R.furgone.consegne.filter(([o]) => hhmm(o) >= hhmm(f.da) && hhmm(o) < hhmm(f.a)).map(([o, n]) => `furgone alle ${o} (${n} casse)`);
-  return `<tr class="t-${f.tipo}"><th scope="row"><span class="ore">${f.da}–${f.a}</span>${esc(f.nome)}</th><td>${esc(f.detenuti)}${furgone.length ? ' <span class="nota">' + esc(furgone.join(', ')) + '</span>' : ''}</td><td>${esc(visite)}${ag.length ? esc(ag.join(' · ')) : '<span class="muto">Ronde e posti di sempre.</span>'}</td></tr>`;
-}).join('');
+const key = (lv, [a, b, c, d]) => {
+  const x = Math.max(0, a), y = Math.max(0, b), w = Math.min(54, c) - x, h = Math.min(44, d) - y;
+  return `<span class="key"><svg viewBox="-1 -1 56 46" width="50" height="41" aria-hidden="true"><rect class="kp-out" width="54" height="44"/><rect class="kp-in" x="13" y="12" width="28" height="22"/><rect class="kp-hi" x="${f(x)}" y="${f(y)}" width="${f(w)}" height="${f(h)}"/></svg>${LV[lv].code} ${LV[lv].q}</span>`;
+};
 
-/* ---------------- mansioni ---------------- */
-const mansioni = Object.entries(R.mansioni).map(([id, m]) => {
-  const chi = R.detenuti.filter(d => d.lavoro === id).map(d => `${d.nome} (${d.cella})`).join(', ');
-  const turni = m.turni.map(t => `<tr><td>${quando(t)}</td><td>${esc(m.cicli[t.ciclo].nome)}</td></tr>`).join('');
-  const cicli = Object.entries(m.cicli).map(([cid, c]) => `<section class="ciclo"><h4>${esc(c.nome)}<span>in loop</span></h4>${passi(c.passi)}${c.passi === m.cicli[cid].passi && m.cicli[cid].fine ? `<p class="nota">A fine turno: ${esc(nomeLuogo(m.cicli[cid].fine.vai))}, ${esc(m.cicli[cid].fine.fai)}.</p>` : ''}${id === 'pulizie' ? `<p class="nota">Settori: ${m.settori.map(s => esc(R.percorsi[s].nome)).join(' · ')}, uno per addetto.</p>` : ''}</section>`).join('');
-  return `<article class="mansione" id="m-${id}"><header><h3>${esc(m.nome)}</h3><p>${esc(m.dove)} · ${m.posti} ${m.posti === 1 ? 'posto' : 'posti'}</p></header>
-  <p class="chi">${esc(chi)}</p>
-  <table class="mini"><thead><tr><th scope="col">Quando</th><th scope="col">Che cosa fa</th></tr></thead><tbody>${turni}</tbody></table>
-  ${cicli}</article>`;
-}).join('');
+const routes = [];
+let cur;
+const route = o => { cur = { ...o, items: [] }; routes.push(cur); };
+const phase = (name, note) => cur.items.push({ phase: name, note });
+const step = (o, draw) => {
+  const g = new G(o.lv, o.crop, o.wide);
+  draw(g);
+  const n = cur.items.filter(i => !i.phase).length + 1;
+  cur.items.push({ ...o, n, svg: g.svg(`${o.title}. ${o.text[0]}`) });
+};
 
-/* ---------------- tempo libero e aria ---------------- */
-const quandoLib = a => [...new Set(a.fasce.map(f => f === 'sezione' ? 'la sera in sezione' : f === 'pasto' ? 'attorno al proprio turno in mensa' : 'di giorno'))].join(', ');
-const libRighe = R.tempoLibero.map(a => `<tr><th scope="row">${esc(a.nome)}</th><td>${esc(a.dove)}</td><td>${esc(quandoLib(a))}${a.a ? ', fino alle ' + a.a : ''}${a.aperto ? ', solo se lo spesino è al banco' : ''}</td><td class="num">${a.minuti[0]}–${a.minuti[1]}′</td><td class="num">${num(a.peso)}</td><td>${esc(Object.entries(a.gusti || {}).map(([g, v]) => `${g} ×${v}`).join(', '))}</td><td>${passi(a.passi)}</td></tr>`).join('');
-const ariaRighe = R.aria.map(a => `<tr><th scope="row">${esc(a.nome)}</th><td class="num">${a.minuti[0]}–${a.minuti[1]}′</td><td class="num">${num(a.peso)}</td><td>${esc(Object.entries(a.gusti || {}).map(([g, v]) => `${g} ×${v}`).join(', '))}</td><td>${a.passi ? passi(a.passi) : `<p class="nota">${esc(a.descr)}</p>`}</td></tr>`).join('');
+/* ================= 1 · IL CUNICOLO ================= */
+route({
+  id: 'cunicolo', n: 1, name: 'Il cunicolo',
+  trick: 'Sotto il carcere corre un cunicolo che arriva alla portineria. Per uscirne servono tre cose: il piede di porco dell’officina per togliere la botola, la chiave del generatore per fare buio, e un lassativo nel pranzo del portiere per trovare la portineria vuota.',
+  team: [['A', 'lavanderia'], ['B', 'lavanderia'], ['C', 'officina'], ['D', 'pulizie']],
+  objects: [
+    ['Piede di porco', 'Solleva botole e chiusini. In mano è un oggetto contundente.'],
+    ['Lenzuola sporche', 'Morbide: attutiscono quello che ci cade sopra.'],
+    ['Fermaporta', 'Tiene aperta una porta che si chiude da sola.'],
+    ['Chiavi del tecnico', 'Aprono i locali tecnici. Vanno rimesse nella borsa.'],
+    ['Lassativo', 'Una dose. Fa effetto 90 minuti dopo che lo si è mangiato.'],
+  ],
+  exit: 'Dal portone, al buio, mentre il portiere è in bagno.',
+  times: [['12:00', 'Controllo degli attrezzi in officina: il furto della leva viene scoperto.'], ['13:00', 'Il portiere sale a pranzare. Il lassativo deve essere già nel suo pranzo.'], ['14:00', 'Il portiere torna in portineria.'], ['14:30', 'Il lassativo fa effetto: il portiere corre in bagno e ci resta mezz’ora.']],
+  clues: [
+    ['Sala comune', 'Un detenuto anziano racconta che quando salta la luce le porte elettriche si aprono, portone compreso; che il generatore riparte da solo; e che se non riparte scende il tecnico.', 'Serve il buio. Per averlo bisogna fermare il generatore, e poi fermare il tecnico.'],
+    ['Sotterraneo, porta del gruppo elettrogeno', 'Targa: «Accesso riservato. La chiave è del tecnico della manutenzione. Porta a chiusura automatica.»', 'La chiave ce l’ha il tecnico. La porta si richiude: serve qualcosa che la tenga aperta.'],
+    ['Lavanderia, bacheca', 'Foglio dei guasti: «Caldaie in blocco: chiamare il tecnico. Non chiudere mai la saracinesca dell’acqua, le caldaie si bloccano.»', 'Come far venire il tecnico.'],
+    ['Ala B, porta del cortile', 'Nell’ora d’aria la porta resta aperta: per terra c’è un fermaporta. La descrizione dice a che cosa serve.', 'Che cosa tiene aperta la porta del generatore.'],
+    ['Sotterraneo, botola in fondo al corridoio', 'Scritta sul chiusino: «Cunicolo impianti · portineria». È incastrato. In officina, la descrizione del piede di porco dice che solleva botole.', 'Dove porta la botola, e con che cosa si apre.'],
+    ['Sotterraneo, corridoio di servizio', 'Sotto la telecamera, un cartello: «Corridoio riservato ai lavoranti della lavanderia.»', 'C e D lì sotto non possono farsi vedere: viaggiano nei carrelli.'],
+    ['Inferriata della portineria', 'Il portiere parla volentieri: è vegano, e il pranzo se lo porta da casa. Sul vetro, un cartello: «Pausa del portiere dalle 13 alle 14. Lo sostituisce l’agente di turno.»', 'Che cosa mangia il portiere, e a che ora.'],
+    ['Cucina e corridoi', 'Il cuoco e due agenti si lamentano del frigorifero della sala ristoro degli agenti, al primo piano.', 'Dove sta il pranzo del portiere.'],
+    ['Infermeria', 'Sul carrello dei farmaci c’è una scatola di lassativo: la descrizione dice una dose, effetto dopo 90 minuti. In sala comune, il regolamento: chi si fa male viene portato in infermeria.', 'Come togliere di mezzo il portiere, a che ora succede, e come entrare in infermeria.'],
+  ],
+  lines: [
+    ['Il portiere', 'all’inferriata, una frase per volta, a turno', ['«Io sono vegano, lo sai? Da sei anni. Mai stato meglio.»', '«Dovrebbero dare un’opzione vegana anche a voi detenuti. L’ho scritto al direttore, due volte.»', '«Mangiare animali è sbagliato. Pensaci, la prossima volta che sei in mensa.»', '«Il pranzo me lo porto da casa. Di quello che cucinano qui non mi fido: c’è il burro dappertutto.»', '«All’una stacco e salgo a mangiare. Un’ora, non un minuto di meno.»']],
+    ['Il cuoco', 'in cucina', ['«Hai visto il frigo della sala ristoro degli agenti, di sopra? Roba scaduta da settimane. Io piuttosto mangio quello che cucino per voi.»']],
+    ['Due agenti', 'dove capita', ['«Qualcuno ha lasciato di nuovo lo yogurt scaduto nel nostro frigo. La sala ristoro puzza.»', '«Chi dimentica il pranzo in frigo per una settimana? La prossima volta butto tutto, senza guardare di chi è.»']],
+    ['Qualsiasi agente', 'frase nuova, compare dopo il pugno alle docce', ['«Un detenuto è scivolato in doccia e ha battuto la testa.»']],
+  ],
+});
+phase('Preparazione 1 · La leva e il fermaporta', 'C, D e A. Va fatta prima della 2, che ha bisogno del fermaporta');
+step({
+  lv: 'pt', crop: [10.4, 33.4, 31, 45.6], title: 'Rubare la leva', who: 'C + D',
+  text: ['C lavora in officina, dove gli attrezzi si prendono dal pannello a sagome. Stacca il piede di porco, attraversa la stanza e lo passa fra le sbarre della porta. In corridoio c’è D, che fa le pulizie.', 'Sul pannello resta una sagoma vuota. Al controllo di mezzogiorno il capo d’arte se ne accorge: da quel momento gli agenti perquisiscono i detenuti che incrociano e sequestrano gli oggetti rubati.'],
+}, g => {
+  g.npc('K', 23.5, 42.1);
+  g.act(24.6, 43.4, '1 · piede di porco', { dx: 2, dy: 0.4 });
+  g.walk([[24.9, 42.6], [24.95, 41.4], [24.6, 40.3], [21.9, 39.9], [21.9, 38.15], [15.9, 38.15], [15.0, 37.5]], { who: 'C' });
+  g.act(14.6, 36.4, '2 · fra le sbarre', { dx: 2.6, dy: -1.9, a: 'c', r: 9 });
+  g.obj([[14.7, 36.7], [14.3, 35.9]], { gap: 0 });
+  g.tok('D', 13.7, 35.2);
+  g.chip(23.5, 42.1, 'K = capo d’arte', { dx: -1, dy: 0, a: 'r', n: 1 });
+  g.chip(27.6, 39.6, 'controllo alle 12:00', { a: 'c', n: 1 });
+});
+step({
+  lv: 'pt', crop: [-0.4, -0.4, 27, 45.4], title: 'Il fermaporta e lo scivolo', who: 'D',
+  text: ['D risale il corridoio dell’Ala B con la leva in mano. La porta del cortile è tenuta aperta da un fermaporta: lo prende, e la porta si richiude.', 'Nel locale della biancheria lancia nello scivolo prima le lenzuola sporche, poi la leva e il fermaporta. Cadono sul morbido, in silenzio. Senza lenzuola il ferro sbatte sul fondo del carrello, e sotto l’agente dell’isolamento va a vedere che cosa è caduto.'],
+}, g => {
+  g.walk([[13.7, 35.2], [12.2, 34.6], [11.8, 33.6], [11.8, 8.8], [11, 6.8], [6.45, 7], [6.45, 8.8], [7.6, 10.3]], { who: 'D' });
+  g.act(13.3, 14.2, '1 · fermaporta', { dx: 1.6, dy: 0.2, r: 10 });
+  g.act(5.85, 10.95, '2 · lenzuola', { dx: 0.2, dy: 2.6, a: 'c', r: 10 });
+  g.act(10, 11.3, '3 · leva e fermaporta', { dx: 3.2, dy: -1.6, r: 10 });
+  g.chip(11.8, 24, 'corridoio dell’Ala B', { dx: 1.6, n: 1 });
+});
+step({
+  lv: 's', crop: [-0.4, 2.6, 22, 24.6], title: 'In fondo allo scivolo', who: 'A + B',
+  text: ['A lavora in lavanderia. Raccoglie leva e fermaporta dal carrello, sotto le lenzuola, passa dalla porta interna e nasconde la leva in un essiccatoio. Il fermaporta lo tiene B.', 'L’agente dell’isolamento è a pochi metri, e dalla grata del suo posto vede il corridoio. Un rumore in quel carrello lo avrebbe fatto arrivare prima di A.'],
+}, g => {
+  g.act(8.85, 11.15, '1 · leva e fermaporta', { dx: -1.4, dy: -1.8, a: 'c' });
+  g.walk([[8.3, 11.6], [7.95, 12.2], [7.6, 14], [7.6, 19], [6.1, 21.6]], { who: 'A' });
+  g.act(5.4, 23.1, '2 · leva nascosta', { dx: 2.3, dy: 0.5, r: 11 });
+  g.tok('B', 9.1, 16.2);
+  g.npc('G', 15.1, 9.2);
+  g.chip(13, 9.5, 'grata', { dx: 0.5, dy: 1.9, n: 1, lead: 1 });
+  g.chip(15.1, 9.2, 'G = agente dell’isolamento', { dx: 0, dy: -1.6, a: 'c', n: 1 });
+});
+phase('Preparazione 2 · La chiave del generatore', 'A e B, nel sotterraneo');
+step({
+  lv: 's', crop: [-0.4, -0.4, 20, 13.4], title: 'Chiudere l’acqua', who: 'A, mentre B aspetta',
+  text: ['A risale il corridoio di servizio, entra nel locale contatori e chiude la saracinesca dell’acqua. Senza acqua le caldaie si bloccano e qualcuno chiama il tecnico.', 'B intanto aspetta nel locale dove arriva lo scivolo, a due passi dalla centrale termica, con il fermaporta.'],
+}, g => {
+  g.walk([[11.8, 13.2], [11.8, 4.6], [11.75, 3.2], [11.8, 1.9]], { who: 'A' });
+  g.act(11.8, 0.7, 'saracinesca dell’acqua', { dx: 1.6, dy: 0.5 });
+  g.tok('B', 6.4, 10.9);
+});
+step({
+  lv: 's', crop: [-0.4, -0.4, 20, 13.4], title: 'Il tecnico e la borsa', who: 'B',
+  text: ['Il tecnico scende dalla scala S1, apre la centrale termica e posa la borsa. Vede che manca l’acqua e va ai contatori a riaprirla.', 'In quel momento B entra e prende dalla borsa il mazzo di chiavi: c’è quella del locale del gruppo elettrogeno.'],
+}, g => {
+  g.npcPath([[10.1, 4.85], [11.3, 4.85], [11.75, 3.3], [11.8, 1.9]], 'T');
+  g.walk([[6.4, 10.9], [6.45, 8.5], [6.45, 7], [10, 6.6], [11.2, 6.2], [11.2, 5.3], [9.8, 4.7], [9.3, 3]], { who: 'B' });
+  g.act(9.3, 1.5, 'borsa', { dx: -0.9, a: 'r' });
+  g.chip(11.8, 1.9, 'T = tecnico', { dx: 1.4, dy: 0, n: 1 });
+});
+step({
+  lv: 's', crop: [-0.4, 1.5, 22, 38], title: 'La porta del generatore', who: 'B',
+  text: ['Con le chiavi in mano B corre in fondo al corridoio di servizio, trenta metri più a sud, e apre la porta blindata del gruppo elettrogeno. La porta si richiude da sola: B la blocca con il fermaporta.', 'La telecamera del corridoio lo vede passare, ma B ha la divisa della lavanderia e lì sotto può stare. Poi torna indietro: le chiavi devono rientrare nella borsa prima che il tecnico finisca.'],
+}, g => {
+  g.walk([[9.4, 4.85], [11.3, 4.85], [11.8, 6.4], [11.8, 34.2], [10.8, 35.2], [9.6, 35.2]], { who: 'B' });
+  g.act(8.4, 35.2, 'porta aperta, con il fermaporta', { dx: -0.4, dy: -1.7, a: 'c' });
+  g.npc('T', 4.6, 3.6);
+  g.chip(13.2, 20, '30 m di corridoio', { dx: 0.3, n: 1 });
+  g.chip(13.2, 31.6, 'telecamera', { dx: 0.3, n: 1 });
+});
+step({
+  lv: 's', crop: [-0.4, -0.4, 20, 13.4], title: 'Rimettere le chiavi', who: 'A + B',
+  text: ['Il tecnico è tornato alle caldaie e la borsa è accanto a lui. A chiude di nuovo la saracinesca e si allontana: il tecnico torna ai contatori una seconda volta.', 'B ne approfitta per rimettere il mazzo nella borsa. Quando il tecnico se ne va, non manca niente.'],
+}, g => {
+  g.act(11.8, 0.7, '1 · A richiude l’acqua', { dx: 1.6, dy: 0.5 });
+  g.walk([[12.3, 2.2], [12.1, 3.6], [12.4, 5], [12.4, 7.8]], { who: 'A' });
+  g.npcPath([[10, 4.9], [11.2, 4.7], [11.5, 3.3], [11.4, 2.1]], 'T');
+  g.walk([[11.3, 12.6], [11.2, 5.4], [9.9, 4.5], [9.3, 3]], { who: 'B' });
+  g.act(9.3, 1.5, '3 · chiavi', { dx: -0.9, a: 'r' });
+  g.chip(11.4, 2.1, '2 · il tecnico torna qui', { dx: 2.2, dy: 1.6 });
+});
+phase('Preparazione 3 · Il lassativo', 'C e D. Deve essere nel pranzo del portiere prima delle 13:00');
+step({
+  lv: 'pt', crop: [-0.4, -0.6, 54.4, 23.4], wide: true, title: 'Un pugno alle docce', who: 'C + D',
+  text: ['Alle docce non ci sono telecamere. C stende D con un pugno. Da quel momento, parlando con un agente, C trova una frase nuova: «Un detenuto è scivolato in doccia e ha battuto la testa.» L’agente va a vedere, e chi si fa male viene portato in infermeria: D attraversa la sala comune a braccia e finisce sul lettino del medico.'],
+}, g => {
+  g.act(5.3, 3.2, '1 · C colpisce D', { dx: 0, dy: -1.9, a: 'c', r: 20 });
+  g.walk([[4.4, 4.5], [9.9, 4.7], [11.6, 5], [13.6, 4.75], [15.6, 4.75]], { who: 'C' });
+  g.npc('G', 17.3, 4.75);
+  g.chip(17.3, 4.75, '2 · «È scivolato in doccia»', { dx: 1.2, dy: 0 });
+  g.npcPath([[6.4, 3.6], [10.1, 4.75], [11.8, 6.4], [13.6, 7.5], [40.4, 7.5], [42.2, 8.6], [42.2, 16], [43.6, 16.5], [45.3, 15]], 'G');
+  g.tok('D', 44.55, 13.4);
+  g.chip(27, 7.5, '3 · gli agenti portano D in infermeria', { dx: 0, dy: 2.2, a: 'c', n: 1 });
+});
+step({
+  lv: 'pt', crop: [40, 11.4, 54.4, 23], title: 'In infermeria', who: 'D',
+  text: ['Il medico visita D sul lettino, poi va in degenza a prendere il ghiaccio. In quei secondi D si alza, prende il lassativo dal carrello dei farmaci e torna a stendersi. La descrizione dice: una dose, effetto dopo 90 minuti.', 'Quando lo rimandano in sezione ha la scatola addosso. Se il furto della leva è già stato scoperto, da qui in poi D deve tenersi lontano dagli agenti di ronda.'],
+}, g => {
+  g.npcPath([[47, 14.6], [48.4, 16.4], [48.5, 19.2], [49.4, 19.75], [51, 19.6]], 'M');
+  g.chip(51, 19.6, 'M = medico', { dx: 0.4, dy: 1.3, a: 'c', n: 1 });
+  g.walk([[44.9, 14.6], [43.95, 15.4], [43.95, 19.6], [46.6, 20.3]], { who: 'D' });
+  g.act(48.15, 21.1, 'lassativo', { dx: 1.2, dy: 0.9 });
+});
+step({
+  lv: 'pt', crop: [38, 25, 54.4, 39.6], title: 'Il portiere è vegano', who: 'D, o chiunque passi di lì',
+  text: ['In fondo al corridoio dell’Ala C c’è l’inferriata della portineria. Parlando con il portiere si scopre, una frase per volta, che è vegano, che il pranzo se lo porta da casa e che lo mangia all’una, di sopra.', 'Il cartello sul vetro conferma l’orario: dalle 13 alle 14 al suo posto c’è un altro agente. Dove tiene il pranzo lo dicono il cuoco e due agenti, che si lamentano del frigorifero della sala ristoro.'],
+}, g => {
+  g.walk([[42.2, 25.6], [42.2, 33.6], [43, 35.2], [44.6, 35.2]], { who: 'D' });
+  g.act(46, 35.2, '', { r: 10 });
+  g.npc('P', 47, 35.4);
+  g.chip(47, 35.4, 'portiere: «Sono vegano»', { dx: 3.4, dy: -4.1, a: 'c', lead: 1 });
+  g.chip(45.3, 33.45, 'inferriata', { a: 'c' });
+  g.chip(46, 35.8, 'cartello: pausa 13–14', { dx: -2.6, dy: 2.8, a: 'c', n: 1, lead: 1 });
+});
+step({
+  lv: 'p1', crop: [32.6, 10.6, 54.4, 36.4], title: 'Il pranzo nel frigorifero', who: 'D',
+  text: ['Chi fa le pulizie lava anche i corridoi degli agenti, al primo piano, ma nelle loro stanze non può entrare: se un agente di ronda lo vede varcare la porta della sala ristoro, è allarme. La telecamera guarda l’armeria e non arriva fin lì. D aspetta che la ronda giri l’angolo verso l’Ala D, poi entra.', 'Nel frigorifero ci sono quattro pranzi: pasta al ragù, cotoletta e patate, insalata di riso con tonno e uova, tofu e burger vegetale. La dose è una sola: D la mette nel tofu, aspetta di nuovo che la ronda si allontani ed esce.'],
+}, g => {
+  g.walk([[42.2, 12.6], [42.2, 25.2], [43.4, 25.95], [45.2, 25.6], [46, 24.9], [50.7, 24.9]], { who: 'D' });
+  g.act(53.2, 24.1, 'la dose nel tofu', { dx: 0.6, dy: 4.2, a: 'r', r: 11 });
+  g.npcPath([[42.6, 29], [42.6, 33.2], [41.6, 35.2], [39.2, 35.2]], 'G');
+  g.chip(42.6, 31, 'la ronda gira l’angolo', { dx: -2, dy: 0.6, a: 'r', n: 1 });
+  g.chip(42.2, 21.5, 'la telecamera arriva qui', { dx: -1.6, dy: 0, a: 'r', n: 1, lead: 1 });
+});
+phase('Fuga', 'tutti e quattro. Il lassativo fa effetto alle 14:30');
+step({
+  lv: 's', crop: [-0.4, 1.5, 22, 38], title: 'La botola, e il rumore', who: 'A + B',
+  text: ['Mentre il portiere pranza, A e B portano la leva in fondo al corridoio. La botola è alle spalle della telecamera, che guarda verso nord. Infilano il piede di porco sotto il chiusino. Il ferro stride: l’agente dell’isolamento esce a vedere e arriva fino a metà corridoio.', 'A e B si mettono dietro l’angolo, davanti alla porta del generatore: da lì il corridoio non li vede. Quando l’agente torna al suo posto finiscono il lavoro e lasciano la botola appoggiata.'],
+}, g => {
+  g.act(11.75, 35, '1 · rumore', { dx: 1.8, dy: 0 });
+  g.npcPath([[14.6, 6.3], [12.9, 5.7], [11.9, 7.6], [11.9, 19.4]], 'G');
+  g.chip(11.9, 19.4, '2 · l’agente', { dx: 1.3, dy: 0 });
+  g.tok('A', 9.1, 34.7).tok('B', 9.6, 35.8);
+  g.chip(9.3, 35.2, '3 · dietro il muro', { dx: -1.3, dy: 2, a: 'r' });
+  g.chip(13.2, 31.6, 'telecamera', { dx: 0.3, n: 1 });
+});
+step({
+  lv: 's', crop: [-0.4, 2.6, 22, 38], title: 'Giù dallo scivolo', who: 'C + D, poi tutti',
+  text: ['Verso le 14:30 C e D si trovano alle docce. Lanciano nello scivolo qualche lenzuolo, poi si buttano, uno dopo l’altro.', 'Non hanno la divisa della lavanderia: se la telecamera del corridoio o l’agente alla grata li vedono, suona l’allarme. Passano dalla porta interna in lavanderia e salgono in due carrelli. A e B li spingono in fondo al corridoio, oltre la telecamera.'],
+}, g => {
+  g.act(8.85, 11.15, 'C e D cadono qui', { dx: -1, dy: -1.7, a: 'c' });
+  g.walk([[8.6, 11.3], [7.95, 11.7], [7.95, 13], [9.4, 16.6], [10.2, 17.7], [11.5, 17.9], [11.9, 19.2], [11.9, 33.2]], { who: 'A' });
+  g.tok('C', 11.9, 31.4, { hid: true }).tok('B', 11.9, 28.4).tok('D', 11.9, 26.6, { hid: true });
+  g.chip(13, 9.5, 'grata del posto agente', { dx: 0.6, dy: 0, n: 1 });
+  g.chip(13.2, 29.4, 'C e D nei carrelli', { dx: 0.3, n: 1 });
+  g.chip(13.2, 23, 'la telecamera vede fin qui', { dx: 0.3, n: 1 });
+});
+step({
+  lv: 's', crop: [-0.4, 33, 14, 44.6], title: 'Il buio', who: 'B, poi A',
+  text: ['La porta del generatore è ferma sul fermaporta dalla preparazione. C e D scendono dai carrelli lì davanti, fuori dalla telecamera. Dentro, l’ordine conta: prima B chiude la valvola del gasolio, poi A sposta il quadro di scambio sul generatore.', 'Il generatore è a secco e tutto il carcere resta al buio: telecamere spente, serrature elettriche aperte. Al contrario, il generatore parte e la luce non va via.'],
+}, g => {
+  g.act(3.6, 41.3, '1 · valvola', { dx: 1.1, dy: -0.1 });
+  g.tok('B', 5.2, 42.6);
+  g.act(0.5, 35.9, '2 · quadro di scambio', { dx: 1.6, dy: 0.6 });
+  g.tok('A', 1.7, 35.2);
+  g.tok('C', 9.3, 34.8).tok('D', 9.9, 35.8);
+  g.chip(8.4, 35.2, 'fermaporta', { dx: -0.5, dy: -0.9, a: 'r', n: 1 });
+});
+step({
+  lv: 's', crop: [-0.4, 33, 14, 44.6], title: 'Il tecnico', who: 'A, poi C + D',
+  text: ['Quando salta la luce il tecnico scende a controllare il generatore. Se lo si lascia fare, riaccende tutto.', 'A ha il piede di porco: lo aspetta accanto alla porta, dentro il locale, e lo stende appena entra. Gli altri tre stanno nascosti dietro il generatore. Al buio nessuno ha visto niente. Poi C e D sollevano la botola, che pesa, e si scende.'],
+}, g => {
+  g.npcPath([[11.8, 33.2], [11.6, 34.4], [10.4, 35.2], [8.9, 35.2]], 'T');
+  g.act(8.4, 35.2, '1 · A colpisce il tecnico', { dx: -0.6, dy: 1.9, a: 'r', r: 16 });
+  g.tok('A', 7.2, 34.55);
+  g.tok('B', 5.7, 42.4).tok('C', 4.6, 41.2).tok('D', 6.8, 41.2);
+  g.act(11.75, 35, '2 · botola', { dx: 0.4, dy: 2.2, a: 'c' });
+});
+step({
+  lv: 's', crop: [8, 29.4, 52, 39.6], wide: true, title: 'Il cunicolo', who: 'tutti e quattro',
+  text: ['Trentasei metri al buio, sotto il corridoio dell’Ala D. A metà c’è un ramo che sale al tombino del cortile: non porta fuori. In fondo si arriva sotto il pavimento della portineria.'],
+}, g => {
+  g.walk([[11.75, 35], [47.2, 35]]);
+  g.tok('A', 30.6, 35).tok('B', 32, 35).tok('C', 33.4, 35).tok('D', 34.8, 35);
+  g.chip(27, 32.2, 'ramo del tombino: vicolo cieco', { dx: 1, dy: 0.2, n: 1 });
+  g.act(48.7, 35, 'si sale da qui', { dx: 0, dy: 1.9, a: 'c' });
+});
+step({
+  lv: 'pt', crop: [40, 32.4, 54.4, 45.8], title: 'La portineria vuota', who: 'tutti e quattro',
+  text: ['Sotto la botola ci si fa la scaletta: il primo sale e aiuta gli altri. Sono passate le 14:30 e la portineria è vuota. Il portiere è chiuso in bagno, e la strada che ha fatto si vede sul pavimento.', 'Con il buio la porta dell’atrio e il portone si aprono a mano. Si passa davanti alla porta del bagno e si esce. Se il portiere è ancora al suo posto, appena la botola si muove dà l’allarme.'],
+}, g => {
+  g.act(48.7, 35, 'botola: scaletta', { dx: -0.9, dy: -1.5, a: 'r' });
+  for (const [x, y] of [[47.7, 37.5], [48.45, 38.2], [49.1, 39.3], [49.9, 40.2], [50.8, 41], [51.6, 41.7]]) g.poo(x, y);
+  g.walk([[48.9, 35.3], [48.9, 37.6], [48.65, 38.2], [48.4, 39.4], [49.3, 42], [50, 43.4], [50, 45.4]]);
+  g.tok('D', 48.9, 36).tok('C', 48.2, 39.6).tok('B', 48.9, 41.4).tok('A', 50, 43.2);
+  g.npc('P', 52.4, 43.3);
+  g.chip(50, 44, 'portone', { dx: -1.1, dy: -0.4, a: 'r' });
+});
 
-/* ---------------- agenti ---------------- */
-const compito = c => c.tipo === 'posto' ? 'Fermo: ' + nomeLuogo(c.luogo) : c.tipo === 'ronda' ? R.percorsi[c.percorso].nome : 'Pausa al ristoro';
-const agRighe = R.agenti.map(g => `<tr><th scope="row">${esc(g.nome)}</th><td>${esc(g.ruolo)}</td><td>${esc(compito(g.base))}</td><td>${(g.orario || []).map(o => `<span class="var">${esc(o.fasce ? o.fasce.map(fasciaNome).join(', ') : o.da + '–' + o.a)}: ${esc(compito(o.compito))}</span>`).join('') || '<span class="muto">sempre uguale</span>'}</td><td class="c">${g.base.reagisce ? '<span class="pill si">va a vedere</span>' : '<span class="pill no">' + (g.base.telecamere ? 'manda una pattuglia' : 'chiama via radio') + '</span>'}</td></tr>`).join('');
-const rondeHtml = Object.entries(R.percorsi).filter(([id]) => R.agenti.some(g => [g.base, ...(g.orario || []).map(o => o.compito)].some(c => c.percorso === id))).map(([id, p]) => {
-  const piani = [...new Set(p.tappe.map(t => R.livelli[t[0]].nome))].join(', ');
-  const soste = p.tappe.filter(t => t[3]).length;
-  return `<li><b>${esc(p.nome)}</b><span class="nota">${esc(piani)} · ${p.tappe.length} tappe, ${soste} soste</span></li>`;
-}).join('');
+/* ================= 2 · I TETTI ================= */
+route({
+  id: 'tetti', n: 2, name: 'I tetti',
+  trick: 'La cappa della cucina sale dritta fino al tetto basso. Da lì si passa sul tetto dell’Ala D, l’unico che dà sulla strada, e ci si cala con una corda di lenzuola.',
+  team: [['A', 'cucina'], ['B', 'cucina'], ['C', 'lavanderia'], ['D', 'pulizie']],
+  objects: [['Coltello dell’armadio a sagome', 'Taglia. La punta fa da cacciavite. Va riportato.'], ['Lenzuola pulite', 'Morbide. Annodate fanno una corda.']],
+  exit: 'Sulla strada, dal tetto dell’Ala D.',
+});
+phase('Preparazione', 'in cucina e in lavanderia');
+step({
+  lv: 'pt', crop: [-0.4, 21.4, 14, 30.6], title: 'La griglia della cappa', who: 'A + B',
+  text: ['A prende un coltello dall’armadio a sagome e svita la griglia della cappa, mentre B la regge perché non cada. La griglia resta appoggiata: sembra chiusa.', 'Il coltello torna nell’armadio prima del controllo, altrimenti la sagoma vuota fa scattare la perquisizione.'],
+}, g => {
+  g.act(10.1, 28.1, 'armadio dei coltelli', { dx: -0.8, dy: 1.5, a: 'r' });
+  g.walk([[9.5, 28], [8.2, 27.3], [7.7, 26.5]], { who: 'A' });
+  g.act(6.7, 25.6, 'griglia della cappa', { dx: 0.3, dy: -2, a: 'c' });
+  g.tok('B', 5.4, 27);
+});
+step({
+  lv: 'pt', crop: [-0.4, 21.4, 19, 41], title: 'La corda di lenzuola', who: 'C + A',
+  text: ['In lavanderia C annoda le lenzuola in una corda e la mette nel sacco degli strofinacci puliti. Sale dalla scala S4 e la consegna alla porta della cucina.', 'A la nasconde in dispensa. Servono almeno sette metri: se le lenzuola sono poche, la corda non arriva a terra.'],
+}, g => {
+  g.walk([[10.7, 38.2], [9.7, 37], [9.7, 35.6], [11.8, 35], [11.8, 26.4], [11.7, 25.5]], { who: 'C' });
+  g.obj([[10.4, 25.45], [8.8, 27.6], [7.95, 29.4], [7.95, 30.9], [3.2, 31.5]], { gap: 12 });
+  g.tok('A', 2.4, 31.6);
+  g.chip(2.4, 31.6, 'corda nascosta', { dx: 0, dy: 1.3, a: 'c' });
+  g.chip(11.8, 31, 'C porta il sacco del pulito', { dx: 1.6, n: 1 });
+});
+phase('Fuga', 'tutti e quattro, all’ultimo turno di mensa');
+step({
+  lv: 'pt', crop: [-0.4, 11.6, 14, 34.4], title: 'Dalla mensa alla cappa', who: 'tutti e quattro',
+  text: ['C e D sono in mensa: scavalcano il banco di distribuzione ed entrano in cucina. A spegne i fuochi e l’aspiratore, B porta la corda dalla dispensa.', 'Poi la scaletta: due reggono, il primo sale nel camino con la corda e la cala agli altri.'],
+}, g => {
+  g.walk([[4.4, 19.9], [5.2, 22], [5.8, 23.6]], { who: 'C' });
+  g.walk([[7.4, 19.9], [7, 22], [7.6, 23.6]], { who: 'D' });
+  g.chip(8, 22, 'banco di distribuzione', { dx: 0.4, dy: -0.9, n: 1 });
+  g.act(4.2, 25.6, '1 · fuochi spenti', { dx: -1.6, dy: -1.7, a: 'c' });
+  g.tok('A', 2.4, 25.6);
+  g.walk([[3, 31.5], [7.95, 30.9], [7.95, 29.2], [8.2, 26.6]], { who: 'B' });
+  g.act(6.7, 25.6, '2 · cappa', { dx: 2.6, dy: -0.9 });
+});
+step({
+  lv: 't', crop: [-0.4, 11.6, 22, 44.6], title: 'Sul tetto basso', who: 'tutti e quattro',
+  text: ['Si esce dal camino della cappa, sul tetto dell’Ala B. L’ufficio del comandante è all’altro capo, a nord, e verso sud ha una parete cieca: da questa parte non viene nessuno. L’altana di nord-ovest guarda solo la parte alta del tetto: si va verso sud.', 'In fondo c’è la scala alla marinara del tetto dell’Ala D. Il primo tratto è alto: ancora la scaletta.'],
+}, g => {
+  g.act(6.7, 25.6, 'camino della cappa', { dx: 1.3, dy: -1.2 });
+  g.walk([[6.9, 26.4], [8.4, 30], [11, 36], [12.3, 38.4], [14.4, 38.7]]);
+  g.tok('D', 7.1, 27.2).tok('C', 8.8, 31).tok('B', 10.8, 35.4).tok('A', 15, 38.7);
+  g.act(12.45, 38.7, 'scala alla marinara', { dx: -1.2, dy: 1.9, a: 'c' });
+  g.chip(8.6, 14.2, 'altana: vede fin qui', { dx: 1.4, dy: 1.6, n: 1 });
+});
+step({
+  lv: 't', crop: [12, 32.4, 46, 45.9], wide: true, title: 'La calata', who: 'tutti e quattro',
+  text: ['Sul tetto dell’Ala D si resta a ovest: l’altana di sud-est guarda verso il centro del tetto e non arriva fin qui. La corda si lega al palo delle parabole e si scende sulla strada, sette metri più in basso, davanti alle finestre dell’officina.'],
+}, g => {
+  g.walk([[14.4, 38.7], [19.2, 38.7], [20.5, 39.6], [20.5, 45.5]]);
+  g.act(20.5, 40, 'palo delle parabole: qui si lega la corda', { dx: 2.4, dy: -2.2 });
+  g.tok('D', 15.4, 38.7).tok('C', 17.4, 38.7).tok('B', 20.5, 42.9).tok('A', 21.7, 45.2);
+  g.chip(27, 45.2, 'STRADA', { a: 'c', n: 1 });
+  g.chip(38.5, 36.6, 'l’altana guarda da questa parte', { dx: 0, dy: -2.6, a: 'c', n: 1 });
+});
 
-/* ---------------- reazioni e visite ---------------- */
-const prioRighe = R.priorita.map(p => `<tr><td class="num">${p.livello}</td><th scope="row">${esc(p.nome)}</th><td>${esc(p.esempi)}</td></tr>`).join('');
-const rumoriRighe = R.rumori.map(r => `<tr><th scope="row">${esc(r.nome)}</th><td class="num">${r.raggio} m</td><td class="num">${r.agenti}</td></tr>`).join('');
-const visitePassi = R.visite.passi.map(([chi, cosa]) => `<li><b>${esc(chi)}</b> ${esc(cosa)}</li>`).join('');
+/* ================= 3 · IL FURGONE ================= */
+route({
+  id: 'furgone', n: 3, name: 'Il furgone',
+  trick: 'La lavanderia lava anche per fuori, e un furgone ritira le ceste del pulito. Chi lo ispeziona conta le ceste e apre solo la prima fila: i quattro escono nelle ceste in fondo.',
+  team: [['A', 'lavanderia'], ['B', 'lavanderia'], ['C', 'cucina'], ['D', 'pulizie']],
+  objects: [['Bolla del ritiro', 'Dice l’ora del ritiro e il numero delle ceste.'], ['Ceste della biancheria', 'Ci sta dentro una persona.']],
+  exit: 'Dalla carraia, dentro il furgone.',
+});
+phase('Preparazione', 'in lavanderia');
+step({
+  lv: 's', crop: [-0.4, 11.6, 14, 24.6], title: 'La bolla e le ceste', who: 'A + B',
+  text: ['La bolla appesa accanto alla porta dice a che ora passa il furgone e quante ceste ritira: otto. Chi ispeziona le conta, quindi il numero non può cambiare.', 'A e B svuotano quattro ceste e fanno sparire la biancheria negli essiccatoi.'],
+}, g => {
+  g.act(10.3, 16.3, 'bolla del ritiro', { dx: -0.9, dy: -1.4, a: 'r' });
+  g.act(9.1, 21, '4 ceste svuotate', { dx: 0.9, dy: -2.3, a: 'r', r: 20 });
+  g.obj([[8.3, 21.8], [6.6, 22.3], [5.5, 22.8]], { gap: 4 });
+  g.tok('A', 8, 22.7).tok('B', 2.2, 21.3);
+  g.act(4.6, 23.1, 'negli essiccatoi', { dx: 0, dy: -4.1, a: 'c', r: 16 });
+});
+step({
+  lv: 's', crop: [-0.4, 5.2, 14, 24.6], title: 'Dallo scivolo alla cesta', who: 'D + A',
+  text: ['D fa le pulizie alle docce: lancia nello scivolo qualche lenzuolo, poi si butta e atterra nel carrello senza rumore. Entra in lavanderia dalla porta interna, senza passare dal corridoio, dove ci sono la grata dell’agente e la telecamera.', 'Non ha la divisa da lavorante: si chiude in una delle ceste vuote, e da qui in poi viaggia lì dentro.'],
+}, g => {
+  g.act(8.85, 11.15, 'arrivo dello scivolo', { dx: -1.2, dy: -1.7, a: 'c' });
+  g.walk([[8.6, 11.3], [7.95, 11.7], [7.95, 13.2], [8.6, 18.6], [9.1, 19.6]]);
+  g.tok('D', 9.1, 20.3, { hid: true }).tok('A', 7.9, 21.9);
+  g.chip(9.1, 20.3, 'D si nasconde in una cesta', { dx: -0.4, dy: 2.6, a: 'c' });
+});
+phase('Fuga', 'quando il furgone è in baia');
+step({
+  lv: 'pt', crop: [-0.4, 21.4, 14, 44.6], title: 'Chiamare il montacarichi', who: 'C',
+  text: ['Il montacarichi si chiama solo da sopra. C lavora in cucina: durante lo scarico porta le casse dalla baia alla dispensa, quindi può stare lì.', 'Passando lascia socchiusa la cella frigorifera: fra qualche minuto suonerà l’allarme. Poi entra in baia e chiama il montacarichi.'],
+}, g => {
+  g.walk([[8, 28.6], [7.95, 29.4], [7.95, 30.9], [7.4, 31.3], [2.8, 31.2], [2.05, 33], [2.05, 34.6], [3, 35.2], [7.6, 35.3], [7.5, 41.4]], { who: 'C' });
+  g.act(8.7, 32.6, '1 · cella frigo socchiusa', { dx: -1, dy: 0.7, a: 'r' });
+  g.act(8.4, 42.2, '2 · chiama il montacarichi', { dx: -1, dy: 1.5, a: 'r' });
+  g.npc('G', 6.2, 38).npc('U', 1.9, 40.6);
+  g.chip(1.9, 40.6, 'U = autista', { dx: -0.6, dy: 1.3, n: 1 });
+  g.chip(6.2, 38, 'G = agente', { dx: -0.6, dy: 1.3, a: 'c', n: 1 });
+});
+step({
+  lv: 's', crop: [-0.4, 15, 17, 44.6], title: 'Le ceste salgono', who: 'A + B (D nella cesta)',
+  text: ['A e B spingono le ceste lungo il corridoio di servizio, attraversano il locale del gruppo elettrogeno e le caricano sul montacarichi. Fanno più viaggi: otto ceste, una con dentro D.', 'La porta del locale è blindata: per il ritiro la apre un agente, che resta lì a guardare finché l’ultima cesta è salita.'],
+}, g => {
+  g.walk([[9.3, 19.4], [10.2, 17.9], [11.5, 17.9], [11.9, 19.4], [11.9, 34.4], [10.6, 35.2], [7.6, 35.3], [7, 39.6], [7.4, 41.2]], { who: 'A' });
+  g.tok('D', 6.2, 42.5, { hid: true }).tok('B', 11.9, 27);
+  g.act(9.6, 42.35, 'montacarichi', { dx: 2.6, dy: -0.4, r: 18 });
+  g.npc('G', 5.6, 35.4);
+  g.chip(6.2, 42.5, 'D nella cesta', { dx: -0.2, dy: 1.2, a: 'c', n: 1 });
+});
+step({
+  lv: 'pt', crop: [-0.4, 33, 14, 45.6], title: 'Il carico, nell’ordine giusto', who: 'A + B + C',
+  text: ['Il furgone ha il muso verso la serranda e il portellone verso l’interno. Prima si caricano le quattro ceste vuote, che finiscono in fondo, verso la cabina; poi le quattro vere, vicino al portellone.', 'Se l’ordine è sbagliato, l’ispezione aprirà proprio le ceste dove ci si nasconde.'],
+}, g => {
+  for (const [x, y] of [[3.25, 39.7], [4.35, 39.7], [3.25, 40.8], [4.35, 40.8]]) g.box(x, y, 0.9, 0.9, 'bx-e');
+  for (const [x, y] of [[3.25, 37.3], [4.35, 37.3], [3.25, 38.4], [4.35, 38.4]]) g.box(x, y, 0.9, 0.9, 'bx-f');
+  g.walk([[8.2, 42.2], [7.2, 40.6], [6.5, 38.6]], { who: 'A' });
+  g.tok('B', 7.7, 43).tok('C', 1.6, 37).tok('D', 3.7, 40.15, { hid: true });
+  g.chip(5.3, 40.7, 'in fondo: le 4 vuote', { dx: 0.4, dy: 0.9 });
+  g.chip(5.3, 37.3, 'prima fila: le 4 vere', { dx: 0.5, dy: -0.2, n: 1 });
+});
+step({
+  lv: 'pt', crop: [-0.4, 29.4, 14, 45.6], title: 'Suona l’allarme del frigo', who: 'tutti e quattro',
+  text: ['La cella frigorifera lasciata socchiusa fa scattare l’allarme. L’agente della baia va in dispensa a vedere; l’autista è in cabina.', 'In quei secondi A, B e C salgono sul furgone, scavalcano la prima fila e si chiudono nelle ceste in fondo, dove c’è già D.'],
+}, g => {
+  for (const [x, y] of [[3.25, 37.3], [4.35, 37.3], [3.25, 38.4], [4.35, 38.4]]) g.box(x, y, 0.9, 0.9, 'bx-f');
+  g.npcPath([[6.2, 38], [3.2, 35.4], [2.05, 33.8], [2.6, 31.3], [7.2, 31.2]], 'G');
+  g.act(9.5, 32.6, 'allarme', { dx: 0.4, dy: -2, a: 'c', r: 18 });
+  g.walk([[6.6, 37.6], [4.3, 36.9], [4.25, 39.4]], { gap: 0 });
+  g.tok('A', 3.7, 40.15, { hid: true }).tok('B', 4.8, 40.15, { hid: true }).tok('C', 3.7, 41.3, { hid: true }).tok('D', 4.8, 41.3, { hid: true });
+  g.npc('U', 4.2, 42.9);
+  g.chip(5.6, 40.7, 'tutti nelle ceste in fondo', { dx: 0.4, dy: 0.3 });
+});
+step({
+  lv: 'pt', crop: [-0.4, 33, 14, 46.4], title: 'L’ispezione e la serranda', who: 'nessuno si muove',
+  text: ['L’agente torna, richiude il frigo e ispeziona il furgone: guarda sopra, guarda sotto, conta le ceste e apre quelle della prima fila. Sono otto, e in quelle davanti c’è solo biancheria.', 'La portineria apre la serranda e il furgone esce dalla carraia.'],
+}, g => {
+  for (const [x, y] of [[3.25, 37.3], [4.35, 37.3], [3.25, 38.4], [4.35, 38.4]]) g.box(x, y, 0.9, 0.9, 'bx-f');
+  g.tok('A', 3.7, 40.15, { hid: true }).tok('B', 4.8, 40.15, { hid: true }).tok('C', 3.7, 41.3, { hid: true }).tok('D', 4.8, 41.3, { hid: true });
+  g.npc('G', 6.2, 37.8);
+  g.chip(6.2, 37.8, 'apre solo la prima fila', { dx: 0.9, dy: 0 });
+  g.walk([[5.8, 42.4], [5.8, 46.1]]);
+  g.chip(5.8, 44, 'serranda', { dx: 0.8, dy: -0.7, n: 1 });
+});
 
-/* ---------------- agganci ---------------- */
-const pause = R.agenti.flatMap(g => (g.orario || []).filter(o => o.compito.tipo === 'pausa').map(o => ({ g, o }))).sort((a, b) => hhmm(a.o.da) - hhmm(b.o.da));
-const agganci = [
-  `Un visitatore toglie due pattuglie per tutto il colloquio (${R.visite.durata} minuti al tavolo) più il tempo per andare a prendere il detenuto e perquisirlo due volte: di solito quaranta minuti di gioco o più. Un complice che chiede un colloquio svuota due giri di ronda.`,
-  'Il rumore arriva a chi è vicino a piedi, non in linea d’aria. Un oggetto lanciato dietro un muro pieno può non sentirlo nessuno; lo stesso oggetto in corridoio richiama la pattuglia dall’altra parte dell’ala.',
-  'Chi va a controllare un rumore lascia la ronda o il presidio e ci torna da solo, dalla tappa a cui stava andando. Due rumori vicini spostano la stessa guardia, non ne chiamano un’altra: per tirarne fuori due ci vuole un oggetto rumoroso o due punti lontani.',
-  'Gli agenti ai posti fissi (box, sala controllo, TVCC, portineria, isolamento, altane) non si muovono mai. Chiamano via radio e mandano la pattuglia libera più vicina, che arriva dalla sua ronda.',
-  'Un rumore nel campo di una telecamera fa partire una pattuglia anche se nessuno lo ha sentito, ma solo se l’agente del TVCC è seduto al suo posto.',
-  `Pause al ristoro agenti, venti minuti ciascuna: ${pause.map(({ g, o }) => `${o.da} ${g.nome}`).join(', ')}. In quel tempo il loro giro è scoperto.`,
-  'Ora d’aria: tutti i detenuti sono in cortile, celle e sezione restano vuote e due agenti in più guardano il cortile. Le pattuglie delle Ali B e del sotterraneo continuano il loro giro.',
-  'Il turno B aspetta in sezione mentre mangia il turno A: la sala comune e le docce sono piene proprio quando la mensa è piena.',
-  'Il lavapiatti attraversa il corridoio dell’Ala B col carrello dei vassoi ogni volta che in mensa se ne sono accumulati sei: un passaggio prevedibile fra cucina e mensa.',
-  `Dietro gli addetti alle pulizie il pavimento resta bagnato per ${Math.round(R.reazioni.pavimentoBagnato / R.tempo.secondiPerMinuto)} minuti di gioco: un buon posto per far scivolare o sentire chi corre.`,
-  'Il montacarichi si muove solo quando c’è il furgone: due volte al giorno gli scaricatori fanno la spola fra baia e deposito.',
-  'Chi fa la doccia butta l’asciugamano nello scivolo; i lavoranti della lavanderia scendono a prenderlo nel sotterraneo. Lo scivolo è un percorso di oggetti fra due piani con orari leggibili.',
-];
+/* ================= 4 · LA FINESTRA DELL'OFFICINA ================= */
+route({
+  id: 'finestra', n: 4, name: 'La finestra dell’officina',
+  trick: 'L’officina è l’unica stanza dei detenuti con le finestre sulla strada. Le sbarre si segano un po’ per volta: ogni volta il seghetto torna al suo posto e il taglio sparisce sotto il sapone.',
+  team: [['A', 'officina'], ['B', 'officina'], ['C', 'pulizie'], ['D', 'cucina']],
+  objects: [['Seghetto da ferro', 'Taglia le sbarre, un po’ per volta. Va riportato.'], ['Sapone', 'Riempie le fessure.']],
+  exit: 'Sulla strada, dalla finestra.',
+});
+phase('Preparazione', 'si ripete finché ogni sbarra è tagliata sopra e sotto');
+step({
+  lv: 'pt', crop: [10.4, 33.4, 31, 45.6], title: 'Via la corrente, si sega', who: 'B, poi A',
+  text: ['B apre la porta del quadro elettrico e stacca la corrente dell’officina. Il capo d’arte esce a cercare l’elettricista e lascia aperta la gabbia degli attrezzi.', 'A prende il seghetto da ferro dal pannello a sagome e sega una sbarra della finestra. Quando il capo d’arte torna, il seghetto è di nuovo sul pannello.'],
+}, g => {
+  g.act(12.4, 42.05, '1 · quadro elettrico', { dx: 1.8, dy: -1.9, a: 'c' });
+  g.tok('B', 13.9, 42.05);
+  g.npcPath([[23.6, 41.8], [24.95, 40.3], [21.9, 40.1], [21.9, 38.15], [15.2, 38.15], [14.6, 37.2], [14.6, 36.1], [16.4, 35.2]], 'K');
+  g.chip(16.4, 35.2, 'K = capo d’arte', { dx: 0.9, n: 1 });
+  g.act(24.3, 43.3, '2 · seghetto', { dx: 2.4, dy: 0 });
+  g.walk([[24.6, 42.5], [24.95, 41.3], [24.5, 40.5], [22.6, 40.7], [21.3, 42.8]], { who: 'A' });
+  g.act(20.5, 44, '3 · sbarra', { dx: -1.2, dy: -0.2, a: 'r' });
+});
+step({
+  lv: 'pt', crop: [-0.4, -0.4, 27, 45.4], title: 'Nascondere il taglio', who: 'C + A',
+  text: ['Un taglio fresco si vede. C fa le pulizie: prende un pezzo di sapone alle docce, attraversa l’Ala B con il carrello e lo passa ad A fra le sbarre della porta dell’officina.', 'A riempie il taglio con il sapone. Al controllo il capo d’arte trova il pannello completo e la finestra intatta.'],
+}, g => {
+  g.act(3, 5.2, 'sapone', { dx: 0.2, dy: -2.2, a: 'c' });
+  g.walk([[3.6, 4.2], [10, 4.75], [11.6, 5.6], [11.8, 11.6], [11.8, 34.4], [13.2, 34.9], [14.6, 34.9]], { who: 'C' });
+  g.act(14.6, 36.4, 'passato fra le sbarre', { dx: 2, dy: -3, a: 'c', r: 8 });
+  g.obj([[15.4, 39.4], [17.6, 40.3], [20.3, 43.2]], { gap: 0 });
+  g.tok('A', 14.8, 38.6);
+  g.act(20.5, 44, 'taglio coperto', { dx: 1.4, dy: -1.4 });
+});
+phase('Fuga', 'tutti e quattro, in orario di lavoro');
+step({
+  lv: 'pt', crop: [8, 23, 31, 45.6], title: 'Arrivano gli altri due', who: 'C + D',
+  text: ['C e D non lavorano in officina. C ci entra con il carrello delle pulizie, per portare via la segatura. D è dentro il carrello, sotto i sacchi: è salito in corridoio, davanti alla cucina.'],
+}, g => {
+  g.act(11.8, 25.4, 'D sale nel carrello', { dx: 1.3, dy: -0.4 });
+  g.walk([[11.8, 26], [11.8, 34.6], [13.4, 35.2], [14.4, 35.6], [14.6, 37.4], [17, 39.9]], { who: 'C' });
+  g.tok('D', 18.5, 40.3, { hid: true });
+  g.tok('A', 20.9, 42.6).tok('B', 15.2, 42.4);
+  g.npc('K', 24, 42);
+  g.chip(18.5, 40.3, 'D nascosto nel carrello', { dx: 0.4, dy: -1.6, a: 'c', n: 1 });
+});
+step({
+  lv: 'pt', crop: [10.4, 33.4, 31, 46.4], title: 'Via le sbarre', who: 'tutti e quattro',
+  text: ['B stacca la corrente un’ultima volta e il capo d’arte esce. Le sbarre sono già tagliate: A e C le tolgono in due, perché sono pesanti e non devono cadere.', 'Fuori dalla finestra c’è la strada. L’altana guarda i tetti, non il marciapiede.'],
+}, g => {
+  g.act(12.4, 42.05, '1 · quadro elettrico', { dx: 1.8, dy: -1.9, a: 'c' });
+  g.tok('B', 13.9, 42.05);
+  g.npcPath([[23.6, 41.8], [24.95, 40.3], [21.9, 40.1], [21.9, 38.15], [15.2, 38.15], [14.6, 37.2], [14.6, 36.1], [16.4, 35.2]], 'K');
+  g.act(20.5, 44, '2 · sbarre', { dx: 2.2, dy: -1.2 });
+  g.tok('A', 19.4, 43).tok('C', 21.6, 43).tok('D', 22.4, 41.7);
+  g.walk([[20.5, 44.2], [20.5, 46]]);
+});
 
-/* ---------------- legenda del simulatore ---------------- */
-const cat = (k, nome, forma) => `<li data-cat="${k}"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true">${forma}</svg><span>${nome}</span><b>0</b></li>`;
-const cerchio = v => `<circle cx="8" cy="8" r="5.5" style="fill:var(${v})"/>`;
-const quadro = (v, cavo) => cavo ? `<rect x="3" y="3" width="10" height="10" style="fill:var(--sheet);stroke:var(${v});stroke-width:2.5"/>` : `<rect x="2.5" y="2.5" width="11" height="11" style="fill:var(${v})"/>`;
-const legendaSim = [
-  cat('lavoro', 'Al lavoro', cerchio('--c-lavoro')), cat('libero', 'Tempo libero', cerchio('--c-libero')), cat('pasto', 'In mensa', cerchio('--c-pasto')),
-  cat('aria', 'Ora d’aria', cerchio('--c-aria')), cat('cella', 'In cella', cerchio('--c-cella')), cat('visita', 'Colloquio o scorta', `${cerchio('--c-visita')}`),
-  cat('pattuglia', 'Agenti di pattuglia', quadro('--cam')), cat('posto', 'Agenti al posto fisso', quadro('--c-posto', true)), cat('indagine', 'Agenti su un rumore', quadro('--accent')),
-  cat('pausa', 'Agenti in pausa', quadro('--c-pausa', true)), cat('visitatore', 'Visitatori', `<rect x="4" y="4" width="8" height="8" transform="rotate(45 8 8)" style="fill:var(--c-visita)"/>`),
+/* ================= HTML ================= */
+const stepHtml = (r, s) => `
+<article class="step${s.wide ? ' wide' : ''}" id="via-${r.n}-${s.n}">
+  <header class="step-head"><span class="tavno">${r.n}.${s.n}</span><h3>${esc(s.title)}</h3><p class="meta">${esc(LV[s.lv].name)} · ${esc(s.who)}</p>${key(s.lv, s.crop)}</header>
+  <figure><div class="plan-scroll">${s.svg}</div></figure>
+  ${s.text.map(t => `<p class="cap">${esc(t)}</p>`).join('\n  ')}
+</article>`;
+
+const routeHtml = r => {
+  const out = [];
+  let open = false;
+  for (const it of r.items) {
+    if (it.phase) {
+      if (open) out.push('</div>');
+      out.push(`<h3 class="phase">${esc(it.phase)}<span>${esc(it.note)}</span></h3>\n<div class="steps">`);
+      open = true;
+    } else out.push(stepHtml(r, it));
+  }
+  if (open) out.push('</div>');
+  return `
+<section class="route" id="via-${r.n}">
+  <header class="route-h"><span class="tavno">VIA ${r.n}</span><h2>${esc(r.name)}</h2></header>
+  <p class="route-p">${esc(r.trick)}</p>
+  <div class="card">
+    <section><h3>Chi lavora dove</h3><ul>${r.team.map(([l, j]) => `<li><span class="who">${l}</span>${esc(j)}</li>`).join('')}</ul></section>
+    <section><h3>Oggetti, con la descrizione che si legge passandoci sopra</h3><ul>${r.objects.map(([o, d]) => `<li><span><b>${esc(o)}.</b> ${esc(d)}</span></li>`).join('')}</ul></section>
+    <section><h3>Si esce</h3><ul><li>${esc(r.exit)}</li><li>${r.items.filter(i => !i.phase).length} passi</li></ul></section>${r.times ? `
+    <section><h3>Gli orari che contano</h3><ul>${r.times.map(([t, d]) => `<li><span class="hh">${t}</span>${esc(d)}</li>`).join('')}</ul></section>` : ''}
+  </div>${r.clues ? `
+  <div class="clues-wrap"><table class="clues">
+    <caption>Gli indizi: senza questi, i giocatori non hanno motivo di fare i passi che seguono</caption>
+    <thead><tr><th scope="col">Dove</th><th scope="col">Che cosa si trova</th><th scope="col">Che cosa fa capire</th></tr></thead>
+    <tbody>${r.clues.map(([w, t, l]) => `<tr><th scope="row">${esc(w)}</th><td>${esc(t)}</td><td>${esc(l)}</td></tr>`).join('')}</tbody>
+  </table></div>` : ''}${r.lines ? `
+  <h3 class="phase">Che cosa dicono<span>le frasi che i personaggi dicono quando ci si parla</span></h3>
+  <div class="card lines">${r.lines.map(([w, n, l]) => `
+    <section><h3>${esc(w)}</h3><p class="when">${esc(n)}</p><ul>${l.map(q => `<li>${esc(q)}</li>`).join('')}</ul></section>`).join('')}
+  </div>` : ''}
+  ${out.join('\n')}
+</section>`;
+};
+
+const leg = (svg, label) => `<li><svg class="lgs" viewBox="0 0 56 26" width="56" height="26" aria-hidden="true">${svg}</svg><span>${label}</span></li>`;
+const legend = [
+  leg('<g class="tk"><circle cx="28" cy="13" r="10" stroke-width="1.6"/><text x="28" y="17.2" text-anchor="middle" font-size="12">A</text></g>', 'Giocatore (A, B, C, D)'),
+  leg('<g class="tk hid"><circle cx="28" cy="13" r="10" stroke-width="1.6" stroke-dasharray="3 2.4"/><text x="28" y="17.2" text-anchor="middle" font-size="12">C</text></g>', 'Giocatore nascosto in un carrello o in una cesta'),
+  leg('<path class="rt-walk" d="M4 13L46 13" stroke-width="2.6" marker-end="url(#ah-a)"/>', 'Dove va un giocatore'),
+  leg('<path class="rt-obj" d="M4 13L46 13" stroke-width="2.4" stroke-dasharray="2 6" marker-end="url(#ah-a)"/>', 'Dove va un oggetto'),
+  leg('<circle class="act" cx="28" cy="13" r="10" stroke-width="1.8"/>', 'Punto in cui si prende o si usa qualcosa'),
+  leg('<g class="np"><rect x="19" y="4" width="18" height="18" rx="3" stroke-width="1.4"/><text x="28" y="17" text-anchor="middle" font-size="11.5">T</text></g>', 'Personale del carcere'),
+  leg('<path class="rt-npc" d="M4 13L46 13" stroke-width="2.2" stroke-dasharray="7 5" marker-end="url(#ah-n)"/>', 'Dove va il personale'),
 ].join('');
 
-/* ---------------- pagina ---------------- */
-const css = leggi('style.css') + '\n' + leggi('style2.css') + '\n' + leggi('routine/stile.css');
-const nDet = R.detenuti.length, nLav = R.detenuti.filter(d => d.lavoro).length;
-const html = `<title>Routine di detenuti e agenti</title>
+const css = ['style.css', 'style2.css', 'style3.css'].map(n => fs.readFileSync(path.join(__dirname, n), 'utf8')).join('\n');
+const total = routes.reduce((n, r) => n + r.items.filter(i => !i.phase).length, 0);
+const html = `<title>Quattro vie di fuga</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@600;800&family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
 <style>
 ${css}
 </style>
+<svg class="plan defs" aria-hidden="true" focusable="false"><defs>
+<marker id="ah-a" viewBox="0 0 10 10" refX="7.5" refY="5" markerWidth="4" markerHeight="4" orient="auto"><path class="ah-a" d="M0 0.5L10 5L0 9.5z"/></marker>
+<marker id="ah-n" viewBox="0 0 10 10" refX="7.5" refY="5" markerWidth="4" markerHeight="4" orient="auto"><path class="ah-n" d="M0 0.5L10 5L0 9.5z"/></marker>
+</defs>
+${symbols}
+</svg>
 <div class="page">
 <header class="top">
   <p class="eyebrow">Level design · escape room cooperativa per 4</p>
-  <h1>Routine di detenuti e agenti</h1>
-  <p class="lead">Che cosa fanno, ora per ora, i ${nDet} detenuti e i ${R.agenti.length} agenti del carcere a corte, e come cambiano idea quando succede qualcosa. Tutto quello che c’è in questa pagina viene da un solo file di dati, lo stesso che muove la simulazione qui sotto sulle piante dei quattro livelli.</p>
-  <dl class="brief">
-    <div><dt>Orario fisso</dt><dd>La giornata è divisa in ${R.fasce.length} fasce; ognuna dice a ciascuno che cosa fare. Un minuto di gioco dura ${R.tempo.secondiPerMinuto} secondi.</dd></div>
-    <div><dt>Mansioni in loop</dt><dd>${nLav} lavoranti ripetono un ciclo di passi (prendi, porta, posa) che consuma e riempie scorte condivise: piatti, casse, biancheria.</dd></div>
-    <div><dt>Interruzioni con ripresa</dt><dd>Un rumore, una visita o la curiosità si mettono sopra la routine; finito, la routine riparte dal passo in cui era.</dd></div>
-    <div><dt>Visite</dt><dd>Quando arriva un visitatore le due pattuglie libere più vicine si fermano: una perquisisce il detenuto, l’altra controlla il visitatore.</dd></div>
-  </dl>
+  <h1>Quattro vie di fuga</h1>
+  <p class="lead">Ogni via è raccontata a tavole, una per passo, sulle piante del carcere: dove sta ogni giocatore, che cosa prende, dove lo porta. In tutto ${total} tavole. Le lettere A, B, C e D sono i quattro giocatori.</p>
+  <nav class="toc" aria-label="Indice delle vie">
+    ${routes.map(r => `<section><h3>Via ${r.n}</h3><ol><li><a href="#via-${r.n}"><span class="ix-t">${esc(r.name)}</span></a></li></ol></section>`).join('\n    ')}
+  </nav>
 </header>
 
-<article class="sheet sim" id="sim">
-  <header class="sheet-head"><span class="tavno">SIM</span><h2>La giornata, in movimento</h2><p class="meta">1 minuto di gioco = ${R.tempo.secondiPerMinuto} s · griglia di navigazione da 25 cm</p></header>
-  <div class="sim-bar">
-    <div class="sim-clock"><span id="sim-ora" class="orologio">10:44</span><span id="sim-fascia" class="fascia-now">Ora d’aria</span></div>
-    <div class="seg" role="group" aria-label="Velocità">
-      <button class="btn" type="button" data-vel="0" aria-pressed="false">Pausa</button><button class="btn" type="button" data-vel="1" aria-pressed="false">1×</button><button class="btn" type="button" data-vel="4" aria-pressed="true">4×</button><button class="btn" type="button" data-vel="16" aria-pressed="false">16×</button><button class="btn" type="button" data-vel="60" aria-pressed="false">60×</button>
-    </div>
-    <label class="vai"><span>Salta a</span><select id="sim-vai"><option value="">fascia…</option>${R.fasce.filter(f => f.id !== 'notte').map(f => `<option value="${f.da === '07:00' ? '07:01' : f.da}">${f.da} ${esc(f.nome)}</option>`).join('')}<option value="12:36">12:36 Pranzo, arriva il turno B</option><option value="14:34">14:34 Primo visitatore</option><option value="21:40">21:40 Notte</option></select></label>
-    <div class="seg" role="group" aria-label="Piano">${['s', 'pt', 'p1', 't'].map(k => `<button class="btn" type="button" data-piano-btn="${k}" aria-pressed="${k === 'pt'}">${k === 'pt' ? 'PT' : k.toUpperCase()} <small>0</small></button>`).join('')}</div>
-  </div>
-  <div class="sim-bar sim-bar2">
-    <div class="seg" role="group" aria-label="Oggetto da lanciare"><span class="seg-l">Clic sulla pianta lancia</span>${R.rumori.map(r => `<button class="btn" type="button" data-rumore="${r.id}" aria-pressed="${r.id === 'vassoio'}">${esc(r.nome)} · ${r.raggio} m</button>`).join('')}</div>
-    <button class="btn accent" type="button" id="sim-visita">Arriva un visitatore</button>
-    <button class="btn" type="button" id="sim-ronde" aria-pressed="false">Mostra le ronde</button>
-  </div>
-  <div class="sim-main">
-    <div class="sim-pianta">${piante}<canvas id="sim-tela" aria-label="Persone sulla pianta: clic su una persona per seguirla, clic altrove per lanciare un oggetto rumoroso"></canvas></div>
-    <aside class="sim-lato">
-      <section class="sim-scheda" id="sim-scheda" hidden>
-        <div class="sch-h"><h3 id="sim-nome"></h3><button class="btn mini" type="button" id="sim-chiudi">Chiudi</button></div>
-        <p id="sim-ruolo" class="sch-ruolo"></p>
-        <p class="sch-adesso"><span>Adesso</span><span id="sim-adesso"></span></p>
-        <p class="sch-adesso"><span>Dove</span><span id="sim-dove"></span></p>
-        <h4>Pila dei comportamenti</h4>
-        <ol id="sim-pila" class="pila"></ol>
-        <label class="segui"><input type="checkbox" id="sim-segui" checked> cambia piano con lui</label>
-      </section>
-      <section><h4>Chi c’è adesso</h4><ul class="conti">${legendaSim}</ul></section>
-      <section class="sim-reg"><h4>Registro</h4><ol id="sim-log" class="log"></ol></section>
-    </aside>
-  </div>
-  <p class="sim-nota">Clic su una persona per seguirla: il pannello mostra che cosa fa e la sua pila di comportamenti, la pianta il percorso che sta facendo. Clic in un punto vuoto per lanciare l’oggetto scelto: l’anello mostra il raggio massimo, ma il rumore si propaga solo a piedi, attraverso porte e corridoi. La simulazione parte alle 10:44, durante l’ora d’aria: “Salta a” la rifà partire da un’altra ora.</p>
-</article>
+<section class="legend" aria-label="Legenda dei segni"><h3>Legenda</h3><ul>${legend}</ul></section>
 
-<article class="sheet" id="orario">
-  <header class="sheet-head"><span class="tavno">24 H</span><h2>Orario della giornata</h2><p class="meta">fasce dalle 07:00 alle 21:30 · poi notte</p></header>
-  <div class="striscia-wrap" aria-hidden="true"><div class="striscia">${striscia}</div><div class="tacche">${tacche}</div></div>
-  <div class="tab-wrap"><table class="tab"><thead><tr><th scope="col">Fascia</th><th scope="col">Detenuti</th><th scope="col">Agenti: che cosa cambia</th></tr></thead><tbody>${orarioRighe}</tbody></table></div>
-  <div class="notes"><section><h3>Come si sceglie che cosa fare</h3><p>Ogni mezzo secondo il gioco guarda la fascia in corso e ricava per ciascuno la routine attesa. Per un lavorante vale prima la sua mansione, se quella fascia è nei suoi turni; poi la regola della fascia (conta, ora d’aria, pasto, socialità in sezione). Chi non lavora sceglie un’attività di tempo libero. Se la routine attesa cambia, quella vecchia finisce il passo in corso quando ha in mano qualcosa (un piatto, una cassa), altrimenti si ferma subito.</p></section>
-  <section><h3>Turni in mensa</h3><p>Le celle da C1 a C12 mangiano nel turno A, all’inizio della fascia; le celle da C13 a C24 nel turno B, ${R.mensa.turni.B.ritardo.pranzo} minuti dopo a pranzo e a cena, ${R.mensa.turni.B.ritardo.colazione} a colazione. I quattro lavoranti di cucina mangiano in cucina a fine servizio. I giocatori stanno nelle celle C4 e C5 e mangiano con il turno A.</p></section></div>
-</article>
+<section class="rules" aria-label="Regole comuni">
+  <section><h3>Le azioni</h3><ul>
+    <li>Prendere, posare o passare un oggetto, anche fra le sbarre.</li>
+    <li>Lanciare o lasciar cadere un oggetto: fa rumore, e chi lo sente va a vedere. Sul morbido non fa rumore.</li>
+    <li>Usare un oggetto su qualcosa.</li>
+    <li>Parlare con un personaggio.</li>
+    <li>Portare o sollevare in due.</li>
+    <li>Nascondersi in un carrello, oppure spingerlo.</li>
+    <li>Fare la scaletta per salire.</li>
+    <li>Colpire: a pugni, o con un oggetto contundente che si ha in mano.</li>
+  </ul></section>
+  <section><h3>Il carcere</h3><ul>
+    <li><b>Lavori e divise.</b> All’inizio ognuno sceglie dove lavorare: officina, cucina, lavanderia o pulizie. La divisa dice dove può stare: fuori posto, un agente o una telecamera che lo vede dà l’allarme. Chi fa le pulizie gira per i corridoi, anche quelli degli agenti, ma non entra nelle loro stanze.</li>
+    <li><b>Attrezzi contati.</b> In officina e in cucina ogni attrezzo ha la sua sagoma. Se al controllo ne manca uno, gli agenti perquisiscono i detenuti che incrociano e sequestrano gli oggetti rubati.</li>
+    <li><b>Guasti e rumori.</b> Acqua chiusa, corrente staccata, un allarme o un rumore fanno spostare qualcuno per un po’.</li>
+    <li><b>Botte.</b> Chi viene colpito va a terra per un po’, più a lungo se il colpo è dato con un oggetto. Un detenuto a terra viene portato in infermeria. Colpire qualcuno del personale fa scattare l’allarme, a meno che nessuno lo veda e nessuno lo trovi.</li>
+  </ul></section>
+  <section><h3>Come si capisce che cosa fare</h3><ul>
+    <li><b>Descrizioni.</b> Passando il cursore su un oggetto si leggono il nome e a che cosa serve. Esempio: «Piede di porco. Solleva botole e chiusini.»</li>
+    <li><b>Frasi.</b> Ogni personaggio ha le sue frasi e ne dice una per volta, a turno. Certe azioni ne fanno comparire una nuova.</li>
+    <li><b>Orologio (proposta).</b> La partita è una giornata di carcere, dalle 7 alle 17: un minuto vero vale dieci minuti di gioco. Pranzi, controlli e ronde hanno un orario, e i 90 minuti del lassativo durano nove minuti veri.</li>
+  </ul></section>
+</section>
 
-<article class="sheet" id="mansioni">
-  <header class="sheet-head"><span class="tavno">LAVORO</span><h2>Mansioni in loop</h2><p class="meta">${nLav} lavoranti · ${Object.keys(R.mansioni).length} mansioni</p></header>
-  <div class="notes"><section><p>Ogni mansione è un ciclo di passi che si ripete per tutto il turno. Un passo dice dove andare, che cosa si vede fare e per quanto; può prendere o aggiungere qualcosa a una scorta condivisa. Se la scorta è vuota il lavorante aspetta, o sceglie il ramo alternativo: è così che la cucina dipende dai lavapiatti e gli scaricatori dal furgone. I posti (lavelli, sgabelli, docce) si prenotano quando si è a tre metri, così due persone non si fermano mai nello stesso punto.</p></section></div>
-  <div class="mansioni">${mansioni}</div>
-</article>
-
-<article class="sheet" id="mensa">
-  <header class="sheet-head"><span class="tavno">MENSA</span><h2>Il pasto in mensa</h2><p class="meta">${R.mensa.posti} sgabelli · ${R.mensa.scorte.piattiPuliti} piatti · banco da ${R.mensa.scorte.maxBanco} piatti</p></header>
-  <div class="notes">
-    <section><h3>Il detenuto</h3><ol class="seq">${R.mensa.passi.map(p => `<li>${esc(p)}</li>`).join('')}</ol></section>
-    <section><h3>La cucina</h3><p>${esc(R.mensa.cuochi)}</p><p>Il tempo al tavolo è di ${R.mensa.mangiare.pranzo[0]}–${R.mensa.mangiare.pranzo[1]} secondi a pranzo e a cena, ${R.mensa.mangiare.colazione[0]}–${R.mensa.mangiare.colazione[1]} a colazione. Un agente presidia la mensa per tutta la fascia, alternando la sua postazione accanto alla porta a un giro fra i tavoli.</p><p>In prova, su una giornata intera, mangiano in mensa tutti i 40 detenuti che non lavorano in cucina a ogni pasto, e i piatti lavati pareggiano quelli serviti.</p></section>
-  </div>
-</article>
-
-<article class="sheet" id="libero">
-  <header class="sheet-head"><span class="tavno">LIBERO</span><h2>Tempo libero e ora d’aria</h2><p class="meta">attività scelte a caso, pesate sui gusti di ciascuno</p></header>
-  <div class="notes"><section><p>“Di giorno” vuol dire 08:30–12:00 e 14:00–17:30, fuori dall’ora d’aria. Chi non lavora sceglie un’attività fra quelle aperte in quel momento; il peso dice quanto è probabile, il gusto del detenuto lo moltiplica (sportivo, socievole, lettore, solitario, commerciante). Chi ha appena fatto un’attività la sceglie di nuovo con un quarto della probabilità. La durata è in minuti di gioco; finita, se ne sceglie un’altra. La sala visite non si sceglie: ci si va quando arriva un visitatore.</p></section></div>
-  <div class="tab-wrap"><table class="tab"><thead><tr><th scope="col">Attività</th><th scope="col">Dove</th><th scope="col">Quando</th><th scope="col">Durata</th><th scope="col">Peso</th><th scope="col">Gusti</th><th scope="col">Passi</th></tr></thead><tbody>${libRighe}</tbody></table></div>
-  <h3 class="sub">Ora d’aria, ${R.fasce.find(f => f.id === 'aria').da}–${R.fasce.find(f => f.id === 'aria').a}</h3>
-  <div class="notes"><section><p>Escono tutti, lavoranti compresi. Il cortile ha ora un campo da basket con due canestri, sette panche, due panche piane con il bilanciere e un telaio con tre sbarre per le trazioni: sono disegnati anche nelle tavole 1 e 2. Le panche piane e le sbarre hanno una fila; il basket si gioca a tutto campo da quattro giocatori in su.</p></section></div>
-  <div class="tab-wrap"><table class="tab"><thead><tr><th scope="col">Attività</th><th scope="col">Durata</th><th scope="col">Peso</th><th scope="col">Gusti</th><th scope="col">Passi</th></tr></thead><tbody>${ariaRighe}</tbody></table></div>
-</article>
-
-<article class="sheet" id="agenti">
-  <header class="sheet-head"><span class="tavno">AGENTI</span><h2>Agenti: posti, ronde, pause</h2><p class="meta">${R.agenti.length} agenti · ${R.agenti.filter(g => g.pattuglia).length} di pattuglia</p></header>
-  <div class="tab-wrap"><table class="tab"><thead><tr><th scope="col">Agente</th><th scope="col">Ruolo</th><th scope="col">Compito di base</th><th scope="col">Cambi d’orario</th><th scope="col">Se sente un rumore</th></tr></thead><tbody>${agRighe}</tbody></table></div>
-  <div class="notes">
-    <section><h3>Ronde</h3><p>Una ronda è un giro di tappe; a certe tappe l’agente si ferma qualche secondo e guarda in una direzione precisa (dentro la cucina, nella baia, lungo il ballatoio). “Mostra le ronde” le disegna sulla pianta.</p></section>
-    <section><h3>Pausa</h3><p>${esc(R.pausa.descr)}</p></section>
-  </div>
-  <ul class="ronde">${rondeHtml}</ul>
-</article>
-
-<article class="sheet" id="reazioni">
-  <header class="sheet-head"><span class="tavno">REAZIONI</span><h2>Routine dinamiche</h2><p class="meta">interruzioni a pila con priorità</p></header>
-  <div class="notes">
-    <section><h3>La pila</h3><p>Ogni persona ha una pila di comportamenti. In fondo sta la routine dell’orario; sopra si impilano le interruzioni. Un comportamento si impila solo se ha priorità più alta di quello in cima. Quando finisce si toglie, e quello di sotto riprende: se stava camminando ricalcola il percorso dal punto in cui si trova verso la stessa meta.</p>
-    <div class="tab-wrap"><table class="tab"><thead><tr><th scope="col">Priorità</th><th scope="col">Comportamento</th><th scope="col">Esempi</th></tr></thead><tbody>${prioRighe}</tbody></table></div></section>
-    <section><h3>Rumore</h3><p>${esc(R.reazioni.udito)}</p>
-    <div class="tab-wrap"><table class="tab"><thead><tr><th scope="col">Oggetto</th><th scope="col">Si sente fino a</th><th scope="col">Agenti mandati</th></tr></thead><tbody>${rumoriRighe}</tbody></table></div>
-    <ol class="seq">
-      <li>Le pattuglie che lo sentono, ordinate per distanza a piedi: va la più vicina (le due più vicine per il bidone).</li>
-      <li>L’agente corre sul punto, ispeziona ${R.reazioni.ispezione.punti} punti a meno di ${String(R.reazioni.ispezione.raggio).replace('.', ',')} m guardandosi intorno, poi torna alla sua routine.</li>
-      <li>Se mentre controlla cade un altro rumore a meno di ${R.reazioni.unione} m, si sposta su quello invece di chiamare un secondo agente.</li>
-      <li>${esc(R.reazioni.radio)}</li>
-      <li>${esc(R.reazioni.telecamere.descr)}</li>
-      <li>I detenuti a meno di ${R.reazioni.curiosita.raggio} m si girano verso il rumore per qualche secondo e poi continuano.</li>
-    </ol>
-    <p>${esc(R.reazioni.ripresa)}</p></section>
-  </div>
-</article>
-
-<article class="sheet" id="visite">
-  <header class="sheet-head"><span class="tavno">VISITE</span><h2>Protocollo delle visite</h2><p class="meta">${R.visite.orario.join('–')} · programmate alle ${R.visite.programmate.join(', ')} · colloquio di ${R.visite.durata} minuti</p></header>
-  <div class="notes"><section><ol class="seq">${visitePassi}</ol></section>
-  <section><h3>Le stanze</h3><p>Il visitatore percorre solo atrio, controllo visitatori e sala visite; non vede mai il corridoio dell’Ala D. Il detenuto passa dal corridoio alla stanza di perquisizione e da lì alla sala visite, dalla porta a sbarre. Il detenuto da visitare è uno qualunque che in quel momento non sia in mensa, in conta o già in colloquio: il suo agente lo va a prendere dove si trova, anche al primo piano o nel sotterraneo.</p><p>Se arriva un visitatore quando non ci sono due pattuglie libere, aspetta sulla panca dell’atrio. Fuori orario (notte e conte) la portineria lo rimanda indietro.</p></section></div>
-</article>
-
-<article class="sheet" id="agganci">
-  <header class="sheet-head"><span class="tavno">GIOCO</span><h2>Agganci di gioco</h2><p class="meta">quello che i giocatori possono leggere e sfruttare</p></header>
-  <div class="notes"><section><ol class="hooks">${agganci.map(a => `<li>${esc(a)}</li>`).join('')}</ol></section></div>
-</article>
-
-<article class="sheet" id="codice">
-  <header class="sheet-head"><span class="tavno">CODICE</span><h2>Per chi programma il gioco</h2><p class="meta">strumenti/routine/</p></header>
-  <div class="notes">
-    <section><h3>File</h3><ul class="plain">
-      <li><code>dati.js</code> orario, luoghi, mansioni, attività, agenti, ronde, rumori, visite. Si cambia qui.</li>
-      <li><code>motore.js</code> navigazione e comportamenti. Gira nel browser e in Node.</li>
-      <li><code>prova.js</code> controlla che ogni luogo sia raggiungibile e simula una giornata intera: pasti, ora d’aria, notte, un rumore, tre visite.</li>
-      <li><code>../gen4.js</code> rigenera questa pagina dagli stessi dati.</li>
-    </ul></section>
-    <section><h3>Come funziona</h3><p>Ogni piano è una griglia da 25 cm ricavata dai muri, dalle aperture e dagli arredi delle piante (tavoli, letti, banchi, macchine). Ci sono tre griglie per piano: gli agenti vanno ovunque, i detenuti non entrano nelle zone degli agenti, i visitatori stanno in atrio, controllo e sala visite. I percorsi si trovano con A* e si accorciano tagliando gli angoli; fra i piani si passa da scale e montacarichi, ognuno con il suo tempo e con chi lo può usare. Ogni comportamento è una coroutine: si scrive come una sequenza (“vai, aspetta, prendi”) e si ferma a ogni fotogramma, così la pila può sospenderlo e riprenderlo.</p></section>
-    <section><h3>Semplificazioni</h3><p>Le persone non si scontrano fra loro: due che si incrociano si attraversano. Porte e cancelli sono sempre aperti per chi ha diritto di passare. I giocatori non sono simulati, le celle dell’isolamento sono vuote e il capo d’arte dell’officina non c’è. Nel gioco vero servono l’evitamento fra persone e le serrature comandate dalla sala controllo.</p></section>
-  </div>
-</article>
+${routes.map(routeHtml).join('\n')}
 </div>
-<script>
-${leggi('arredi-cortile.js')}
-${leggi('routine/dati.js')}
-${leggi('routine/motore.js')}
-window.GEO_PIANTE = ${JSON.stringify(GEO)};
-window.SCALA_PIANTE = ${JSON.stringify(SCALA)};
-${leggi('routine/interfaccia.js')}
-</script>
 `;
-const out = path.join(__dirname, 'routine-detenuti-agenti.html');
+const out = path.join(__dirname, 'vie-di-fuga.html');
 fs.writeFileSync(out, html);
-console.log('ok', out, html.length);
+publish('4-vie-di-fuga.html', html);
+console.log('ok', out, html.length, total, 'tavole');

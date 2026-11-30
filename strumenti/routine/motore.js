@@ -465,7 +465,7 @@
         while ((M.scorte[p.metti] || 0) >= (M.capienza[p.metti] || 1e9)) { a.desc = 'aspetta che si liberi posto: ' + testo(M, p.fai); a.anim = 'fermo'; yield; }
         M.scorte[p.metti] = (M.scorte[p.metti] || 0) + (a.preso ? a.carico : 1);
         if (p.metti === 'piattiPuliti') M.stats.piattiLavati += a.carico || 1;
-        if (p.metti === 'deposito' || p.metti === 'viveri') M.stats.casse++;
+        if (p.metti === 'deposito' || p.metti === 'viveri') M.stats.casse += a.preso ? a.carico : 1;
         a.preso = null; a.carico = 0;
       }
       if (p.mettiTutto) { M.scorte[p.mettiTutto] = (M.scorte[p.mettiTutto] || 0) + (a.carico || 0); a.preso = null; a.carico = 0; }
@@ -667,7 +667,7 @@
     a.desc = 'va al suo posto: ' + M.R.luoghi[c.luogo].nome;
     yield* vai(M, a, p);
     a.anim = c.scruta ? 'guarda' : 'seduto';
-    a.desc = c.telecamere ? 'guarda i monitor delle telecamere' : c.scruta ? 'scruta i tetti e il cortile' : 'al suo posto: ' + M.R.luoghi[c.luogo].nome;
+    a.desc = c.fai || (c.telecamere ? 'guarda i monitor delle telecamere' : c.scruta ? 'scruta i tetti e il cortile' : 'al suo posto: ' + M.R.luoghi[c.luogo].nome);
     const d0 = p.dir || 0;
     for (;;) {
       if (c.scruta) a.dir = rad(d0 + 55 * Math.sin(M.t / 4));
@@ -687,15 +687,27 @@
       i = (i + 1) % T.length;
     }
   }
-  function* pausaAgente(M, a, b) {
-    const k = M.prenota(M.R.pausa.luogo, a);
-    try {
-      a.desc = 'va in pausa al ristoro agenti';
-      if (k >= 0) yield* vai(M, a, M.punto(M.R.pausa.luogo, k));
-      a.desc = M.R.pausa.fai; a.anim = 'seduto';
-      for (;;) yield;
-    } finally { M.libera(M.R.pausa.luogo, k, a); }
+  // pausa e pranzo: soste una dopo l'altra nelle stanze del personale; l'ultima dura finché non finisce la finestra d'orario
+  function* soste(M, a, passi) {
+    for (let i = 0; i < passi.length; i++) {
+      const p = passi[i], ultima = i === passi.length - 1;
+      if (p.prob != null && M.caso() * 100 >= p.prob) continue;
+      if (p.passi) { yield* soste(M, a, p.passi); continue; }
+      const q = p.tra ? (M.scegli(p.tra.filter(o => M.liberi(o.luogo) > 0)) || p.tra[0]) : p;
+      const k = M.prenota(q.luogo, a);
+      if (k < 0 && !ultima) continue; // occupato: salta questa sosta
+      try {
+        a.desc = 'va: ' + M.R.luoghi[q.luogo].nome;
+        yield* vai(M, a, M.punto(q.luogo, Math.max(0, k)));
+        a.desc = q.fai; a.anim = q.anim || 'fermo';
+        if (q.durata) yield* aspetta(M, a, M.rnd(q.durata));
+        else for (;;) yield;
+      } finally { M.libera(q.luogo, k, a); }
+    }
+    a.desc = 'in pausa'; a.anim = 'fermo';
+    for (;;) yield;
   }
+  function* pausaAgente(M, a, b, c) { yield* soste(M, a, (c.tipo === 'pranzo' ? M.R.pranzo : M.R.pausa).passi); }
 
   /* ---------- interruzioni ---------- */
   function* curiosita(M, a, b, ev) {
@@ -703,12 +715,20 @@
     yield* aspetta(M, a, M.rnd(M.R.reazioni.curiosita.secondi));
   }
   function* indagine(M, a, b, ind) {
-    const R = M.R, I = R.reazioni.ispezione;
+    const R = M.R, I = R.reazioni.ispezione, x0 = a.x, y0 = a.y;
+    const lontano = () => ind.limite && Math.hypot(a.x - x0, a.y - y0) >= ind.limite;
     for (;;) {
       const ver = ind.ver;
       a.desc = 'ha sentito un rumore: va a controllare (' + M.nomeLuogo(ind.piano, ind.x, ind.y) + ')';
-      const ok = yield* vai(M, a, { piano: ind.piano, x: ind.x, y: ind.y }, { vel: R.velocita[I.velocita], anim: 'corre', finche: () => ind.ver === ver });
+      const ok = yield* vai(M, a, { piano: ind.piano, x: ind.x, y: ind.y }, { vel: R.velocita[I.velocita], anim: 'corre', finche: () => ind.ver === ver && !lontano() });
       if (ind.ver !== ver) continue;
+      if (lontano()) {
+        // non lascia il posto scoperto: si ferma a metà strada e guarda
+        a.anim = 'guarda'; a.dir = Math.atan2(ind.y - a.y, ind.x - a.x); a.desc = 'si ferma a metà strada e guarda verso il rumore';
+        yield* aspetta(M, a, M.rnd(I.sosta) * 2);
+        ind.meta = true;
+        break;
+      }
       if (!ok) break;
       // ispezione attorno al punto
       let spostato = false;
@@ -731,7 +751,8 @@
     }
     ind.finita = true;
     const sotto = a.stack[a.stack.length - 2];
-    M.log(a.nome + ': niente di strano, riprende ' + (sotto ? '«' + sotto.etichetta + '»' : 'il suo giro') + '.', 'rumore');
+    if (ind.meta) M.log(a.nome + ' si ferma a metà strada, guarda e torna indietro: non lascia il posto scoperto.', 'rumore');
+    else M.log(a.nome + ': niente di strano, riprende ' + (sotto ? '«' + sotto.etichetta + '»' : 'il suo giro') + '.', 'rumore');
   }
 
   /* ---------- visite ---------- */
@@ -800,6 +821,11 @@
   }
   function* colloquio(M, a, b, v) {
     restituisci(M, a); b.riavvia = true;
+    // scortato, passa dove passa l'agente: i cancelli li apre lui. Senza scorta farebbe il giro lungo dal blocco celle
+    a.profilo = 'agente';
+    try { yield* colloquioScortato(M, a, v); } finally { a.profilo = 'detenuto'; }
+  }
+  function* colloquioScortato(M, a, v) {
     a.desc = 'segue ' + v.agD.nome + ' verso la sala visite';
     yield* segui(M, a, v.agD, { finche: () => !v.agDPerq, dist: 1.1, vel: M.R.velocita.scorta });
     a.desc = 'entra in perquisizione'; yield* vai(M, a, M.punto('perquisizione.detenuto', 0));
@@ -812,6 +838,7 @@
     v.detPronto2 = true; a.anim = 'perquisito'; a.desc = 'perquisizione di uscita';
     while (!v.detLibero) yield;
     a.desc = 'riprende la sua giornata';
+    a.route = null; a.tok = null; // il percorso da qui in poi lo rifà col suo profilo
   }
 
   /* =================== gestione delle pile =================== */
@@ -838,7 +865,7 @@
     const rel = (m - hhmm(F.da) + 1440) % 1440, dur = (hhmm(F.a) - hhmm(F.da) + 1440) % 1440;
     if (F.tipo === 'notte') return { chiave: 'notte', nome: 'Notte in cella', crea: notte };
     if (a.mansione) {
-      const t = a.mansione.turni.find(t => t.fasce.includes(F.id) && (!t.da || m >= hhmm(t.da)) && (!t.a || m < hhmm(t.a)) && (t.finoA == null || rel < dur + t.finoA) && (t.ultimi == null || rel >= dur - t.ultimi));
+      const t = a.mansione.turni.find(t => t.fasce.includes(F.id) && (!t.da || m >= hhmm(t.da)) && (!t.a || m < hhmm(t.a)) && (t.finoA == null || rel < dur + t.finoA) && (t.ultimi == null || rel >= dur - t.ultimi) && (!t.se || this.valuta(t.se, a)));
       if (t) {
         const c = a.mansione.cicli[t.ciclo];
         return { chiave: 'lavoro:' + t.ciclo, nome: a.mansione.nome + ' · ' + c.nome, morbido: true, crea: (M, aa, bb) => lavoro(M, aa, bb, t.ciclo) };
@@ -856,14 +883,19 @@
   };
   P.compitoAgente = function (a) {
     const F = this.fascia, m = this.minuto() % 1440;
-    for (const o of a.dati.orario || []) if ((o.fasce && o.fasce.includes(F.id)) || (o.da && inFascia(m, hhmm(o.da), hhmm(o.a)))) return o.compito;
+    for (const o of a.dati.orario || []) {
+      if (o.fasce && !o.fasce.includes(F.id)) continue;
+      if (o.da && !inFascia(m, hhmm(o.da), hhmm(o.a))) continue;
+      if (o.se && !this.valuta(o.se, a)) continue;
+      return o.compito;
+    }
     return a.dati.base;
   };
   P.attesaAgente = function (a) {
     const c = this.compitoAgente(a), R = this.R;
     if (c.tipo === 'posto') return { chiave: 'posto:' + c.luogo, nome: a.ruolo, compito: c, reagisce: c.reagisce, crea: (M, aa, bb) => posto(M, aa, bb, c) };
     if (c.tipo === 'ronda') return { chiave: 'ronda:' + c.percorso, nome: R.percorsi[c.percorso].nome, compito: c, reagisce: c.reagisce, crea: (M, aa, bb) => ronda(M, aa, bb, c), etichetta: R.percorsi[c.percorso].nome.charAt(0).toLowerCase() + R.percorsi[c.percorso].nome.slice(1) };
-    if (c.tipo === 'pausa') return { chiave: 'pausa', nome: 'Pausa al ristoro', compito: c, reagisce: false, crea: pausaAgente };
+    if (c.tipo === 'pausa' || c.tipo === 'pranzo') return { chiave: 'pausa:' + c.tipo, nome: c.tipo === 'pranzo' ? 'Pranzo nella sala ristoro' : 'Pausa nella sala ristoro', compito: c, reagisce: false, crea: (M, aa, bb) => pausaAgente(M, aa, bb, c) };
     throw new Error('compito sconosciuto');
   };
   P.aggiornaRoutine = function (forza) {
@@ -906,11 +938,14 @@
     const g = this.griglia(a.piano, 'agente'), k = libero(g, a.x, a.y, 4);
     return k >= 0 && campo.has(k) ? campo.get(k) : Infinity;
   };
-  P.disponibile = function (g, prioMax = 3) {
-    if (g.tipo !== 'agente' || !g.dati.pattuglia || g.transito || g.via) return false;
+  // chi può lasciare quello che fa per un rumore o una visita. Chi ha 'vicino' (l'agente dell'isolamento) risponde
+  // solo a un rumore che sente lui, sul suo piano, e non si allontana dal posto più di quei metri
+  P.disponibile = function (g, prioMax = 3, piano = null) {
+    if (g.tipo !== 'agente' || g.transito || g.via) return false;
+    if (!g.dati.pattuglia && !(g.dati.vicino && piano === g.piano)) return false;
     const top = g.stack[g.stack.length - 1], base = g.stack[0];
     if (!top || top.prio >= prioMax) return false;
-    if (base.chiave === 'pausa') return false;
+    if (base.chiave.startsWith('pausa')) return false;
     return top.prio > 0 || base.reagisce;
   };
   P.rumore = function (piano, x, y, tipoId) {
@@ -931,7 +966,7 @@
       this.log(tipo.nome + ' (' + dove + '): ' + attiva.agente.nome + ', che stava già controllando lì vicino, si sposta sul nuovo punto.', 'rumore');
       return ev;
     }
-    const pattuglie = sentono.filter(o => this.disponibile(o.a)).sort((p, q) => p.d - q.d).slice(0, tipo.agenti);
+    const pattuglie = sentono.filter(o => this.disponibile(o.a, 3, piano)).sort((p, q) => p.d - q.d).slice(0, tipo.agenti);
     for (const { a, d } of pattuglie) this.manda(a, ev, `${tipo.nome} (${dove}): ${a.nome} lo sente a ${d.toFixed(0)} m a piedi e va a controllare.`);
     if (!pattuglie.length) {
       const fissi = sentono.filter(o => o.a.tipo === 'agente');
@@ -971,7 +1006,7 @@
     return best;
   };
   P.manda = function (g, ev, msg) {
-    const ind = { piano: ev.piano, x: ev.x, y: ev.y, ver: 0, finita: false, agente: g };
+    const ind = { piano: ev.piano, x: ev.x, y: ev.y, ver: 0, finita: false, agente: g, limite: g.dati.vicino || 0 };
     if (!this.interrompi(g, 'indagine', 3, (M, a, b) => indagine(M, a, b, ind), 'controllo di un rumore')) return false;
     this.indagini.push(ind); this.stats.controlli++;
     this.log(msg, 'rumore');
@@ -1087,7 +1122,7 @@
     if (a.tipo === 'agente') {
       if (top.nome === 'indagine') return 'indagine';
       if (top.prio === 4) return 'visita';
-      if (base.chiave === 'pausa') return 'pausa';
+      if (base.chiave.startsWith('pausa')) return 'pausa';
       return base.compito && base.compito.tipo === 'ronda' && base.compito.reagisce ? 'pattuglia' : 'posto';
     }
     if (top.prio === 4) return 'visita';

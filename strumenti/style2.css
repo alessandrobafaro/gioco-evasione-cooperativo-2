@@ -39,3 +39,5 @@ table.conn { border-collapse: collapse; width: 100%; min-width: 620px; font-size
 .toc a:hover .ix-t { text-decoration: underline; text-underline-offset: 3px; }
 .toc a:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .lead a { color: inherit; text-underline-offset: 3px; }
+.room { fill: var(--sheet); }
+.roof-box { fill: var(--sheet); stroke: var(--ink); stroke-width: 2; }

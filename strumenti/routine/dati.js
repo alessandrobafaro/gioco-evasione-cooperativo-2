@@ -1,5 +1,5 @@
 // Routine di detenuti e agenti: orario, mansioni, tempo libero, mensa, ora d'aria, ruoli degli agenti,
-// visite e reazioni al rumore. È l'unica fonte: la usano il simulatore (motore.js) e la pagina (gen4.js).
+// visite e reazioni al rumore. È l'unica fonte: la usano il simulatore (motore.js) e la pagina (gen5.js).
 // Coordinate in metri, nello stesso sistema delle planimetrie (origine nell'angolo nord-ovest, y verso sud).
 // Direzioni in gradi: 0 est, 90 sud, 180 ovest, 270 nord.
 (function (root, factory) {
@@ -66,15 +66,16 @@
     ['ballatoi', 'ballatoi', [13, 3.8, 41, 8.2]], ['sala_comune_p1', 'sala comune del primo piano', [0, 0, 10.6, 5.6]],
     ['nodo_ovest_p1', 'nodo ovest del primo piano', [10.6, 3.8, 13, 12]], ['deposito_p1', 'deposito del primo piano', [10.6, 0, 13, 3.8]],
     ['biancheria_p1', 'biancheria del primo piano', [5, 8, 10.6, 12]], ['disimpegno_p1o', 'disimpegno ovest', [5, 5.6, 10.6, 8]], ['s1', 'scala S1', [0, 5.6, 5, 12]],
-    ['tetto_basso', 'tetto basso dell’Ala B', [0, 12, 13, 44]],
+    ['comandante', 'ufficio del comandante', [0, 12, 6.2, 15.7]], ['tetto_basso', 'tetto basso dell’Ala B', [0, 12, 13, 44]],
     ['sala_controllo', 'sala controllo', [43.4, 0, 54, 5.6]], ['sala_controllo_b', 'sala controllo', [41, 0, 43.4, 3.8]],
     ['bussola', 'bussola del piano', [41, 3.8, 43.4, 12]], ['tvcc', 'sala monitor TVCC', [43.4, 8, 49, 12]],
     ['disimpegno_p1', 'disimpegno della sala controllo', [43.4, 5.6, 49, 8]], ['s2', 'scala S2', [49, 5.6, 54, 12]],
     ['corr_c1', 'corridoio agenti', [41, 12, 43.4, 34]], ['armeria', 'armeria', [43.4, 12, 54, 16.5]],
-    ['spogliatoio', 'spogliatoio agenti', [43.4, 16.5, 54, 23.5]], ['ristoro', 'ristoro agenti', [43.4, 23.5, 54, 29.5]],
-    ['comandante', 'ufficio del comandante', [43.4, 29.5, 54, 34]], ['corr_d1', 'corridoio degli uffici', [13, 34, 49.4, 36.4]],
+    ['spogliatoio', 'spogliatoio agenti', [43.4, 16.5, 54, 23.5]], ['ristoro', 'sala ristoro agenti', [43.4, 23.5, 54, 34]],
+    ['corr_d1', 'corridoio degli uffici', [13, 34, 49.4, 36.4]],
     ['archivio', 'archivio', [13, 36.4, 21, 44]], ['direttore', 'ufficio del direttore', [21, 36.4, 30, 44]],
-    ['segreteria', 'segreteria', [30, 36.4, 34.5, 44]], ['s3', 'scala S3', [49.4, 34, 54, 38.6]], ['uffici', 'uffici amministrativi', [34.5, 36.4, 54, 44]],
+    ['segreteria', 'segreteria', [30, 36.4, 34.5, 44]], ['s3', 'scala S3', [49.4, 34, 54, 38.6]], ['uffici', 'uffici amministrativi', [34.5, 36.4, 47.4, 44]],
+    ['bagni_p1', 'bagni del personale', [47.4, 36.4, 54, 44]],
   ].forEach(([id, n, r]) => st('p1', id, n, r));
   [
     ['centrale', 'centrale termica', [0, 0, 10.6, 5.6]], ['contatori', 'locale contatori', [10.6, 0, 13, 3.8]], ['s1', 'scala S1', [0, 5.6, 5, 12]],
@@ -95,7 +96,7 @@
     detenuto: {
       vietate: {
         pt: ['box', 's2', 'corr_d_est', 'controllo', 'portineria', 's3', 'atrio', 'matricola', 'quadro', 's1', 'infermeria', 'degenza'],
-        p1: ['tetto_basso', 'sala_controllo', 'sala_controllo_b', 'bussola', 'tvcc', 'disimpegno_p1', 's2', 'corr_c1', 'armeria', 'spogliatoio', 'ristoro', 'comandante', 'corr_d1', 'archivio', 'direttore', 'segreteria', 's3', 'uffici', 's1', 'deposito_p1'],
+        p1: ['tetto_basso', 'sala_controllo', 'sala_controllo_b', 'bussola', 'tvcc', 'disimpegno_p1', 's2', 'corr_c1', 'armeria', 'spogliatoio', 'ristoro', 'comandante', 'corr_d1', 'archivio', 'direttore', 'segreteria', 's3', 'uffici', 'bagni_p1', 's1', 'deposito_p1'],
         s: ['centrale', 'contatori', 'isolamento', 'pompe', 's1'],
         t: ['altana_no', 'altana_se', 'tetto_a', 'tetto_c', 'tetto_d', 'tetto_basso'],
       },
@@ -158,6 +159,8 @@
   L('dispensa.frigo', 'pt', [[8.25, 32.6, 0]], 'cella frigorifera');
   // baia di carico e deposito
   L('baia.furgone', 'pt', [[4.2, 36.45, 90], [3.5, 36.45, 90], [4.9, 36.45, 90]], 'portellone del furgone');
+  L('baia.montacarichi', 'pt', [[7.9, 42.3, 0]], 'montacarichi della baia');
+  L('montacarichi.fondo', 's', [[7.9, 42.3, 0]], 'montacarichi, al gruppo elettrogeno');
   L('deposito.scaffali', 's', [25.75, 27.25, 28.75, 30.25, 31.75].flatMap(y => [[7.3, y, 180], [4.5, y, 180]]), 'scaffali del deposito');
   // pulizie
   L('pulizie.carrello', 'pt', [[11.8, 1.5, 270], [11.8, 2.6, 270], [11.3, 2.0, 270]], 'ripostiglio delle pulizie');
@@ -211,7 +214,17 @@
   L('isolamento.posto', 's', [[15.1, 9.2, 270]], 'posto agente dell’isolamento');
   L('altana.no', 't', [[1.8, 1.8, 135]], 'altana nord-ovest');
   L('altana.se', 't', [[52.2, 42.2, 225]], 'altana sud-est');
-  L('ristoro.sedie', 'p1', [46.6, 47.5, 48.4].flatMap(x => [[x, 25.45, 90], [x, 27.35, 270]]), 'ristoro agenti');
+  // sala ristoro (primo piano, Ala C): a nord si mangia, a sud ci si riposa
+  L('ristoro.sedie', 'p1', [47, 48.1, 49.2, 50.3].flatMap(x => [[x, 25.6, 90], [x, 27.6, 270]]), 'tavolo della sala ristoro');
+  L('ristoro.caffe', 'p1', [[51.6, 24.85, 270], [50.5, 24.85, 270]], 'cucinotto della sala ristoro');
+  L('ristoro.frigo', 'p1', [[53.1, 25.05, 270]], 'frigorifero della sala ristoro');
+  L('ristoro.microonde', 'p1', [[52.5, 26.1, 0], [52.5, 27.2, 0]], 'microonde della sala ristoro');
+  L('ristoro.divano', 'p1', [[47.6, 31.5, 90], [48.4, 31.5, 90], [49.2, 31.5, 90]], 'divano davanti alla televisione');
+  L('ristoro.distributori', 'p1', [[44.8, 28.1, 180], [44.8, 29.1, 180]], 'distributori della sala ristoro');
+  L('bagni.p1', 'p1', [[50.2, 39.9, 270], [51.75, 39.9, 270], [53.25, 39.9, 270]], 'bagni del personale');
+  L('bagni.lavabi', 'p1', [[48.2, 39.6, 180], [48.2, 40.6, 180], [48.2, 41.6, 180]], 'lavabi dei bagni del personale');
+  // gruppo elettrogeno: la porta blindata la apre un agente, che resta a guardare
+  L('generatore.agente', 's', [[7.3, 40.4, 45]], 'gruppo elettrogeno');
   L('cortile.agente', 'pt', [[15.0, 15.6, 45], [39.6, 30.4, 225]], 'posti di sorveglianza del cortile');
   // visite
   const tavoliVisite = [32.2, 35.2, 38.2].flatMap(cx => [38.7, 41.7].map(cy => ({ detenuto: [cx, cy - 0.65, 90], visitatore: [cx - 0.35, cy + 0.65, 270] })));
@@ -234,7 +247,8 @@
     celle_pt: { nome: 'Ronda del blocco celle', tappe: [['pt', 11.8, 6.4, 5, 0], ['pt', 9.6, 4.8, 4, 180], ['pt', 16, 6.6, 0], ['pt', 24.2, 4.6, 3, 270], ['pt', 33.5, 7.5, 0], ['pt', 40.1, 6.4, 6, 180], ['pt', 42.2, 9.5, 4, 90], ['pt', 30.5, 4.6, 0], ['pt', 21, 7.6, 3, 90]] },
     ballatoi: { nome: 'Ronda dei ballatoi', tappe: [['p1', 11.8, 6.0, 4, 0], ['p1', 14.0, 4.4, 0], ['p1', 24.6, 4.4, 3, 90], ['p1', 39.6, 4.4, 0], ['p1', 40.3, 6.0, 5, 180], ['p1', 39.6, 7.6, 0], ['p1', 24.6, 7.6, 3, 270], ['p1', 14.0, 7.6, 0], ['p1', 4.5, 4.6, 4, 90]] },
     ala_b: { nome: 'Ronda dell’Ala B', tappe: [['pt', 11.8, 12.6, 0], ['pt', 11.2, 15.9, 4, 180], ['pt', 11.4, 25.4, 0], ['pt', 8.6, 25.6, 7, 180], ['pt', 11.4, 25.4, 0], ['pt', 11.8, 33.2, 0], ['pt', 6.6, 35.3, 7, 180], ['pt', 11.8, 35.3, 0], ['pt', 11.8, 22, 0]] },
-    ala_cd: { nome: 'Ronda delle Ali C e D', tappe: [['pt', 42.2, 9.6, 3, 270], ['pt', 42.2, 18, 0], ['pt', 42.2, 25.0, 5, 0], ['pt', 42.2, 33.0, 0], ['pt', 43.2, 35.2, 3, 180], ['pt', 36.0, 35.2, 0], ['pt', 28.0, 35.3, 4, 90], ['pt', 14.6, 35.4, 6, 90], ['pt', 36.0, 35.2, 0]] },
+    ala_cd: { nome: 'Ronda delle Ali C e D', tappe: [['pt', 42.2, 9.6, 3, 270], ['pt', 42.2, 18, 0], ['pt', 42.2, 25.0, 5, 0], ['pt', 42.2, 33.0, 0], ['pt', 43.2, 35.2, 3, 180],
+      ['p1', 46.8, 35.2, 0], ['p1', 42.2, 33.0, 0], ['p1', 42.2, 25.0, 4, 0], ['p1', 42.2, 14.6, 3, 0], ['p1', 42.2, 33.0, 0], ['p1', 30.0, 35.2, 3, 90], ['p1', 46.8, 35.2, 0], ['pt', 43.2, 35.2, 0], ['pt', 36.0, 35.2, 0], ['pt', 28.0, 35.3, 4, 90], ['pt', 14.6, 35.4, 6, 90], ['pt', 36.0, 35.2, 0]] },
     sotterraneo: { nome: 'Ronda del sotterraneo', tappe: [['s', 11.8, 5.2, 0], ['s', 11.8, 17.7, 0], ['s', 9.6, 17.7, 6, 180], ['s', 11.8, 28.0, 0], ['s', 9.8, 28.0, 4, 180], ['s', 11.8, 35.2, 0], ['s', 6.5, 35.3, 4, 180], ['s', 11.8, 35.2, 0], ['s', 9.2, 6.8, 4, 180]] },
     cortile: { nome: 'Sorveglianza del cortile', tappe: [['pt', 15.0, 15.6, 8, 45], ['pt', 27.0, 14.2, 0], ['pt', 39.4, 15.0, 6, 135], ['pt', 39.6, 26.6, 0], ['pt', 33.6, 30.6, 8, 0], ['pt', 24.0, 32.6, 0], ['pt', 14.6, 26.0, 6, 0]] },
     ala_d: { nome: 'Ronda esterna (Ala B sud e Ala D)', tappe: [['pt', 11.8, 28.0, 0], ['pt', 11.8, 35.2, 0], ['pt', 20.0, 35.2, 0], ['pt', 14.6, 36.0, 5, 90], ['pt', 33.0, 35.2, 0], ['pt', 39.6, 35.2, 5, 0], ['pt', 24.0, 35.2, 0]] },
@@ -342,7 +356,7 @@
       },
     },
     scaricatore: {
-      nome: 'Scaricatore', posti: 3, dove: 'Baia di carico, dispensa, deposito', colore: 'lavoro',
+      nome: 'Scaricatore', posti: 3, dove: 'Baia di carico, dispensa, montacarichi', colore: 'lavoro',
       turni: [{ fasce: ['mattina', 'mattina2', 'pomeriggio'], ciclo: 'scarico' }],
       cicli: {
         scarico: { nome: 'Scarico del furgone', passi: [{ ramo: [
@@ -350,7 +364,7 @@
             { vai: 'baia.furgone', fai: 'prende una cassa dal furgone', durata: [1.5, 2.5], prendi: 'furgone', porta: 'cassa' },
             { ramo: [
               { se: 'caso < 40', nome: 'viveri', passi: [{ vai: 'dispensa.scaffali', fai: 'porta i viveri in dispensa', durata: [1.5, 2.5], posa: true, metti: 'viveri' }] },
-              { nome: 'materiali', passi: [{ vai: 'deposito.scaffali', via: ['MC'], fai: 'scende col montacarichi e sistema il materiale in deposito', durata: [2, 3], posa: true, metti: 'deposito' }] },
+              { nome: 'materiali', passi: [{ vai: 'baia.montacarichi', fai: 'carica la cassa sul montacarichi e lo manda giù', durata: [1.5, 2.5], posa: true, metti: 'montacarichi' }] },
             ] },
           ] },
           { nome: 'il furgone non c’è', passi: [{ percorso: 'baia', fai: 'spazza la baia aspettando il furgone', velocita: 'straccio' }, { vai: 'baia.furgone', fai: 'aspetta il furgone', durata: [6, 10] }] },
@@ -370,9 +384,18 @@
       },
     },
     lavanderia: {
-      nome: 'Addetto alla lavanderia', posti: 2, dove: 'Lavanderia (sotterraneo)', colore: 'lavoro',
-      turni: [{ fasce: ['mattina', 'mattina2', 'pomeriggio'], ciclo: 'bucato' }],
+      nome: 'Addetto alla lavanderia', posti: 2, dove: 'Lavanderia e deposito (sotterraneo)', colore: 'lavoro',
+      // 'se': il turno vale solo quando la condizione sulle scorte è vera
+      turni: [{ fasce: ['mattina', 'mattina2', 'pomeriggio'], se: 'montacarichi > 0 && furgone == 0', nota: 'quando il furgone è ripartito e nel montacarichi ci sono casse', ciclo: 'montacarichi' },
+        { fasce: ['mattina', 'mattina2', 'pomeriggio'], ciclo: 'bucato' }],
       cicli: {
+        montacarichi: { nome: 'Dal montacarichi al deposito', passi: [{ ramo: [
+          { se: 'montacarichi > 0', nome: 'ci sono casse nel montacarichi', passi: [
+            { vai: 'montacarichi.fondo', fai: 'carica sul carrello le casse del montacarichi (fino a 3)', durata: [2, 3], prendi: 'montacarichi', quanti: 3, porta: 'carrello' },
+            { vai: 'deposito.scaffali', fai: 'sistema il materiale sugli scaffali del deposito', durata: [3, 5], posa: true, metti: 'deposito' },
+          ] },
+          { nome: 'il montacarichi è vuoto', passi: [{ vai: 'lavanderia.essiccatoi', fai: 'controlla gli essiccatoi', durata: [3, 5] }] },
+        ] }] },
         bucato: { nome: 'Bucato', passi: [{ ramo: [
           { se: 'scivolo > 0', nome: 'c’è biancheria sotto lo scivolo', passi: [
             { vai: 'scivolo.arrivo', fai: 'prende un sacco di biancheria sporca', durata: [1.5, 2.5], prendi: 'scivolo', porta: 'sacco' },
@@ -501,8 +524,10 @@
     { id: 'A1', nome: 'Ag. Ferri', ruolo: 'Box agenti del blocco celle', orario: [{ fasce: ['sveglia', 'conta', 'chiusura'], compito: { tipo: 'ronda', percorso: 'conta_pt', reagisce: false } }], base: { tipo: 'posto', luogo: 'box.sedia', reagisce: false } },
     { id: 'A2', nome: 'Ag. Russo', ruolo: 'Sala controllo (cancelli)', base: { tipo: 'posto', luogo: 'controllo.console', reagisce: false } },
     { id: 'A3', nome: 'Ag. Greco', ruolo: 'Sala monitor TVCC', base: { tipo: 'posto', luogo: 'tvcc.sedia', reagisce: false, telecamere: true } },
-    { id: 'A4', nome: 'Ag. Colombo', ruolo: 'Portineria', base: { tipo: 'posto', luogo: 'portineria.sedia', reagisce: false } },
-    { id: 'A5', nome: 'Ag. Ricci', ruolo: 'Isolamento', base: { tipo: 'ronda', percorso: 'isolamento', reagisce: false } },
+    { id: 'A4', nome: 'Ag. Colombo', ruolo: 'Portineria', base: { tipo: 'posto', luogo: 'portineria.sedia', reagisce: false },
+      orario: [{ da: '13:00', a: '14:00', compito: { tipo: 'pranzo' } }] },
+    // 'vicino': risponde solo ai rumori che sente lui e non si allontana dal posto più di tanti metri
+    { id: 'A5', nome: 'Ag. Ricci', ruolo: 'Isolamento', vicino: 12, base: { tipo: 'ronda', percorso: 'isolamento', reagisce: true } },
     { id: 'A6', nome: 'Ag. Marchetti', ruolo: 'Altana nord-ovest', base: { tipo: 'posto', luogo: 'altana.no', reagisce: false, scruta: true } },
     { id: 'A7', nome: 'Ag. Pellegrini', ruolo: 'Altana sud-est', base: { tipo: 'posto', luogo: 'altana.se', reagisce: false, scruta: true } },
     { id: 'A8', nome: 'Ag. Moretti', ruolo: 'Pattuglia del blocco celle', pattuglia: true, base: { tipo: 'ronda', percorso: 'celle_pt', reagisce: true },
@@ -512,13 +537,35 @@
     { id: 'A10', nome: 'Ag. Rinaldi', ruolo: 'Pattuglia dell’Ala B (mensa, cucina, baia)', pattuglia: true, base: { tipo: 'ronda', percorso: 'ala_b', reagisce: true },
       orario: [{ da: '16:00', a: '16:20', compito: { tipo: 'pausa' } }] },
     { id: 'A11', nome: 'Ag. Gatti', ruolo: 'Pattuglia delle Ali C e D', pattuglia: true, base: { tipo: 'ronda', percorso: 'ala_cd', reagisce: true },
-      orario: [{ fasce: ['aria'], compito: { tipo: 'ronda', percorso: 'cortile', reagisce: true } }, { da: '15:30', a: '15:50', compito: { tipo: 'pausa' } }] },
+      orario: [{ fasce: ['aria'], compito: { tipo: 'ronda', percorso: 'cortile', reagisce: true } }, { da: '13:00', a: '14:00', compito: { tipo: 'posto', luogo: 'portineria.sedia', reagisce: false, fai: 'sostituisce il portiere in pausa pranzo' } }, { da: '15:30', a: '15:50', compito: { tipo: 'pausa' } }] },
     { id: 'A12', nome: 'Ag. Benedetti', ruolo: 'Pattuglia del sotterraneo', pattuglia: true, base: { tipo: 'ronda', percorso: 'sotterraneo', reagisce: true },
-      orario: [{ da: '10:00', a: '10:20', compito: { tipo: 'pausa' } }] },
+      orario: [{ fasce: ['mattina', 'mattina2', 'pomeriggio'], se: 'montacarichi > 0 && furgone == 0', nota: 'quando c’è da svuotare il montacarichi', compito: { tipo: 'posto', luogo: 'generatore.agente', reagisce: true, fai: 'apre il gruppo elettrogeno e guarda chi svuota il montacarichi' } },
+        { da: '10:00', a: '10:20', compito: { tipo: 'pausa' } }] },
     { id: 'A13', nome: 'Ag. Mariani', ruolo: 'Jolly: mensa, cortile, Ala D', pattuglia: true, base: { tipo: 'ronda', percorso: 'ala_d', reagisce: true },
       orario: [{ fasce: ['colazione', 'pranzo', 'cena'], compito: { tipo: 'ronda', percorso: 'mensa', reagisce: true } }, { fasce: ['aria'], compito: { tipo: 'ronda', percorso: 'cortile', reagisce: true } }, { da: '14:00', a: '14:20', compito: { tipo: 'pausa' } }] },
   ];
-  const pausa = { luogo: 'ristoro.sedie', fai: 'caffè al ristoro agenti', descr: 'Ogni agente di pattuglia ha venti minuti di pausa al ristoro (primo piano, Ala C). Ci va per la scala più vicina e intanto il suo giro resta scoperto.' };
+  // pausa e pranzo: soste in fila; 'prob' = percentuale di volte in cui la sosta c'è, 'tra' = ne sceglie una libera,
+  // l'ultima sosta non ha durata e dura fino alla fine della finestra d'orario
+  const pausa = {
+    descr: 'Ogni agente di pattuglia ha venti minuti di pausa nella sala ristoro (primo piano, Ala C). Ci va per la scala più vicina, a volte passa prima dai bagni del personale, si fa un caffè al cucinotto e poi si siede al tavolo, sul divano davanti alla televisione o resta in piedi ai distributori. Intanto il suo giro resta scoperto.',
+    passi: [
+      { prob: 35, passi: [{ luogo: 'bagni.p1', fai: 'è in bagno', durata: [3, 5] }, { luogo: 'bagni.lavabi', fai: 'si lava le mani', durata: [1, 1.5] }] },
+      { luogo: 'ristoro.caffe', fai: 'si fa un caffè al cucinotto', durata: [2, 3] },
+      { tra: [
+        { luogo: 'ristoro.sedie', fai: 'beve il caffè al tavolo', anim: 'seduto' },
+        { luogo: 'ristoro.divano', fai: 'guarda la televisione dal divano, di spalle alla porta', anim: 'seduto' },
+        { luogo: 'ristoro.distributori', fai: 'chiacchiera davanti ai distributori', anim: 'guarda' },
+      ] },
+    ],
+  };
+  const pranzo = {
+    descr: 'Il portiere pranza dalle 13 alle 14 nella sala ristoro, con il pranzo che si porta da casa: lo prende dal frigorifero, lo scalda al microonde e mangia al tavolo. In portineria lo sostituisce la pattuglia delle Ali C e D.',
+    passi: [
+      { luogo: 'ristoro.frigo', fai: 'prende il suo pranzo dal frigorifero', durata: [1, 1.5] },
+      { luogo: 'ristoro.microonde', fai: 'scalda il pranzo al microonde', durata: [4, 6] },
+      { luogo: 'ristoro.sedie', fai: 'pranza al tavolo', anim: 'seduto' },
+    ],
+  };
 
   /* ---------------- rumore e reazioni ---------------- */
   const rumori = [
@@ -538,7 +585,7 @@
     curiosita: { raggio: 7, secondi: [1.5, 3] },
     ispezione: { punti: 3, raggio: 2.5, sosta: [1.2, 2], velocita: 'corsa' },
     unione: 5, // metri: un rumore vicino a un controllo già in corso sposta l'agente che sta già controllando
-    radio: 'Gli agenti a un posto fisso non si muovono: se sentono il rumore e nessuna pattuglia lo ha sentito, chiamano via radio la pattuglia libera più vicina.',
+    radio: 'Gli agenti a un posto fisso non si muovono: se sentono il rumore e nessuna pattuglia lo ha sentito, chiamano via radio la pattuglia libera più vicina. Fa eccezione l’agente dell’isolamento, che esce a vedere ma non si allontana più di dodici metri dal suo posto.',
     telecamere: { ritardo: 2.5, descr: 'Se il rumore cade nel campo di una telecamera e l’agente del TVCC è al suo posto, dopo due secondi e mezzo manda la pattuglia libera più vicina, anche se nessuno ha sentito.' },
     ripresa: 'Finito il controllo l’agente riprende esattamente il comportamento interrotto: la ronda riparte verso la tappa a cui stava andando, il presidio torna al suo punto, il lavoratore torna al passo del ciclo in cui era.',
     pavimentoBagnato: 90, // secondi: quanto resta bagnato il pavimento dopo lo straccio
@@ -553,7 +600,7 @@
     passi: [
       ['Visitatore', 'Entra dall’ingresso pedonale e aspetta sulla panca dell’atrio.'],
       ['Sistema', 'Si attivano le due pattuglie libere più vicine alla sala visite. Se non ce ne sono due libere il visitatore aspetta.'],
-      ['Agente al detenuto', 'Quello dei due più vicino al detenuto va a prenderlo dove si trova, in qualunque stanza. Il detenuto lascia quello che sta facendo e lo segue.'],
+      ['Agente al detenuto', 'Quello dei due più vicino al detenuto va a prenderlo dove si trova, in qualunque stanza. Il detenuto lascia quello che sta facendo e lo segue: con la scorta passa anche dai corridoi degli agenti, perché i cancelli li apre lui.'],
       ['Agente al visitatore', 'L’altro va al controllo visitatori: armadietto, metal detector, perquisizione leggera.'],
       ['Perquisizione', 'Il detenuto viene perquisito nella sua stanza, poi passa in sala visite dalla porta a sbarre.'],
       ['Colloquio', 'Detenuto e visitatore al tavolo; un agente alla scrivania, l’altro alla porta dei visitatori. Le due pattuglie restano ferme per tutto il colloquio.'],
@@ -563,10 +610,10 @@
   };
 
   const furgone = { consegne: [['09:00', 14], ['14:30', 14]], descr: 'Il furgone entra in retromarcia due volte al giorno con le casse; resta in baia finché non è vuoto.' };
-  const scorteIniziali = { piattiPuliti: mensa.scorte.piattiPuliti, banco: 0, carrello: 0, sporchi: 0, furgone: 0, viveri: 6, deposito: 30, scivolo: 6, biancheria: 0, clienti: 0 };
+  const scorteIniziali = { piattiPuliti: mensa.scorte.piattiPuliti, banco: 0, carrello: 0, sporchi: 0, furgone: 0, viveri: 6, deposito: 30, scivolo: 6, biancheria: 0, clienti: 0, montacarichi: 0 };
 
   return {
     tempo, velocita, livelli, collegamenti, stanze, accessi, luoghi, celle, percorsi, fasce, mensa, mansioni,
-    tempoLibero, aria, detenuti, agenti, pausa, rumori, priorita, reazioni, visite, furgone, scorteIniziali, cortile: C,
+    tempoLibero, aria, detenuti, agenti, pausa, pranzo, rumori, priorita, reazioni, visite, furgone, scorteIniziali, cortile: C,
   };
 });

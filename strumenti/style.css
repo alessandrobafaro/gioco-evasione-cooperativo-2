@@ -9,6 +9,7 @@
   --on-accent: #FFFFFF;
   --cam: #1F6BAE;
   --duct: #1B8556;
+  --poo: #7A4A21;
   --display: "Big Shoulders Display", "Arial Narrow", "Helvetica Neue", sans-serif;
   --body: "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
   --mono: "IBM Plex Mono", ui-monospace, "SF Mono", Menlo, monospace;
@@ -16,12 +17,12 @@
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
     --bg: #0E1417; --sheet: #162025; --ink: #DCE6E4; --ink-2: #93A4A8; --rule: #2D3B41;
-    --accent: #FF7D42; --on-accent: #1A0D05; --cam: #68ACF3; --duct: #58CD94; color-scheme: dark;
+    --accent: #FF7D42; --on-accent: #1A0D05; --cam: #68ACF3; --duct: #58CD94; --poo: #C08A55; color-scheme: dark;
   }
 }
 :root[data-theme="dark"] {
   --bg: #0E1417; --sheet: #162025; --ink: #DCE6E4; --ink-2: #93A4A8; --rule: #2D3B41;
-  --accent: #FF7D42; --on-accent: #1A0D05; --cam: #68ACF3; --duct: #58CD94; color-scheme: dark;
+  --accent: #FF7D42; --on-accent: #1A0D05; --cam: #68ACF3; --duct: #58CD94; --poo: #C08A55; color-scheme: dark;
 }
 
 * { box-sizing: border-box; }

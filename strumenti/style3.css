@@ -1,0 +1,71 @@
+/* --- vie di fuga: tavole a passi --- */
+.defs { position: absolute; width: 0; height: 0; overflow: hidden; }
+.rules { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); gap: 0 32px; }
+.rules section { border-top: 2px solid var(--ink); padding-block: 10px 4px; min-width: 0; }
+.rules h3, .card h3, .phase { margin: 0 0 6px; font-family: var(--mono); font-size: 12px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; }
+.rules ul { margin: 0; padding: 0 0 0 18px; color: var(--ink-2); }
+.rules li { margin: 0 0 4px; max-width: 62ch; }
+.rules b, .card b, .cap b { color: var(--ink); font-weight: 600; }
+
+.route { display: flex; flex-direction: column; gap: 18px; scroll-margin-top: 12px; }
+.route-h { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 16px; padding-top: 16px; border-top: 3px solid var(--ink); }
+.route-h h2 { margin: 0; font-family: var(--display); font-weight: 800; font-size: clamp(2rem, 5vw, 2.8rem); line-height: 1; letter-spacing: .02em; text-transform: uppercase; text-wrap: balance; }
+.route-p { margin: -6px 0 0; max-width: 68ch; font-size: 16px; }
+.lgs text { font-family: var(--mono); }
+.card { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr)); gap: 0 32px; }
+.card section { border-top: 1px solid var(--rule); padding-block: 10px 4px; min-width: 0; }
+.card ul { list-style: none; margin: 0; padding: 0; color: var(--ink-2); }
+.card li { margin: 0 0 4px; display: flex; gap: 8px; align-items: baseline; }
+.who { flex: 0 0 auto; width: 20px; height: 20px; border-radius: 50%; background: var(--accent); color: var(--on-accent); font-family: var(--mono); font-size: 11px; font-weight: 600; display: inline-grid; place-items: center; }
+
+.phase { margin: 6px 0 -6px; display: flex; gap: 12px; align-items: baseline; color: var(--ink); }
+.phase span { font-weight: 400; letter-spacing: 0; text-transform: none; color: var(--ink-2); }
+.steps { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr)); gap: 18px; align-items: start; }
+.step { background: var(--sheet); border: 1px solid var(--rule); min-width: 0; display: flex; flex-direction: column; }
+.step.wide { grid-column: 1 / -1; }
+.step-head { display: grid; grid-template-columns: auto 1fr auto; gap: 4px 12px; align-items: center; padding: 12px 16px 10px; border-bottom: 1px solid var(--rule); }
+.step-head h3 { margin: 0; font-family: var(--display); font-weight: 800; font-size: 1.45rem; line-height: 1.05; letter-spacing: .02em; text-transform: uppercase; text-wrap: balance; min-width: 0; }
+.step-head .meta { grid-column: 2; margin: 0; }
+.step-head .key { grid-column: 3; grid-row: 1 / span 2; display: flex; flex-direction: column; align-items: flex-end; gap: 3px; font-family: var(--mono); font-size: 10.5px; color: var(--ink-2); white-space: nowrap; }
+.step figure { margin: 0; padding: 12px 10px 4px; min-width: 0; }
+.cap { margin: 0; padding: 6px 16px 16px; color: var(--ink-2); max-width: 68ch; }
+.cap + .cap { padding-top: 0; margin-top: -8px; }
+
+/* segni sulle piante */
+.rt-halo { fill: none; stroke: var(--sheet); stroke-linecap: round; stroke-linejoin: round; }
+.rt-walk { fill: none; stroke: var(--accent); stroke-linecap: round; stroke-linejoin: round; }
+.rt-obj { fill: none; stroke: var(--accent); stroke-linecap: round; stroke-linejoin: round; }
+.rt-npc { fill: none; stroke: var(--ink-2); stroke-linecap: round; stroke-linejoin: round; }
+.ah-a { fill: var(--accent); }
+.ah-n { fill: var(--ink-2); }
+.tk circle { fill: var(--accent); stroke: var(--sheet); }
+.tk text { fill: var(--on-accent); font-weight: 600; }
+.tk.hid circle { fill: var(--sheet); stroke: var(--accent); }
+.tk.hid text { fill: var(--accent); }
+.np rect { fill: var(--ink-2); stroke: var(--sheet); }
+.np text { fill: var(--sheet); font-weight: 600; }
+.act { fill: var(--accent); fill-opacity: .14; stroke: var(--accent); }
+.chip rect { fill: var(--sheet); stroke: var(--accent); }
+.chip text { fill: var(--ink); font-weight: 500; }
+.chip.n rect { stroke: var(--ink-2); }
+.chip.n text { fill: var(--ink-2); font-weight: 400; }
+.chip line { stroke: var(--accent); }
+.bx-e { fill: var(--sheet); stroke: var(--accent); }
+.bx-f { fill: var(--ink-2); stroke: var(--sheet); }
+
+/* indizi */
+.clues-wrap { overflow-x: auto; }
+table.clues { border-collapse: collapse; width: 100%; min-width: 620px; font-size: 14px; }
+.clues caption { caption-side: top; text-align: left; padding-bottom: 6px; font-family: var(--mono); font-size: 12px; color: var(--ink-2); }
+.clues th, .clues td { padding: 7px 14px 7px 0; border-bottom: 1px solid var(--rule); text-align: left; vertical-align: top; }
+.clues thead th { font-family: var(--mono); font-size: 11px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--ink-2); border-bottom: 2px solid var(--ink); white-space: nowrap; }
+.clues th[scope="row"] { font-weight: 600; width: 22%; }
+.clues td { color: var(--ink-2); }
+.clues td:last-child { width: 28%; color: var(--ink); }
+.poo { fill: var(--poo); stroke: var(--sheet); }
+.card li > span { min-width: 0; }
+.hh { flex: 0 0 auto; font-family: var(--mono); font-weight: 600; color: var(--ink); }
+.lines section { border-top: 1px solid var(--rule); }
+.lines .when { margin: -2px 0 6px; font-family: var(--mono); font-size: 11.5px; color: var(--ink-2); }
+.lines li { display: block; margin-bottom: 6px; max-width: 46ch; color: var(--ink); }
+.chip.n line { stroke: var(--ink-2); }
