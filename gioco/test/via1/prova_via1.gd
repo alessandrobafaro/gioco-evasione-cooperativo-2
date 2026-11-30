@@ -241,8 +241,9 @@ func _fase_infermeria() -> void:
 	await att.metti("C", "pt", 20.0, 6.0, 0.0)
 	await att.controlla("D")
 	att.ok(await att.fino_alle("13:00", 4.0, func() -> bool: return via.ferito_fase() == "portato"), "l'agente arriva e solleva D")
-	await att.reale(1.5)
-	await att.foto("d_portato")
+	await att.reale(0.8)
+	var qd: Vector2 = att.g("D").pianta()
+	await att.foto_da("d_portato", "pt", qd.x + 1.8, qd.y - 2.1, 2.0, qd.x, qd.y, 0.9)
 	att.ok(await att.fino_alle("13:00", 4.0, func() -> bool: return via.ferito_fase() == "lettino"), "D è portato in infermeria")
 	att.ok(via.fatto(9) and att.stanza("D") == "infermeria", "passo 9: D è in infermeria, sul lettino")
 	await att.foto("infermeria")
@@ -411,6 +412,12 @@ func _giu_nel_cunicolo(p: String, fino_in_fondo: bool = true) -> void:
 	att.ok(await att.cammina(p, [[12.3, 35.0], [meta, 35.0]], true), "%s percorre il cunicolo" % p)
 
 
+## In portineria c'è qualcuno, e non è il portiere (A4).
+func _sostituto_in_portineria() -> bool:
+	var pe: Dictionary = via.in_portineria()
+	return not pe.is_empty() and String(pe.get("codice", "")) != "A4"
+
+
 ## La ronda del primo piano (A11) non è nel corridoio dell'Ala C vicino alla sala ristoro.
 func _ronda_lontana() -> bool:
 	for c in ["A11", "A9"]:
@@ -437,7 +444,7 @@ func _fase_botola() -> void:
 	att.ok(await att.finche(func() -> bool: return via.call("_in_ordine", a5, via.ET_ISOLAMENTO), 3.0), "l'agente dell'isolamento esce a vedere")
 	att.ok(await att.cammina("A", [[10.2, 34.7], [9.2, 34.8]]), "A si nasconde dietro l'angolo")
 	att.ok(await att.finche(func() -> bool: return att.persona("A5").get("piano") == "s" and att.dove("A5").x < 13.0, 60.0), "l'agente è nel corridoio")
-	await att.foto_da("agente_corridoio", "s", 11.8, 33.0, 1.8, 11.9, 19.0, 1.2)
+	await att.foto_da("agente_corridoio", "s", 12.2, 27.5, 1.8, 11.9, 19.0, 1.2)
 	att.ok(await att.fino_alle("14:00", 4.0, func() -> bool: return not via.call("_in_ordine", a5, via.ET_ISOLAMENTO)), "e poi torna al suo posto")
 	att.ok(Gioco.giornata.in_corso() and Gioco.oggetti.ha("A", "piede_di_porco") != "", "non ha visto A (che ha ancora la leva)")
 	att.ok(await att.cammina("A", [[10.4, 34.4], [11.75, 34.05]]), "A torna al chiusino")
@@ -445,7 +452,7 @@ func _fase_botola() -> void:
 	att.ok(await att.usa("via1:botola", "Fai leva"), "A fa leva di nuovo")
 	att.ok(String(via.stato("botola", "")) == "forzata" and Gioco.porte.sbloccata("s:botola"), "il chiusino cede")
 	att.ok(via.fatto(13), "passo 13")
-	await att.foto_da("botola_forzata", "s", 10.0, 33.6, 1.7, 11.75, 35.0, 0.0)
+	await att.foto_da("botola_forzata", "s", 12.3, 32.2, 1.9, 11.75, 35.0, 0.0)
 	# la leva resta nel locale del generatore, per dopo
 	att.ok(await att.cammina("A", [[10.3, 35.2], [7.4, 35.0]]), "A entra nel locale del generatore")
 	await att.premi("lascia")
@@ -465,6 +472,7 @@ func _fase_fuga() -> void:
 	# al cunicolo, e il portiere torna alle 15:00)
 	att.ok(await att.fino_alle("13:40", 10.0, func() -> bool: return String(via.stato("pranzo", "")) == "preso"), "verso le 13:10 il portiere prende il suo pranzo")
 	att.ok(String(via.stato("effetto", "")) == "portiere", "è il tofu con la dose (%s)" % via.stato("effetto", ""))
+	att.ok(await att.fino_alle("13:40", 4.0, _sostituto_in_portineria), "mentre il portiere pranza, in portineria c'è chi lo sostituisce (%s)" % via.in_portineria().get("nome", "nessuno"))
 	# 14 · C e D nello scivolo: prima qualche lenzuolo, poi si buttano
 	for p in ["C", "D"]:
 		await att.controlla(p)
@@ -521,7 +529,7 @@ func _fase_fuga() -> void:
 		if p == "A":
 			await att.foto("carrelli")
 		att.ok(await att.usa("carrello:" + s["carrello"], "Lascia"), "%s lascia il carrello" % p)
-	await att.foto_da("carrelli_corridoio", "s", 11.8, 27.0, 1.9, 11.8, 34.0, 0.6)
+	await att.foto_da("carrelli_corridoio", "s", 12.3, 25.5, 2.4, 11.6, 31.5, 0.3)
 	for p in ["C", "D"]:
 		await att.controlla(p)
 		var ar: Node3D = Gioco.arredi().trova(nascondigli[p])
@@ -575,16 +583,20 @@ func _fase_fuga() -> void:
 	att.ok(String(via.stato("tecnico", "")) == "steso", "il tecnico è steso")
 	att.ok(via.fatto(16) and Gioco.giornata.in_corso(), "passo 16, nessun allarme")
 	await att.reale(1.0)
-	await att.foto("tecnico_steso")
+	var qt: Vector2 = att.dove("T1")
+	await att.foto_da("tecnico_steso", "s", 6.3, 36.2, 2.3, qt.x, qt.y, 0.2)
 	# 17 · tutti in fondo al cunicolo: C e D (già giù), poi B e A
 	for p in ["C", "D"]:
 		await att.controlla(p)
+		if p == "D":
+			await att.guarda("D", 47.0, 35.0)
+			await att.foto("cunicolo")
 		var meta := 47.6 - ["C", "D", "B", "A"].find(p) * 0.8
 		att.ok(await att.cammina(p, [[meta, 35.0]], true), "%s percorre il cunicolo" % p)
-		if p == "C":
-			await att.foto("cunicolo")
 	for p in ["B", "A"]:
 		await _giu_nel_cunicolo(p)
+	if Sim.ora() < "14:28":
+		att.ok(await att.fino_alle("14:29", 4.0, func() -> bool: return String(via.in_portineria().get("codice", "")) == "A4"), "dalle 14:00 il portiere è di nuovo in portineria")
 	att.ok(await att.fino_alle("14:31", 4.0), "si aspettano le 14:30 in fondo al cunicolo")
 	att.ok(String(via.stato("portiere", "")) == "bagno", "il lassativo fa effetto: il portiere corre in bagno")
 	att.ok(await att.fino_alle("14:40", 3.0, func() -> bool: return via.in_portineria().is_empty()), "la portineria è vuota")
@@ -601,12 +613,13 @@ func _fase_fuga() -> void:
 		att.ok(att.g(p).piano() == "pt", "%s è al piano terra" % p)
 		if p == "C":
 			await att.foto("portineria")
-			await att.foto_da("tracce", "pt", 47.4, 37.0, 1.7, 50.5, 41.5, 0.0)
 		# 18 · porta dell'atrio e portone, a mano al buio
 		att.ok(await att.cammina(p, [[48.6, 37.6]], true), "%s va alla porta dell'atrio" % p)
 		await att.guarda(p, 48.65, 38.6)
 		if not Gioco.porte.aperta("pt:95"):
 			att.ok(await att.usa("porta:pt:95", "Apri"), "%s apre a mano la porta dell'atrio" % p)
+			if p == "C":
+				await att.foto_da("tracce", "pt", 48.2, 39.3, 2.0, 51.2, 41.6, 0.0)
 		att.ok(await att.cammina(p, [[48.65, 39.4], [50.0, 43.0]], true), "%s attraversa l'atrio" % p)
 		await att.guarda(p, 50.0, 44.0)
 		if not Gioco.porte.aperta("pt:17"):

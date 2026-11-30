@@ -273,6 +273,7 @@ func cammina(p: String, punti: Array, corsa: bool = false, tolleranza: float = 0
 		var meta := Vector2(float(q[0]), float(q[1])) if q is Array else q as Vector2
 		var fermo_da := 0.0
 		var vicino_prima := INF
+		var porte_aperte := 0
 		while true:
 			var qui := gg.pianta()
 			var d := meta - qui
@@ -287,6 +288,17 @@ func cammina(p: String, punti: Array, corsa: bool = false, tolleranza: float = 0
 				vicino_prima = d.length()
 				fermo_da = 0.0
 			elif fermo_da > 2.5:
+				# Una porta che si è richiusa davanti (si chiudono da sé dopo qualche secondo vero, e con lo schermo
+				# finto i fotogrammi sono lenti): la si riapre, come farebbe un giocatore.
+				var t := a_tiro()
+				if porte_aperte < 2 and t.begins_with("porta:") and not Gioco.porte.aperta(t.trim_prefix("porta:")):
+					porte_aperte += 1
+					Input.action_release("muovi_avanti")
+					nota("%s riapre la porta %s che si è richiusa" % [p, t.trim_prefix("porta:")])
+					await usa(t, "Apri")
+					fermo_da = 0.0
+					vicino_prima = INF
+					continue
 				riuscito = ok(false, "%s resta bloccato in %s a %.1f, %.1f andando a %.1f, %.1f" % [p, gg.piano(), qui.x, qui.y, meta.x, meta.y])
 				break
 		if not riuscito:
@@ -390,12 +402,15 @@ func parla_con_un_agente(p: String, zona: Rect2, escludi: Array = ["A1", "A2", "
 		veloce(1.0)
 		if scelto.is_empty():
 			continue
-		var d := deg_to_rad(float(scelto["dir"]))
-		var q := Vector2(float(scelto["x"]), float(scelto["y"])) + Vector2(cos(d), sin(d)) * 1.15
-		await metti(p, "pt", q.x, q.y, rad_to_deg(d) + 180.0)
-		if await finche(func() -> bool: return a_tiro().begins_with("via1:agenti@"), 1.0):
-			nota("%s parla con %s (%s)" % [p, scelto.get("nome", ""), scelto.get("codice", "")])
-			return await usa("via1:agenti@", "Parla", 1.0)
+		# Davanti all'agente, se no di fianco o dietro (davanti può esserci un tavolo o un muro).
+		var c := Vector2(float(scelto["x"]), float(scelto["y"]))
+		for giro in [0.0, 90.0, -90.0, 180.0]:
+			var d := deg_to_rad(float(scelto["dir"]) + giro)
+			var q := c + Vector2(cos(d), sin(d)) * 1.15
+			await metti(p, "pt", q.x, q.y, rad_to_deg(d) + 180.0)
+			if await finche(func() -> bool: return a_tiro().begins_with("via1:agenti@"), 1.0):
+				nota("%s parla con %s (%s)" % [p, scelto.get("nome", ""), scelto.get("codice", "")])
+				return await usa("via1:agenti@", "Parla", 1.0)
 		await reale(1.0)
 	return ok(false, "%s non trova un agente fermo con cui parlare" % p)
 
