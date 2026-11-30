@@ -1,0 +1,217 @@
+class_name Edificio
+extends Node3D
+## Edificio — il carcere in 3D, costruito in _ready() dai dati di Mondo.piante (uguale su tutti i computer).
+## Contratto in ARCHITETTURA.md, sezione «edificio». Coordinate: X = x di pianta, Z = y di pianta, Y = quota.
+##
+## Figli: Piano_s, Piano_pt, Piano_p1, Piano_t (muri, solai, porte, scale, luci, telecamere di quel livello) ed
+## Esterno (terreno, strada). Ogni piano ha: Struttura (mesh fuse), Collisioni (corpi statici per categoria),
+## Porte, Telecamere, Luci, Scale.
+
+signal costruito
+signal giocatore_in_strada(corpo: Node3D)     # un corpo del gruppo "giocatori" è uscito dal portone sulla strada
+
+const C = preload("res://src/edificio/costruttore.gd")
+const Muri = preload("res://src/edificio/muri.gd")
+const Solai = preload("res://src/edificio/solai.gd")
+const Scale = preload("res://src/edificio/scale.gd")
+const Via1 = preload("res://src/edificio/via1.gd")
+const Esterno = preload("res://src/edificio/esterno.gd")
+const Luci = preload("res://src/edificio/luci.gd")
+const Telecamere = preload("res://src/edificio/telecamere.gd")
+
+const LUCI_ACCESE := 24
+
+var buio := false
+var tempo_costruzione_ms := 0.0
+var _attesa_luci := 0.0
+var _ultima_camera := Vector3.INF
+var statistiche: Dictionary = {}
+
+var _porte: Dictionary = {}
+var _punti: Dictionary = {}
+var _pioli: Array = []
+var _collegamenti: Dictionary = {}
+var _luci: Array = []
+var _emergenza: Array = []
+var _materiali_luce: Array = []
+var _montacarichi: Node3D
+
+
+func _ready() -> void:
+	var t0 := Time.get_ticks_usec()
+	var piante: Dictionary = Mondo.piante
+	if piante.is_empty():
+		# Mondo non è ancora entrato nell'albero (succede nelle prove lanciate con -s): si leggono da sé
+		var f := FileAccess.open("res://dati/piante.json", FileAccess.READ)
+		if f:
+			var d: Variant = JSON.parse_string(f.get_as_text())
+			if d is Dictionary:
+				piante = d
+	if piante.is_empty():
+		push_error("Edificio: Mondo.piante è vuoto")
+		return
+	var ctx := C.new(self, piante)
+	Scale.prepara(ctx)
+	Via1.prepara(ctx)
+	Esterno.prepara(ctx)
+	Muri.costruisci(ctx)
+	Solai.costruisci(ctx)
+	Scale.costruisci(ctx)
+	Via1.costruisci(ctx)
+	Esterno.costruisci(ctx)
+	Telecamere.costruisci(ctx)
+	Luci.costruisci(ctx)
+	var mesh := ctx.finisci()
+	_porte = ctx.porte
+	_punti = ctx.punti
+	_pioli = ctx.scale_pioli
+	_collegamenti = ctx.collegamenti
+	_luci = ctx.luci_stanze
+	_emergenza = ctx.luci_emergenza
+	_materiali_luce = ctx.materiali_luce
+	_montacarichi = get_node_or_null("Piano_s/Scale/Montacarichi")
+	statistiche = {"mesh_fuse": mesh, "forme": ctx.forme, "porte": _porte.size(), "luci": _luci.size(), "emergenza": _emergenza.size()}
+	set_meta("conteggio", ctx.conteggio)
+	ctx = null
+	if Rete.has_signal("stato_cambiato"):
+		Rete.stato_cambiato.connect(_stato_cambiato)
+		for k in Rete.stato:
+			_stato_cambiato(k, Rete.stato[k], true)
+	_aggiorna_luci(true)
+	tempo_costruzione_ms = (Time.get_ticks_usec() - t0) / 1000.0
+	statistiche["tempo_ms"] = tempo_costruzione_ms
+	costruito.emit()
+
+
+## La porta (o botola, o sportello) con quell'id, o null.
+func porta(id: String) -> Porta:
+	return _porte.get(id, null)
+
+
+## Tutte le porte, per id.
+func porte() -> Dictionary:
+	return _porte
+
+
+## La porta più vicina al punto di pianta (x, y) sul piano dato, entro `raggio` metri dal centro del vano; o null.
+func porta_vicina(piano: String, x: float, y: float, raggio: float = 1.5) -> Porta:
+	var migliore: Porta = null
+	var d_min := raggio
+	for p: Porta in _porte.values():
+		if p.piano != piano:
+			continue
+		var d := p.centro.distance_to(Vector2(x, y))
+		if d <= d_min:
+			d_min = d
+			migliore = p
+	return migliore
+
+
+## La linea da seguire per salire o scendere con un collegamento (scala o montacarichi) da un piano all'altro.
+## Comincia sul pianerottolo del piano di partenza e finisce su quello d'arrivo (vedi il rapporto: i punti
+## d'ingresso di piante.json cadono dentro la tromba delle scale). Vuota se il collegamento non unisce i due piani.
+func percorso_collegamento(id: String, piano_da: String, piano_a: String) -> PackedVector3Array:
+	var c: Dictionary = _collegamenti.get(id, {})
+	if c.is_empty() or piano_da == piano_a:
+		return PackedVector3Array()
+	var piani: Array = c["piani"]
+	var i0 := piani.find(piano_da)
+	var i1 := piani.find(piano_a)
+	if i0 < 0 or i1 < 0:
+		return PackedVector3Array()
+	var tratti: Dictionary = c["tratti"]
+	var out := PackedVector3Array()
+	var passo := 1 if i1 > i0 else -1
+	var i := i0
+	while i != i1:
+		var da: String = piani[i]
+		var a: String = piani[i + passo]
+		var t: PackedVector3Array = tratti.get(da + ">" + a, PackedVector3Array())
+		for p in t:
+			if out.is_empty() or out[out.size() - 1].distance_to(p) > 0.01:
+				out.append(p)
+		i += passo
+	return out
+
+
+## Spegne (o riaccende) le luci dell'edificio: al buio restano le lampade d'emergenza, fioche, e le telecamere
+## risultano spente (Telecamera.accesa). Non tocca il cielo né il sole.
+func imposta_buio(si: bool) -> void:
+	buio = si
+	_aggiorna_luci(true)
+	for m in _materiali_luce:
+		var mat: StandardMaterial3D = m[0]
+		mat.emission_energy_multiplier = (0.0 if si else float(m[1])) if not m[2] else (float(m[1]) if si else 0.0)
+	for t in get_tree().get_nodes_in_group("telecamere"):
+		if is_ancestor_of(t):
+			t.set("accesa", not si)
+
+
+## Tiene accese solo le LUCI_ACCESE luci (della stanza o d'emergenza) più vicine alla telecamera: costa poco
+## anche con duecento stanze, e il renderer Compatibility (al più 32 luci per fotogramma, 8 per mesh) le usa tutte.
+func _process(dt: float) -> void:
+	_attesa_luci -= dt
+	if _attesa_luci > 0.0:
+		return
+	_attesa_luci = 0.25
+	_aggiorna_luci(false)
+
+
+func _aggiorna_luci(sempre: bool) -> void:
+	var cam := get_viewport().get_camera_3d() if is_inside_tree() else null
+	var p := cam.global_position if cam else Vector3(27, 1.5, 22)
+	if not sempre and p.distance_squared_to(_ultima_camera) < 0.25:
+		return
+	_ultima_camera = p
+	var accese: Array = _emergenza if buio else _luci
+	var spente: Array = _luci if buio else _emergenza
+	for l: Light3D in spente:
+		l.visible = false
+	var ordine := accese.duplicate()
+	ordine.sort_custom(func(a: Light3D, b: Light3D) -> bool:
+		return a.global_position.distance_squared_to(p) < b.global_position.distance_squared_to(p))
+	for i in ordine.size():
+		(ordine[i] as Light3D).visible = i < LUCI_ACCESE
+
+
+## Scale a pioli e alla marinara (pozzi della via 1, scale sui tetti): { id, basso: Vector3, alto: Vector3,
+## normale: Vector3 (dalla scala verso chi sale) }. Chi sale va da `basso` ad `alto` stando sulla normale.
+func scale_a_pioli() -> Array:
+	return _pioli
+
+
+## Un punto notevole (vedi punti()), o Vector3.ZERO.
+func punto(nome: String) -> Vector3:
+	return _punti.get(nome, Vector3.ZERO)
+
+
+## Tutti i punti notevoli: nome → posizione nel mondo.
+func punti() -> Dictionary:
+	return _punti
+
+
+## Il montacarichi: Edificio.montacarichi().vai("s") / .vai("pt"), .piano, segnale arrivato(piano).
+func montacarichi() -> Node3D:
+	return _montacarichi
+
+
+func _stato_cambiato(chiave: String, valore: Variant, subito: bool = false) -> void:
+	if not chiave.begins_with("porta/"):
+		return
+	var p := porta(chiave.substr(6))
+	if p == null:
+		return
+	var aperta = valore
+	if valore is Dictionary:
+		if valore.has("sicura"):
+			p.sicura = bool(valore["sicura"])
+		aperta = valore.get("aperta", p.aperta)
+	if subito:
+		p.imposta_subito(bool(aperta))
+	else:
+		p.aperta = bool(aperta)
+
+
+func _segnala_strada(corpo: Node3D) -> void:
+	if corpo.is_in_group("giocatori") or corpo is CharacterBody3D:
+		giocatore_in_strada.emit(corpo)
