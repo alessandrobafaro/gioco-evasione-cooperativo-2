@@ -101,13 +101,14 @@ func aspetta(secondi: float) -> void:
 
 ## Aspetta che `cond` diventi vera, al massimo `secondi` di gioco. true se lo è diventata.
 func finche(cond: Callable, secondi: float) -> bool:
-	var fine := Time.get_ticks_msec() + int(secondi * 1000.0 / maxf(Engine.time_scale, 0.01))
+	var passati := 0.0
 	while not cond.call():
-		if Time.get_ticks_msec() > fine:
+		if passati > secondi:
 			return false
 		if interrompi_con_allarme and Gioco.giornata and not Gioco.giornata.in_corso():
 			return false
 		await get_tree().process_frame
+		passati += get_process_delta_time()
 	return true
 
 
@@ -270,7 +271,7 @@ func cammina(p: String, punti: Array, corsa: bool = false, tolleranza: float = 0
 	var riuscito := true
 	for q in punti:
 		var meta := Vector2(float(q[0]), float(q[1])) if q is Array else q as Vector2
-		var fermo_da := Time.get_ticks_msec()
+		var fermo_da := 0.0
 		var vicino_prima := INF
 		while true:
 			var qui := gg.pianta()
@@ -281,10 +282,11 @@ func cammina(p: String, punti: Array, corsa: bool = false, tolleranza: float = 0
 			_gira_telecamera(gg, rot)
 			Input.action_press("muovi_avanti")
 			await get_tree().physics_frame
+			fermo_da += get_physics_process_delta_time()
 			if d.length() < vicino_prima - 0.05:
 				vicino_prima = d.length()
-				fermo_da = Time.get_ticks_msec()
-			elif Time.get_ticks_msec() - fermo_da > 2500:
+				fermo_da = 0.0
+			elif fermo_da > 2.5:
 				riuscito = ok(false, "%s resta bloccato in %s a %.1f, %.1f andando a %.1f, %.1f" % [p, gg.piano(), qui.x, qui.y, meta.x, meta.y])
 				break
 		if not riuscito:
@@ -304,7 +306,7 @@ func spingi(p: String, punti: Array, tolleranza: float = 0.45) -> bool:
 		var indietro: bool = q is Dictionary and (q as Dictionary).has("indietro")
 		var qq: Variant = (q as Dictionary)["indietro"] if indietro else q
 		var meta := Vector2(float(qq[0]), float(qq[1])) if qq is Array else qq as Vector2
-		var fermo_da := Time.get_ticks_msec()
+		var fermo_da := 0.0
 		var vicino_prima := INF
 		while true:
 			var qui := gg.pianta()
@@ -322,10 +324,11 @@ func spingi(p: String, punti: Array, tolleranza: float = 0.45) -> bool:
 			if absf(errore) < 0.6:
 				Input.action_press("muovi_indietro" if indietro else "muovi_avanti", clampf(1.0 - absf(errore), 0.3, 1.0))
 			await get_tree().physics_frame
+			fermo_da += get_physics_process_delta_time()
 			if d.length() < vicino_prima - 0.05:
 				vicino_prima = d.length()
-				fermo_da = Time.get_ticks_msec()
-			elif Time.get_ticks_msec() - fermo_da > 4000:
+				fermo_da = 0.0
+			elif fermo_da > 4.0:
 				riuscito = ok(false, "%s con il carrello resta bloccato a %.1f, %.1f andando a %.1f, %.1f" % [p, qui.x, qui.y, meta.x, meta.y])
 				break
 		if not riuscito:

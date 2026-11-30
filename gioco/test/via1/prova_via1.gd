@@ -180,7 +180,7 @@ func _fase_tecnico() -> void:
 	att.ok(_tecnico_in("contatori"), "il tecnico è ai contatori (%s)" % via.stato("tecnico", ""))
 	att.ok(Gioco.porte.aperta("s:0"), "la centrale termica è aperta (la tiene il tecnico)")
 	att.ok(o.posto("borsa_tecnico").get("a") == "terra", "la borsa è posata in centrale")
-	await att.foto_da("borsa", "s", 10.3, 4.6, 1.6, 9.3, 2.05, 0.2)
+	await att.foto_da("borsa", "s", 7.6, 4.6, 1.8, 9.3, 2.05, 0.2)
 	await att.controlla("B")
 	await att.metti("B", "s", 9.3, 3.0, 270.0)
 	att.ok(await att.usa("cont:borsa_tecnico", "Prendi"), "B: E «Prendi le chiavi del tecnico» dalla borsa")
