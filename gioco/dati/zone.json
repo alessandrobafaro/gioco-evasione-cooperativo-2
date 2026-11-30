@@ -1,0 +1,64 @@
+{
+	"_come_si_legge": [
+		"Per ogni personaggio (A, B, C, D) e ogni stanza di piante.json (piano → id) una classe: permesso, fuori_posto o vietato.",
+		"La classe si decide in quest'ordine; ogni passo può cambiare quella del passo prima:",
+		"1. vietate: le stanze vietate ai detenuti in routine.json (accessi.detenuto.vietate) più quelle di vietate_in_piu → vietato;",
+		"2. luoghi_di_lavoro: i posti di lavoro di qualcuno → fuori_posto per tutti;",
+		"3. tutte le altre stanze sono comuni → permesso (comuni sotto è solo un promemoria: non cambia niente);",
+		"4. lavori: le stanze del lavoro di un personaggio → permesso per lui (vince sui passi 1 e 2);",
+		"5. eccezioni, in ordine: chi (\"tutti\" o una lista), piano, stanze (\"*\" = tutte quelle del piano), classe, perché;",
+		"6. a partita in corso, Gioco.zone.imposta_classe(personaggio, piano, stanza, classe) (chi viene portato in infermeria…).",
+		"Fuori da ogni stanza vale fuori_dalle_stanze. Chi è al suo posto di lavoro senza l'abito da lavoro (divisa) è fuori posto."
+	],
+	"fuori_dalle_stanze": "vietato",
+	"divisa": {
+		"_perche": "Chi sta in una stanza del suo lavoro deve avere addosso l'abito da lavoro: un aspetto che finisce così.",
+		"finisce_con": "_Lavorante"
+	},
+	"vietate_in_piu": {
+		"s": ["generatore"]
+	},
+	"luoghi_di_lavoro": {
+		"s": ["lavanderia", "corr_serv", "scivolo", "disimpegno_s", "deposito", "pian_s4", "s4", "mc"],
+		"pt": ["officina", "cucina", "dispensa", "baia", "pulizie", "perquisizione", "s4", "mc"],
+		"p1": ["biancheria_p1"]
+	},
+	"comuni": {
+		"_promemoria": "REGOLE.md: celle, sala comune e ballatoi, docce, locale biancheria del piano terra, mensa, cortile, biblioteca, spaccio, posta, sala visite, corridoi del piano terra fino ai cancelli.",
+		"pt": ["C1…C16", "sala_comune", "docce", "biancheria", "mensa", "cortile", "biblioteca", "spaccio", "posta", "visite",
+			"nodo_ovest", "nodo_est", "disimpegno_o", "disimpegno_e", "corr_b", "corr_c", "corr_d", "pian_s4"],
+		"p1": ["C17…C32", "ballatoi", "sala_comune_p1", "nodo_ovest_p1", "disimpegno_p1o"]
+	},
+	"lavori": {
+		"lavanderia": {
+			"chi": ["A", "B"],
+			"_perche": "Sotterraneo: lavanderia, corridoio di servizio, arrivo dello scivolo, disimpegno, deposito, scala S4 e montacarichi.",
+			"stanze": {
+				"s": ["lavanderia", "corr_serv", "scivolo", "disimpegno_s", "deposito", "pian_s4", "s4", "mc"],
+				"pt": ["s4", "mc"]
+			}
+		},
+		"officina": {
+			"chi": ["C"],
+			"stanze": {"pt": ["officina"]}
+		},
+		"pulizie": {
+			"chi": ["D"],
+			"_perche": "I corridoi di tutto il carcere, compresi quelli degli agenti al primo piano; il locale biancheria e le docce.",
+			"stanze": {
+				"pt": ["pulizie"],
+				"p1": ["bussola", "corr_c1", "corr_d1", "disimpegno_p1", "biancheria_p1"]
+			}
+		}
+	},
+	"eccezioni": [
+		{
+			"chi": ["C", "D"], "piano": "s", "stanze": "*", "classe": "vietato",
+			"perche": "Il sotterraneo è dei lavoranti della lavanderia: C e D lì sotto non possono farsi vedere (via 1, passo 14)."
+		},
+		{
+			"chi": "tutti", "piano": "pt", "stanze": ["corr_d_est"], "classe": "permesso",
+			"perche": "Davanti all'inferriata della portineria chiunque può fermarsi a parlare con il portiere (via 1, passo 11). Oltre il cancello dell'Ala D, ma senza cancello dal corridoio dell'Ala C."
+		}
+	]
+}

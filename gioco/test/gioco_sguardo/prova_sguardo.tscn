@@ -1,0 +1,6 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://test/gioco_sguardo/prova_sguardo.gd" id="1"]
+
+[node name="ProvaSguardo" type="Node"]
+script = ExtResource("1")
