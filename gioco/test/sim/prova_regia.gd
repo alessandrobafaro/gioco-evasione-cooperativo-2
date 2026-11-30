@@ -125,6 +125,10 @@ func _initialize() -> void:
 	ok(p(a10)["posa"] != "a_terra", "rialza non ha funzionato")
 
 	# ---- 5. passaggio chiuso: la porta del cortile dell'Ala B, prima dell'ora d'aria
+	# Si riparte da un'ora fissa: i passi precedenti durano più o meno secondo gli ostacoli nelle griglie (con gli arredi
+	# di arredi.json finivano alle 10:32, a ora d'aria già cominciata e detenuti già in cortile).
+	S.avvia(7, {"ora": "10:00"})
+	S.attiva = false
 	var piante: Dictionary = root.get_node("Mondo").piante
 	var porta := SimGriglie.apertura_vicina(piante["piani"]["pt"], 13.0, 14.2)
 	var idx: int = piante["piani"]["pt"]["aperture"].find(porta)
