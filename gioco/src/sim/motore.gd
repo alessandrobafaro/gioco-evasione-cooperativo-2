@@ -605,6 +605,61 @@ func rimuovi(a: SimPersona) -> void:
 	anagrafe_cambiata.emit()
 
 
+## Scioglie i riferimenti circolari fra persone, comportamenti e motore (una persona tiene i suoi comportamenti, che
+## tengono funzioni che tengono la persona, la coda, la visita o il motore): senza, un motore buttato via non viene
+## mai liberato. Sim.avvia lo chiama sul motore vecchio prima di crearne uno nuovo; dopo, il motore non si usa più.
+## Non tocca i dizionari delle routine (sono condivisi con il motore nuovo): toglie solo i riferimenti.
+func smonta() -> void:
+	for a in agenti:
+		for b in a.stack:
+			_smonta_livello(b)
+		for b in a.ordini_in_attesa:
+			_smonta_livello(b)
+		a.stack.clear()
+		a.ordini_in_attesa.clear()
+		a.route = null
+		a.transito = null
+	agenti.clear()
+	coda_mensa.clear()
+	for k in code:
+		code[k] = []
+	code = {}
+	clienti = []
+	visite = []
+	indagini = []
+	eventi = []
+	timers = []
+	basket = {}
+	furgone = {}
+	_per_id = {}
+	_per_codice = {}
+	_condizioni = {}
+
+
+static func _smonta_livello(b: SimLivello) -> void:
+	for c in b.chiamate:
+		_smonta_compito(c)
+	b.chiamate.clear()
+	b.compito = {}
+	b.prossima = {}
+
+
+## Toglie a un comportamento i riferimenti a oggetti e funzioni (le funzioni possono tenere il comportamento stesso).
+static func _smonta_compito(c: SimCompito) -> void:
+	if c == null:
+		return
+	var figlio := c.figlio
+	for p in c.get_property_list():
+		if not (int(p["usage"]) & PROPERTY_USAGE_SCRIPT_VARIABLE):
+			continue
+		match typeof(c.get(p["name"])):
+			TYPE_OBJECT:
+				c.set(p["name"], null)
+			TYPE_CALLABLE:
+				c.set(p["name"], Callable())
+	_smonta_compito(figlio)
+
+
 func attesa_detenuto(a: SimPersona) -> Dictionary:
 	var F := fascia
 	var m := fmod(minuto(), 1440.0)

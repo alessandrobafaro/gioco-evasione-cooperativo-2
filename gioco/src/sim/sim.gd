@@ -191,6 +191,11 @@ func _sono_server() -> bool:
 ## (senza la variante del gioco), { ora: "08:00" } parte a quell'ora invece che alle 06:50 dei dati.
 func avvia(seme: int = 1, opz: Dictionary = {}) -> void:
 	_ferma_thread()
+	if motore:
+		# il motore di prima si butta: si sciolgono i suoi riferimenti circolari, se no resta tutto in memoria
+		# (circa 1,3 MB per ogni ora di gioco simulata, a ogni giornata ricominciata)
+		motore.smonta()
+		motore = null
 	var Mo := _mondo()
 	var R: Dictionary = Mo.routine
 	var fedele: bool = opz.get("fedele", false)
