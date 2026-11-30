@@ -100,126 +100,160 @@ Rete spedisce anche, senza che gli altri moduli se ne occupino:
 ## La scena di gioco
 
 ```
-Partita (Node3D)                res://scene/partita.tscn
-├─ Edificio                     res://scene/edificio.tscn     muri, pavimenti, porte, scale, luci
-├─ Arredi                       res://scene/arredi.tscn       i modelli nelle stanze
+Partita (Node3D, src/gioco/partita.gd)   res://scene/partita.tscn
+├─ Edificio                     res://scene/edificio.tscn     muri, pavimenti, soffitti, porte, scale, luci, telecamere
+├─ Arredi                       res://scene/arredi.tscn       i modelli nelle stanze (e i punti segnati, Arredi/Punti)
 ├─ Popolazione                  res://scene/popolazione.tscn  i corpi di detenuti, agenti, visitatori
-├─ Giocatori (Node3D)           quattro res://scene/giocatore.tscn chiamati A, B, C, D
-└─ Interfaccia (CanvasLayer)    ora, inventario, messaggi
+├─ Giocatori (src/rete/giocatori_rete.gd)   quattro res://scene/giocatore.tscn chiamati A, B, C, D
+├─ MenuPartita (CanvasLayer)    il menu di pausa (Esc)
+└─ WorldEnvironment, sole       li aggiunge Partita da Stile.ambiente() e Stile.sole()
 ```
 
-Edificio, Arredi e Popolazione **si costruiscono da soli in `_ready()`** a partire dai dati, uguali su tutti i computer.
+Edificio, Arredi e Popolazione **si costruiscono da soli in `_ready()`** a partire dai dati, uguali su tutti i computer
+(circa 3 secondi in tutto). `Partita.imposta_buio(si)` spegne insieme le luci di Edificio e l'ambiente di Stile.
 
 ## I moduli
 
-Ogni modulo ha la sua cartella in `src/` e le sue prove in `test/<modulo>/`. Un modulo non modifica i file di un altro,
-né `project.godot`, `src/nucleo/`, questo file: se serve, lo si segnala.
+Ogni modulo ha la sua cartella in `src/` e le sue prove in `test/<modulo>/`. **L'interfaccia completa di ogni modulo è
+descritta in testa al suo script principale**: qui c'è il riassunto. Un modulo non modifica i file di un altro: se
+serve, lo si segnala.
 
-### `edificio` — `scene/edificio.tscn`, `src/edificio/`
+### `edificio` — `scene/edificio.tscn`, `src/edificio/edificio.gd` (`class_name Edificio`)
 
-Costruisce i quattro livelli da `Mondo.piante`: muri con i vani, pavimenti e solai (con i vuoti delle zone `void`),
-finestre, vetri, grate, porte, scale percorribili a piedi, scivolo della biancheria, botole, cunicolo, cortile, tetti,
-muro di cinta, strada. Nodi `Piano_s`, `Piano_pt`, `Piano_p1`, `Piano_t`.
+Costruisce i quattro livelli da `Mondo.piante`: muri (scatole generate, coincidono con la pianta), solai, soffitti
+attrezzati, finestre, porte, scale a rampa percorribili, montacarichi, scivolo, cunicolo, cortile, tetti, strada.
 
 - **Aspetto degli interni** (scelta del committente): pareti a due colori come nelle anteprime degli asset — fascia
   bassa verde-azzurra fino a 1,20 m (`zoccolo` di `asset/blender/comune.py`), parte alta chiara (`intonaco`); piastrelle
-  chiare in docce e bagni. **Ogni ambiente ha il soffitto**, e sul soffitto ci sono luci (`I3_Neon`, `I7_Plafoniera`),
-  condotti d'aerazione (`A19`), ventole ed estrattori (`I7_VentolaPale`, `I7_Estrattore`), rilevatori di fumo.
-- Collisioni: muri e pavimenti su `STRATO_MONDO | STRATO_VISTA`; vetri, finestre e sbarre solo su `STRATO_MONDO`
-  (fermano i corpi, non lo sguardo).
-- **Porte**: ogni apertura `d`, `bd`, `g`, `r` è un nodo `Porta` (`class_name Porta`, gruppo `"porte"`) con
-  `id` (`"<piano>:<indice in aperture>"`), `piano`, `tipo`, `centro: Vector2`, `sicura: bool`, `aperta: bool` (cambiarla
-  anima il battente e accende/spegne la collisione), `segnale cambiata`. `Edificio.porta(id)`,
-  `Edificio.porta_vicina(piano, x, y, raggio)`. La porta non decide chi può aprirla: lo fa il modulo `gioco`.
-- **Telecamere**: un nodo per ogni telecamera, gruppo `"telecamere"`, con `piano`, `x`, `y`, `direzione`, `portata`, `apertura`.
-- **Luci**: `Edificio.imposta_buio(si: bool)` spegne tutto (resta appena visibile): è il buio della via 1.
-- `Edificio.percorso_collegamento(id, piano_da, piano_a) -> PackedVector3Array`: la linea che un personaggio segue per
-  salire o scendere una scala.
+  in docce, bagni e cucina; cemento nei locali tecnici. **Ogni ambiente ha il soffitto**, con luci (`I3_Neon`,
+  `I7_Plafoniera`), condotti d'aerazione (`A19`), ventole ed estrattori (`I7_VentolaPale`, `I7_Estrattore`), rilevatori.
+- Collisioni: muri e pavimenti su `STRATO_MONDO | STRATO_VISTA`; vetri, finestre e sbarre solo su `STRATO_MONDO`.
+- **Porte**: 127 nodi `Porta` (`src/edificio/porta.gd`, gruppo `"porte"`), chiusi alla partenza: `id`
+  (`"<piano>:<indice in aperture>"`, più `s:botola`, `pt:botola`, `pt:tombino`, `pt:scivolo`, `p1:scivolo`), `piano`,
+  `tipo` (`d`, `bd`, `g`, `r`, `botola`, `sportello`), `centro: Vector2`, `larghezza`, `sicura`, `fissa`, `aperta`
+  (cambiarla anima e toglie la collisione), `apri()`, `chiudi()`, `apri_per(secondi)`, `imposta_subito(si)`,
+  `progresso()`, segnale `cambiata`. **Edificio ascolta `Rete.stato_cambiato` sulle chiavi `"porta/<id>"`** (valore
+  `bool`, oppure `{aperta, sicura}`): per aprire una porta su tutti i computer il server fa
+  `Rete.imposta_stato("porta/pt:17", true)`. La porta non decide chi può aprirla.
+- `porta(id)`, `porte()`, `porta_vicina(piano, x, y, raggio)`; `punto(nome) -> Vector3` e `punti()` (i punti notevoli:
+  `scivolo_dentro_pt`, `scivolo_arrivo`, `carrello_scivolo`, `botola_cunicolo`, `cunicolo_ovest`, `cunicolo_bivio`,
+  `cunicolo_est`, `botola_portineria`, `portineria`, `porta_atrio`, `portone`, `strada`, `fuori`…);
+  `scale_a_pioli()` (i pozzi con i pioli: botola del cunicolo, botola della portineria, tombino, due marinare);
+  `montacarichi()` (`vai("s"|"pt")`, segnale `arrivato`); `percorso_collegamento(id, piano_da, piano_a)`.
+- **Il cunicolo ha il pavimento a −5,80 m**, sotto il sotterraneo: ci si scende dalla botola `s:botola` e si risale
+  dalla `pt:botola`, per pozzi a pioli. Lo scivolo ha la bocca a 0,70 m da terra: non ci si entra camminando.
+- **Telecamere**: 16 nodi (gruppo `"telecamere"`) con `piano`, `x`, `y`, `direzione`, `portata`, `apertura`, `tipo`,
+  `accesa`, `nel_cono(px, py)`.
+- `imposta_buio(si)`: spegne luci e neon, accende le lampade d'emergenza, ferma le ventole, spegne le telecamere.
+- Segnale `giocatore_in_strada(corpo)`: un corpo sugli strati giocatori/PNG è uscito dal portone sulla strada.
 
-### `arredi` — `scene/arredi.tscn`, `src/arredi/`, `dati/arredi.json`
+### `arredi` — `scene/arredi.tscn`, `src/arredi/arredi.gd`, `dati/arredi.json`, `dati/arredi-punti.json`
 
-Mette i modelli nelle stanze. `arredi.json` è una lista di
-`{ id, modello, nodo, piano, x, y, dir, alza, collisione, etichette }`: `modello` è il file in `res://modelli/` senza
-estensione, `nodo` (facoltativo) il pezzo da prendere quando il file è un kit, `dir` in gradi di pianta verso cui guarda
-il davanti. Gli ingombri devono coincidere con gli `arredi` di `piante.json`, perché la simulazione cammina attorno a quelli.
+875 arredi sui tre livelli, generati da `node strumenti/arredi/genera.js` (regole stanza per stanza; dopo aver
+aggiunto un modello: `godot --headless -s ../strumenti/arredi/misura-modelli.gd` dalla cartella `gioco/`).
 
-- Ogni arredo è un nodo con il nome = `id`, nel gruppo `"arredi"`, con i meta `modello` ed `etichette`; le parti mobili
-  (ante, cassetti, coperchi, leve) restano nodi figli con il nome che hanno nel modello.
-- `Arredi.trova(id) -> Node3D`, `Arredi.con_etichetta(etichetta) -> Array[Node3D]`.
-- Collisione ferma (`STRATO_MONDO`, e `STRATO_VISTA` se è più alto di 1,5 m) per gli arredi che ingombrano.
+- Ogni arredo è un nodo con nome = `id`, gruppo `"arredi"`, meta `modello`, `nodo`, `etichette`, `piano`; davanti −Z;
+  le parti mobili (ante, cassetti, leve, volantini) restano nodi figli con il nome che hanno nel modello.
+- `trova(id)`, `con_etichetta(etichetta)`, `mostra_piano(piano, si)`. I **punti segnati** (`Arredi/Punti`, `Marker3D`,
+  gruppo `"arredi_punti"`) si trovano allo stesso modo.
+- Gli arredi della via 1 hanno l'etichetta `via1`: `officina_pannello_attrezzi`, `officina_sagoma_piede_di_porco`,
+  `biancheria_carrello_1`, `scivolo_carrello_arrivo`, `lavanderia_essiccatoio_1..3`, `lavanderia_carrello_1..3`,
+  `lavanderia_bacheca`, `lavanderia_foglio_guasti`, `contatori_saracinesca`, `centrale_caldaia_1..2`,
+  `generatore_gruppo`, `generatore_cisterna`, `generatore_quadro_scambio`, `generatore_targa`,
+  `corr_serv_cartello_lavoranti`, `infermeria_carrello_farmaci`, `infermeria_lettino`, `portineria_bancone`,
+  `portineria_sedia`, `portineria_cartello_pausa`, `ristoro_frigo`, `ristoro_microonde_1..2`, `atrio_bagno_wc`,
+  `sala_comune_bacheca_regolamento`. `dati/via1_oggetti.json` dice per ogni cosa della via modello, nodo, parti mobili
+  (asse e corsa), icona e posizione suggerita.
 
 ### `sim` — autoload `Sim`, `scene/popolazione.tscn`, `src/sim/`
 
-Porta in GDScript il motore delle routine (`strumenti/routine/motore.js`) e i suoi dati. Gira **solo sul server**, in
-coordinate di pianta, con le sue griglie da 25 cm ricavate da `piante.json`.
+Il motore delle routine in GDScript, identico al JS a parità di seme (`test/sim/prova_giornata.gd`). Sul server gira
+**in un thread a parte**; la variante del gioco (`variante.gd`) toglie i quattro detenuti dei giocatori, aggiunge
+tecnico (`T1`), medico (`M1`), capo d'arte (`K1`) e legge gli ostacoli in più da `dati/arredi.json`.
 
 ```gdscript
-signal registro(minuto: float, testo: String, tipo: String)
-signal ordine_finito(id: int, etichetta: String)
-
-var attiva: bool
-var persone: Array[Dictionary]      # una voce per persona, vedi sotto. Sui client la riempie applica_istantanea
-
-func avvia(seme: int = 1) -> void    # server
-func minuto() -> float               # minuti di gioco dalla mezzanotte del primo giorno (valido anche sui client)
-func ora() -> String                 # "HH:MM"
-func persona(codice: String) -> Dictionary
-func istantanea() -> PackedByteArray           # server
-func applica_istantanea(b: PackedByteArray)    # client
-func anagrafe() -> Array                       # server: la parte che non cambia (id, codice, tipo, nome, aspetto)
-func applica_anagrafe(a: Array)                # client
+signal registro(minuto, testo, tipo);  signal aggiornato;  signal anagrafe_cambiata
+signal ordine_finito(id, etichetta);   signal ordine_segnale(id, etichetta, nome)
+var attiva: bool;  var persone: Array[Dictionary];  var secondi_per_minuto
+func avvia(seme := 1, opz := {})   # opz: { ora: "HH:MM", fedele, arredi }
+func ferma();  func minuto() -> float;  func ora() -> String
+func persona(codice) -> Dictionary;  func persona_da_codice(codice) -> int;  func persona_id(id) -> Dictionary
+func istantanea() / applica_istantanea(b);  func anagrafe() / applica_anagrafe(a)
 ```
 
-**Persona**: `{ id: int, codice: String, tipo: "detenuto"|"agente"|"visitatore"|"civile", nome, aspetto, piano, x, y,
-dir, andatura: 0 fermo | 1 passo | 2 corsa, posa: String (un nome di Personaggio.ANIMAZIONI), visibile: bool,
-attivita: String }`.
+**Persona**: `{ id, codice, tipo: "detenuto"|"agente"|"visitatore"|"civile", nome, ruolo, aspetto, piano, x, y, dir,
+andatura: 0|1|2, posa (un nome di Personaggio.ANIMAZIONI), visibile, attivita }`.
 
-Regia, per il modulo `gioco` (solo server): `rumore(piano, x, y, tipo)`, `aggiungi_persona(def) -> int`,
-`ordina(id, passi: Array, priorita, etichetta)` (una sequenza di passi «vai lì, aspetta, mettiti in posa, chiama»
-che interrompe la routine e poi la lascia riprendere), `annulla_ordine(id, etichetta)`,
-`linea_libera(piano, x1, y1, x2, y2) -> bool`, `vede(id, piano, x, y) -> bool`,
-`percorso(piano, x1, y1, piano2, x2, y2, profilo) -> Array`.
+**Regia** (solo server; firme e passi in testa a `sim.gd`): `rumore(piano, x, y, tipo)`, `aggiungi_persona(def)`,
+`togli_persona(id)`, `ordina(id, passi, priorita, etichetta)` (passi: `vai`, `aspetta`, `fino`, `posa`, `guarda`,
+`segui`, `raggiungi`, `porta`, `accompagna`, `lascia`, `sparisci`, `riappari`, `colloca`, `tieni`, `segnale`,
+`registro`), `annulla_ordine`, `linea_libera(piano, x1, y1, x2, y2)`, `vede(id, piano, x, y)` (cono 120°, 14 m),
+`percorso(...)`, `chiudi_passaggio(...)`, `chiudi_porta(id_porta, chiusa, profili)` (anche `["vista"]`),
+`stendi(id, secondi)`, `rialza(id)`, `imposta_orario` / `aggiungi_orario` / `ripristina_orario`, `scorta(nome)` /
+`imposta_scorta`, `aggiungi_ostacoli(piano, rettangoli)`.
 
-I quattro giocatori sono detenuti della cella segnata `zone-you` e fanno i lavori della via 1 (A e B lavanderia,
-C officina, D pulizie): la simulazione non crea detenuti al loro posto.
+`Popolazione` (su ogni computer) tiene un `Personaggio` per ogni persona visibile e lo muove fra un'istantanea e l'altra.
 
-`Popolazione` (su ogni computer) tiene un `Personaggio` per ogni persona visibile e lo muove con dolcezza fra
-un'istantanea e l'altra.
+### `personaggi` — `scene/personaggio.tscn`, `src/personaggi/personaggio.gd` (`class_name Personaggio`)
 
-### `personaggi` — `scene/personaggio.tscn`, `src/personaggi/`, `modelli/personaggi/`
-
-`class_name Personaggio` (Node3D, davanti −Z, origine fra i piedi): modello con scheletro e animazioni.
+46 aspetti con scheletro (`modelli/personaggi/*.glb`) e una libreria unica di 31 animazioni (`animazioni.tres`).
+Si rifà con `python3 asset/blender/esporta_personaggi.py`.
 
 ```gdscript
-const ANIMAZIONI: Array[String]      # i nomi validi, vedi src/personaggi/personaggio.gd
-func imposta_aspetto(nome: String)   # "M1_Rosso_Lavorante", "M2_Agente", "M3_Tecnico"…
-func imposta_animazione(nome: String, velocita: float = 1.0)
-func mano() -> Node3D                # dove si attacca l'oggetto tenuto in mano
+const ASPETTI, ANIMAZIONI, AZIONI, VELOCITA_A_TERRA
+signal animazione_finita(nome)
+func imposta_aspetto(nome);  func imposta_animazione(nome, velocita := 1.0);  func imposta_andatura(nome, m_al_s)
+func mano() -> Node3D        # +Y verso il pollice, −Z verso la punta delle dita
+func punto_portato() -> Node3D;  func altezza() -> float;  func scala() -> float
 ```
+
+Aspetti: `M1_<Rosso|Giallo|Azzurro|Verde>_<Propri|Lavorante|Cuoco|Agente|Medico>` (i quattro giocabili), `M2_Agente`,
+`M3_<CapoDArte|Direttore|Impiegato|Medico|Tecnico|Tecnico_SenzaBorsa|Visitatrice>`, `M4_Detenuto_01..12`,
+`M5_Agente_01..05`, `M5_Portiere`.
 
 ### `giocatore` e `stile` — `scene/giocatore.tscn`, `src/giocatore/`, `src/stile/`
 
-`class_name Giocatore` (CharacterBody3D, strato `STRATO_GIOCATORI`): movimento, corsa, accovacciarsi, telecamera in
-terza persona che gira con il mouse e non attraversa i muri. `personaggio: String`, `controllato_da_me() -> bool`,
-`stato_rete() -> Array`, `applica_stato_rete(a: Array)`. Le azioni di input sono in `Comandi` (`src/nucleo/comandi.gd`).
+`class_name Giocatore` (CharacterBody3D, strato `STRATO_GIOCATORI`): cammina, corre, si accovaccia, sale gradini e
+rampe. La telecamera (`TelecameraGiocatore`, una sola, gruppo `"telecamera_giocatore"`) segue il personaggio che controllo.
 
-Autoload `Stile`: l'aspetto da cartone (colori pieni, ombra a bande, contorno nero sottile) per tutto il gioco.
-`Stile.applica(radice)` su ogni modello istanziato; `Stile.modello(nome) -> Node3D` istanzia `res://modelli/<nome>.glb`
-già con lo stile; `Stile.ambiente() -> WorldEnvironment` con cielo e luce del gioco.
+```gdscript
+var personaggio, comandi_attivi, aspetto, accovacciato, bloccato, animazione
+signal azione_finita(nome);  signal accovacciato_cambiato(si)
+func controllato_da_me() -> bool
+func stato_rete() -> Array     # [t_ms, pos, rot_y, indice_anim, vel_anim, accovacciato, aspetto]
+func applica_stato_rete(a);  func teletrasporta(posizione, rot_y := NAN)      # teletrasporta è un RPC
+func imposta_aspetto(nome);  func suona_azione(nome, durata := -1.0);  func imposta_bloccato(si, animazione := "")
+func piano() -> String;  func pianta() -> Vector2;  func rumoroso() -> bool
+func telecamera() -> Camera3D;  func direzione_sguardo();  func davanti();  func punto_davanti(distanza := 0.8)
+func in_mano(nodo);  func oggetto_in_mano();  func figura() -> Personaggio;  func chiedi_prossimo_personaggio()
+```
+
+Autoload `Stile`: `applica(radice)`, `modello(nome)`, `materiale(colore, luce, opacita)`, `materiale_palette(nome)`,
+`ambiente()` (porta con sé i contorni a schermo intero), `sole()`, `lampada(portata, energia)`, `imposta_buio(si)`,
+`buio()`, `PALETTA`. Chiunque aggiunga un modello al mondo chiama `Stile.applica` (o usa `Stile.modello`).
 
 ### `rete` — autoload `Rete`, `scene/principale.tscn`, `src/rete/`, `src/ui/menu/`
 
-Menu iniziale (ospita / entra / nome), sala d'attesa con la scelta del personaggio, avvio della partita, e tutto
-quello che è scritto sopra in «Chi comanda».
+Menu, sala d'attesa, sessione ENet (ospite oppure server dedicato: `godot --headless --path gioco -- --server
+[--porta N] [--senza-upnp]`), UPnP, codice partita, e tutto ciò che è scritto in «Chi comanda». In più rispetto al
+contratto: `giocatore_di(peer)`, `peer_di(personaggio)`, `nome_di(peer)`, `mio_nome()`, `primo_libero()`,
+`in_sessione()`, `dedicato()`, `torna_al_menu(messaggio)`, `partita_in_corso`, `seme`, `LAVORI`;
+`imposta_stato(chiave, null)` toglie la chiave. Senza sessione aperta `Rete` si comporta da server locale con id 1:
+la scena `partita.tscn` aperta da sola fa giocare da soli con A.
 
 ### `gioco` — `src/gioco/`, `src/ui/`
 
-Le regole: interazioni, inventario, porte e chiavi, sguardo di agenti e telecamere, perquisizioni, allarme, cattura,
-e la via di fuga 1 dall'inizio alla fine.
+Le regole (`REGOLE.md`): interazioni, inventario, porte e chiavi, sguardo di agenti e telecamere, perquisizioni,
+allarme, giornata, e la via di fuga 1 dall'inizio alla fine.
 
 ## Prove
 
-- `strumenti/prova.sh res://test/<modulo>/<prova>.gd` — senza schermo; esce con 0 se va bene.
+- `strumenti/prova.sh res://test/<modulo>/<prova>.gd` (o `.tscn`) — senza schermo; esce con 0 se va bene. In uno
+  script lanciato come `.gd` (con `-s`) gli autoload non sono nomi globali: si prendono con `root.get_node("Sim")`,
+  oppure la prova si fa come scena `.tscn`.
+- `bash test/rete/prova_multi.sh` — un server e più client in processi separati.
+- `strumenti/foto.sh res://test/integrazione/foto_partita.tscn [-- --ora 12:20 --vista mensa --buio]` — la partita
+  intera, fotografata in quattordici ambienti più la vista del giocatore.
 - `strumenti/foto.sh res://test/<modulo>/<scena>.tscn` — con lo schermo finto, per salvare immagini in `foto/` e guardarle.
 - La documentazione delle classi di Godot 4.7 è in `/opt/godot/doc` (XML), se in questa macchina c'è.
 
