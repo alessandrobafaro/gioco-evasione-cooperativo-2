@@ -7,6 +7,8 @@
 #   A3_Telaio     origine a terra al centro del vano
 #   A3_Blindo     perno sull'asse delle cerniere; si apre ruotando su Z da 0 a +100°
 #   A3_Sportello  figlio del blindo, perno sull'orlo basso; si apre ruotando su X da 0 a -90°
+#   A3_Numero     figlio del blindo: la scritta della targhetta («A 12»), origine al suo centro; il gioco la
+#                 sostituisce con il numero della cella
 #   A3_Cancello   perno sull'asse delle sue cerniere; si apre ruotando su Z da 0 a -100°
 import math
 import comune as C
@@ -80,7 +82,8 @@ def _blindo():
     p.append(C.cil('spioncino', 0.024, 0.02, (0, y1 + 0.01, 1.6), 'ottone', asse='Y', smussa=0.005))
     p.append(C.cil('spioncino_lente', 0.011, 0.022, (0, y1 + 0.012, 1.6), 'lente', asse='Y'))
     p.append(C.box_da('targhetta', (-0.13, y1 + 0.016, 1.79), (0.13, y1 + 0.028, 1.93), 'targhetta', smussa=0.008))
-    p.append(C.testo('numero', 'A 12', 0.09, 0.006, (0, y1 + 0.03, 1.86), (math.pi / 2, 0, math.pi), 'inchiostro', grassetto=0.0015))
+    # il numero è un oggetto a sé (A3_Numero, figlio del blindo): il gioco ci mette il numero della cella
+    numero = C.testo('A3_Numero', 'A 12', 0.09, 0.006, (0, y1 + 0.03, 1.86), (math.pi / 2, 0, math.pi), 'inchiostro', grassetto=0.0015)
     # metà mobili delle cerniere
     for z in (0.22, 1.02, 1.82):
         p.append(C.cil(f'cern{z}', 0.026, 0.075, (PB[0], PB[1], z + 0.06 + 0.0375), 'ferro_scuro', smussa=0.006))
@@ -97,6 +100,7 @@ def _blindo():
     q.append(C.cil('presa', 0.01, 0.04, (-0.07, y + 0.042, SP[3] - 0.035), 'ferro_scuro', asse='Y'))
     q.append(C.sfera('presa_pomo', 0.018, (-0.07, y + 0.065, SP[3] - 0.035), 'ferro_scuro', seg=12))
     sportello = C.unisci('A3_Sportello', q, (0, y + 0.011, SP[2] - 0.02))
+    C.figlio(numero, blindo)
     return blindo, sportello
 
 

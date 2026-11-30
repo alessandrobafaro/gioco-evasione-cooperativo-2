@@ -98,6 +98,8 @@ func _ready() -> void:
 	_aggiorna_luci(true)
 	tempo_costruzione_ms = (Time.get_ticks_usec() - t0) / 1000.0
 	statistiche["tempo_ms"] = tempo_costruzione_ms
+	# le porte che disegna un arredo (la gabbia degli attrezzi): quando gli arredi, che vengono dopo, sono pronti
+	_collega_arredi.call_deferred()
 	costruito.emit()
 
 
@@ -221,6 +223,11 @@ func _etichetta_piani() -> void:
 		var gi := g as GeometryInstance3D
 		if gi.layers == Visibilita.STRUTTURA["s"] and (gi.global_transform * gi.get_aabb()).intersects(pozzo):
 			gi.layers = Visibilita.STRUTTURA["s"] | Visibilita.STRUTTURA["pt"]
+
+
+func _collega_arredi() -> void:
+	if is_inside_tree():
+		statistiche["porte_di_arredi"] = Muri.collega_porte_arredi(_porte, get_tree())
 
 
 ## Scale a pioli e alla marinara (pozzi della via 1, scale sui tetti): { id, basso: Vector3, alto: Vector3,

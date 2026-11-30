@@ -15,7 +15,8 @@ extends Node3D
 ## { id, modello, nodo, piano, x, y, dir, alza, collisione, etichette } e, in più:
 ##   collisione  "scatola" (l'ingombro del modello), "nessuna", o una lista di scatole nello spazio del modello
 ##               ["scatola", cx, cy, cz, larghezza X, altezza Y, profondità Z] (tavoli con gli sgabelli, gabbie, cella frigo);
-##   scala       [sx, sy, sz], facoltativa; sx negativo = modello specchiato (i letti delle celle nord);
+##   scala       [sx, sy, sz], facoltativa; sx negativo = modello specchiato (i letti delle celle nord); i nodi
+##               con «Scritta» nel nome si spostano ma non si specchiano (la gabbia degli attrezzi, D3_Scritta);
 ##   togli       nomi di nodi del modello da togliere (la parete in comune fra due box doccia);
 ##   ingombro    il rettangolo di pianta [x, y, w, h] (o il cerchio [x, y, r]) che l'arredo rappresenta;
 ##   fonte       "pianta" (ingombro di piante.json), "dettaglio" (solo nelle tavole di gen3.js: la simulazione non lo
@@ -221,6 +222,13 @@ func _specchiato(chiave: String, proto: Node3D) -> Node3D:
 
 
 func _specchia_nodo(n: Node, radice: bool, fatte: Dictionary) -> void:
+	if n is Node3D and not radice and String(n.name).contains("Scritta"):
+		# le scritte (D3_Scritta, il cartello ATTREZZI) si spostano dove va il loro posto ma non si specchiano:
+		# si leggono sempre per il verso giusto
+		var ts := (n as Node3D).transform
+		ts.origin.x = -ts.origin.x
+		(n as Node3D).transform = ts
+		return
 	if n is Node3D and not radice:
 		var t := (n as Node3D).transform
 		var m := Basis(Vector3(-1, 0, 0), Vector3(0, 1, 0), Vector3(0, 0, 1))

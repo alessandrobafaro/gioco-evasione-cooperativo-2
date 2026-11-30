@@ -252,6 +252,11 @@ static func _porta(ctx: C, piano: String, i: int, o: Dictionary, tf: Dictionary)
 			telaio_n = "A5_Telaio"
 			parti = [["A5_Anta", "rotation:y", 0.0, deg_to_rad(-100.0)]]
 			pieno = false
+	elif k == "d" and _grata_fissa(ctx, piano, centro):
+		# la porta della gabbia degli attrezzi: la disegna (e la apre) la gabbia del modulo arredi, D3_Porta;
+		# qui la collisione e il resto della Porta, come per le grate fisse accanto (vedi collega_porte_arredi)
+		file = "-"
+		p.set_meta("porta_di_arredo", {"modello": "D3-gabbia-attrezzi", "parte": "D3_Porta", "gradi": 100.0})
 	elif k == "d":
 		var esterno_muro := t > 0.35
 		if p.id == "pt:17" or (esterno_muro and w > 1.3 and piano == "pt"):
@@ -378,6 +383,8 @@ static func _porta(ctx: C, piano: String, i: int, o: Dictionary, tf: Dictionary)
 				p.aggiungi_parte(nodo, pp[1], pp[2], pp[3])
 	if file == "A6-porta-blindata" and "generatore" in lati and mod:
 		_chiudiporta(ctx, p, mod)
+	if file == "A3-porta-cella" and mod:
+		_numero_cella(mod, _targa_cella(ctx, piano, lati, centro))
 	# collisione a porta chiusa e presa per le interazioni
 	var corpo := StaticBody3D.new()
 	corpo.name = "Battente"
@@ -461,6 +468,115 @@ static func _grata_fissa(ctx: C, piano: String, centro: Vector2) -> bool:
 	return false
 
 
+## Le porte che disegna un arredo (la porta della gabbia degli attrezzi, D3_Porta): quando gli arredi ci sono, la
+## parte mobile dell'arredo più vicino con quel modello diventa il battente della Porta, che la apre e la chiude come
+## tutte le altre (Rete.imposta_stato("porta/<id>", …)). Il verso è quello che porta l'anta fuori dalla gabbia (il
+## modello può essere specchiato). Lo chiama Edificio appena gli arredi sono pronti.
+static func collega_porte_arredi(porte: Dictionary, albero: SceneTree) -> int:
+	var fatte := 0
+	for p: Porta in porte.values():
+		if not p.has_meta("porta_di_arredo"):
+			continue
+		var d: Dictionary = p.get_meta("porta_di_arredo")
+		var migliore: Node3D = null
+		var dmin := 4.0
+		for a in albero.get_nodes_in_group("arredi"):
+			if String((a as Node).get_meta("modello", "")) != String(d["modello"]):
+				continue
+			var dist := Vector2((a as Node3D).global_position.x, (a as Node3D).global_position.z).distance_to(p.centro)
+			if dist < dmin:
+				dmin = dist
+				migliore = a
+		if migliore == null:
+			continue                    # niente arredi (l'edificio da solo, nelle prove): resta la sola collisione
+		var parte := migliore.find_child(String(d["parte"]), true, false) as Node3D
+		if parte == null:
+			push_warning("Edificio: la porta %s non trova %s in %s" % [p.id, d["parte"], migliore.name])
+			continue
+		# fuori dalla gabbia = dalla parte opposta al centro dell'arredo, rispetto alla porta
+		var fuori := Vector2(p.centro.x, p.centro.y) - Vector2(migliore.global_position.x, migliore.global_position.z)
+		var r0 := parte.rotation.y
+		var angolo := deg_to_rad(float(d["gradi"]))
+		var meglio := angolo
+		var punteggio := -INF
+		for segno in [1.0, -1.0]:
+			parte.rotation.y = r0 + segno * angolo
+			var c := parte.global_transform * _centro_mesh(parte)
+			var v := Vector2(c.x, c.z) - Vector2(p.centro.x, p.centro.y)
+			if v.dot(fuori) > punteggio:
+				punteggio = v.dot(fuori)
+				meglio = segno * angolo
+		parte.rotation.y = r0
+		p.aggiungi_parte(parte, "rotation:y", r0, r0 + meglio)
+		fatte += 1
+	return fatte
+
+
+static func _centro_mesh(n: Node3D) -> Vector3:
+	if n is MeshInstance3D and (n as MeshInstance3D).mesh:
+		return (n as MeshInstance3D).mesh.get_aabb().get_center()
+	for c in n.get_children():
+		if c is MeshInstance3D and (c as MeshInstance3D).mesh:
+			return (c as Node3D).transform * (c as MeshInstance3D).mesh.get_aabb().get_center()
+	return Vector3.ZERO
+
+
+## Il testo della targhetta di una porta di cella: «A 1» … «A 32» per le celle C1–C32 (Ala A), «I 1» … «I 4» per le
+## celle dell'isolamento, da ovest a est.
+static func _targa_cella(ctx: C, piano: String, lati: Array, centro: Vector2) -> String:
+	for s: String in lati:
+		if _e_cella(s):
+			return "A " + s.substr(1)
+	var xs: Array = []
+	for o in ctx.pianta(piano).get("aperture", []):
+		if o["k"] == "bd" and o["ax"] == "h":
+			xs.append((float(o["a"]) + float(o["b"])) * 0.5)
+	xs.sort()
+	var i := 0
+	for x in xs:
+		if float(x) < centro.x - 0.01:
+			i += 1
+	return "I %d" % (i + 1)
+
+
+## La targhetta della porta di una cella: al posto della scritta del modello (A3_Numero, «A 12» su tutte) il numero
+## vero, in rilievo come lei (dal TextMesh di Godot, 6 mm, inchiostro) e nello stesso posto: il nodo resta A3_Numero, figlio del
+## blindo, e gira con lui.
+static func _numero_cella(mod: Node3D, testo: String) -> void:
+	var vecchio := mod.find_child("A3_Numero", true, false) as MeshInstance3D
+	var blindo := mod.find_child("A3_Blindo", true, false) as MeshInstance3D
+	if vecchio == null or vecchio.mesh == null or blindo == null or blindo.mesh == null:
+		return
+	# dove sta e dove guarda la scritta, nel riferimento del blindo: il centro della sua scatola e, come verso, l'asse
+	# sottile della scatola orientato dal centro del blindo verso la scritta (la targhetta sta sul lato di fuori)
+	var aabb := vecchio.transform * vecchio.mesh.get_aabb()
+	var c := aabb.get_center()
+	var s := aabb.size
+	var asse := Vector3.RIGHT if s.x < s.y and s.x < s.z else (Vector3.UP if s.y < s.z else Vector3.BACK)
+	var fuori := asse * signf(asse.dot(c - blindo.mesh.get_aabb().get_center()))
+	var su := Vector3.UP if absf(fuori.y) < 0.9 else Vector3.BACK
+	var x := su.cross(fuori).normalized()
+	var tm := TextMesh.new()
+	tm.text = testo
+	tm.font = _font_targa()
+	tm.font_size = 32
+	tm.pixel_size = 0.09 / 32.0             # alta come la scritta del modello (0,09 m)
+	tm.depth = 0.006
+	# un'ArrayMesh come tutte le altre (chi conta i triangoli o unisce le superfici la tratta come le altre)
+	var am := ArrayMesh.new()
+	am.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, tm.get_mesh_arrays())
+	am.surface_set_material(0, Stile.materiale_palette("inchiostro"))
+	am.resource_name = "Targa " + testo
+	vecchio.mesh = am
+	vecchio.transform = Transform3D(Basis(x, su, fuori), c)
+
+
+## Il carattere delle targhe: quello di Godot, senza ingrassarlo (con variation_embolden i contorni delle lettere si
+## incrociano e TextMesh non riesce a riempirle).
+static func _font_targa() -> Font:
+	return ThemeDB.fallback_font
+
+
 ## Chiudiporta A31 sulla porta blindata del gruppo elettrogeno («si richiude da sola»): il corpo gira con l'anta,
 ## la guida sta sul telaio, il braccio segue la tabella di a31_chiudiporta.py. La porta lo dice anche nei meta.
 static func _chiudiporta(ctx: C, p: Porta, mod: Node3D) -> void:
@@ -473,7 +589,21 @@ static func _chiudiporta(ctx: C, p: Porta, mod: Node3D) -> void:
 	mod.add_child(guida)
 	var braccio := corpo.find_child("A31_Braccio", true, false) as Node3D
 	if braccio:
-		var gradi := [-1.4, 18.3, 37.2, 55.2, 71.8, 87.2, 101.1, 109.6]
-		var valori := gradi.map(func(g): return deg_to_rad(g))
-		p.aggiungi_parte_tabella(braccio, "rotation:y", [0.0, 0.15, 0.3, 0.45, 0.6, 0.75, 0.9, 1.0], valori)
+		# la formula di a31_chiudiporta.py (angolo_braccio), campionata ogni 2,5° dell'anta: il pattino resta nella guida
+		var tempi: Array = []
+		var valori: Array = []
+		for i in 41:
+			var f := i / 40.0
+			tempi.append(f)
+			valori.append(angolo_braccio(deg_to_rad(-100.0) * f))
+		p.aggiungi_parte_tabella(braccio, "rotation:y", tempi, valori)
 	p.set_meta("chiusura_automatica", true)
+
+
+## L'angolo ψ del braccio del chiudiporta (rotazione rispetto al corpo, rad) per l'apertura θ dell'anta (rad, da 0 a
+## -100°): la formula in testa ad asset/blender/a31_chiudiporta.py, che tiene il pattino nella guida.
+##   Sx = 0,10·cos θ + 0,035·sin θ    Sy = 0,10·sin θ − 0,035·cos θ    φ = asin((−0,0425 − Sy) / 0,30)    ψ = φ − θ
+static func angolo_braccio(theta: float) -> float:
+	var sy := 0.10 * sin(theta) - 0.035 * cos(theta)
+	var phi := asin(clampf((-0.0425 - sy) / 0.30, -1.0, 1.0))
+	return phi - theta
