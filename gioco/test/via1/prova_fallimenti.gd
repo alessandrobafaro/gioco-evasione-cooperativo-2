@@ -259,10 +259,15 @@ func _botola() -> void:
 
 ## Passo 12: D visto nella sala ristoro → allarme (un agente in pausa, dalle 09:15 alle 09:35 la pattuglia del blocco celle).
 func _ristoro() -> void:
-	att.ok(await att.fino_alle("09:40", 6.0, func() -> bool:
+	var in_pausa := func() -> bool:
 		var pe: Dictionary = att.persona("A8")
-		return pe.get("piano") == "p1" and String(Mondo.stanza("p1", float(pe["x"]), float(pe["y"])).get("id", "")) == "ristoro" and int(pe.get("andatura", 1)) == 0),
-		"un agente è in pausa nella sala ristoro (A8: %s)" % [att.persona("A8")])
+		return pe.get("piano") == "p1" and String(Mondo.stanza("p1", float(pe["x"]), float(pe["y"])).get("id", "")) == "ristoro" and int(pe.get("andatura", 1)) == 0
+	# La pausa (09:15–09:35) l'agente la passa al cucinotto o ai bagni del personale, a sorte: se oggi va ai bagni
+	# lo si manda in sala ristoro con la regia. Quello che si prova è che cosa succede quando lì c'è un agente.
+	if not await att.fino_alle("09:36", 6.0, in_pausa):
+		att.nota("oggi l'agente passa la pausa altrove (%s): lo si manda in sala ristoro" % att.persona("A8").get("attivita", ""))
+		Sim.ordina(Sim.persona_da_codice("A8"), [{"vai": ["p1", 50.5, 24.85], "desc": "va in sala ristoro"}, {"posa": "fermo"}, {"aspetta": 900}], 5, "prova")
+	att.ok(await att.fino_alle("10:30", 6.0, in_pausa), "un agente è fermo nella sala ristoro (A8: %s)" % att.persona("A8").get("attivita", ""))
 	# D entra nella sala ristoro dove l'agente lo vede (un punto libero della stanza nel suo sguardo)
 	var a8 := Sim.persona_da_codice("A8")
 	var dove := Vector2.INF
