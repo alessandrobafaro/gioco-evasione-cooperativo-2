@@ -11,6 +11,8 @@ extends Node
 ##   per `durata_notte` secondi. Intanto il server rimette tutto com'era la mattina: simulazione riavviata all'ora
 ##   d'inizio, personaggi al punto di partenza, luci accese, poi l'evento che fa emettere Gioco.giorno_iniziato(n) su
 ##   tutti i computer (gli altri sistemi rimettono a posto oggetti e porte). Il taccuino resta.
+##   Gioco.giorno_iniziato si emette anche quando la partita si apre su un computer (il giorno 1 su tutti; il giorno
+##   in corso per chi entra a partita iniziata): sui client i sistemi rimettono a posto solo ciò che non è nello stato.
 ##   Vittoria: tutti e quattro sulla strada fuori dal portone. Un personaggio già fuori resta fuori (fuori()) e non
 ##   conta più per gli sguardi.
 ##
