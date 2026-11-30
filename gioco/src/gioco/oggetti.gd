@@ -47,8 +47,15 @@ extends Node
 ##   func chi_ha(id) -> String                (il personaggio che lo ha in mano o in tasca, "" se nessuno)
 ##   func contenuto(contenitore) -> Array     (id, nell'ordine in cui sono entrati)
 ##   func contenitore(id) -> Dictionary       func aperto(contenitore) -> bool      func nodo(id) -> Node3D (il modello)
+##   func nodo_contenitore(id) -> Node3D      func punto_contenitore(id) -> Vector3  func nome_contenitore(id, articolo := false)
+##   func prendibile(id_o_tipo) -> bool       func icona(id_o_tipo) -> String        func su_porta(porta) -> String (id o "")
+##   func operazioni_contenitore(personaggio, contenitore) -> [{ testo, fai }]   (quello che i tasti E/F farebbero)
 ##   func aggiungi_contenitore(id, def)       (su TUTTI i computer, uguale: come una voce di «contenitori»)
 ##   func puo_prendere(personaggio, id) -> String     func accetta(contenitore, id_oggetto) -> String   ("" = sì; se no il motivo)
+## Esempio (la via, su tutti i computer): un contenitore nuovo sotto il lettino dell'infermeria, dove si nasconde il lassativo
+##   Gioco.oggetti.aggiungi_contenitore("lettino", {"nome": "Lettino", "con_articolo": "il lettino",
+##       "arredo": "infermeria_lettino", "capienza": 1, "accetta": ["piccolo"], "contenuto": "mai",
+##       "metti": "Nascondi %s sotto il materasso", "punto": [0, 0.8, 0]})
 ## Solo server (restituiscono "" se fatto, altrimenti il motivo da mostrare):
 ##   signal entrato(oggetto, contenitore, personaggio)   signal uscito(oggetto, contenitore, personaggio)
 ##   signal preso(oggetto, personaggio)   signal posato(oggetto, personaggio)   signal dato(oggetto, da, a)
@@ -699,6 +706,9 @@ func _process(_dt: float) -> void:
 	if g == null or not g.comandi_attivi or g.bloccato:
 		return
 	if Gioco.interfaccia and Gioco.interfaccia.has_method("modale_aperto") and Gioco.interfaccia.modale_aperto():
+		return
+	var menu := Gioco.partita().get_node_or_null("MenuPartita") if Gioco.partita() else null
+	if menu and menu.has_method("aperto") and menu.aperto():
 		return
 	if Input.is_action_just_pressed("lascia"):
 		Rete.chiedi(&"ogg/lascia")

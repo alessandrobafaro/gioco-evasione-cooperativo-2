@@ -539,6 +539,26 @@ func _testi_e_scelte() -> void:
 	await premi("interagisci")
 	ok(risposta[0] == 1 and ui.contenuto()["scelta"].is_empty(), "S ed E: risposta 1 (%d)" % risposta[0])
 	ia.togli("prova_agente")
+	# un'azione da tenere premuta (barra), con il tasto vero
+	var fatte := [0]
+	ia.aggiungi("prova_tenere", {"punto": Mondo.a_mondo("pt", 29.6, 4.0, 1.2), "nome": "Leva", "azioni": [{"testo": "Tira la leva",
+		"durata": 1.0, "fai": func() -> void: fatte[0] += 1}]})
+	await aspetta(0.3)
+	ok(a_tiro() == "prova_tenere", "a tiro: %s" % a_tiro())
+	await premi("interagisci", 0.4)
+	await aspetta(0.3)
+	ok(fatte[0] == 0 and not Gioco.giocatore("A").bloccato, "premuta per poco non si fa (e A non resta bloccato)")
+	await get_tree().process_frame
+	Input.action_press("interagisci")
+	await aspetta(0.5)
+	var t: Dictionary = ia.tenuta()
+	ok(not t.is_empty() and float(t["progresso"]) > 0.2 and float(t["progresso"]) < 0.9, "mentre la si tiene la barra avanza (%s)" % [t])
+	ok(Gioco.giocatore("A").bloccato, "e A sta fermo")
+	await aspetta(1.0)
+	Input.action_release("interagisci")
+	await aspetta(0.3)
+	ok(fatte[0] == 1 and ia.tenuta().is_empty() and not Gioco.giocatore("A").bloccato, "tenuta per un secondo si fa, una volta")
+	ia.togli("prova_tenere")
 
 
 func _in_due() -> void:

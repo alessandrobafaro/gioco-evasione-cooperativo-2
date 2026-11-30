@@ -53,6 +53,8 @@ extends Node
 ##
 ## INTERFACCIA
 ##   func aggiungi(id, def)   func togli(id)   func esiste(id) -> bool   func definizione(id) -> Dictionary
+##   func parte_con_stato(chiave, arredo, parte, proprieta, spostamento, durata := 0.8)   una leva, un volantino, uno
+##                                   sportello che seguono una chiave di stato (su tutti i computer, anche per chi entra dopo)
 ##   func a_tiro() -> Dictionary     (client) { id, nome, azioni: [{ indice, tasto, testo, attiva, no, durata, in_due }] }
 ##   func tenuta() -> Dictionary     (client) { id, indice, testo, progresso: 0..1, aspetta: bool (serve un compagno) }
 ##   signal a_tiro_cambiato()        (client)
@@ -95,7 +97,6 @@ func _ready() -> void:
 	_evidenzia.name = "Evidenzia"
 	add_child(_evidenzia)
 	Rete.richiesta.connect(_su_richiesta)
-	Rete.stato_cambiato.connect(_su_stato)
 	Gioco.giorno_iniziato.connect(func(_g: int) -> void: ripristina())
 
 
@@ -644,10 +645,6 @@ func _pubblica_tenute() -> void:
 			l.sort()
 			d[k] = l
 	Rete.imposta_stato("int/tieni", d if not d.is_empty() else null)
-
-
-func _su_stato(_chiave: String, _valore_: Variant) -> void:
-	pass
 
 
 func mostra_testo(personaggio: String, titolo: String, testo: String, id: String = "") -> void:
