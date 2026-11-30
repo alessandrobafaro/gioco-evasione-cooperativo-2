@@ -10,8 +10,10 @@ var _velo: Control
 var _elenco: Label
 var _codice: Label
 var _bottone_menu: Button
+var _bottone_giornata: Button
 var _modo_mouse_prima := Input.MOUSE_MODE_VISIBLE
 var _conferma := false
+var _conferma_giornata := false
 
 
 func _ready() -> void:
@@ -42,6 +44,10 @@ func _ready() -> void:
 	_codice = _etichetta("", "Tenue")
 	_codice.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	colonna.add_child(_codice)
+	# chi ospita (o il capo su un server dedicato) può chiudere la giornata: si ricomincia domattina (Gioco.giornata)
+	_bottone_giornata = Button.new()
+	_bottone_giornata.pressed.connect(_su_chiudi_giornata)
+	colonna.add_child(_bottone_giornata)
 	var riga := HBoxContainer.new()
 	riga.add_theme_constant_override("separation", 16)
 	_bottone_menu = Button.new()
@@ -72,6 +78,7 @@ func apri() -> void:
 	_modo_mouse_prima = Input.mouse_mode
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	_conferma = false
+	_conferma_giornata = false
 	_aggiorna()
 	_velo.visible = true
 
@@ -103,6 +110,20 @@ func _aggiorna() -> void:
 		_bottone_menu.text = "Sicuro? Premi ancora: la partita si chiude per tutti" if _conferma else "Chiudi la partita e torna al menu"
 	else:
 		_bottone_menu.text = "Torna al menu"
+	var giornata: Node = Gioco.giornata
+	_bottone_giornata.visible = giornata != null and giornata.in_corso() and (Rete.sono_server() or Rete.capo == Rete.mio_id())
+	_bottone_giornata.text = "Sicuro? Premi ancora: la giornata finisce per tutti" if _conferma_giornata else "Chiudi la giornata (si ricomincia domattina)"
+
+
+func _su_chiudi_giornata() -> void:
+	if not _conferma_giornata:
+		_conferma_giornata = true
+		_aggiorna()
+		return
+	_conferma_giornata = false
+	if Gioco.giornata:
+		Gioco.giornata.chiudi_giornata()
+	chiudi()
 
 
 func _su_torna_al_menu() -> void:
