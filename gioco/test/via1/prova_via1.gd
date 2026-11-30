@@ -226,7 +226,7 @@ func _fase_infermeria() -> void:
 	await att.finche(func() -> bool: return att.nessuno_vede("C"), 60.0)
 	att.ok(await att.usa("via1:pugno:D", "Stendi"), "C: F «Stendi D con un pugno», alle docce")
 	att.ok(via.ferito() == "D" and via.steso("D"), "D è steso a terra")
-	await att.foto("d_steso")
+	await att.foto_da("d_steso", "pt", 6.2, 2.0, 2.0, 4.4, 4.1, 0.2)
 	# C se ne va subito (chi è visto accanto al ferito fa scattare l'allarme) e lo dice al primo agente a piedi
 	await att.metti("C", "pt", 9.5, 7.0, 0.0)
 	await att.reale(2.0)

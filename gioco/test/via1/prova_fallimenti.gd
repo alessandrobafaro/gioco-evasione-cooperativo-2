@@ -5,10 +5,10 @@ extends Node
 ## prova_via1; qualche volta la prova sposta una persona della simulazione con la regia per mettere in scena il
 ## fallimento (un agente che arriva alle docce o in fondo al corridoio): è detto nel punto in cui lo fa.
 ## Uso: strumenti/prova.sh res://test/via1/prova_fallimenti.tscn [-- --solo <nome>[,<nome>…]]
-## Nomi: capo, scivolo, tecnico_vede, borsa, pugno, medico, portiere, generatore, telecamera, botola, pranzo.
+## Nomi: capo, scivolo, tecnico_vede, borsa, pugno, medico, generatore, telecamera, botola, ristoro, pranzo.
 
 const Attrezzi := preload("res://test/via1/attrezzi.gd")
-const PROVE := ["capo", "scivolo", "tecnico_vede", "borsa", "pugno", "medico", "generatore", "telecamera", "botola", "pranzo"]
+const PROVE := ["capo", "scivolo", "tecnico_vede", "borsa", "pugno", "medico", "generatore", "telecamera", "botola", "ristoro", "pranzo"]
 
 var att: Node
 var via: Node
@@ -255,6 +255,18 @@ func _botola() -> void:
 	await att.premi("lascia")
 	Sim.ordina(a5, [{"vai": ["s", 11.9, 31.5]}, {"guarda": 90}, {"posa": "guarda", "secondi": 30}], 6, "prova")
 	await _allarme("accanto alla botola forzata", 120.0)
+
+
+## Passo 12: D visto nella sala ristoro → allarme (un agente in pausa, dalle 09:15 alle 09:35 la pattuglia del blocco celle).
+func _ristoro() -> void:
+	att.ok(await att.fino_alle("09:40", 6.0, func() -> bool:
+		var pe: Dictionary = att.persona("A8")
+		return pe.get("piano") == "p1" and String(Mondo.stanza("p1", float(pe["x"]), float(pe["y"])).get("id", "")) == "ristoro" and int(pe.get("andatura", 1)) == 0),
+		"un agente è in pausa nella sala ristoro")
+	var q: Vector3 = _davanti_a("A8", 1.6)
+	await att.controlla("D")
+	await att.metti("D", "p1", q.x, q.y, q.z)
+	await _allarme("D è in un luogo vietato")
 
 
 ## Passo 12: la dose nel pranzo sbagliato → alle 14:30 sta male un altro e la giornata si chiude.
