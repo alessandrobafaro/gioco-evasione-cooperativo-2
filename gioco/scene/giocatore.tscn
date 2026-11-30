@@ -3,7 +3,7 @@
 [ext_resource type="Script" path="res://src/giocatore/giocatore.gd" id="1"]
 [ext_resource type="PackedScene" path="res://scene/personaggio.tscn" id="2"]
 
-[sub_resource type="CapsuleShape3D" id="c"]
+[sub_resource type="CylinderShape3D" id="c"]
 radius = 0.28
 height = 1.75
 
