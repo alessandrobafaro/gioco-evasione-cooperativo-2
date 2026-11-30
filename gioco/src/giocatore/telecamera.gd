@@ -21,6 +21,7 @@ const DISTANZA_INIZIALE := 2.6
 const BECCHEGGIO_MIN := -1.2           # rad: guardare in giù (≈ −69°)
 const BECCHEGGIO_MAX := 0.5            # rad: guardare in su (≈ +29°)
 const SPALLA := 0.35                   # m a destra del personaggio
+const SPAZIO_SPALLA := 0.5             # m liberi che la spalla lascia a destra del braccio (vedi aggiorna)
 const SONDA := 0.16                    # raggio della sfera che la telecamera tiene lontana dai muri
 const SONDA_MINIMA := 0.09             # e quella che non entra mai nei muri (il piano vicino della camera ci sta)
 const SOTTO_SOFFITTO := 0.3            # distanza che la telecamera tiene dal soffitto
@@ -28,7 +29,7 @@ const SENSIBILITA := 0.0025            # rad per pixel di mouse
 const SENSIBILITA_LEVETTA := 2.6       # rad/s con la levetta destra del gamepad tutta piegata
 const SFUMA_DA := 0.85                 # m fra telecamera e corpo: da qui il personaggio comincia a sfumare
 const SFUMA_A := 0.4                   # m: qui è quasi invisibile
-const ANTICIPO := 0.18                 # s: la sonda guarda anche dove sarà il braccio girato dal mouse fra questo tempo
+const ANTICIPO := 0.25                 # s: la sonda guarda anche dove sarà il braccio girato dal mouse fra questo tempo
 const ANTICIPO_MOTO := 0.45            # s: ... e dove sarà portato dal personaggio che cammina
 
 static var _unica: TelecameraGiocatore
@@ -56,6 +57,8 @@ var _beccheggio_prima := 0.0
 var _vel_imbardata := 0.0
 var _vel_beccheggio := 0.0
 var _vel_perno := Vector3.ZERO
+var _vel_dist := 0.0
+var _sopra := -1.0                     # spazio libero sopra il braccio (smussato)
 var _perno_prima := Vector3.ZERO
 
 
@@ -206,11 +209,20 @@ func aggiorna(dt: float) -> void:
 	_beccheggio_prima = beccheggio
 	var orbita := Basis.from_euler(Vector3(beccheggio, imbardata, 0.0))
 	var destra := orbita.x.slide(su).normalized()
-	# spalla: a destra, meno se c'è un muro (e mai a meno di SONDA + 6 cm dal muro: il braccio parte da lì)
-	var spalla_ok := maxf(0.0, SPALLA * maxf(0.0, _frazione_libera(base, base + destra * SPALLA, _sonda)) - 0.06)
+	# spalla: a destra, ma solo se a destra c'è spazio. Si tiene sempre SPAZIO_SPALLA fra il braccio e il muro di
+	# destra: in un corridoio largo la telecamera sta sopra la spalla, su una scala stretta o rasente un muro sta dietro
+	# la testa, così girandola il braccio non sbatte di continuo contro il muro
+	var libero := 1.0 * maxf(0.0, _frazione_libera(base, base + destra * 1.0, _sonda))
+	var spalla_ok := clampf(libero - SPAZIO_SPALLA, 0.0, SPALLA)
 	_spalla = spalla_ok if spalla_ok < _spalla or _salta else lerpf(_spalla, spalla_ok, 1.0 - exp(-dt * 4.0))
 	var occhio := base + destra * _spalla
-	var voluta := _sotto_il_soffitto(occhio, occhio + orbita.z * distanza)
+	# l'altezza libera sopra la testa, smussata: passando sotto un solaio la telecamera scende piano, non di colpo
+	var sopra := minf(_soffitto(occhio) - occhio.y, 6.0)
+	if _salta or _sopra < 0.0:
+		_sopra = sopra
+	else:
+		_sopra = lerpf(_sopra, sopra, 1.0 - exp(-dt * (12.0 if sopra < _sopra else 3.0)))
+	var voluta := _sotto_il_soffitto(occhio, occhio + orbita.z * distanza, _sopra)
 	var verso := voluta - occhio
 	var lung := verso.length()
 	var dir := verso / lung if lung > 0.001 else orbita.z
@@ -226,27 +238,37 @@ func aggiorna(dt: float) -> void:
 	var occhio_poi := occhio + _vel_perno * ANTICIPO_MOTO
 	if _frazione_libera(occhio, occhio_poi, _sonda) < 1.0:
 		occhio_poi = occhio
-	var voluta_poi := _sotto_il_soffitto(occhio_poi, occhio_poi + orbita_poi.z * distanza)
+	var voluta_poi := _sotto_il_soffitto(occhio_poi, occhio_poi + orbita_poi.z * distanza,
+			minf(_sopra, _soffitto(occhio_poi) - occhio_poi.y))
 	var f_poi := _frazione_libera(occhio_poi, voluta_poi, _sonda)
 	if f_poi >= 0.0:
 		obiettivo = minf(obiettivo, occhio_poi.distance_to(voluta_poi) * f_poi)
+	# la distanza è una molla smorzata (niente partenze di colpo): verso dentro in fretta, verso fuori solo dopo una
+	# pausa e piano
 	if _salta:
 		_dist = obiettivo
+		_vel_dist = 0.0
 	elif obiettivo < _dist - 0.02:
-		_dist = lerpf(_dist, obiettivo, 1.0 - exp(-dt * 16.0))
 		_libero_da = 0.0
+		_dist = _molla(_dist, obiettivo, 0.12, dt)
 	else:
 		_libero_da += dt
 		if _libero_da > 0.4:
-			_dist = lerpf(_dist, obiettivo, 1.0 - exp(-dt * 2.5))
-	_dist = clampf(_dist, 0.0, limite_duro)
+			_dist = _molla(_dist, obiettivo, 0.45, dt)
+		else:
+			_vel_dist = 0.0
+	if _dist > limite_duro:
+		_dist = limite_duro
+		_vel_dist = minf(_vel_dist, 0.0)
+	_dist = maxf(_dist, 0.0)
 	# il personaggio si deve vedere dalla telecamera: niente spigoli fra lei e la testa
 	var pos := occhio + dir * _dist
-	for i in 4:
+	for i in 8:
 		var q := PhysicsRayQueryParameters3D.create(testa_vera, pos, Mondo.STRATO_MONDO)
 		if get_world_3d().direct_space_state.intersect_ray(q).is_empty():
 			break
-		_dist *= 0.6
+		_dist = 0.0 if i == 7 else _dist * 0.6
+		_vel_dist = 0.0
 		pos = occhio + dir * _dist
 	_salta = false
 	global_position = pos
@@ -262,9 +284,20 @@ func aggiorna(dt: float) -> void:
 		_sfuma_ostacoli(g, testa_vera)
 
 
+## Molla smorzata criticamente (come SmoothDamp): porta `da` verso `a` in circa `tempo` s, con velocità continua.
+func _molla(da: float, a: float, tempo: float, dt: float) -> float:
+	var w := 2.0 / tempo
+	var x := w * dt
+	var e := 1.0 / (1.0 + x + 0.48 * x * x + 0.235 * x * x * x)
+	var scarto := da - a
+	var t := (_vel_dist + w * scarto) * dt
+	_vel_dist = (_vel_dist - w * t) * e
+	return a + (scarto + t) * e
+
+
 ## Sotto un soffitto basso la telecamera scende (resta lontana) invece di farsi spingere addosso al personaggio.
-func _sotto_il_soffitto(occhio: Vector3, voluta: Vector3) -> Vector3:
-	var sotto := _soffitto(occhio) - SOTTO_SOFFITTO
+func _sotto_il_soffitto(occhio: Vector3, voluta: Vector3, sopra: float) -> Vector3:
+	var sotto := occhio.y + sopra - SOTTO_SOFFITTO
 	if sotto > occhio.y + 0.05 and voluta.y > sotto:
 		voluta.y = sotto
 	return voluta
