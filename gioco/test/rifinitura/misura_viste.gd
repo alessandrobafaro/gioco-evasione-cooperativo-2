@@ -82,6 +82,8 @@ func _ready() -> void:
 		var ventole := partita.get_node("Edificio").get_node_or_null("Ventole")
 		if ventole:
 			ventole.set("ferme", true)
+			for parte in ventole.get("parti"):       # tutte con le pale allo stesso angolo, in ogni versione
+				(parte[0] as Node3D).rotation.y = 0.0
 		for k in 5:
 			await get_tree().process_frame
 	cam.make_current()
