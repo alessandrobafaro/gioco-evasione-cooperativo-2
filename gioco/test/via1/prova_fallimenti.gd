@@ -262,7 +262,7 @@ func _ristoro() -> void:
 	att.ok(await att.fino_alle("09:40", 6.0, func() -> bool:
 		var pe: Dictionary = att.persona("A8")
 		return pe.get("piano") == "p1" and String(Mondo.stanza("p1", float(pe["x"]), float(pe["y"])).get("id", "")) == "ristoro" and int(pe.get("andatura", 1)) == 0),
-		"un agente è in pausa nella sala ristoro")
+		"un agente è in pausa nella sala ristoro (A8: %s)" % [att.persona("A8")])
 	# D entra nella sala ristoro dove l'agente lo vede (un punto libero della stanza nel suo sguardo)
 	var a8 := Sim.persona_da_codice("A8")
 	var dove := Vector2.INF
