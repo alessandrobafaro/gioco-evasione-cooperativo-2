@@ -14,6 +14,7 @@ const float SOGLIA_LUCE = 0.36;       // sopra: luce piena
 const float SOGLIA_PENOMBRA = 0.02;   // fra le due: penombra; sotto: solo luce ambiente
 const float PENOMBRA = 0.45;          // quanta luce diretta prende la penombra
 const float MORBIDO = 0.035;          // mezza larghezza del passaggio fra due bande
+const float LUCE_MASSIMA = 0.6;       // tetto della luce diretta (0,44 = colore pieno): sotto una lampada niente macchie bianche
 
 
 float cartone_banda(float ndl) {
@@ -30,5 +31,6 @@ void light() {
 		att = smoothstep(0.1, 0.9, att);
 	}
 	// le luci puntiformi calano piano con la distanza (luce morbida negli interni); le bande le fa l'angolo
-	DIFFUSE_LIGHT = max(DIFFUSE_LIGHT, LIGHT_COLOR * (cartone_banda(ndl) * att / PI));
+	vec3 c = min(LIGHT_COLOR * (cartone_banda(ndl) * att / PI), vec3(LUCE_MASSIMA));
+	DIFFUSE_LIGHT = max(DIFFUSE_LIGHT, c);
 }

@@ -276,7 +276,9 @@ func aggiorna(dt: float) -> void:
 	camera.global_basis = Basis.looking_at(-dir, su)
 	# sfuma il personaggio quando la telecamera gli è addosso
 	var d := _distanza_dal_corpo(global_position, g)
-	g.imposta_sfumatura(clampf((SFUMA_DA - d) / (SFUMA_DA - SFUMA_A), 0.0, 1.0) * 0.92)
+	var sf := clampf((SFUMA_DA - d) / (SFUMA_DA - SFUMA_A), 0.0, 1.0)
+	# poco sfumato non serve (e un corpo appena trasparente mostra i contorni di quello che ha dietro)
+	g.imposta_sfumatura(0.0 if sf < 0.25 else sf * 0.92)
 	# arredi fra telecamera e personaggio
 	_conta_ostacoli -= dt
 	if _conta_ostacoli <= 0.0:

@@ -61,21 +61,36 @@ func _ready() -> void:
 	cam.fov = rad_to_deg(2.0 * atan(12.0 / 50.0))     # 50 mm, sensore di Blender 36 × 24 → lato verticale
 	add_child(cam)
 	cam.make_current()
+	var fatte: Array[Image] = []
 	for voce in ELENCO:
 		if not scelti.is_empty() and not scelti.any(func(s): return String(voce[0]).begins_with(s)):
 			continue
-		await _fotografa(voce, cam)
+		var c := await _fotografa(voce, cam)
+		if c:
+			fatte.append(c)
+	# tavola con tutti i confronti (anteprima a sinistra, gioco a destra), due per riga
+	if fatte.size() > 1:
+		var w := 800
+		var h := int(w * fatte[0].get_height() / float(fatte[0].get_width()))
+		var tav := Image.create(w * 2, h * ((fatte.size() + 1) / 2), false, Image.FORMAT_RGB8)
+		tav.fill(Color("#DCE2E6"))
+		for i in fatte.size():
+			var im: Image = fatte[i]
+			im.resize(w, h, Image.INTERPOLATE_LANCZOS)
+			tav.blit_rect(im, Rect2i(Vector2i.ZERO, im.get_size()), Vector2i((i % 2) * w, (i / 2) * h))
+		var rm := "compat" if Stile.compatibility() else "fplus"
+		tav.save_png("res://foto/stile/tavola-%s-%s.png" % [_modo, rm])
 	get_tree().quit()
 
 
-func _fotografa(voce: Array, cam: Camera3D) -> void:
+func _fotografa(voce: Array, cam: Camera3D) -> Image:
 	var scena := Node3D.new()
 	add_child(scena)
 	var m := Stile.modello(voce[0])
 	scena.add_child(m)
 	var box := _ingombro(m)
 	_plastico(scena, box)
-	if _modo != "sole":
+	if _modo == "interno":
 		var l := Stile.lampada(6.0)
 		l.position = Vector3(box.get_center().x + 0.4, 2.9, box.get_center().z + 1.2)
 		scena.add_child(l)
@@ -85,14 +100,15 @@ func _fotografa(voce: Array, cam: Camera3D) -> void:
 	await RenderingServer.frame_post_draw
 	var foto := get_viewport().get_texture().get_image()
 	foto.convert(Image.FORMAT_RGB8)
-	var nome := "%s-%s" % [voce[0], _modo]
+	var nome := "%s-%s-%s" % [voce[0], _modo, "compat" if Stile.compatibility() else "fplus"]
 	foto.save_png("res://foto/stile/%s.png" % nome)
 	# affiancata all'anteprima
+	var doppia: Image = null
 	var ante := Image.load_from_file(ProjectSettings.globalize_path("res://") + "../asset/anteprime/%s.png" % voce[1])
 	if ante:
 		ante.convert(Image.FORMAT_RGB8)
 		ante.resize(int(ante.get_width() * LATO.y / float(ante.get_height())), LATO.y)
-		var doppia := Image.create(ante.get_width() + foto.get_width(), LATO.y, false, Image.FORMAT_RGB8)
+		doppia = Image.create(ante.get_width() + foto.get_width(), LATO.y, false, Image.FORMAT_RGB8)
 		doppia.blit_rect(ante, Rect2i(Vector2i.ZERO, ante.get_size()), Vector2i.ZERO)
 		doppia.blit_rect(foto, Rect2i(Vector2i.ZERO, foto.get_size()), Vector2i(ante.get_width(), 0))
 		doppia.resize(doppia.get_width() / 2, doppia.get_height() / 2, Image.INTERPOLATE_LANCZOS)
@@ -100,6 +116,7 @@ func _fotografa(voce: Array, cam: Camera3D) -> void:
 	print("foto: ", nome)
 	scena.queue_free()
 	await get_tree().process_frame
+	return doppia
 
 
 func _ingombro(n: Node) -> AABB:

@@ -76,8 +76,15 @@ float piega(vec3 pa, vec3 pc, vec3 pb) {
 
 void fragment() {
 	float passo = max(1.0, spessore * VIEWPORT_SIZE.y / 900.0);
-	vec2 px = passo / VIEWPORT_SIZE;
+#if CURRENT_RENDERER == RENDERER_COMPATIBILITY
+	// in OpenGL la profondità non si filtra: un campione a mezzo pixel prenderebbe la profondità del pixel accanto e
+	// le pareti viste di sbieco si riempirebbero di righe. Passi interi, al centro dei pixel.
+	passo = floor(passo + 0.5);
+	vec2 uv = (floor(FRAGCOORD.xy) + 0.5) / VIEWPORT_SIZE;
+#else
 	vec2 uv = SCREEN_UV;
+#endif
+	vec2 px = passo / VIEWPORT_SIZE;
 	vec2 dx = vec2(px.x, 0.0);
 	vec2 dy = vec2(0.0, px.y);
 	vec3 pc = pos_vista(uv, INV_PROJECTION_MATRIX);

@@ -71,10 +71,12 @@ var _xf_ora := Transform3D.IDENTITY
 var _scarto_y := 0.0                  # alzata di un gradino ancora da smaltire nella figura
 var _sfuma := 0.0                     # 0 opaco, 1 invisibile (la telecamera è addosso)
 
-# stato ricevuto dalla rete: [tempo locale (s), posizione, rot_y, animazione, velocità animazione, accovacciato]
+# stato ricevuto dalla rete: [tempo del mittente (s), posizione, rot_y, animazione, velocità animazione, accovacciato]
 var _pacchetti: Array = []
 var _scarti: Array[float] = []
 var _t_rete := -1.0
+var _teletrasporto_punto := Vector3.ZERO
+var _teletrasporto_fino := 0
 
 
 func _ready() -> void:
@@ -132,6 +134,9 @@ func applica_stato_rete(a: Array) -> void:
 	var t := float(a[0]) / 1000.0
 	if not _pacchetti.is_empty() and t <= float(_pacchetti[-1][0]):
 		return      # vecchio o doppio
+	# subito dopo un teletrasporto possono arrivare pacchetti partiti prima: quelli lontani dal punto si buttano
+	if Time.get_ticks_msec() < _teletrasporto_fino and (a[1] as Vector3).distance_to(_teletrasporto_punto) > 4.0:
+		return
 	# lo scarto fra l'orologio del mittente e il nostro: il più piccolo degli ultimi 3 s (il pacchetto meno ritardato)
 	_scarti.append(Time.get_ticks_msec() / 1000.0 - t)
 	if _scarti.size() > 60:
@@ -164,6 +169,8 @@ func _teletrasporto(posizione: Vector3, rot_y: float) -> void:
 	_pacchetti.clear()
 	_scarti.clear()
 	_t_rete = -1.0
+	_teletrasporto_punto = posizione
+	_teletrasporto_fino = Time.get_ticks_msec() + 600
 	_xf_prima = global_transform
 	_xf_ora = global_transform
 	_scarto_y = 0.0
@@ -323,9 +330,11 @@ func _process(dt: float) -> void:
 	_scarto_y = move_toward(_scarto_y, 0.0, maxf(absf(_scarto_y) * 14.0, 0.6) * dt)
 	# la figura: interpolata fra i passi di fisica quando la muove la fisica, altrimenti dov'è il corpo
 	var xf := global_transform
-	if controllato_da_me() and not bloccato and not get_tree().physics_interpolation:
-		var f := Engine.get_physics_interpolation_fraction()
-		xf = _xf_prima.interpolate_with(_xf_ora, f)
+	if controllato_da_me() and not bloccato:
+		if get_tree().physics_interpolation:
+			xf = get_global_transform_interpolated()      # se il progetto la accende, la fa il motore
+		else:
+			xf = _xf_prima.interpolate_with(_xf_ora, Engine.get_physics_interpolation_fraction())
 	xf.origin.y += _scarto_y
 	_corpo.global_transform = xf
 
