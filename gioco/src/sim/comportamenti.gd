@@ -804,6 +804,8 @@ class Basket extends SimCompito:
 class Posto extends SimCompito:
 	var c: Dictionary
 	var d0 := 0.0
+	var punto: Dictionary = {}
+	var arrivo := Vector3.INF       # dove si è fermato davvero (x, y, indice del piano): il punto può cadere su un ostacolo
 
 	func _init(c_: Dictionary) -> void:
 		c = c_
@@ -811,10 +813,18 @@ class Posto extends SimCompito:
 	func passo(M: SimMotore, a: SimPersona, _b: SimLivello) -> int:
 		if pc == 0:
 			var p := M.punto_compito(c)
+			punto = p
 			d0 = p["dir"] if p["dir"] != null else 0.0
 			a.desc = "va al suo posto: " + _nome(M)
 			return chiama(Vai.new(p), 1)
+		# correzione del gioco: chi è stato portato via dal suo posto da un ordine della regia (un richiamo dello
+		# sguardo, una perquisizione) ci torna. Nel motore JS un posto fisso non si muoveva mai da lì.
+		if pc == 2 and M.correzioni and not punto.is_empty() and a.transito == null \
+				and (SimMotore.ORDINE.get(a.piano, -1) != int(arrivo.z) or SimMat.ipot(a.x - arrivo.x, a.y - arrivo.y) > 0.6):
+			a.desc = "torna al suo posto: " + _nome(M)
+			return chiama(Vai.new(punto), 1)
 		if pc == 1:
+			arrivo = Vector3(a.x, a.y, SimMotore.ORDINE.get(a.piano, -1))
 			a.anim = "guarda" if c.get("scruta", false) else "seduto"
 			if c.has("anim"):
 				a.anim = c["anim"]
