@@ -46,7 +46,8 @@ extends Node
 ##   chi_vede(personaggio) -> Array          [{ tipo, id, nome }] chi lo vedeva all'ultimo controllo (anche senza infrazione)
 ##   vede(osservatore: Dictionary, piano, x, y) -> bool, osservatori() -> Array   (per la via e per le prove)
 ##   richiamo_in_corso(personaggio) -> bool;  annulla_richiamo(personaggio)
-##   mostra_coni(si)                         il disegno di debug a terra (anche con F3): coni e chi vede chi
+##   mostra_coni(si), coni_visibili()        il disegno di debug a terra (anche con F3 o -- --coni): coni e chi vede chi
+##   filtro_osservatori: Callable            per le prove e la messa a punto: tiene solo gli osservatori voluti
 ##   costo_ms() -> float                     quanto costa in media un controllo (ms)
 ## Tutto si azzera (segni, luoghi, richiami, perquisizioni, indicatori) a ogni Gioco.giorno_iniziato.
 ##
@@ -367,7 +368,7 @@ func _controlla() -> void:
 		_pubblica(p, s)
 
 
-## Fra chi vede, chi conta di più: un agente (può inseguire), poi il personale, poi le telecamere; a parità il più vicino.
+## Fra chi vede, chi conta di più: un agente (può inseguire), poi il personale, poi le telecamere; a parità il primo.
 func _scegli(visti: Array) -> Dictionary:
 	var ordine := {"agente": 0, "personale": 1, "telecamera": 2}
 	var migliore: Dictionary = visti[0]
@@ -390,7 +391,8 @@ func _pieno(p: String, s: Dictionary, b: Dictionary, o: Dictionary, inf: Diction
 		return
 	if s["fase"] != "":
 		return
-	var agente := int(o["id"]) if o["tipo"] == "agente" else _agente_vicino(b["piano"], b["q"])
+	# chi l'ha visto, se è un agente libero; se no (telecamera, personale, agente già impegnato) il più vicino
+	var agente := int(o["id"]) if o["tipo"] == "agente" and not _occupati().has(int(o["id"])) else _agente_vicino(b["piano"], b["q"])
 	if agente < 0:
 		return
 	s["fase"] = "richiamo"
@@ -409,10 +411,7 @@ func _pieno(p: String, s: Dictionary, b: Dictionary, o: Dictionary, inf: Diction
 
 ## L'agente libero più vicino (stesso piano prima, poi qualunque): per le telecamere e il personale, che non inseguono.
 func _agente_vicino(piano: String, q: Vector2) -> int:
-	var occupati := {}
-	for p in _stato:
-		if _stato[p]["fase"] != "":
-			occupati[_stato[p]["agente"]] = true
+	var occupati := _occupati()
 	var migliore := -1
 	var d_min := INF
 	for o in Sim.persone:
@@ -425,6 +424,15 @@ func _agente_vicino(piano: String, q: Vector2) -> int:
 			d_min = d
 			migliore = int(o["id"])
 	return migliore
+
+
+## Gli agenti già impegnati in un richiamo o in una perquisizione: id → true.
+func _occupati() -> Dictionary:
+	var out := {}
+	for p in _stato:
+		if _stato[p]["fase"] != "":
+			out[_stato[p]["agente"]] = true
+	return out
 
 
 ## L'agente corre verso dove ha visto il giocatore l'ultima volta, fermandosi un metro prima (sullo stesso piano).

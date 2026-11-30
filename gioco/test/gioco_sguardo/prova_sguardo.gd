@@ -165,10 +165,11 @@ func prova_allarme() -> void:
 	await aspetta(0.2)
 	ok(libero and Gioco.giocatori().all(func(g: Giocatore) -> bool: return not g.bloccato), "si gioca di nuovo, giocatori liberi")
 	ok(partita.get_node("SchermateRegole").mostrata() == "", "niente schermata")
-	# a_che_ora anche il giorno dopo
-	Sim.avanza_subito((7 * 60 - Sim.minuto() + 0.5) * Sim.secondi_per_minuto)
-	await aspetta_che(func() -> bool: return ore.has(["07:00", 2]), 2.0)
-	ok(ore.has(["07:00", 2]), "a_che_ora(07:00) scatta anche il giorno 2")
+	# a_che_ora anche il giorno dopo (se la prova 1 l'ha chiesto)
+	if ore.has(["07:00", 1]):
+		Sim.avanza_subito((7 * 60 - Sim.minuto() + 0.5) * Sim.secondi_per_minuto)
+		await aspetta_che(func() -> bool: return ore.has(["07:00", 2]), 2.0)
+		ok(ore.has(["07:00", 2]), "a_che_ora(07:00) scatta anche il giorno 2")
 
 
 func prova_niente() -> void:

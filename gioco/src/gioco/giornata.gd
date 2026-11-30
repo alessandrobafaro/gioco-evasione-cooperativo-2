@@ -81,6 +81,8 @@ func _ready() -> void:
 ## All'apertura della partita su questo computer, quando tutti i sistemi si sono iscritti.
 func _comincia() -> void:
 	if Gioco.sono_server():
+		# la simulazione del giorno 1 l'ha già avviata Rete con il seme della partita, all'ora delle routine
+		# (06:50, come Regole.ORA_INIZIO): qui non la si riavvia, si cambia solo la durata del minuto
 		if "secondi_per_minuto" in Sim:
 			Sim.set("secondi_per_minuto", Regole.SECONDI_PER_MINUTO)
 		# lo stato del giorno 1 è quello che c'è senza chiavi (giorno 1, niente allarme, si gioca): non si scrive niente
