@@ -65,7 +65,11 @@ func _prepara(fase: String) -> void:
 		Rete.imposta_stato("via1/botola", "forzata")
 		Gioco.porte.sblocca("s:botola")
 		o.sposta("piede_di_porco", {"a": "terra", "pos": Mondo.a_mondo("s", 7.3, 34.6, 0.0), "rot": 0.0})
-		Sim.avvia(Rete.seme if Rete.seme != 0 else 1, {"ora": "12:55"})
+	# L'ora a cui la prova intera arriva a quella fase (alle 06:50 gli agenti sono in giro per la conta e non se ne
+	# trova uno fermo con cui parlare).
+	var ora := "12:55" if i > FASI.find("botola") else ("07:35" if i >= FASI.find("infermeria") else "")
+	if ora != "":
+		Sim.avvia(Rete.seme if Rete.seme != 0 else 1, {"ora": ora})
 		Sim.secondi_per_minuto = Regole.SECONDI_PER_MINUTO
 		via.call("_sposta_pattuglia_sotterraneo")
 	await att.reale(1.0)
