@@ -49,6 +49,7 @@ static func costruisci(ctx: C) -> void:
 			var b := Vector3(r.end.x, q, r.end.y)
 			f.scatola(a, b, {"su": su, "giu": giu, "lati": T.mat("cemento")})
 			ctx.solido_da(piano, "solaio", a, b)
+			ctx.occlusore(piano, a, b)
 		if piano != "t":
 			_finiture(ctx, piano)
 

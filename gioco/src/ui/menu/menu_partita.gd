@@ -1,12 +1,16 @@
 extends CanvasLayer
 ## Il menu dentro la partita (scene/partita.tscn, nodo MenuPartita): Esc lo apre e lo chiude. Il gioco non si ferma.
 ## Mostra chi gioca con quale personaggio, per chi ospita il codice partita (così si può far entrare qualcuno a partita
-## iniziata), e i bottoni «Riprendi» e «Torna al menu» (per chi ospita: chiude la partita per tutti, con conferma).
+## iniziata), e i bottoni «Riprendi», «Opzioni» (pannello_opzioni.gd, al posto del menu finché non si chiude) e
+## «Torna al menu» (per chi ospita: chiude la partita per tutti, con conferma).
 ## Si usa con il solo mouse. Quando si apre rende visibile il puntatore e quando si chiude rimette com'era.
 
 const Tema := preload("res://src/ui/menu/tema_menu.gd")
+const PannelloOpzioni := preload("res://src/ui/menu/pannello_opzioni.gd")
 
 var _velo: Control
+var _pannello: PanelContainer
+var _opzioni: PanelContainer
 var _elenco: Label
 var _codice: Label
 var _bottone_menu: Button
@@ -34,6 +38,12 @@ func _ready() -> void:
 	var pannello := PanelContainer.new()
 	pannello.custom_minimum_size.x = 640
 	centro.add_child(pannello)
+	_pannello = pannello
+	_opzioni = PannelloOpzioni.new()
+	_opzioni.name = "PannelloOpzioni"
+	_opzioni.visible = false
+	_opzioni.chiuso.connect(chiudi_opzioni)
+	centro.add_child(_opzioni)
 	var colonna := VBoxContainer.new()
 	colonna.add_theme_constant_override("separation", 16)
 	pannello.add_child(colonna)
@@ -56,6 +66,11 @@ func _ready() -> void:
 	var spazio := Control.new()
 	spazio.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	riga.add_child(spazio)
+	var bottone_opzioni := Button.new()
+	bottone_opzioni.name = "BottoneOpzioni"
+	bottone_opzioni.text = "Opzioni"
+	bottone_opzioni.pressed.connect(apri_opzioni)
+	riga.add_child(bottone_opzioni)
 	var riprendi := Button.new()
 	riprendi.text = "Riprendi"
 	riprendi.theme_type_variation = "BottonePrincipale"
@@ -67,7 +82,9 @@ func _ready() -> void:
 
 func _unhandled_input(ev: InputEvent) -> void:
 	if ev.is_action_pressed("pausa"):
-		if _velo.visible:
+		if _opzioni.visible:
+			chiudi_opzioni()
+		elif _velo.visible:
 			chiudi()
 		else:
 			apri()
@@ -84,8 +101,21 @@ func apri() -> void:
 
 
 func chiudi() -> void:
+	chiudi_opzioni()
 	_velo.visible = false
 	Input.mouse_mode = _modo_mouse_prima
+
+
+## Le opzioni al posto del menu (Esc o «Chiudi» tornano al menu).
+func apri_opzioni() -> void:
+	_pannello.visible = false
+	_opzioni.visible = true
+	_opzioni.call("aggiorna")
+
+
+func chiudi_opzioni() -> void:
+	_opzioni.visible = false
+	_pannello.visible = true
 
 
 func aperto() -> bool:

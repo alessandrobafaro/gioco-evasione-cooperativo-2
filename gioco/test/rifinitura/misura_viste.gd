@@ -1,0 +1,144 @@
+extends Node
+## Misura quanto si disegna dai punti di vista del giocatore (chiamate di disegno, primitive, oggetti nel fotogramma) e
+## ne fa una fotografia. Va lanciata con lo schermo finto, perché senza schermo il disegno è finto e i contatori valgono 0:
+##   strumenti/foto.sh res://test/rifinitura/misura_viste.tscn -- [--etichetta prima] [--senza-visibilita]
+##        [--senza-occlusione] [--senza-unione] [--ferma] [--vista nome] [--qualita alta|media|bassa] [--ora 12:20]
+## --senza-visibilita spegne la regia della visibilità (Visibilita.attiva = false), --senza-occlusione l'occlusione di
+## Godot, --senza-unione l'unione delle superfici (Stile): con tutti e tre le viste sono come prima del lavoro.
+## --ferma: niente simulazione, persone, giocatori, interfaccia e ventole, così due versioni si confrontano pixel per
+## pixel (le porte restano chiuse come alla partenza).
+## Le foto vanno in foto/viste_<etichetta>_<vista>.png; in fondo stampa la tabella dei conteggi (anche in
+## foto/viste_<etichetta>.txt). Esce con 0 se ha potuto misurare tutte le viste.
+
+const VISTE := [
+	# nome, piano, occhio x, y, altezza, guarda x, y, altezza (altezze dal pavimento del piano)
+	["sala_comune", "pt", 15.0, 6.0, 1.9, 30.0, 6.0, 1.6],
+	["sala_comune_ballatoi", "pt", 20.0, 6.5, 1.7, 30.0, 6.0, 4.6],
+	["ballatoio_giu", "p1", 16.0, 6.4, 1.8, 30.0, 6.4, -1.8],
+	["cella_giocatori", "pt", 26.6, 3.4, 1.7, 24.0, 0.6, 1.0],
+	["cortile", "pt", 15.0, 32.0, 2.2, 30.0, 20.0, 1.0],
+	["cortile_tetti", "pt", 27.0, 30.0, 1.8, 27.0, 8.0, 8.0],
+	["mensa", "pt", 9.9, 12.9, 1.9, 3.5, 19.0, 0.9],
+	["corridoio_ala_b", "pt", 11.8, 32.0, 1.7, 11.8, 14.0, 1.4],
+	["officina", "pt", 14.0, 37.5, 1.8, 24.0, 43.0, 1.0],
+	["infermeria", "pt", 44.0, 13.0, 1.8, 48.5, 21.0, 0.9],
+	["portineria", "pt", 46.6, 34.6, 1.8, 49.0, 38.4, 0.9],
+	["corridoio_sotterraneo", "s", 11.8, 6.0, 1.7, 11.8, 30.0, 1.2],
+	["lavanderia", "s", 9.8, 13.0, 1.8, 2.0, 22.0, 0.8],
+	["scala_s1_giu", "pt", 4.6, 11.0, 1.8, 2.0, 7.0, -2.5],
+	["scala_s1_su", "s", 4.4, 11.2, 1.5, 2.2, 7.5, 4.5],
+	["uffici_p1", "p1", 20.0, 35.2, 1.7, 45.0, 35.2, 1.4],
+	["tetto_basso", "p1", 8.0, 25.0, 1.9, 25.0, 20.0, -1.0],
+	["tetto", "t", 20.0, 10.5, 1.9, 27.0, 24.0, -4.0],
+]
+
+var _righe: Array = []
+
+
+func _ready() -> void:
+	var a := OS.get_cmdline_user_args()
+	var etichetta := _arg(a, "--etichetta", "dopo")
+	var solo := _arg(a, "--vista", "")
+	var ora := _arg(a, "--ora", "12:20")
+	var qualita := _arg(a, "--qualita", "")
+	var opz: Node = Stile.get_node_or_null("Opzioni") if Stile.has_method("opzioni") else null
+	if opz and qualita != "":
+		opz.imposta("qualita", qualita)
+	var t0 := Time.get_ticks_msec()
+	var partita: Node = load("res://scene/partita.tscn").instantiate()
+	add_child(partita)
+	print("partita costruita in %d ms" % (Time.get_ticks_msec() - t0))
+	var vis: Node = _visibilita(partita)
+	if a.has("--senza-visibilita"):
+		if vis:
+			vis.set("attiva", false)
+		else:
+			print("(nessuna regia della visibilità: le viste sono già «senza»)")
+	if a.has("--senza-occlusione"):
+		get_viewport().use_occlusion_culling = false
+	var ferma := a.has("--ferma")
+	if not ferma:
+		Sim.avvia(3, {"ora": ora})
+	var cam := Camera3D.new()
+	cam.fov = 70.0
+	cam.near = 0.05
+	cam.far = 300.0
+	add_child(cam)
+	var t1 := Time.get_ticks_msec()
+	while Time.get_ticks_msec() - t1 < (1000 if ferma else 5000):
+		await get_tree().process_frame
+	var rig: Node = get_tree().get_first_node_in_group("telecamera_giocatore")
+	if rig:
+		rig.set_process(false)
+		rig.set_physics_process(false)
+	if ferma:
+		# scena ferma, per confrontare i pixel fra due versioni: niente persone, giocatori, interfaccia, ventole
+		Sim.ferma()
+		partita.get_node("Popolazione").visible = false
+		partita.get_node("Giocatori").visible = false
+		for c in partita.get_children():
+			if c is CanvasLayer:
+				c.visible = false
+		var ventole := partita.get_node("Edificio").get_node_or_null("Ventole")
+		if ventole:
+			ventole.set("ferme", true)
+			for parte in ventole.get("parti"):       # tutte con le pale allo stesso angolo, in ogni versione
+				(parte[0] as Node3D).rotation.y = 0.0
+		for k in 5:
+			await get_tree().process_frame
+	cam.make_current()
+	var pop: Node = partita.get_node_or_null("Popolazione")
+	for v in VISTE:
+		if solo != "" and v[0] != solo:
+			continue
+		cam.position = Mondo.a_mondo(v[1], v[2], v[3], v[4])
+		cam.look_at(Mondo.a_mondo(v[1], v[5], v[6], v[7]))
+		if vis and vis.has_method("aggiorna_subito"):
+			vis.aggiorna_subito()
+		# le lampade accese sono le più vicine alla telecamera: si sceglie subito (Edificio lo fa ogni 0,25 s, e con il
+		# disegno lento la foto potrebbe partire prima, con le lampade della vista di prima)
+		var edificio: Node = partita.get_node_or_null("Edificio")
+		if edificio and edificio.has_method("_aggiorna_luci"):
+			edificio.call("_aggiorna_luci", true)
+		for k in 3:
+			await get_tree().process_frame
+		await RenderingServer.frame_post_draw
+		await RenderingServer.frame_post_draw
+		var oggetti := RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_OBJECTS_IN_FRAME)
+		var primitive := RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME)
+		var chiamate := RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME)
+		# le persone che la telecamera disegna: visibili e con lo strato di resa nella sua maschera
+		var persone := 0
+		if pop:
+			for c in pop.get_children():
+				if c is Node3D and (c as Node3D).is_visible_in_tree() and _disegnato(c, cam):
+					persone += 1
+		get_viewport().get_texture().get_image().save_png("res://foto/viste_%s_%s.png" % [etichetta, v[0]])
+		_righe.append([v[0], chiamate, primitive, oggetti, persone])
+	var testo := "viste (%s), qualità %s, renderer %s, argomenti %s\n" % [etichetta, qualita if qualita != "" else "predefinita",
+		RenderingServer.get_current_rendering_method(), " ".join(a)]
+	testo += "%-24s %9s %11s %9s %8s\n" % ["vista", "chiamate", "primitive", "oggetti", "persone"]
+	for r in _righe:
+		testo += "%-24s %9d %11d %9d %8d\n" % r
+	print(testo)
+	var f := FileAccess.open("res://foto/viste_%s.txt" % etichetta, FileAccess.WRITE)
+	if f:
+		f.store_string(testo)
+	get_tree().quit(0 if not _righe.is_empty() else 1)
+
+
+func _disegnato(n: Node, cam: Camera3D) -> bool:
+	for g in n.find_children("*", "GeometryInstance3D", true, false):
+		if (g as GeometryInstance3D).layers & cam.cull_mask:
+			return true
+	return false
+
+
+func _visibilita(partita: Node) -> Node:
+	var e := partita.get_node_or_null("Edificio")
+	return e.get_node_or_null("Visibilita") if e else null
+
+
+func _arg(a: PackedStringArray, nome: String, predefinito: String) -> String:
+	var i := a.find(nome)
+	return a[i + 1] if i >= 0 and i + 1 < a.size() else predefinito

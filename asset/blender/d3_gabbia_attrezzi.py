@@ -6,6 +6,8 @@
 #
 # Oggetti per il gioco:
 #   D3_Gabbia        origine a terra al centro dell'ingombro; fissa (rete, montanti, pannello, sagome, ganci, scaffale)
+#     D3_Scritta     la scritta ATTREZZI sul cartello sopra la porta, origine al suo centro (a sé: chi specchia la
+#                    gabbia sposta la scritta ma non la specchia)
 #     D3_Porta       perno sulla cerniera a sinistra: si apre verso fuori ruotando su Z da 0 a -100°
 #       D3_Lucchetto origine dove l'arco entra nell'occhiello: si toglie (lungo -Y) prima di aprire
 #     D3_Sega, D3_Tronchese, D3_Seghetto, D3_Squadra, D3_Pinze, D3_ChiaveInglese, D3_Cacciavite1…3,
@@ -20,7 +22,7 @@ NOME = 'D3-gabbia-attrezzi'
 LX, LY, HZ = 3.50, 3.20, 3.20
 A, B = LX / 2, LY / 2
 PASSO = 0.15                    # maglia della rete (più larga del vero, per leggerla)
-PORTA = (0.55, 1.45, 2.1)        # x0, x1, altezza
+PORTA = (0.25, 1.15, 2.1)        # x0, x1, altezza: specchiata, coincide con la porta della pianta (x 24,5–25,4)
 SPORT = (-0.6, 0.1, 0.95, 1.35)  # sportello di consegna: x0, x1, z0, z1
 YP = B - 0.025                   # faccia del pannello
 MANCANTE = 'martello'
@@ -203,7 +205,8 @@ def costruisci(contorno=True):
     xm = (PORTA[0] + PORTA[1]) / 2
     zs = HZ - 0.42
     p.append(C.box_da('targa', (xm - 0.4, yf - 0.035, zs - 0.1), (xm + 0.4, yf - 0.02, zs + 0.1), 'giallo_sicurezza', smussa=0.01, seg=1))
-    p.append(C.testo('scritta', 'ATTREZZI', 0.11, 0.004, (xm, yf - 0.037, zs), (math.pi / 2, 0, 0), 'inchiostro', grassetto=0.002))
+    # la scritta è un oggetto a sé (D3_Scritta): quando il gioco specchia la gabbia, la scritta non si specchia
+    scritta = C.testo('D3_Scritta', 'ATTREZZI', 0.11, 0.004, (xm, yf - 0.037, zs), (math.pi / 2, 0, 0), 'inchiostro', grassetto=0.002)
     p.append(C.box_da('occhiello_piastra', (PORTA[1] + 0.005, yf - 0.035, 1.02), (PORTA[1] + 0.055, yf - 0.025, 1.12), 'ferro_medio', smussa=0.003, seg=1))
     p.append(C.toro('occhiello', 0.02, 0.006, (PORTA[1] + 0.03, yf - 0.06, 1.07), 'ferro_medio', rot=(0, math.pi / 2, 0), seg=12))
 
@@ -217,6 +220,7 @@ def costruisci(contorno=True):
         p.append(C.cil(f'gancio_{nome}', 0.007, 0.06, (x, YP - 0.03, z - 0.01), 'ferro_medio', asse='Y', seg=6))
     _scaffale(p)
     gabbia = C.unisci('D3_Gabbia', p, (0, 0, 0))
+    C.figlio(scritta, gabbia)
 
     for nome, ogg, (x, z), parti in ATTREZZI:
         if nome == MANCANTE:

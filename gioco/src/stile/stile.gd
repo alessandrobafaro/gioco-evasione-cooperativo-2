@@ -61,8 +61,11 @@ const PALETTA := {
 
 const _SHADER_OPACO := preload("res://src/stile/cartone.gdshader")
 const _SHADER_TRASPARENTE := preload("res://src/stile/cartone_trasparente.gdshader")
+const _SHADER_COLORI := preload("res://src/stile/cartone_colori.gdshader")
 const _SHADER_CONTORNI := preload("res://src/stile/contorni.gdshader")
 const _SHADER_CIELO := preload("res://src/stile/cielo.gdshader")
+const _Unione := preload("res://src/stile/unione.gd")
+const _Opzioni := preload("res://src/stile/opzioni.gd")
 
 var _per_chiave: Dictionary = {}       # "colore|luce|alfa" → ShaderMaterial
 var _per_sorgente: Dictionary = {}     # Material importato → ShaderMaterial (scorciatoia: i .glb condividono i materiali)
@@ -70,7 +73,27 @@ var _miei: Dictionary = {}             # ShaderMaterial di Stile → true
 var _ambienti: Array[WorldEnvironment] = []
 var _soli: Array[DirectionalLight3D] = []
 var _materiale_contorni: ShaderMaterial
+var _materiale_colori: ShaderMaterial
+var _unite: Dictionary = {}            # "mesh|materiali" → [mesh di partenza, mesh unita o null]
 var _buio := false
+var _quadri_contorni: Array[MeshInstance3D] = []
+var _livello_contorni := 2
+var _livello_ombre := 2
+var _opzioni: Node
+var _maschera_ombre := 0xFFFFFFFF      # chi fa ombra al sole (Visibilita toglie i piani nascosti)
+var _senza_unione := OS.get_cmdline_user_args().has("--senza-unione")
+
+
+func _ready() -> void:
+	_opzioni = _Opzioni.new()
+	_opzioni.name = "Opzioni"
+	add_child(_opzioni)
+
+
+## Le opzioni grafiche (qualità, schermo intero, sincronia verticale, sensibilità del mouse, contatore dei
+## fotogrammi): vedi src/stile/opzioni.gd.
+func opzioni() -> Node:
+	return _opzioni
 
 
 # ---------------------------------------------------------------- materiali
@@ -117,6 +140,67 @@ func materiale_palette(nome: String) -> ShaderMaterial:
 ## true se il materiale è uno di quelli di Stile.
 func e_mio(m: Material) -> bool:
 	return _miei.has(m)
+
+
+## Dopo applica(): in ogni MeshInstance3D sotto `radice` (compresa) le superfici opache senza luce propria diventano
+## una sola, con il colore nei vertici e il materiale unico cartone_colori.gdshader (stesso aspetto, una chiamata di
+## disegno invece di una per colore). Vetri, schermi e luci restano superfici a sé. I nodi non cambiano (nomi, parti
+## mobili, visibilità): cambia solo la mesh dentro. Le mesh unite sono in una cache, condivise come quelle di partenza.
+## Non tocca chi ha un material_override (lo decide lui) né le mesh con le forme di fusione.
+## Con `-- --senza-unione` sulla riga di comando non fa niente: serve a confrontare l'aspetto su un computer nuovo.
+func unisci_superfici(radice: Node) -> void:
+	if radice == null or _senza_unione:
+		return
+	if radice is MeshInstance3D:
+		_unisci_mesh(radice)
+	for n in radice.find_children("*", "MeshInstance3D", true, false):
+		_unisci_mesh(n)
+
+
+## Il materiale unico delle superfici unite (colore nei vertici).
+func materiale_colori() -> ShaderMaterial:
+	if _materiale_colori == null:
+		_materiale_colori = ShaderMaterial.new()
+		_materiale_colori.shader = _SHADER_COLORI
+		_materiale_colori.resource_name = "Cartone_colori"
+		_miei[_materiale_colori] = true
+	return _materiale_colori
+
+
+func _unisci_mesh(mi: MeshInstance3D) -> void:
+	var me := mi.mesh
+	if me == null or not (me is ArrayMesh) or me.get_surface_count() < 2 or mi.material_override != null:
+		return
+	var materiali := []
+	var colori := []
+	var chiave := str(me.get_instance_id())
+	for i in me.get_surface_count():
+		var m := mi.get_surface_override_material(i)
+		if m == null:
+			m = me.surface_get_material(i)
+		m = _da_importato(m)
+		materiali.append(m)
+		colori.append(_colore_unibile(m))
+		chiave += "|%d" % (m.get_instance_id() if m else 0)
+	if not _unite.has(chiave):
+		_unite[chiave] = [me, _Unione.unisci(me, materiali, colori, materiale_colori())]
+	var nuova: ArrayMesh = _unite[chiave][1]
+	if nuova == null:
+		return
+	mi.mesh = nuova
+	for i in nuova.get_surface_count():
+		mi.set_surface_override_material(i, null)
+
+
+# Il colore sRGB di un materiale da cartone opaco senza luce propria (che si può mettere nei vertici), o null.
+func _colore_unibile(m: Material) -> Variant:
+	if not (m is ShaderMaterial) or not _miei.has(m) or (m as ShaderMaterial).shader != _SHADER_OPACO:
+		return null
+	var luce: Variant = (m as ShaderMaterial).get_shader_parameter("luce_propria")
+	if luce is Vector3 and (luce as Vector3).length_squared() > 0.0:
+		return null
+	var c: Variant = (m as ShaderMaterial).get_shader_parameter("colore")
+	return c if c is Color else null
 
 
 func _materiale(colore: Color, luce: Vector3) -> ShaderMaterial:
@@ -215,16 +299,11 @@ func sole() -> DirectionalLight3D:
 	s.name = "Sole"
 	var dir := Vector3(0.412, -0.743, -0.527).normalized()     # quella dell'anteprima di Blender
 	s.basis = Basis.looking_at(dir, Vector3.UP)
-	# In compatibility una luce con le ombre si disegna in un passaggio a parte, sommato in sRGB: la luce ambiente
-	# raddoppia e le bande si sbiancano. Lì il sole resta senza ombre.
-	s.shadow_enabled = not compatibility()
-	s.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
-	s.directional_shadow_max_distance = 30.0
-	s.directional_shadow_split_1 = 0.25
 	s.shadow_blur = 0.6
 	s.light_specular = 0.0
 	_soli.append(s)
 	s.tree_exiting.connect(_soli.erase.bind(s))
+	_imposta_ombre_sole(s)
 	_aggiorna_sole(s)
 	return s
 
@@ -240,7 +319,57 @@ func contorni() -> MeshInstance3D:
 	q.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	q.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
 	q.custom_aabb = AABB(Vector3(-1e5, -1e5, -1e5), Vector3(2e5, 2e5, 2e5))     # mai scartato
+	q.visible = _livello_contorni > 0
+	_quadri_contorni.append(q)
+	q.tree_exiting.connect(_quadri_contorni.erase.bind(q))
 	return q
+
+
+## Qualità dei contorni (dalle opzioni): 2 pieni, 1 leggeri (metà dei campioni, niente diagonali), 0 spenti.
+func imposta_contorni(livello: int) -> void:
+	_livello_contorni = clampi(livello, 0, 2)
+	_contorni_materiale().set_shader_parameter("economico", _livello_contorni == 1)
+	for q in _quadri_contorni:
+		if is_instance_valid(q):
+			q.visible = _livello_contorni > 0
+
+
+func livello_contorni() -> int:
+	return _livello_contorni
+
+
+## Ombre del sole (dalle opzioni): 2 due fasce fino a 30 m, 1 una fascia fino a 20 m, 0 niente. Nel renderer
+## compatibility il sole non ha mai ombre (vedi sole()).
+func imposta_ombre(livello: int) -> void:
+	_livello_ombre = clampi(livello, 0, 2)
+	for s in _soli:
+		_imposta_ombre_sole(s)
+
+
+func livello_ombre() -> int:
+	return _livello_ombre
+
+
+## Quali strati di resa fanno ombra al sole (shadow_caster_mask): la regia della visibilità toglie i piani nascosti,
+## così quello che non si vede non si disegna nemmeno nella mappa delle ombre.
+func imposta_maschera_ombre(maschera: int) -> void:
+	_maschera_ombre = maschera
+	for s in _soli:
+		s.shadow_caster_mask = maschera
+
+
+func _imposta_ombre_sole(s: DirectionalLight3D) -> void:
+	# In compatibility una luce con le ombre si disegna in un passaggio a parte, sommato in sRGB: la luce ambiente
+	# raddoppia e le bande si sbiancano. Lì il sole resta senza ombre.
+	s.shadow_enabled = not compatibility() and _livello_ombre > 0
+	if _livello_ombre >= 2:
+		s.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
+		s.directional_shadow_max_distance = 30.0
+		s.directional_shadow_split_1 = 0.25
+	else:
+		s.directional_shadow_mode = DirectionalLight3D.SHADOW_ORTHOGONAL
+		s.directional_shadow_max_distance = 20.0
+	s.shadow_caster_mask = _maschera_ombre
 
 
 ## Una lampada da interno che va d'accordo con lo shader: luce puntiforme senza ombre, che cala piano.

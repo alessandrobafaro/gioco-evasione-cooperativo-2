@@ -171,9 +171,11 @@
   L('lavanderia.piegatura', 's', [[5.5, 16.6, 270], [5.5, 16.6, 90]], 'tavoli di piegatura e stiro');
   L('lavanderia.pulito', 's', [[8.25, 20.2, 0]], 'carrello della biancheria pulita');
   // docce e biancheria
-  L('docce.asciugamani', 'pt', [[8.0, 1.3, 270], [9.2, 1.3, 270]], 'asciugamani');
+  // come nella tavola (gen3.js): la panca lungo il muro nord (7,2–10,0; 0,5–0,9), lo scaffale degli asciugamani in
+  // mezzo (8,4–10,1; 2,3–2,75): si aspetta alla panca, l'asciugamano si prende dal lato sud dello scaffale
+  L('docce.asciugamani', 'pt', [[8.9, 3.1, 270], [9.7, 3.1, 270]], 'asciugamani');
   L('docce.docce', 'pt', [0, 1, 2, 3, 4, 5].map(i => [0.85 + i * 0.95, 0.75, 270]), 'docce');
-  L('docce.attesa', 'pt', [[8.9, 2.55, 270], [9.7, 2.55, 270], [7.2, 3.8, 270], [6.4, 3.8, 270], [5.6, 3.8, 270], [4.8, 3.8, 270]], 'panca delle docce');
+  L('docce.attesa', 'pt', [[8.0, 1.3, 270], [9.2, 1.3, 270], [7.2, 3.8, 270], [6.4, 3.8, 270], [5.6, 3.8, 270], [4.8, 3.8, 270]], 'panca delle docce');
   L('biancheria.scivolo', 'pt', [[9.1, 11.3, 0]], 'bocca dello scivolo');
   // telefoni, spaccio
   L('telefoni', 'pt', [0, 1, 2, 3].map(i => [52.55, 0.95 + i * 1.15, 0]), 'telefoni');
@@ -252,7 +254,8 @@
     sotterraneo: { nome: 'Ronda del sotterraneo', tappe: [['s', 11.8, 5.2, 0], ['s', 11.8, 17.7, 0], ['s', 9.6, 17.7, 6, 180], ['s', 11.8, 28.0, 0], ['s', 9.8, 28.0, 4, 180], ['s', 11.8, 35.2, 0], ['s', 6.5, 35.3, 4, 180], ['s', 11.8, 35.2, 0], ['s', 9.2, 6.8, 4, 180]] },
     cortile: { nome: 'Sorveglianza del cortile', tappe: [['pt', 15.0, 15.6, 8, 45], ['pt', 27.0, 14.2, 0], ['pt', 39.4, 15.0, 6, 135], ['pt', 39.6, 26.6, 0], ['pt', 33.6, 30.6, 8, 0], ['pt', 24.0, 32.6, 0], ['pt', 14.6, 26.0, 6, 0]] },
     ala_d: { nome: 'Ronda esterna (Ala B sud e Ala D)', tappe: [['pt', 11.8, 28.0, 0], ['pt', 11.8, 35.2, 0], ['pt', 20.0, 35.2, 0], ['pt', 14.6, 36.0, 5, 90], ['pt', 33.0, 35.2, 0], ['pt', 39.6, 35.2, 5, 0], ['pt', 24.0, 35.2, 0]] },
-    mensa: { nome: 'Presidio della mensa', tappe: [['pt', 0.85, 13.7, 18, 0], ['pt', 2.0, 21.0, 0], ['pt', 9.4, 13.2, 10, 135], ['pt', 9.6, 21.0, 6, 180]] },
+    // la quarta tappa sta accanto al carrello dei vassoi della tavola (9,2–10,0; 19,9–21,2), non dentro
+    mensa: { nome: 'Presidio della mensa', tappe: [['pt', 0.85, 13.7, 18, 0], ['pt', 2.0, 21.0, 0], ['pt', 9.4, 13.2, 10, 135], ['pt', 9.6, 21.6, 6, 180]] },
     isolamento: { nome: 'Giro dell’isolamento', tappe: [['s', 15.1, 9.2, 40, 270], ['s', 14.0, 5.7, 2, 270], ['s', 26.0, 5.7, 2, 270], ['s', 15.1, 9.2, 0]] },
     conta_pt: { nome: 'Conta del piano terra', tappe: CX.flatMap(x => [['pt', x + 0.85, 4.45, 1.2, 270], ['pt', x + 0.85, 7.55, 1.2, 90]]) },
     conta_p1: { nome: 'Conta del primo piano', tappe: CX.flatMap(x => [['p1', x + 0.85, 4.4, 1.2, 270], ['p1', x + 0.85, 7.6, 1.2, 90]]) },
@@ -448,7 +451,8 @@
   L('officina.materiali', 'pt', [[14.2, 38.2, 180], [14.2, 39.4, 180]], 'materiali dell’officina');
   L('officina.macchine', 'pt', [[23.15, 38.55, 270], [24.75, 38.55, 270]], 'macchine utensili');
   L('officina.banchi', 'pt', [[15, 38.6], [18.6, 38.6], [15, 41.2], [18.6, 41.2]].flatMap(([x, y]) => [[x + 0.7, y + 1.2, 270], [x + 1.9, y + 1.2, 270]]), 'banchi dell’officina');
-  L('officina.finiti', 'pt', [[14.4, 43.2, 180]], 'pezzi finiti');
+  // davanti al carrello dei pezzi finiti della tavola (13,4–14,6; 42,9–43,6), guardando il carrello
+  L('officina.finiti', 'pt', [[14.0, 42.45, 90]], 'pezzi finiti');
 
   /* ---------------- tempo libero ---------------- */
   // durata in minuti di gioco; 'resto' nei passi = il tempo che avanza dell'attività

@@ -589,12 +589,12 @@ def _interagisci(t):
 
 @anim('raccogli', 1.3, ciclo=False)
 def _raccogli(t):
-    giu = con(BASE, bacino=(0.0, 0.42, -0.17), bacino_r=(34, -6, 0), colonna=(24, -10, 0), collo=(-8, 0, 0), testa=(-10, -6, 0),
+    giu = con(BASE, bacino=(0.0, 0.33, -0.22), bacino_r=(50, -6, 0), colonna=(34, -10, 0), collo=(-18, 0, 0), testa=(-16, -6, 0),
               gs=dict(caviglia=(0.15, 0.10, 0.08), piede=(0, 10, 0), polo=(0.45, 0, 1)),
               gd=dict(caviglia=(-0.14, 0.10, -0.10), piede=(0, 10, 0), polo=(-0.45, 0, 1)),
               bs=dict(polso=(0.22, -0.32, 0.28), polo=(0.8, 0, -1), mano=(0, 0, -20)),
-              bd=dict(polso=(-0.12, 0.17, 0.36), mondo=1.0, polo=(-1, 0.2, -0.6), mano=(0, 0, 35)))
-    preso = con(giu, bd=dict(polso=(-0.12, 0.19, 0.34), mondo=1.0, polo=(-1, 0.2, -0.6), mano=(0, 0, 15)))
+              bd=dict(polso=(-0.14, 0.11, 0.30), mondo=1.0, polo=(-1, 0.2, -0.6), mano=(0, 0, 35)))
+    preso = con(giu, bd=dict(polso=(-0.14, 0.12, 0.29), mondo=1.0, polo=(-1, 0.2, -0.6), mano=(0, 0, 15)))
     su = con(BASE, bd=dict(polso=(-0.10, -0.30, 0.25), polo=(-1, -0.6, -0.6), mano=(0, 0, 0), mondo=0.0))
     return azione([(0.0, BASE), (0.48, giu), (0.62, preso), (1.05, su), (1.3, BASE)], t)
 

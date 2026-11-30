@@ -25,7 +25,7 @@ const SPAZIO_SPALLA := 0.5             # m liberi che la spalla lascia a destra 
 const SONDA := 0.16                    # raggio della sfera che la telecamera tiene lontana dai muri
 const SONDA_MINIMA := 0.09             # e quella che non entra mai nei muri (il piano vicino della camera ci sta)
 const SOTTO_SOFFITTO := 0.3            # distanza che la telecamera tiene dal soffitto
-const SENSIBILITA := 0.0025            # rad per pixel di mouse
+const SENSIBILITA := 0.0025            # rad per pixel di mouse (per la sensibilità scelta nelle opzioni)
 const SENSIBILITA_LEVETTA := 2.6       # rad/s con la levetta destra del gamepad tutta piegata
 const SFUMA_DA := 0.85                 # m fra telecamera e corpo: da qui il personaggio comincia a sfumare
 const SFUMA_A := 0.4                   # m: qui è quasi invisibile
@@ -128,6 +128,14 @@ func segui(g: Giocatore) -> void:
 	cattura_mouse(true)
 
 
+## Il moltiplicatore della sensibilità scelto nelle opzioni (Stile.opzioni(), «sensibilita»; 1 se non ci sono).
+static func sensibilita() -> float:
+	var albero := Engine.get_main_loop() as SceneTree
+	var stile: Node = albero.root.get_node_or_null(^"Stile") if albero else null
+	var o: Node = stile.call("opzioni") if stile and stile.has_method("opzioni") else null
+	return float(o.call("valore", "sensibilita")) if o else 1.0
+
+
 ## Mette subito la telecamera al suo posto dietro il bersaglio, senza movimenti morbidi.
 func salta_al_bersaglio() -> void:
 	_salta = true
@@ -151,7 +159,8 @@ func _unhandled_input(e: InputEvent) -> void:
 		return
 	if e is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
 		var m := e as InputEventMouseMotion
-		ruota(-m.relative.x * SENSIBILITA, -m.relative.y * SENSIBILITA)
+		var k := SENSIBILITA * sensibilita()
+		ruota(-m.relative.x * k, -m.relative.y * k)
 	elif e is InputEventMouseButton and e.pressed:
 		var b := e as InputEventMouseButton
 		if b.button_index == MOUSE_BUTTON_WHEEL_UP:
@@ -173,7 +182,8 @@ func _process(dt: float) -> void:
 		var lx := Input.get_joy_axis(0, JOY_AXIS_RIGHT_X)
 		var ly := Input.get_joy_axis(0, JOY_AXIS_RIGHT_Y)
 		if absf(lx) > 0.15 or absf(ly) > 0.15:
-			ruota(-lx * SENSIBILITA_LEVETTA * dt, -ly * SENSIBILITA_LEVETTA * 0.6 * dt)
+			var k := SENSIBILITA_LEVETTA * sensibilita() * dt
+			ruota(-lx * k, -ly * k * 0.6)
 	aggiorna(dt)
 
 

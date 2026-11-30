@@ -96,6 +96,7 @@ static func _cortile(ctx: C) -> void:
 	for r: Rect2 in R.sottrai([CORTILE], buco):
 		f.scatola(Vector3(r.position.x, -0.3, r.position.y), Vector3(r.end.x, 0, r.end.y), {"su": T.mat("cemento"), "lati": T.mat("cemento")})
 		ctx.solido_da("pt", "esterno", Vector3(r.position.x, -0.3, r.position.y), Vector3(r.end.x, 0, r.end.y))
+		ctx.occlusore("pt", Vector3(r.position.x, -0.3, r.position.y), Vector3(r.end.x, 0, r.end.y))
 	# campo da calcetto: fondo verde, righe H6, porte H1 con il filo dei pali sulle linee di fondo (x = 19 e 35)
 	f.quad(Vector3(19, 0.002, 16.5), Vector3(35, 0.002, 16.5), Vector3(35, 0.002, 26.5), Vector3(19, 0.002, 26.5), Vector3.UP, T.mat("campo_verde"))
 	ctx.fondi("pt", "H6-cortile-campo", "H6_Righe", Transform3D(Basis.IDENTITY, Vector3(27, 0.003, 21.5)))
