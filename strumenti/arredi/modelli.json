@@ -1,0 +1,8307 @@
+{
+ "A1-muri": {
+  "A1_E40_300_Angolo": {
+   "figli": [],
+   "max": [
+    0.0,
+    3.0,
+    0.0
+   ],
+   "mesh": 1,
+   "min": [
+    -0.2,
+    -0.3,
+    -0.2
+   ],
+   "superfici": 1,
+   "trasformata_radice": false,
+   "tri": 12
+  },
+  "A1_E40_300_Dritto050": {
+   "figli": [],
+   "max": [
+    0.5,
+    3.0,
+    0.205
+   ],
+   "mesh": 1,
+   "min": [
+    0.0,
+    -0.3,
+    -0.2
+   ],
+   "superfici": 3,
+   "trasformata_radice": false,
+   "tri": 36
+  },
+  "A1_E40_300_Dritto100": {
+   "figli": [],
+   "max": [
+    1.0,
+    3.0,
+    0.205
+   ],
+   "mesh": 1,
+   "min": [
+    0.0,
+    -0.3,
+    -0.2
+   ],
+   "superfici": 3,
+   "trasformata_radice": false,
+   "tri": 36
+  },
+  "A1_E40_300_Dritto200": {
+   "figli": [],
+   "max": [
+    2.0,
+    3.0,
+    0.205
+   ],
+   "mesh": 1,
+   "min": [
+    0.0,
+    -0.3,
+    -0.2
+   ],
+   "superfici": 3,
+   "trasformata_radice": false,
+   "tri": 36
+  },
+  "A1_E40_320_Angolo": {
+   "figli": [],
+   "max": [
+    0.0,
+    3.2,
+    0.0
+   ],
+   "mesh": 1,
+   "min": [
+    -0.2,
+    -0.3,
+    -0.2
+   ],
+   "superfici": 1,
+   "trasformata_radice": false,
+   "tri": 12
+  },
+  "A1_E40_320_AngoloDentro": {
+   "figli": [],
+   "max": [
+    0.0,
+    3.2,
+    0.205
+   ],
+   "mesh": 1,
+   "min": [
+    -0.205,
+    0.0,
+    0.0
+   ],
+   "superfici": 2,
+   "trasformata_radice": false,
+   "tri": 36
+  },
+  "A1_E40_320_Dritto050": {
+   "figli": [],
+   "max": [
+    0.5,
+    3.2,
+    0.205
+   ],
+   "mesh": 1,
+   "min": [
+    0.0,
+    -0.3,
+    -0.2
+   ],
+   "superfici": 3,
+   "trasformata_radice": false,
+   "tri": 36
+  },
+  "A1_E40_320_Dritto100": {
+   "figli": [],
+   "max": [
+    1.0,
+    3.2,
+    0.205
+   ],
+   "mesh": 1,
+   "min": [
+    0.0,
+    -0.3,
+    -0.2
+   ],
+   "superfici": 3,
+   "trasformata_radice": false,
+   "tri": 36
+  },
+  "A1_E40_320_Dritto200": {
+   "figli": [],
+   "max": [
+    2.0,
+    3.2,
+    0.205
+   ],
+   "mesh": 1,
+   "min": [
+    0.0,
+    -0.3,
+    -0.2
+   ],
+   "superfici": 3,
+   "trasformata_radice": false,
+   "tri": 36
+  },
+  "A1_E40_320_FinAlta200": {
+   "figli": [],
+   "max": [
+    2.5,
+    3.2,
+    0.205
+   ],
+   "mesh": 1,
+   "min": [
+    0.0,
+    -0.3,
+    -0.2
+   ],
+   "superfici": 3,
+   "trasformata_radice": false,
+   "tri": 76
+  },
+  "A1_E40_320_FinCella100": {
+   "figli": [],
+   "max": [
+    2.0,
+    3.2,
+    0.205
+   ],
+   "mesh": 1,
+   "min": [
+    0.0,
+    -0.3,
+    -0.2
+   ],
+   "superfici": 3,
+   "trasformata_radice": false,
+   "tri": 76
+  },
+  "A1_E40_320_FinUfficio150": {
+   "figli": [],
+   "max": [
+    2.0,
+    3.2,
+    0.205
+   ],
+   "mesh": 1,
+   "min": [
+    0.0,
+    -0.3,
+    -0.2
+   ],
+   "superfici": 3,
+   "trasformata_radice": false,
+   "tri": 92
+  },
+  "A1_E40_320_Porta090": {
+   "figli": [],
+   "max": [
+    1.5,
+    3.2,
+    0.205
+   ],
+   "mesh": 1,
+   "min": [
+    0.0,
+    -0.3,
+    -0.2
+   ],
+   "superfici": 3,
+   "trasformata_radice": false,
+   "tri": 84
+  },
+  "A1_E40_320_Porta120": {
+   "figli": [],
+   "max": [
+    1.5,
+    3.2,
+    0.205
+   ],
+   "mesh": 1,
+   "min": [
+    0.0,
+    -0.3,
+    -0.2
+   ],
+   "superfici": 3,
+   "trasformata_radice": false,
+   "tri": 84
+  },
+  "A1_E40_320_Portone140": {
+   "figli": [],
+   "max": [
+    2.0,
+    3.2,
+    0.205
+   ],
+   "mesh": 1,
+   "min": [
+    0.0,
+    -0.3,
+    -0.2
+   ],
+   "superfici": 3,
+   "trasformata_radice": false,
+   "tri": 84
+  },
+  "A1_E40_450_Angolo": {
+   "figli": [],
+   "max": [
+    0.0,
+    4.5,
+    0.0
+   ],
+   "mesh": 1,
+   "min": [
+    -0.2,
+    -0.3,
+    -0.2
+   ],
+   "superfici": 1,
+   "trasformata_radice": false,
+   "tri": 12
+  },
+  "A1_E40_450_Dritto050": {
+   "figli": [],
+   "max": [
+    0.5,
+    4.5,
+    0.205
+   ],
+   "mesh": 1,
+   "min": [
+    0.0,
+    -0.3,
+    -0.2
+   ],
+   "superfici": 3,
+   "trasformata_radice": false,
+   "tri": 36
+  },
+  "A1_E40_450_Dritto100": {
+   "figli": [],
+   "max": [
+    1.0,
+    4.5,
+    0.205
+   ],
+   "mesh": 1,
+   "min": [
+    0.0,
+    -0.3,
+    -0.2
+   ],
+   "superfici": 3,
+   "trasformata_radice": false,
+   "tri": 36
+  },
+  "A1_E40_450_Dritto200": {
+   "figli": [],
+   "max": [
+    2.0,
+    4.5,
+    0.205
+   ],
+   "mesh": 1,
+   "min": [
+    0.0,
+    -0.3,
+    -0.2
+   ],
+   "superfici": 3,
+   "trasformata_radice": false,
+   "tri": 36
+  },
+  "A1_E40_450_Serranda400": {
+   "figli": [],
+   "max": [
+    5.0,
+    4.5,
+    0.205
+   ],
+   "mesh": 1,
+   "min": [
+    0.0,
+    -0.3,
+    -0.2
+   ],
+   "superfici": 3,
+   "trasformata_radice": false,
+   "tri": 84
+  },
+  "A1_I20_300_Angolo": {
+   "figli": [],
+   "max": [
+    0.0,
+    3.0,
+    0.0
+   ],
+   "mesh": 1,
+   "min": [
+    -0.105,
+    0.0,
+    -0.105
+   ],
+   "superfici": 2,
+   "trasformata_radice": false,
+   "tri": 36
+  },
+  "A1_I20_300_Cancello180": {
+   "figli": [],
+   "max": [
+    2.0,
+    3.0,
+    0.105
+   ],
+   "mesh": 1,
+   "min": [
+    0.0,
+    0.0,
+    -0.105
+   ],
+   "superfici": 2,
+   "trasformata_radice": false,
+   "tri": 76
+  },
+  "A1_I20_300_Dritto050": {
+   "figli": [],
+   "max": [
+    0.5,
+    3.0,
+    0.105
+   ],
+   "mesh": 1,
+   "min": [
+    0.0,
+    0.0,
+    -0.105
+   ],
+   "superfici": 2,
+   "trasformata_radice": false,
+   "tri": 36
+  },
+  "A1_I20_300_Dritto100": {
+   "figli": [],
+   "max": [
+    1.0,
+    3.0,
+    0.105
+   ],
+   "mesh": 1,
+   "min": [
+    0.0,
+    0.0,
+    -0.105
+   ],
+   "superfici": 2,
+   "trasformata_radice": false,
+   "tri": 36
+  },
+  "A1_I20_300_Dritto200": {
+   "figli": [],
+   "max": [
+    2.0,
+    3.0,
+    0.105
+   ],
+   "mesh": 1,
+   "min": [
+    0.0,
+    0.0,
+    -0.105
+   ],
+   "superfici": 2,
+   "trasformata_radice": false,
+   "tri": 36
+  },
+  "A1_I20_300_Porta090": {
+   "figli": [],
+   "max": [
+    1.5,
+    3.0,
+    0.105
+   ],
+   "mesh": 1,
+   "min": [
+    0.0,
+    0.0,
+    -0.105
+   ],
+   "superfici": 2,
+   "trasformata_radice": false,
+   "tri": 76
+  },
+  "A1_I20_300_Porta120": {
+   "figli": [],
+   "max": [
+    1.5,
+    3.0,
+    0.105
+   ],
+   "mesh": 1,
+   "min": [
+    0.0,
+    0.0,
+    -0.105
+   ],
+   "superfici": 2,
+   "trasformata_radice": false,
+   "tri": 76
+  },
+  "A1_I20_300_Terminale": {
+   "figli": [],
+   "max": [
+    0.0,
+    3.0,
+    0.105
+   ],
+   "mesh": 1,
+   "min": [
+    -0.105,
+    0.0,
+    -0.105
+   ],
+   "superfici": 2,
+   "trasformata_radice": false,
+   "tri": 48
+  },
+  "A1_I20_320_Angolo": {
+   "figli": [],
+   "max": [
+    0.0,
+    3.2,
+    0.0
+   ],
+   "mesh": 1,
+   "min": [
+    -0.105,
+    0.0,
+    -0.105
+   ],
+   "superfici": 2,
+   "trasformata_radice": false,
+   "tri": 36
+  },
+  "A1_I20_320_Cancello180": {
+   "figli": [],
+   "max": [
+    2.0,
+    3.2,
+    0.105
+   ],
+   "mesh": 1,
+   "min": [
+    0.0,
+    0.0,
+    -0.105
+   ],
+   "superfici": 2,
+   "trasformata_radice": false,
+   "tri": 76
+  },
+  "A1_I20_320_Dritto050": {
+   "figli": [],
+   "max": [
+    0.5,
+    3.2,
+    0.105
+   ],
+   "mesh": 1,
+   "min": [
+    0.0,
+    0.0,
+    -0.105
+   ],
+   "superfici": 2,
+   "trasformata_radice": false,
+   "tri": 36
+  },
+  "A1_I20_320_Dritto100": {
+   "figli": [],
+   "max": [
+    1.0,
+    3.2,
+    0.105
+   ],
+   "mesh": 1,
+   "min": [
+    0.0,
+    0.0,
+    -0.105
+   ],
+   "superfici": 2,
+   "trasformata_radice": false,
+   "tri": 36
+  },
+  "A1_I20_320_Dritto200": {
+   "figli": [],
+   "max": [
+    2.0,
+    3.2,
+    0.105
+   ],
+   "mesh": 1,
+   "min": [
+    0.0,
+    0.0,
+    -0.105
+   ],
+   "superfici": 2,
+   "trasformata_radice": false,
+   "tri": 36
+  },
+  "A1_I20_320_Porta090": {
+   "figli": [],
+   "max": [
+    1.5,
+    3.2,
+    0.105
+   ],
+   "mesh": 1,
+   "min": [
+    0.0,
+    0.0,
+    -0.105
+   ],
+   "superfici": 2,
+   "trasformata_radice": false,
+   "tri": 76
+  },
+  "A1_I20_320_Porta120": {
+   "figli": [],
+   "max": [
+    1.5,
+    3.2,
+    0.105
+   ],
+   "mesh": 1,
+   "min": [
+    0.0,
+    0.0,
+    -0.105
+   ],
+   "superfici": 2,
+   "trasformata_radice": false,
+   "tri": 76
+  },
+  "A1_I20_320_Terminale": {
+   "figli": [],
+   "max": [
+    0.0,
+    3.2,
+    0.105
+   ],
+   "mesh": 1,
+   "min": [
+    -0.105,
+    0.0,
+    -0.105
+   ],
+   "superfici": 2,
+   "trasformata_radice": false,
+   "tri": 48
+  },
+  "A1_I20_320_Vetro140": {
+   "figli": [],
+   "max": [
+    2.0,
+    3.2,
+    0.105
+   ],
+   "mesh": 1,
+   "min": [
+    0.0,
+    0.0,
+    -0.105
+   ],
+   "superfici": 2,
+   "trasformata_radice": false,
+   "tri": 88
+  },
+  "A1_I20_450_Angolo": {
+   "figli": [],
+   "max": [
+    0.0,
+    4.5,
+    0.0
+   ],
+   "mesh": 1,
+   "min": [
+    -0.105,
+    0.0,
+    -0.105
+   ],
+   "superfici": 2,
+   "trasformata_radice": false,
+   "tri": 36
+  },
+  "A1_I20_450_Cancello180": {
+   "figli": [],
+   "max": [
+    2.0,
+    4.5,
+    0.105
+   ],
+   "mesh": 1,
+   "min": [
+    0.0,
+    0.0,
+    -0.105
+   ],
+   "superfici": 2,
+   "trasformata_radice": false,
+   "tri": 76
+  },
+  "A1_I20_450_Dritto050": {
+   "figli": [],
+   "max": [
+    0.5,
+    4.5,
+    0.105
+   ],
+   "mesh": 1,
+   "min": [
+    0.0,
+    0.0,
+    -0.105
+   ],
+   "superfici": 2,
+   "trasformata_radice": false,
+   "tri": 36
+  },
+  "A1_I20_450_Dritto100": {
+   "figli": [],
+   "max": [
+    1.0,
+    4.5,
+    0.105
+   ],
+   "mesh": 1,
+   "min": [
+    0.0,
+    0.0,
+    -0.105
+   ],
+   "superfici": 2,
+   "trasformata_radice": false,
+   "tri": 36
+  },
+  "A1_I20_450_Dritto200": {
+   "figli": [],
+   "max": [
+    2.0,
+    4.5,
+    0.105
+   ],
+   "mesh": 1,
+   "min": [
+    0.0,
+    0.0,
+    -0.105
+   ],
+   "superfici": 2,
+   "trasformata_radice": false,
+   "tri": 36
+  },
+  "A1_I20_450_Porta120": {
+   "figli": [],
+   "max": [
+    1.5,
+    4.5,
+    0.105
+   ],
+   "mesh": 1,
+   "min": [
+    0.0,
+    0.0,
+    -0.105
+   ],
+   "superfici": 2,
+   "trasformata_radice": false,
+   "tri": 76
+  },
+  "A1_T10_320_Angolo": {
+   "figli": [],
+   "max": [
+    0.0,
+    3.2,
+    0.0
+   ],
+   "mesh": 1,
+   "min": [
+    -0.055,
+    0.0,
+    -0.055
+   ],
+   "superfici": 2,
+   "trasformata_radice": false,
+   "tri": 36
+  },
+  "A1_T10_320_Dritto050": {
+   "figli": [],
+   "max": [
+    0.5,
+    3.2,
+    0.055
+   ],
+   "mesh": 1,
+   "min": [
+    0.0,
+    0.0,
+    -0.055
+   ],
+   "superfici": 2,
+   "trasformata_radice": false,
+   "tri": 36
+  },
+  "A1_T10_320_Dritto100": {
+   "figli": [],
+   "max": [
+    1.0,
+    3.2,
+    0.055
+   ],
+   "mesh": 1,
+   "min": [
+    0.0,
+    0.0,
+    -0.055
+   ],
+   "superfici": 2,
+   "trasformata_radice": false,
+   "tri": 36
+  },
+  "A1_T10_320_Dritto200": {
+   "figli": [],
+   "max": [
+    2.0,
+    3.2,
+    0.055
+   ],
+   "mesh": 1,
+   "min": [
+    0.0,
+    0.0,
+    -0.055
+   ],
+   "superfici": 2,
+   "trasformata_radice": false,
+   "tri": 36
+  },
+  "A1_T10_320_Porta090": {
+   "figli": [],
+   "max": [
+    1.5,
+    3.2,
+    0.055
+   ],
+   "mesh": 1,
+   "min": [
+    0.0,
+    0.0,
+    -0.055
+   ],
+   "superfici": 2,
+   "trasformata_radice": false,
+   "tri": 76
+  },
+  "A1_T10_320_Terminale": {
+   "figli": [],
+   "max": [
+    0.0,
+    3.2,
+    0.055
+   ],
+   "mesh": 1,
+   "min": [
+    -0.055,
+    0.0,
+    -0.055
+   ],
+   "superfici": 2,
+   "trasformata_radice": false,
+   "tri": 48
+  }
+ },
+ "A10-vetro-blindato": {
+  "A10_Telaio": {
+   "figli": [
+    "A10_Cassetto"
+   ],
+   "max": [
+    0.76,
+    2.1,
+    0.45
+   ],
+   "mesh": 2,
+   "min": [
+    -0.76,
+    0.78,
+    -0.41
+   ],
+   "superfici": 8,
+   "trasformata_radice": false,
+   "tri": 6712
+  }
+ },
+ "A11-serranda": {
+  "A11_Telaio": {
+   "figli": [
+    "A11_Telo"
+   ],
+   "max": [
+    2.49,
+    4.27,
+    0.76
+   ],
+   "mesh": 2,
+   "min": [
+    -2.15,
+    0.0,
+    0.2
+   ],
+   "superfici": 11,
+   "trasformata_radice": false,
+   "tri": 8144
+  }
+ },
+ "A12-portone": {
+  "A12_Telaio": {
+   "figli": [
+    "A12_AntaDx",
+    "A12_AntaSx"
+   ],
+   "max": [
+    1.08,
+    3.15,
+    0.204
+   ],
+   "mesh": 3,
+   "min": [
+    -1.08,
+    -0.02,
+    -0.52
+   ],
+   "superfici": 17,
+   "trasformata_radice": false,
+   "tri": 13548
+  }
+ },
+ "A13-scala-rampe": {
+  "A13_Pianerottolo": {
+   "figli": [],
+   "max": [
+    1.4,
+    1.02,
+    0.612
+   ],
+   "mesh": 1,
+   "min": [
+    -1.4,
+    -0.22,
+    -0.6
+   ],
+   "superfici": 4,
+   "trasformata_radice": false,
+   "tri": 648
+  },
+  "A13_Rampa": {
+   "figli": [],
+   "max": [
+    0.6,
+    2.674,
+    1.362
+   ],
+   "mesh": 1,
+   "min": [
+    -0.6,
+    -0.215,
+    -1.364
+   ],
+   "superfici": 4,
+   "trasformata_radice": false,
+   "tri": 2908
+  }
+ },
+ "A14-scala-ballatoi": {
+  "A14_ScalaBallatoi": {
+   "figli": [],
+   "max": [
+    0.685,
+    4.537,
+    2.14
+   ],
+   "mesh": 1,
+   "min": [
+    -0.685,
+    0.0,
+    -2.037
+   ],
+   "superfici": 4,
+   "trasformata_radice": false,
+   "tri": 7284
+  }
+ },
+ "A15-ballatoio": {
+  "A15_Angolo": {
+   "figli": [],
+   "max": [
+    0.661,
+    1.134,
+    1.261
+   ],
+   "mesh": 1,
+   "min": [
+    -0.6,
+    -1.05,
+    0.0
+   ],
+   "superfici": 4,
+   "trasformata_radice": false,
+   "tri": 1680
+  },
+  "A15_Ballatoio": {
+   "figli": [],
+   "max": [
+    1.0,
+    1.128,
+    1.255
+   ],
+   "mesh": 1,
+   "min": [
+    -1.0,
+    -0.98,
+    0.0
+   ],
+   "superfici": 4,
+   "trasformata_radice": false,
+   "tri": 2968
+  },
+  "A15_Ponte": {
+   "figli": [],
+   "max": [
+    1.035,
+    1.128,
+    0.655
+   ],
+   "mesh": 1,
+   "min": [
+    -1.035,
+    -0.2,
+    -0.662
+   ],
+   "superfici": 4,
+   "trasformata_radice": false,
+   "tri": 4056
+  },
+  "A15_Varco": {
+   "figli": [],
+   "max": [
+    1.0,
+    1.132,
+    1.259
+   ],
+   "mesh": 1,
+   "min": [
+    -1.0,
+    -0.98,
+    0.0
+   ],
+   "superfici": 4,
+   "trasformata_radice": false,
+   "tri": 3232
+  }
+ },
+ "A16-scala-marinara": {
+  "A16_ScalaMarinara": {
+   "figli": [],
+   "max": [
+    0.431,
+    4.646,
+    0.936
+   ],
+   "mesh": 1,
+   "min": [
+    -0.431,
+    0.0,
+    -0.46
+   ],
+   "superfici": 3,
+   "trasformata_radice": false,
+   "tri": 7084
+  }
+ },
+ "A17-lucernario": {
+  "A17_LucernarioGrande": {
+   "figli": [
+    "A17_AntaDavanti",
+    "A17_AntaDietro"
+   ],
+   "max": [
+    2.18,
+    0.471,
+    1.714
+   ],
+   "mesh": 3,
+   "min": [
+    -2.18,
+    -0.4,
+    -1.714
+   ],
+   "superfici": 10,
+   "trasformata_radice": false,
+   "tri": 7776
+  },
+  "A17_LucernarioPiccolo": {
+   "figli": [
+    "A17_CoperchioPiccolo"
+   ],
+   "max": [
+    1.68,
+    0.471,
+    1.228
+   ],
+   "mesh": 2,
+   "min": [
+    -1.68,
+    -0.4,
+    -1.214
+   ],
+   "superfici": 11,
+   "trasformata_radice": false,
+   "tri": 5504
+  }
+ },
+ "A18-botola-tombino": {
+  "A18_Botola": {
+   "figli": [
+    "A18_BotolaCoperchio"
+   ],
+   "max": [
+    0.54,
+    0.013,
+    0.54
+   ],
+   "mesh": 2,
+   "min": [
+    -0.54,
+    -0.6,
+    -0.54
+   ],
+   "superfici": 5,
+   "trasformata_radice": false,
+   "tri": 2348
+  },
+  "A18_Tombino": {
+   "figli": [
+    "A18_Grata"
+   ],
+   "max": [
+    0.55,
+    0.004,
+    0.55
+   ],
+   "mesh": 2,
+   "min": [
+    -0.55,
+    -0.5,
+    -0.55
+   ],
+   "superfici": 5,
+   "trasformata_radice": false,
+   "tri": 3312
+  }
+ },
+ "A19-condotti-aria": {
+  "A19_Bocchetta": {
+   "figli": [
+    "A19_Griglia"
+   ],
+   "max": [
+    0.415,
+    0.415,
+    0.075
+   ],
+   "mesh": 2,
+   "min": [
+    -0.415,
+    -0.415,
+    -0.6
+   ],
+   "superfici": 6,
+   "trasformata_radice": false,
+   "tri": 2476
+  },
+  "A19_Curva": {
+   "figli": [],
+   "max": [
+    0.375,
+    0.7,
+    0.375
+   ],
+   "mesh": 1,
+   "min": [
+    -0.765,
+    -0.05,
+    -0.765
+   ],
+   "superfici": 4,
+   "trasformata_radice": false,
+   "tri": 800
+  },
+  "A19_Dritto": {
+   "figli": [],
+   "max": [
+    1.015,
+    0.705,
+    0.385
+   ],
+   "mesh": 1,
+   "min": [
+    -1.015,
+    -0.05,
+    -0.385
+   ],
+   "superfici": 4,
+   "trasformata_radice": false,
+   "tri": 1160
+  },
+  "A19_Ti": {
+   "figli": [],
+   "max": [
+    0.765,
+    0.7,
+    0.375
+   ],
+   "mesh": 1,
+   "min": [
+    -0.765,
+    -0.05,
+    -0.765
+   ],
+   "superfici": 4,
+   "trasformata_radice": false,
+   "tri": 972
+  }
+ },
+ "A2-pavimenti": {
+  "A2_Cemento_050": {
+   "figli": [],
+   "max": [
+    0.25,
+    0.0,
+    0.25
+   ],
+   "mesh": 1,
+   "min": [
+    -0.25,
+    -0.3,
+    -0.25
+   ],
+   "superfici": 2,
+   "trasformata_radice": false,
+   "tri": 12
+  },
+  "A2_Cemento_100": {
+   "figli": [],
+   "max": [
+    0.5,
+    0.0,
+    0.5
+   ],
+   "mesh": 1,
+   "min": [
+    -0.5,
+    -0.3,
+    -0.5
+   ],
+   "superfici": 2,
+   "trasformata_radice": false,
+   "tri": 12
+  },
+  "A2_Cemento_200": {
+   "figli": [],
+   "max": [
+    1.0,
+    0.0,
+    1.0
+   ],
+   "mesh": 1,
+   "min": [
+    -1.0,
+    -0.3,
+    -1.0
+   ],
+   "superfici": 3,
+   "trasformata_radice": false,
+   "tri": 36
+  },
+  "A2_Grigliato_100x100": {
+   "figli": [],
+   "max": [
+    0.5,
+    0.0,
+    0.5
+   ],
+   "mesh": 1,
+   "min": [
+    -0.5,
+    -0.04,
+    -0.5
+   ],
+   "superfici": 1,
+   "trasformata_radice": false,
+   "tri": 552
+  },
+  "A2_Grigliato_200x100": {
+   "figli": [],
+   "max": [
+    1.0,
+    0.0,
+    0.5
+   ],
+   "mesh": 1,
+   "min": [
+    -1.0,
+    -0.04,
+    -0.5
+   ],
+   "superfici": 1,
+   "trasformata_radice": false,
+   "tri": 648
+  },
+  "A2_Grigliato_200x200": {
+   "figli": [],
+   "max": [
+    1.0,
+    0.0,
+    1.0
+   ],
+   "mesh": 1,
+   "min": [
+    -1.0,
+    -0.04,
+    -1.0
+   ],
+   "superfici": 1,
+   "trasformata_radice": false,
+   "tri": 696
+  },
+  "A2_Linoleum_050": {
+   "figli": [],
+   "max": [
+    0.25,
+    0.0,
+    0.25
+   ],
+   "mesh": 1,
+   "min": [
+    -0.25,
+    -0.3,
+    -0.25
+   ],
+   "superfici": 3,
+   "trasformata_radice": false,
+   "tri": 12
+  },
+  "A2_Linoleum_100": {
+   "figli": [],
+   "max": [
+    0.5,
+    0.0,
+    0.5
+   ],
+   "mesh": 1,
+   "min": [
+    -0.5,
+    -0.3,
+    -0.5
+   ],
+   "superfici": 3,
+   "trasformata_radice": false,
+   "tri": 12
+  },
+  "A2_Linoleum_200": {
+   "figli": [],
+   "max": [
+    1.0,
+    0.0,
+    1.0
+   ],
+   "mesh": 1,
+   "min": [
+    -1.0,
+    -0.3,
+    -1.0
+   ],
+   "superfici": 4,
+   "trasformata_radice": false,
+   "tri": 20
+  },
+  "A2_Piastrelle_050": {
+   "figli": [],
+   "max": [
+    0.25,
+    0.0,
+    0.25
+   ],
+   "mesh": 1,
+   "min": [
+    -0.25,
+    -0.3,
+    -0.25
+   ],
+   "superfici": 4,
+   "trasformata_radice": false,
+   "tri": 76
+  },
+  "A2_Piastrelle_100": {
+   "figli": [],
+   "max": [
+    0.5,
+    0.0,
+    0.5
+   ],
+   "mesh": 1,
+   "min": [
+    -0.5,
+    -0.3,
+    -0.5
+   ],
+   "superfici": 4,
+   "trasformata_radice": false,
+   "tri": 204
+  },
+  "A2_Piastrelle_200": {
+   "figli": [],
+   "max": [
+    1.0,
+    0.0,
+    1.0
+   ],
+   "mesh": 1,
+   "min": [
+    -1.0,
+    -0.3,
+    -1.0
+   ],
+   "superfici": 4,
+   "trasformata_radice": false,
+   "tri": 652
+  },
+  "A2_Soffitto_100": {
+   "figli": [],
+   "max": [
+    0.5,
+    0.04,
+    0.5
+   ],
+   "mesh": 1,
+   "min": [
+    -0.5,
+    0.0,
+    -0.5
+   ],
+   "superfici": 2,
+   "trasformata_radice": false,
+   "tri": 284
+  },
+  "A2_Soffitto_200": {
+   "figli": [],
+   "max": [
+    1.0,
+    0.04,
+    1.0
+   ],
+   "mesh": 1,
+   "min": [
+    -1.0,
+    0.0,
+    -1.0
+   ],
+   "superfici": 2,
+   "trasformata_radice": false,
+   "tri": 884
+  }
+ },
+ "A20-cunicolo": {
+  "A20_Curva": {
+   "figli": [],
+   "max": [
+    0.8,
+    2.0,
+    0.8
+   ],
+   "mesh": 1,
+   "min": [
+    -0.95,
+    -0.2,
+    -0.95
+   ],
+   "superfici": 11,
+   "trasformata_radice": false,
+   "tri": 4716
+  },
+  "A20_Dritto": {
+   "figli": [],
+   "max": [
+    1.2,
+    2.0,
+    0.8
+   ],
+   "mesh": 1,
+   "min": [
+    -1.2,
+    -0.2,
+    -0.8
+   ],
+   "superfici": 11,
+   "trasformata_radice": false,
+   "tri": 3308
+  },
+  "A20_Pozzetto": {
+   "figli": [],
+   "max": [
+    0.8,
+    3.5,
+    0.8
+   ],
+   "mesh": 1,
+   "min": [
+    -0.95,
+    -0.2,
+    -0.8
+   ],
+   "superfici": 11,
+   "trasformata_radice": false,
+   "tri": 6444
+  }
+ },
+ "A21-scivolo-biancheria": {
+  "A21_Arrivo": {
+   "figli": [],
+   "max": [
+    0.475,
+    0.015,
+    0.853
+   ],
+   "mesh": 1,
+   "min": [
+    -0.475,
+    -1.484,
+    -0.475
+   ],
+   "superfici": 5,
+   "trasformata_radice": false,
+   "tri": 1348
+  },
+  "A21_Bocca": {
+   "figli": [
+    "A21_Sportello"
+   ],
+   "max": [
+    0.5,
+    1.84,
+    0.146
+   ],
+   "mesh": 2,
+   "min": [
+    -0.5,
+    -0.515,
+    -1.175
+   ],
+   "superfici": 8,
+   "trasformata_radice": false,
+   "tri": 3094
+  },
+  "A21_Tratto": {
+   "figli": [],
+   "max": [
+    0.475,
+    1.765,
+    0.475
+   ],
+   "mesh": 1,
+   "min": [
+    -0.475,
+    -0.015,
+    -0.735
+   ],
+   "superfici": 4,
+   "trasformata_radice": false,
+   "tri": 1232
+  }
+ },
+ "A22-montacarichi": {
+  "A22_Cabina": {
+   "figli": [
+    "A22_Botola",
+    "A22_Cancello"
+   ],
+   "max": [
+    1.1,
+    3.85,
+    1.588
+   ],
+   "mesh": 3,
+   "min": [
+    -1.1,
+    -0.15,
+    -1.45
+   ],
+   "superfici": 15,
+   "trasformata_radice": false,
+   "tri": 7544
+  },
+  "A22_PortaPiano": {
+   "figli": [
+    "A22_AntaDx",
+    "A22_AntaSx"
+   ],
+   "max": [
+    1.34,
+    2.54,
+    0.08
+   ],
+   "mesh": 3,
+   "min": [
+    -1.04,
+    0.0,
+    -0.08
+   ],
+   "superfici": 17,
+   "trasformata_radice": false,
+   "tri": 4836
+  }
+ },
+ "A23-canalina-docce": {
+  "A23_Canalina1m": {
+   "figli": [
+    "A23_Griglia1m"
+   ],
+   "max": [
+    0.5,
+    0.002,
+    0.11
+   ],
+   "mesh": 2,
+   "min": [
+    -0.5,
+    -0.275,
+    -0.11
+   ],
+   "superfici": 7,
+   "trasformata_radice": false,
+   "tri": 1656
+  },
+  "A23_Canalina2m": {
+   "figli": [
+    "A23_Griglia2m"
+   ],
+   "max": [
+    1.0,
+    0.002,
+    0.11
+   ],
+   "mesh": 2,
+   "min": [
+    -1.0,
+    -0.115,
+    -0.11
+   ],
+   "superfici": 4,
+   "trasformata_radice": false,
+   "tri": 1548
+  }
+ },
+ "A24-muro-cinta": {
+  "A24_MuroCinta": {
+   "figli": [],
+   "max": [
+    2.0,
+    4.404,
+    0.411
+   ],
+   "mesh": 1,
+   "min": [
+    -2.0,
+    0.0,
+    -0.411
+   ],
+   "superfici": 4,
+   "trasformata_radice": false,
+   "tri": 4140
+  },
+  "A24_PaloRete": {
+   "figli": [],
+   "max": [
+    0.11,
+    2.557,
+    0.1
+   ],
+   "mesh": 1,
+   "min": [
+    -0.11,
+    0.0,
+    -0.1
+   ],
+   "superfici": 3,
+   "trasformata_radice": false,
+   "tri": 940
+  },
+  "A24_Parapetto": {
+   "figli": [],
+   "max": [
+    2.0,
+    1.1,
+    0.165
+   ],
+   "mesh": 1,
+   "min": [
+    -2.0,
+    0.0,
+    -0.445
+   ],
+   "superfici": 5,
+   "trasformata_radice": false,
+   "tri": 564
+  },
+  "A24_Rete": {
+   "figli": [],
+   "max": [
+    1.035,
+    0.023,
+    1.035
+   ],
+   "mesh": 1,
+   "min": [
+    -1.035,
+    -0.023,
+    -1.035
+   ],
+   "superfici": 3,
+   "trasformata_radice": false,
+   "tri": 432
+  }
+ },
+ "A25-torrino-scale": {
+  "A25_Torrino": {
+   "figli": [
+    "A25_Porta"
+   ],
+   "max": [
+    1.88,
+    3.445,
+    2.7
+   ],
+   "mesh": 2,
+   "min": [
+    -1.88,
+    0.0,
+    -2.18
+   ],
+   "superfici": 13,
+   "trasformata_radice": false,
+   "tri": 5796
+  }
+ },
+ "A26-inferriata-segata": {
+  "A26_Cella_Inferriata": {
+   "figli": [
+    "A26_Cella_Pezzo"
+   ],
+   "max": [
+    0.54,
+    0.55,
+    0.026
+   ],
+   "mesh": 2,
+   "min": [
+    -0.54,
+    -0.55,
+    -0.026
+   ],
+   "superfici": 4,
+   "trasformata_radice": true,
+   "tri": 1928
+  },
+  "A26_Mensa_Inferriata": {
+   "figli": [
+    "A26_Mensa_Pezzo"
+   ],
+   "max": [
+    1.04,
+    0.35,
+    0.026
+   ],
+   "mesh": 2,
+   "min": [
+    -1.04,
+    -0.35,
+    -0.026
+   ],
+   "superfici": 4,
+   "trasformata_radice": true,
+   "tri": 2020
+  },
+  "A26_Ufficio_Inferriata": {
+   "figli": [
+    "A26_Ufficio_Pezzo"
+   ],
+   "max": [
+    0.79,
+    0.7,
+    0.026
+   ],
+   "mesh": 2,
+   "min": [
+    -0.79,
+    -0.7,
+    -0.026
+   ],
+   "superfici": 4,
+   "trasformata_radice": true,
+   "tri": 2072
+  }
+ },
+ "A27-scarico-celle": {
+  "A27_Parete": {
+   "figli": [
+    "A27_Sportello",
+    "A27_Straccio"
+   ],
+   "max": [
+    0.5,
+    1.2,
+    0.024
+   ],
+   "mesh": 3,
+   "min": [
+    -0.5,
+    0.0,
+    -0.232
+   ],
+   "superfici": 10,
+   "trasformata_radice": false,
+   "tri": 2496
+  }
+ },
+ "A3-porta-cella": {
+  "A3_Telaio": {
+   "figli": [
+    "A3_Blindo",
+    "A3_Sportello",
+    "A3_Cancello"
+   ],
+   "max": [
+    0.57,
+    2.22,
+    0.197
+   ],
+   "mesh": 4,
+   "min": [
+    -0.57,
+    0.0,
+    -0.314
+   ],
+   "superfici": 15,
+   "trasformata_radice": false,
+   "tri": 11156
+  }
+ },
+ "A4-cancello-scorrevole": {
+  "A4_Cancellata_Telaio": {
+   "figli": [
+    "A4_Cancellata_Anta"
+   ],
+   "max": [
+    2.1,
+    3.2,
+    0.346
+   ],
+   "mesh": 2,
+   "min": [
+    -2.1,
+    0.0,
+    -0.05
+   ],
+   "superfici": 11,
+   "trasformata_radice": false,
+   "tri": 8444
+  },
+  "A4_Cancello_Telaio": {
+   "figli": [
+    "A4_Cancello_Anta"
+   ],
+   "max": [
+    1.53,
+    2.78,
+    0.396
+   ],
+   "mesh": 2,
+   "min": [
+    -2.9,
+    0.0,
+    -0.12
+   ],
+   "superfici": 12,
+   "trasformata_radice": false,
+   "tri": 6804
+  }
+ },
+ "A5-porta-sbarre": {
+  "A5_Telaio": {
+   "figli": [
+    "A5_Anta"
+   ],
+   "max": [
+    0.57,
+    2.22,
+    0.169
+   ],
+   "mesh": 2,
+   "min": [
+    -0.57,
+    0.0,
+    -0.13
+   ],
+   "superfici": 5,
+   "trasformata_radice": false,
+   "tri": 5108
+  }
+ },
+ "A6-porta-blindata": {
+  "A6_Telaio": {
+   "figli": [
+    "A6_Anta"
+   ],
+   "max": [
+    0.575,
+    2.225,
+    0.251
+   ],
+   "mesh": 2,
+   "min": [
+    -0.575,
+    0.0,
+    -0.13
+   ],
+   "superfici": 10,
+   "trasformata_radice": false,
+   "tri": 5528
+  }
+ },
+ "A7-porte-ufficio": {
+  "A7_Legno_Telaio": {
+   "figli": [
+    "A7_Legno_Anta"
+   ],
+   "max": [
+    0.56,
+    2.21,
+    0.161
+   ],
+   "mesh": 2,
+   "min": [
+    -0.56,
+    0.0,
+    -0.122
+   ],
+   "superfici": 8,
+   "trasformata_radice": false,
+   "tri": 6732
+  },
+  "A7_Vetri_Telaio": {
+   "figli": [
+    "A7_Vetri_Anta"
+   ],
+   "max": [
+    0.54,
+    2.19,
+    0.249
+   ],
+   "mesh": 2,
+   "min": [
+    -0.54,
+    0.0,
+    -0.122
+   ],
+   "superfici": 6,
+   "trasformata_radice": false,
+   "tri": 4876
+  }
+ },
+ "A8-uscita-sicurezza": {
+  "A8_Telaio": {
+   "figli": [
+    "A8_Anta",
+    "A8_AntaPiccola",
+    "A8_Cartello"
+   ],
+   "max": [
+    0.715,
+    2.5,
+    0.282
+   ],
+   "mesh": 4,
+   "min": [
+    -0.715,
+    0.0,
+    -0.233
+   ],
+   "superfici": 17,
+   "trasformata_radice": false,
+   "tri": 6132
+  }
+ },
+ "A9-finestre": {
+  "A9_Cella_Telaio": {
+   "figli": [
+    "A9_Cella_AntaDx",
+    "A9_Cella_AntaSx",
+    "A9_Cella_Inferriata"
+   ],
+   "max": [
+    0.55,
+    2.3,
+    0.215
+   ],
+   "mesh": 4,
+   "min": [
+    -0.55,
+    1.16,
+    -0.245
+   ],
+   "superfici": 10,
+   "trasformata_radice": false,
+   "tri": 4036
+  },
+  "A9_Mensa_Telaio": {
+   "figli": [
+    "A9_Mensa_Inferriata",
+    "A9_Mensa_VasistasDx",
+    "A9_Mensa_VasistasSx"
+   ],
+   "max": [
+    1.05,
+    2.8,
+    0.215
+   ],
+   "mesh": 4,
+   "min": [
+    -1.05,
+    2.06,
+    -0.245
+   ],
+   "superfici": 10,
+   "trasformata_radice": false,
+   "tri": 4432
+  },
+  "A9_Ufficio_Telaio": {
+   "figli": [
+    "A9_Ufficio_AntaDx",
+    "A9_Ufficio_AntaSx",
+    "A9_Ufficio_Inferriata"
+   ],
+   "max": [
+    0.8,
+    2.3,
+    0.215
+   ],
+   "mesh": 4,
+   "min": [
+    -0.8,
+    0.86,
+    -0.245
+   ],
+   "superfici": 10,
+   "trasformata_radice": false,
+   "tri": 4180
+  }
+ },
+ "B1-letto-a-castello": {
+  "B1_LettoACastello": {
+   "figli": [
+    "B1_CopertaSopra",
+    "B1_CuscinoSopra",
+    "B1_LenzuoloSopra",
+    "B1_MaterassoSotto",
+    "B1_CopertaSotto",
+    "B1_CuscinoSotto"
+   ],
+   "max": [
+    0.983,
+    1.84,
+    0.484
+   ],
+   "mesh": 7,
+   "min": [
+    -0.983,
+    0.0,
+    -0.433
+   ],
+   "superfici": 13,
+   "trasformata_radice": false,
+   "tri": 9636
+  }
+ },
+ "B10-ripostiglio-isolamento": {
+  "B10_ArrediRotti": {
+   "figli": [],
+   "max": [
+    0.665,
+    0.931,
+    0.664
+   ],
+   "mesh": 1,
+   "min": [
+    -0.799,
+    -0.011,
+    -0.774
+   ],
+   "superfici": 6,
+   "trasformata_radice": false,
+   "tri": 3024
+  },
+  "B10_PilaMaterassi": {
+   "figli": [
+    "B10_Cuscino",
+    "B10_Lenzuolo"
+   ],
+   "max": [
+    1.012,
+    1.142,
+    0.472
+   ],
+   "mesh": 3,
+   "min": [
+    -0.982,
+    0.0,
+    -0.477
+   ],
+   "superfici": 9,
+   "trasformata_radice": false,
+   "tri": 2888
+  }
+ },
+ "B11-lavabi-docce": {
+  "B11_Dispenser": {
+   "figli": [],
+   "max": [
+    0.055,
+    0.09,
+    0.088
+   ],
+   "mesh": 1,
+   "min": [
+    -0.055,
+    -0.108,
+    0.0
+   ],
+   "superfici": 5,
+   "trasformata_radice": false,
+   "tri": 332
+  },
+  "B11_Lavabo": {
+   "figli": [
+    "B11_Pulsante"
+   ],
+   "max": [
+    0.25,
+    1.088,
+    0.4
+   ],
+   "mesh": 2,
+   "min": [
+    -0.25,
+    0.455,
+    0.0
+   ],
+   "superfici": 7,
+   "trasformata_radice": false,
+   "tri": 2646
+  },
+  "B11_Saponetta": {
+   "figli": [],
+   "max": [
+    0.043,
+    0.028,
+    0.027
+   ],
+   "mesh": 1,
+   "min": [
+    -0.043,
+    0.0,
+    -0.027
+   ],
+   "superfici": 1,
+   "trasformata_radice": false,
+   "tri": 188
+  },
+  "B11_Specchio": {
+   "figli": [],
+   "max": [
+    0.22,
+    0.28,
+    0.116
+   ],
+   "mesh": 1,
+   "min": [
+    -0.22,
+    -0.373,
+    0.0
+   ],
+   "superfici": 4,
+   "trasformata_radice": false,
+   "tri": 560
+  }
+ },
+ "B12-asciugamani-pulizie": {
+  "B12_Asciugamani": {
+   "figli": [
+    "B12_Arrotolati",
+    "B12_PilaAsciugamani_1",
+    "B12_PilaAsciugamani_2",
+    "B12_PilaAsciugamani_3",
+    "B12_PilaAsciugamani_4",
+    "B12_PilaAsciugamani_5",
+    "B12_PilaAsciugamani_6",
+    "B12_PilaAsciugamani_7",
+    "B12_PilaAsciugamani_8",
+    "B12_PilaAsciugamani_9",
+    "B12_PilaAsciugamani_10",
+    "B12_PilaTeli_1",
+    "B12_PilaTeli_2",
+    "B12_PilaTeli_3"
+   ],
+   "max": [
+    0.858,
+    1.61,
+    0.243
+   ],
+   "mesh": 15,
+   "min": [
+    -0.858,
+    0.0,
+    -0.233
+   ],
+   "superfici": 35,
+   "trasformata_radice": false,
+   "tri": 5592
+  },
+  "B12_Carrello": {
+   "figli": [
+    "B12_Leva",
+    "B12_Mocio",
+    "B12_Sacco"
+   ],
+   "max": [
+    0.385,
+    1.66,
+    0.256
+   ],
+   "mesh": 4,
+   "min": [
+    -0.397,
+    0.0,
+    -0.256
+   ],
+   "superfici": 19,
+   "trasformata_radice": false,
+   "tri": 4762
+  },
+  "B12_Cartello": {
+   "figli": [],
+   "max": [
+    0.153,
+    0.609,
+    0.157
+   ],
+   "mesh": 1,
+   "min": [
+    -0.153,
+    0.0,
+    -0.157
+   ],
+   "superfici": 3,
+   "trasformata_radice": false,
+   "tri": 1934
+  },
+  "B12_ScaffalePulizie": {
+   "figli": [
+    "B12_Sacchi_1",
+    "B12_Sacchi_2"
+   ],
+   "max": [
+    0.908,
+    1.95,
+    0.217
+   ],
+   "mesh": 3,
+   "min": [
+    -0.908,
+    0.0,
+    -0.208
+   ],
+   "superfici": 19,
+   "trasformata_radice": false,
+   "tri": 5794
+  },
+  "B12_Secchio": {
+   "figli": [],
+   "max": [
+    0.218,
+    0.402,
+    0.203
+   ],
+   "mesh": 1,
+   "min": [
+    -0.218,
+    0.0,
+    -0.205
+   ],
+   "superfici": 3,
+   "trasformata_radice": false,
+   "tri": 1060
+  }
+ },
+ "B13-posto-agente-isolamento": {
+  "B13_Bancone": {
+   "figli": [
+    "B13_Cassetto_1",
+    "B13_Cassetto_2",
+    "B13_Cassetto_3"
+   ],
+   "max": [
+    1.105,
+    1.21,
+    0.412
+   ],
+   "mesh": 4,
+   "min": [
+    -1.105,
+    0.0,
+    -0.405
+   ],
+   "superfici": 27,
+   "trasformata_radice": false,
+   "tri": 3949
+  },
+  "B13_Mensola": {
+   "figli": [],
+   "max": [
+    1.2,
+    0.2,
+    0.3
+   ],
+   "mesh": 1,
+   "min": [
+    -1.2,
+    -0.2,
+    0.0
+   ],
+   "superfici": 18,
+   "trasformata_radice": false,
+   "tri": 1902
+  },
+  "B13_QuadroChiavi": {
+   "figli": [
+    "B13_Chiave_1",
+    "B13_Chiave_2",
+    "B13_Chiave_3",
+    "B13_Chiave_4",
+    "B13_Chiave_5"
+   ],
+   "max": [
+    0.5,
+    0.21,
+    0.075
+   ],
+   "mesh": 6,
+   "min": [
+    -0.5,
+    -0.221,
+    0.0
+   ],
+   "superfici": 25,
+   "trasformata_radice": false,
+   "tri": 2953
+  }
+ },
+ "B14-fantoccio": {
+  "B14_Fantoccio": {
+   "figli": [
+    "B14_Coperta",
+    "B14_Testa"
+   ],
+   "max": [
+    0.931,
+    0.245,
+    0.395
+   ],
+   "mesh": 3,
+   "min": [
+    -0.801,
+    -0.038,
+    -0.395
+   ],
+   "superfici": 16,
+   "trasformata_radice": false,
+   "tri": 2748
+  }
+ },
+ "B15-oggetti-cella": {
+  "B15_Bomboletta": {
+   "figli": [],
+   "max": [
+    0.049,
+    0.112,
+    0.049
+   ],
+   "mesh": 1,
+   "min": [
+    -0.049,
+    0.0,
+    -0.049
+   ],
+   "superfici": 3,
+   "trasformata_radice": false,
+   "tri": 588
+  },
+  "B15_Fornelletto": {
+   "figli": [
+    "B15_Pentolino"
+   ],
+   "max": [
+    0.214,
+    0.255,
+    0.1
+   ],
+   "mesh": 2,
+   "min": [
+    -0.097,
+    0.0,
+    -0.097
+   ],
+   "superfici": 9,
+   "trasformata_radice": false,
+   "tri": 1926
+  },
+  "B15_Moka": {
+   "figli": [],
+   "max": [
+    0.066,
+    0.173,
+    0.043
+   ],
+   "mesh": 1,
+   "min": [
+    -0.082,
+    0.0,
+    -0.043
+   ],
+   "superfici": 4,
+   "trasformata_radice": false,
+   "tri": 1444
+  },
+  "B15_TV": {
+   "figli": [],
+   "max": [
+    0.28,
+    0.16,
+    0.258
+   ],
+   "mesh": 1,
+   "min": [
+    -0.28,
+    -0.179,
+    0.0
+   ],
+   "superfici": 12,
+   "trasformata_radice": false,
+   "tri": 1048
+  },
+  "B15_Telecomando": {
+   "figli": [],
+   "max": [
+    0.088,
+    0.022,
+    0.024
+   ],
+   "mesh": 1,
+   "min": [
+    -0.085,
+    0.0,
+    -0.024
+   ],
+   "superfici": 8,
+   "trasformata_radice": false,
+   "tri": 444
+  }
+ },
+ "B2-armadietto-cella": {
+  "B2_Armadietto": {
+   "figli": [
+    "B2_Anta",
+    "B2_Asciugamano",
+    "B2_AsciugamanoAppeso",
+    "B2_Lenzuolo",
+    "B2_Vestito_1",
+    "B2_Vestito_2",
+    "B2_Vestito_3"
+   ],
+   "max": [
+    0.283,
+    1.822,
+    0.299
+   ],
+   "mesh": 8,
+   "min": [
+    -0.286,
+    0.0,
+    -0.227
+   ],
+   "superfici": 14,
+   "trasformata_radice": false,
+   "tri": 3968
+  },
+  "B2_Mensola": {
+   "figli": [],
+   "max": [
+    0.4,
+    0.012,
+    0.224
+   ],
+   "mesh": 1,
+   "min": [
+    -0.4,
+    -0.215,
+    0.0
+   ],
+   "superfici": 4,
+   "trasformata_radice": false,
+   "tri": 656
+  }
+ },
+ "B3-tavolo-cella": {
+  "B3_Sgabello": {
+   "figli": [],
+   "max": [
+    0.164,
+    0.46,
+    0.164
+   ],
+   "mesh": 1,
+   "min": [
+    -0.164,
+    0.0,
+    -0.164
+   ],
+   "superfici": 4,
+   "trasformata_radice": false,
+   "tri": 1052
+  },
+  "B3_Tavolo": {
+   "figli": [],
+   "max": [
+    0.629,
+    0.75,
+    0.262
+   ],
+   "mesh": 1,
+   "min": [
+    -0.629,
+    0.0,
+    -0.254
+   ],
+   "superfici": 4,
+   "trasformata_radice": false,
+   "tri": 1716
+  }
+ },
+ "B4-bagno-cella": {
+  "B4_Lavabo": {
+   "figli": [],
+   "max": [
+    0.245,
+    1.029,
+    0.182
+   ],
+   "mesh": 1,
+   "min": [
+    -0.245,
+    0.0,
+    -0.254
+   ],
+   "superfici": 6,
+   "trasformata_radice": false,
+   "tri": 1894
+  },
+  "B4_Muretto": {
+   "figli": [],
+   "max": [
+    0.61,
+    1.5,
+    0.05
+   ],
+   "mesh": 1,
+   "min": [
+    -0.61,
+    0.0,
+    -0.05
+   ],
+   "superfici": 5,
+   "trasformata_radice": false,
+   "tri": 620
+  },
+  "B4_WC": {
+   "figli": [
+    "B4_Coperchio",
+    "B4_CoperchioCassetta"
+   ],
+   "max": [
+    0.21,
+    0.829,
+    0.328
+   ],
+   "mesh": 3,
+   "min": [
+    -0.21,
+    0.0,
+    -0.32
+   ],
+   "superfici": 9,
+   "trasformata_radice": false,
+   "tri": 2962
+  }
+ },
+ "B5-arredo-isolamento": {
+  "B5_Branda": {
+   "figli": [],
+   "max": [
+    1.0,
+    0.45,
+    0.4
+   ],
+   "mesh": 1,
+   "min": [
+    -1.0,
+    0.0,
+    -0.4
+   ],
+   "superfici": 2,
+   "trasformata_radice": false,
+   "tri": 564
+  },
+  "B5_Materassino": {
+   "figli": [
+    "B5_Coperta"
+   ],
+   "max": [
+    0.954,
+    0.165,
+    0.364
+   ],
+   "mesh": 2,
+   "min": [
+    -0.954,
+    0.0,
+    -0.364
+   ],
+   "superfici": 4,
+   "trasformata_radice": false,
+   "tri": 592
+  },
+  "B5_Passavivande": {
+   "figli": [
+    "B5_Sportello"
+   ],
+   "max": [
+    0.43,
+    0.6,
+    0.119
+   ],
+   "mesh": 2,
+   "min": [
+    -0.43,
+    0.0,
+    -0.042
+   ],
+   "superfici": 6,
+   "trasformata_radice": false,
+   "tri": 1144
+  },
+  "B5_Tavolo": {
+   "figli": [],
+   "max": [
+    0.45,
+    0.75,
+    0.2
+   ],
+   "mesh": 1,
+   "min": [
+    -0.45,
+    0.0,
+    -0.2
+   ],
+   "superfici": 2,
+   "trasformata_radice": false,
+   "tri": 564
+  },
+  "B5_WCLavabo": {
+   "figli": [],
+   "max": [
+    0.275,
+    1.13,
+    0.35
+   ],
+   "mesh": 1,
+   "min": [
+    -0.275,
+    0.0,
+    -0.35
+   ],
+   "superfici": 6,
+   "trasformata_radice": false,
+   "tri": 2850
+  }
+ },
+ "B6-tavolo-sala-comune": {
+  "B6_TavoloSgabelli": {
+   "figli": [],
+   "max": [
+    0.806,
+    0.76,
+    0.925
+   ],
+   "mesh": 1,
+   "min": [
+    -0.806,
+    0.0,
+    -0.925
+   ],
+   "superfici": 4,
+   "trasformata_radice": false,
+   "tri": 5404
+  }
+ },
+ "B7-box-agenti": {
+  "B7_Bancone": {
+   "figli": [
+    "B7_Cassetto_1",
+    "B7_Cassetto_2",
+    "B7_Cassetto_3"
+   ],
+   "max": [
+    0.705,
+    0.85,
+    0.337
+   ],
+   "mesh": 4,
+   "min": [
+    -0.705,
+    0.0,
+    -0.33
+   ],
+   "superfici": 16,
+   "trasformata_radice": false,
+   "tri": 2416
+  },
+  "B7_Pulsantiera": {
+   "figli": [
+    "B7_Pulsante_Allarme",
+    "B7_Pulsante_EstApri",
+    "B7_Pulsante_EstChiudi",
+    "B7_Pulsante_OvestApri",
+    "B7_Pulsante_OvestChiudi"
+   ],
+   "max": [
+    0.31,
+    0.199,
+    0.17
+   ],
+   "mesh": 6,
+   "min": [
+    -0.31,
+    0.0,
+    -0.17
+   ],
+   "superfici": 17,
+   "trasformata_radice": false,
+   "tri": 3212
+  },
+  "B7_QuadroChiavi": {
+   "figli": [],
+   "max": [
+    0.35,
+    0.25,
+    0.06
+   ],
+   "mesh": 1,
+   "min": [
+    -0.35,
+    -0.25,
+    0.0
+   ],
+   "superfici": 8,
+   "trasformata_radice": false,
+   "tri": 2124
+  },
+  "B7_Sedia": {
+   "figli": [
+    "B7_Seduta"
+   ],
+   "max": [
+    0.3,
+    1.068,
+    0.265
+   ],
+   "mesh": 2,
+   "min": [
+    -0.3,
+    0.0,
+    -0.357
+   ],
+   "superfici": 5,
+   "trasformata_radice": false,
+   "tri": 3212
+  }
+ },
+ "B8-docce": {
+  "B8_Appendiabiti": {
+   "figli": [
+    "B8_Asciugamano"
+   ],
+   "max": [
+    0.6,
+    0.103,
+    0.146
+   ],
+   "mesh": 2,
+   "min": [
+    -0.6,
+    -0.45,
+    0.0
+   ],
+   "superfici": 4,
+   "trasformata_radice": false,
+   "tri": 1888
+  },
+  "B8_Doccia": {
+   "figli": [],
+   "max": [
+    0.153,
+    2.111,
+    0.418
+   ],
+   "mesh": 1,
+   "min": [
+    -0.249,
+    1.03,
+    0.0
+   ],
+   "superfici": 7,
+   "trasformata_radice": false,
+   "tri": 2090
+  },
+  "B8_Panca": {
+   "figli": [],
+   "max": [
+    1.4,
+    0.45,
+    0.195
+   ],
+   "mesh": 1,
+   "min": [
+    -1.4,
+    0.0,
+    -0.195
+   ],
+   "superfici": 3,
+   "trasformata_radice": false,
+   "tri": 1372
+  }
+ },
+ "B9-carrello-biancheria": {
+  "B9_Carrello": {
+   "figli": [
+    "B9_Biancheria",
+    "B9_Asciugamano",
+    "B9_Divisa",
+    "B9_Lenzuolo"
+   ],
+   "max": [
+    0.647,
+    0.983,
+    0.404
+   ],
+   "mesh": 5,
+   "min": [
+    -0.558,
+    0.0,
+    -0.368
+   ],
+   "superfici": 17,
+   "trasformata_radice": false,
+   "tri": 6800
+  }
+ },
+ "C1-tavolo-mensa": {
+  "C1_Tavolo": {
+   "figli": [],
+   "max": [
+    0.8,
+    0.75,
+    0.92
+   ],
+   "mesh": 1,
+   "min": [
+    -0.8,
+    0.0,
+    -0.92
+   ],
+   "superfici": 4,
+   "trasformata_radice": false,
+   "tri": 4844
+  }
+ },
+ "C10-specchio-ispezione": {
+  "C10_Specchio": {
+   "figli": [
+    "C10_Testa"
+   ],
+   "max": [
+    0.973,
+    0.08,
+    0.163
+   ],
+   "mesh": 2,
+   "min": [
+    -0.6,
+    -0.023,
+    -0.163
+   ],
+   "superfici": 14,
+   "trasformata_radice": false,
+   "tri": 2358
+  }
+ },
+ "C11-carrelli-inox": {
+  "C11_Carrello": {
+   "figli": [],
+   "max": [
+    0.656,
+    1.265,
+    0.341
+   ],
+   "mesh": 1,
+   "min": [
+    -0.656,
+    0.0,
+    -0.341
+   ],
+   "superfici": 6,
+   "trasformata_radice": false,
+   "tri": 3836
+  },
+  "C11_Pianale": {
+   "figli": [],
+   "max": [
+    0.588,
+    0.975,
+    0.39
+   ],
+   "mesh": 1,
+   "min": [
+    -0.588,
+    0.0,
+    -0.39
+   ],
+   "superfici": 15,
+   "trasformata_radice": false,
+   "tri": 4692
+  },
+  "C11_Portavassoi": {
+   "figli": [],
+   "max": [
+    0.627,
+    1.941,
+    0.4
+   ],
+   "mesh": 1,
+   "min": [
+    -0.627,
+    0.0,
+    -0.4
+   ],
+   "superfici": 14,
+   "trasformata_radice": false,
+   "tri": 4704
+  }
+ },
+ "C12-postazione-agente-mensa": {
+  "C12_Pedana": {
+   "figli": [],
+   "max": [
+    0.455,
+    1.34,
+    0.47
+   ],
+   "mesh": 1,
+   "min": [
+    -0.45,
+    0.0,
+    -0.45
+   ],
+   "superfici": 11,
+   "trasformata_radice": false,
+   "tri": 2060
+  },
+  "C12_Registro": {
+   "figli": [],
+   "max": [
+    0.229,
+    0.038,
+    0.225
+   ],
+   "mesh": 1,
+   "min": [
+    -0.229,
+    0.0,
+    -0.161
+   ],
+   "superfici": 9,
+   "trasformata_radice": false,
+   "tri": 418
+  }
+ },
+ "C2-banco-distribuzione": {
+  "C2_Banco": {
+   "figli": [],
+   "max": [
+    1.465,
+    1.457,
+    0.685
+   ],
+   "mesh": 1,
+   "min": [
+    -1.465,
+    0.0,
+    -0.409
+   ],
+   "superfici": 15,
+   "trasformata_radice": false,
+   "tri": 5210
+  },
+  "C2_Pentola": {
+   "figli": [
+    "C2_CoperchioPentola"
+   ],
+   "max": [
+    0.262,
+    0.466,
+    0.212
+   ],
+   "mesh": 2,
+   "min": [
+    -0.262,
+    0.0,
+    -0.212
+   ],
+   "superfici": 4,
+   "trasformata_radice": false,
+   "tri": 1272
+  },
+  "C2_PilaVassoi": {
+   "figli": [],
+   "max": [
+    0.235,
+    0.222,
+    0.178
+   ],
+   "mesh": 1,
+   "min": [
+    -0.235,
+    0.0,
+    -0.178
+   ],
+   "superfici": 1,
+   "trasformata_radice": false,
+   "tri": 1744
+  },
+  "C2_Termocontenitore": {
+   "figli": [
+    "C2_CoperchioTermo"
+   ],
+   "max": [
+    0.35,
+    0.42,
+    0.242
+   ],
+   "mesh": 2,
+   "min": [
+    -0.35,
+    0.0,
+    -0.242
+   ],
+   "superfici": 6,
+   "trasformata_radice": false,
+   "tri": 1848
+  },
+  "C2_Vassoio": {
+   "figli": [],
+   "max": [
+    0.225,
+    0.012,
+    0.165
+   ],
+   "mesh": 1,
+   "min": [
+    -0.225,
+    -0.012,
+    -0.165
+   ],
+   "superfici": 1,
+   "trasformata_radice": false,
+   "tri": 556
+  }
+ },
+ "C3-cucina": {
+  "C3_Cappa": {
+   "figli": [
+    "C3_Sportello"
+   ],
+   "max": [
+    2.322,
+    3.21,
+    0.822
+   ],
+   "mesh": 2,
+   "min": [
+    -2.322,
+    1.98,
+    -0.822
+   ],
+   "superfici": 8,
+   "trasformata_radice": false,
+   "tri": 2492
+  },
+  "C3_Forno": {
+   "figli": [
+    "C3_PortaForno"
+   ],
+   "max": [
+    0.45,
+    1.84,
+    0.514
+   ],
+   "mesh": 2,
+   "min": [
+    -0.45,
+    0.0,
+    -0.4
+   ],
+   "superfici": 13,
+   "trasformata_radice": false,
+   "tri": 2152
+  },
+  "C3_Frigo": {
+   "figli": [
+    "C3_PortaFrigo"
+   ],
+   "max": [
+    0.35,
+    2.05,
+    0.46
+   ],
+   "mesh": 2,
+   "min": [
+    -0.36,
+    0.0,
+    -0.4
+   ],
+   "superfici": 16,
+   "trasformata_radice": false,
+   "tri": 2154
+  },
+  "C3_IsolaCottura": {
+   "figli": [
+    "C3_AntaIsola_1",
+    "C3_AntaIsola_2",
+    "C3_AntaIsola_3",
+    "C3_AntaIsola_4",
+    "C3_AntaIsola_5",
+    "C3_AntaIsola_6",
+    "C3_AntaIsola_7",
+    "C3_AntaIsola_8",
+    "C3_CoperchioMarmitta"
+   ],
+   "max": [
+    2.12,
+    1.123,
+    0.732
+   ],
+   "mesh": 10,
+   "min": [
+    -2.12,
+    0.0,
+    -0.635
+   ],
+   "superfici": 32,
+   "trasformata_radice": false,
+   "tri": 5642
+  },
+  "C3_Lavello": {
+   "figli": [],
+   "max": [
+    1.5,
+    1.992,
+    0.362
+   ],
+   "mesh": 1,
+   "min": [
+    -1.5,
+    0.0,
+    -0.36
+   ],
+   "superfici": 7,
+   "trasformata_radice": false,
+   "tri": 2596
+  },
+  "C3_Tavolo": {
+   "figli": [
+    "C3_Cassetto"
+   ],
+   "max": [
+    1.15,
+    1.0,
+    0.4
+   ],
+   "mesh": 2,
+   "min": [
+    -1.15,
+    0.0,
+    -0.35
+   ],
+   "superfici": 11,
+   "trasformata_radice": false,
+   "tri": 1732
+  }
+ },
+ "C4-armadio-coltelli": {
+  "C4_ArmadioColtelli": {
+   "figli": [
+    "C4_Acciaino",
+    "C4_AntaDestra",
+    "C4_Lucchetto",
+    "C4_AntaSinistra",
+    "C4_ColtelloDisosso",
+    "C4_ColtelloPane",
+    "C4_Forchettone",
+    "C4_Mannaia",
+    "C4_Spelucchino"
+   ],
+   "max": [
+    0.805,
+    2.0,
+    0.265
+   ],
+   "mesh": 10,
+   "min": [
+    -0.805,
+    1.0,
+    0.0
+   ],
+   "superfici": 26,
+   "trasformata_radice": false,
+   "tri": 5596
+  }
+ },
+ "C5-cella-frigorifera": {
+  "C5_Cella": {
+   "figli": [
+    "C5_Porta",
+    "C5_Leva"
+   ],
+   "max": [
+    0.835,
+    2.72,
+    1.278
+   ],
+   "mesh": 3,
+   "min": [
+    -0.835,
+    0.0,
+    -1.085
+   ],
+   "superfici": 32,
+   "trasformata_radice": false,
+   "tri": 8036
+  }
+ },
+ "C6-dispensa": {
+  "C6_Bidone": {
+   "figli": [],
+   "max": [
+    0.256,
+    0.887,
+    0.256
+   ],
+   "mesh": 1,
+   "min": [
+    -0.256,
+    0.0,
+    -0.256
+   ],
+   "superfici": 3,
+   "trasformata_radice": false,
+   "tri": 1508
+  },
+  "C6_Cassa": {
+   "figli": [],
+   "max": [
+    0.322,
+    0.32,
+    0.222
+   ],
+   "mesh": 1,
+   "min": [
+    -0.322,
+    0.0,
+    -0.222
+   ],
+   "superfici": 3,
+   "trasformata_radice": false,
+   "tri": 1280
+  },
+  "C6_Sacco": {
+   "figli": [],
+   "max": [
+    0.305,
+    0.158,
+    0.2
+   ],
+   "mesh": 1,
+   "min": [
+    -0.305,
+    0.0,
+    -0.2
+   ],
+   "superfici": 5,
+   "trasformata_radice": false,
+   "tri": 1192
+  },
+  "C6_Scaffale": {
+   "figli": [],
+   "max": [
+    0.61,
+    2.102,
+    0.237
+   ],
+   "mesh": 1,
+   "min": [
+    -0.61,
+    0.0,
+    -0.235
+   ],
+   "superfici": 15,
+   "trasformata_radice": false,
+   "tri": 4388
+  }
+ },
+ "C7-furgone": {
+  "C7_Furgone": {
+   "figli": [
+    "C7_AntaPostDestra",
+    "C7_AntaPostSinistra",
+    "C7_PortaLaterale",
+    "C7_PortieraDestra",
+    "C7_PortieraSinistra"
+   ],
+   "max": [
+    1.22,
+    2.45,
+    2.695
+   ],
+   "mesh": 6,
+   "min": [
+    -1.22,
+    0.0,
+    -2.82
+   ],
+   "superfici": 46,
+   "trasformata_radice": false,
+   "tri": 12100
+  }
+ },
+ "C8-pallet-transpallet": {
+  "C8_Pallet": {
+   "figli": [],
+   "max": [
+    0.4,
+    0.147,
+    0.6
+   ],
+   "mesh": 1,
+   "min": [
+    -0.4,
+    0.0,
+    -0.6
+   ],
+   "superfici": 3,
+   "trasformata_radice": false,
+   "tri": 1180
+  },
+  "C8_PalletCarico": {
+   "figli": [],
+   "max": [
+    0.412,
+    1.186,
+    0.618
+   ],
+   "mesh": 1,
+   "min": [
+    -0.412,
+    0.0,
+    -0.612
+   ],
+   "superfici": 8,
+   "trasformata_radice": false,
+   "tri": 2312
+  },
+  "C8_Transpallet": {
+   "figli": [
+    "C8_Sterzo",
+    "C8_Timone"
+   ],
+   "max": [
+    0.245,
+    1.605,
+    0.666
+   ],
+   "mesh": 3,
+   "min": [
+    -0.245,
+    0.0,
+    -0.71
+   ],
+   "superfici": 11,
+   "trasformata_radice": false,
+   "tri": 2492
+  }
+ },
+ "C9-quadro-elettrico": {
+  "C9_Quadro": {
+   "figli": [
+    "C9_Generale",
+    "C9_Sportello"
+   ],
+   "max": [
+    0.5,
+    2.37,
+    0.274
+   ],
+   "mesh": 3,
+   "min": [
+    -0.5,
+    1.0,
+    0.0
+   ],
+   "superfici": 21,
+   "trasformata_radice": false,
+   "tri": 4784
+  }
+ },
+ "D1-banco-falegname": {
+  "D1_Banco": {
+   "figli": [
+    "D1_Cassetta",
+    "D1_CoperchioCassetta",
+    "D1_Cassetto",
+    "D1_Ganascia"
+   ],
+   "max": [
+    1.3,
+    0.92,
+    0.582
+   ],
+   "mesh": 5,
+   "min": [
+    -1.3,
+    0.0,
+    -0.45
+   ],
+   "superfici": 26,
+   "trasformata_radice": false,
+   "tri": 3504
+  }
+ },
+ "D10-officina-arredi": {
+  "D10_Calendario": {
+   "figli": [],
+   "max": [
+    0.15,
+    0.253,
+    0.03
+   ],
+   "mesh": 1,
+   "min": [
+    -0.15,
+    -0.23,
+    -0.003
+   ],
+   "superfici": 11,
+   "trasformata_radice": false,
+   "tri": 394
+  },
+  "D10_Carrello": {
+   "figli": [
+    "D10_Cassetto_1",
+    "D10_Cassetto_2",
+    "D10_Cassetto_3",
+    "D10_Cassetto_4",
+    "D10_Cassetto_5",
+    "D10_Cassetto_6"
+   ],
+   "max": [
+    0.575,
+    0.99,
+    0.284
+   ],
+   "mesh": 7,
+   "min": [
+    -0.6,
+    0.0,
+    -0.27
+   ],
+   "superfici": 53,
+   "trasformata_radice": false,
+   "tri": 5268
+  },
+  "D10_Rastrelliera": {
+   "figli": [],
+   "max": [
+    0.91,
+    2.52,
+    0.252
+   ],
+   "mesh": 1,
+   "min": [
+    -0.9,
+    0.0,
+    -0.25
+   ],
+   "superfici": 11,
+   "trasformata_radice": false,
+   "tri": 3507
+  },
+  "D10_Scrivania": {
+   "figli": [
+    "D10_CassettoCentrale",
+    "D10_CassettoScrivania_1",
+    "D10_CassettoScrivania_2",
+    "D10_CassettoScrivania_3"
+   ],
+   "max": [
+    0.905,
+    1.212,
+    0.362
+   ],
+   "mesh": 5,
+   "min": [
+    -0.905,
+    0.0,
+    -0.355
+   ],
+   "superfici": 44,
+   "trasformata_radice": false,
+   "tri": 4468
+  },
+  "D10_Sedia": {
+   "figli": [],
+   "max": [
+    0.22,
+    0.901,
+    0.22
+   ],
+   "mesh": 1,
+   "min": [
+    -0.22,
+    0.0,
+    -0.264
+   ],
+   "superfici": 3,
+   "trasformata_radice": false,
+   "tri": 684
+  },
+  "D10_Sgabello": {
+   "figli": [],
+   "max": [
+    0.167,
+    0.7,
+    0.17
+   ],
+   "mesh": 1,
+   "min": [
+    -0.167,
+    0.0,
+    -0.17
+   ],
+   "superfici": 5,
+   "trasformata_radice": false,
+   "tri": 744
+  },
+  "D10_Tubo": {
+   "figli": [],
+   "max": [
+    0.6,
+    0.024,
+    0.024
+   ],
+   "mesh": 1,
+   "min": [
+    -0.6,
+    -0.024,
+    -0.024
+   ],
+   "superfici": 1,
+   "trasformata_radice": false,
+   "tri": 96
+  }
+ },
+ "D2-macchine-utensili": {
+  "D2_Mola": {
+   "figli": [],
+   "max": [
+    0.235,
+    1.125,
+    0.2
+   ],
+   "mesh": 1,
+   "min": [
+    -0.235,
+    0.0,
+    -0.2
+   ],
+   "superfici": 10,
+   "trasformata_radice": false,
+   "tri": 2780
+  },
+  "D2_Morsa": {
+   "figli": [
+    "D2_GanasciaMorsa"
+   ],
+   "max": [
+    0.156,
+    0.215,
+    0.25
+   ],
+   "mesh": 2,
+   "min": [
+    -0.125,
+    0.0,
+    -0.15
+   ],
+   "superfici": 8,
+   "trasformata_radice": false,
+   "tri": 1084
+  },
+  "D2_SegaNastro": {
+   "figli": [
+    "D2_CoperchioRuota",
+    "D2_SportelloSega"
+   ],
+   "max": [
+    0.35,
+    1.915,
+    0.3
+   ],
+   "mesh": 3,
+   "min": [
+    -0.44,
+    0.0,
+    -0.49
+   ],
+   "superfici": 17,
+   "trasformata_radice": false,
+   "tri": 3580
+  },
+  "D2_Trapano": {
+   "figli": [
+    "D2_CoperchioPulegge",
+    "D2_Leve",
+    "D2_Mandrino"
+   ],
+   "max": [
+    0.25,
+    1.7,
+    0.31
+   ],
+   "mesh": 4,
+   "min": [
+    -0.25,
+    0.0,
+    -0.432
+   ],
+   "superfici": 21,
+   "trasformata_radice": false,
+   "tri": 3168
+  }
+ },
+ "D3-gabbia-attrezzi": {
+  "D3_Gabbia": {
+   "figli": [
+    "D3_Cacciavite1",
+    "D3_Cacciavite2",
+    "D3_Cacciavite3",
+    "D3_ChiaveInglese",
+    "D3_Lima",
+    "D3_Livella",
+    "D3_Pinze",
+    "D3_Porta",
+    "D3_Lucchetto",
+    "D3_Scalpello1",
+    "D3_Scalpello2",
+    "D3_Sega",
+    "D3_Seghetto",
+    "D3_Squadra",
+    "D3_Tronchese"
+   ],
+   "max": [
+    1.8,
+    3.2,
+    1.82
+   ],
+   "mesh": 16,
+   "min": [
+    -1.77,
+    0.0,
+    -1.62
+   ],
+   "superfici": 52,
+   "trasformata_radice": false,
+   "tri": 8232
+  }
+ },
+ "D4-tavolo-visite": {
+  "D4_SediaFamiliari": {
+   "figli": [],
+   "max": [
+    0.226,
+    0.829,
+    0.238
+   ],
+   "mesh": 1,
+   "min": [
+    -0.226,
+    0.0,
+    -0.259
+   ],
+   "superfici": 4,
+   "trasformata_radice": false,
+   "tri": 3280
+  },
+  "D4_SgabelloDetenuto": {
+   "figli": [],
+   "max": [
+    0.2,
+    0.455,
+    0.2
+   ],
+   "mesh": 1,
+   "min": [
+    -0.2,
+    0.0,
+    -0.2
+   ],
+   "superfici": 3,
+   "trasformata_radice": false,
+   "tri": 1930
+  },
+  "D4_TavoloVisite": {
+   "figli": [],
+   "max": [
+    0.606,
+    0.835,
+    0.356
+   ],
+   "mesh": 1,
+   "min": [
+    -0.606,
+    0.0,
+    -0.356
+   ],
+   "superfici": 7,
+   "trasformata_radice": false,
+   "tri": 4400
+  }
+ },
+ "D5-angolo-bambini": {
+  "D5_Camion": {
+   "figli": [],
+   "max": [
+    0.087,
+    0.08,
+    0.157
+   ],
+   "mesh": 1,
+   "min": [
+    -0.087,
+    -0.075,
+    -0.155
+   ],
+   "superfici": 7,
+   "trasformata_radice": false,
+   "tri": 3064
+  },
+  "D5_Cassa": {
+   "figli": [
+    "D5_Coperchio"
+   ],
+   "max": [
+    0.411,
+    0.424,
+    0.23
+   ],
+   "mesh": 2,
+   "min": [
+    -0.411,
+    0.0,
+    -0.217
+   ],
+   "superfici": 12,
+   "trasformata_radice": false,
+   "tri": 3692
+  },
+  "D5_Cubi": {
+   "figli": [],
+   "max": [
+    0.071,
+    0.15,
+    0.06
+   ],
+   "mesh": 1,
+   "min": [
+    -0.067,
+    -0.15,
+    -0.059
+   ],
+   "superfici": 4,
+   "trasformata_radice": false,
+   "tri": 1540
+  },
+  "D5_Orsetto": {
+   "figli": [],
+   "max": [
+    0.115,
+    0.161,
+    0.134
+   ],
+   "mesh": 1,
+   "min": [
+    -0.115,
+    -0.154,
+    -0.076
+   ],
+   "superfici": 4,
+   "trasformata_radice": false,
+   "tri": 3168
+  },
+  "D5_Palla": {
+   "figli": [],
+   "max": [
+    0.13,
+    0.112,
+    0.13
+   ],
+   "mesh": 1,
+   "min": [
+    -0.13,
+    -0.112,
+    -0.13
+   ],
+   "superfici": 3,
+   "trasformata_radice": false,
+   "tri": 1256
+  },
+  "D5_Seggiolina": {
+   "figli": [],
+   "max": [
+    0.16,
+    0.545,
+    0.16
+   ],
+   "mesh": 1,
+   "min": [
+    -0.16,
+    0.0,
+    -0.162
+   ],
+   "superfici": 2,
+   "trasformata_radice": false,
+   "tri": 2032
+  },
+  "D5_Tappeto": {
+   "figli": [],
+   "max": [
+    0.744,
+    0.016,
+    0.544
+   ],
+   "mesh": 1,
+   "min": [
+    -0.744,
+    0.0,
+    -0.544
+   ],
+   "superfici": 5,
+   "trasformata_radice": false,
+   "tri": 1628
+  },
+  "D5_Tavolino": {
+   "figli": [],
+   "max": [
+    0.408,
+    0.48,
+    0.283
+   ],
+   "mesh": 1,
+   "min": [
+    -0.408,
+    0.0,
+    -0.283
+   ],
+   "superfici": 3,
+   "trasformata_radice": false,
+   "tri": 1416
+  }
+ },
+ "D6-controllo-visitatori": {
+  "D6_Armadietti": {
+   "figli": [
+    "D6_Anta01",
+    "D6_Anta02",
+    "D6_Anta03",
+    "D6_Anta04",
+    "D6_Anta05",
+    "D6_Anta06",
+    "D6_Anta07",
+    "D6_Anta08",
+    "D6_Anta09",
+    "D6_Anta10",
+    "D6_Anta11",
+    "D6_Anta12",
+    "D6_Anta13",
+    "D6_Anta14",
+    "D6_Anta15",
+    "D6_Anta16"
+   ],
+   "max": [
+    0.65,
+    2.0,
+    0.328
+   ],
+   "mesh": 17,
+   "min": [
+    -0.65,
+    0.0,
+    -0.25
+   ],
+   "superfici": 110,
+   "trasformata_radice": false,
+   "tri": 10404
+  },
+  "D6_MetalDetector": {
+   "figli": [],
+   "max": [
+    0.651,
+    2.38,
+    0.371
+   ],
+   "mesh": 1,
+   "min": [
+    -0.54,
+    0.0,
+    -0.33
+   ],
+   "superfici": 8,
+   "trasformata_radice": false,
+   "tri": 4524
+  },
+  "D6_RaggiX": {
+   "figli": [],
+   "max": [
+    0.965,
+    1.77,
+    0.57
+   ],
+   "mesh": 1,
+   "min": [
+    -0.97,
+    0.0,
+    -0.356
+   ],
+   "superfici": 16,
+   "trasformata_radice": false,
+   "tri": 6044
+  }
+ },
+ "D7-bancone-portineria": {
+  "D7_Bancone": {
+   "figli": [
+    "D7_Allarme",
+    "D7_Cassetto_1",
+    "D7_Cassetto_2",
+    "D7_Cassetto_3",
+    "D7_Pulsante1",
+    "D7_Pulsante2",
+    "D7_Pulsante3",
+    "D7_Pulsante4",
+    "D7_Pulsante5",
+    "D7_Pulsante6"
+   ],
+   "max": [
+    0.82,
+    1.275,
+    0.35
+   ],
+   "mesh": 11,
+   "min": [
+    -0.82,
+    0.0,
+    -0.31
+   ],
+   "superfici": 49,
+   "trasformata_radice": false,
+   "tri": 9266
+  }
+ },
+ "D8-sedie-attesa": {
+  "D8_SedieAttesa": {
+   "figli": [],
+   "max": [
+    1.1,
+    0.827,
+    0.265
+   ],
+   "mesh": 1,
+   "min": [
+    -1.1,
+    0.0,
+    -0.275
+   ],
+   "superfici": 5,
+   "trasformata_radice": false,
+   "tri": 6100
+  }
+ },
+ "D9-perquisizione": {
+  "D9_Bancone": {
+   "figli": [],
+   "max": [
+    0.45,
+    1.02,
+    0.3
+   ],
+   "mesh": 1,
+   "min": [
+    -0.45,
+    0.0,
+    -0.3
+   ],
+   "superfici": 16,
+   "trasformata_radice": false,
+   "tri": 2488
+  },
+  "D9_MetalDetector": {
+   "figli": [],
+   "max": [
+    0.257,
+    0.021,
+    0.044
+   ],
+   "mesh": 1,
+   "min": [
+    -0.257,
+    -0.021,
+    -0.044
+   ],
+   "superfici": 5,
+   "trasformata_radice": false,
+   "tri": 972
+  },
+  "D9_Panca": {
+   "figli": [],
+   "max": [
+    1.0,
+    1.67,
+    0.205
+   ],
+   "mesh": 1,
+   "min": [
+    -1.0,
+    0.0,
+    -0.225
+   ],
+   "superfici": 4,
+   "trasformata_radice": false,
+   "tri": 1872
+  },
+  "D9_Pedana": {
+   "figli": [],
+   "max": [
+    0.4,
+    0.042,
+    0.4
+   ],
+   "mesh": 1,
+   "min": [
+    -0.4,
+    0.0,
+    -0.4
+   ],
+   "superfici": 2,
+   "trasformata_radice": false,
+   "tri": 158
+  },
+  "D9_Vaschetta": {
+   "figli": [],
+   "max": [
+    0.2,
+    0.038,
+    0.14
+   ],
+   "mesh": 1,
+   "min": [
+    -0.2,
+    -0.038,
+    -0.14
+   ],
+   "superfici": 1,
+   "trasformata_radice": false,
+   "tri": 220
+  }
+ },
+ "E1-infermeria-letti": {
+  "E1_Carrello": {
+   "figli": [
+    "E1_Cassetto1",
+    "E1_Cassetto2",
+    "E1_Cassetto3"
+   ],
+   "max": [
+    0.447,
+    1.115,
+    0.265
+   ],
+   "mesh": 4,
+   "min": [
+    -0.45,
+    0.0,
+    -0.25
+   ],
+   "superfici": 28,
+   "trasformata_radice": false,
+   "tri": 6278
+  },
+  "E1_Lettino": {
+   "figli": [
+    "E1_LenzuolaPiegate"
+   ],
+   "max": [
+    0.95,
+    0.99,
+    0.325
+   ],
+   "mesh": 2,
+   "min": [
+    -1.024,
+    0.0,
+    -0.325
+   ],
+   "superfici": 7,
+   "trasformata_radice": false,
+   "tri": 4144
+  },
+  "E1_LettoDegenza": {
+   "figli": [
+    "E1_Coperta",
+    "E1_Cuscino",
+    "E1_Lenzuolo"
+   ],
+   "max": [
+    1.14,
+    1.015,
+    0.485
+   ],
+   "mesh": 4,
+   "min": [
+    -1.005,
+    0.001,
+    -0.485
+   ],
+   "superfici": 12,
+   "trasformata_radice": false,
+   "tri": 7440
+  },
+  "E1_Paravento": {
+   "figli": [
+    "E1_PannelloDx",
+    "E1_PannelloSx"
+   ],
+   "max": [
+    0.91,
+    1.772,
+    0.021
+   ],
+   "mesh": 3,
+   "min": [
+    -0.91,
+    0.001,
+    -0.033
+   ],
+   "superfici": 15,
+   "trasformata_radice": false,
+   "tri": 7596
+  }
+ },
+ "E10-scaffali-spaccio": {
+  "E10_Registro": {
+   "figli": [],
+   "max": [
+    0.231,
+    0.024,
+    0.201
+   ],
+   "mesh": 1,
+   "min": [
+    -0.231,
+    -0.02,
+    -0.151
+   ],
+   "superfici": 10,
+   "trasformata_radice": false,
+   "tri": 696
+  },
+  "E10_Scaffale": {
+   "figli": [],
+   "max": [
+    1.2,
+    2.0,
+    0.241
+   ],
+   "mesh": 1,
+   "min": [
+    -1.2,
+    0.0,
+    -0.225
+   ],
+   "superfici": 27,
+   "trasformata_radice": false,
+   "tri": 6908
+  }
+ },
+ "E11-infermeria-arredi": {
+  "E11_Asta": {
+   "figli": [],
+   "max": [
+    0.269,
+    2.023,
+    0.239
+   ],
+   "mesh": 1,
+   "min": [
+    -0.264,
+    0.001,
+    -0.273
+   ],
+   "superfici": 12,
+   "trasformata_radice": false,
+   "tri": 1456
+  },
+  "E11_Bilancia": {
+   "figli": [],
+   "max": [
+    0.56,
+    1.875,
+    0.252
+   ],
+   "mesh": 1,
+   "min": [
+    -0.232,
+    0.0,
+    -0.252
+   ],
+   "superfici": 9,
+   "trasformata_radice": false,
+   "tri": 1536
+  },
+  "E11_Comodino": {
+   "figli": [
+    "E11_Asciugamano",
+    "E11_Cambio",
+    "E11_Cassetto"
+   ],
+   "max": [
+    0.296,
+    0.93,
+    0.251
+   ],
+   "mesh": 4,
+   "min": [
+    -0.237,
+    0.001,
+    -0.23
+   ],
+   "superfici": 21,
+   "trasformata_radice": false,
+   "tri": 2356
+  },
+  "E11_Tavolo": {
+   "figli": [],
+   "max": [
+    0.704,
+    0.99,
+    0.404
+   ],
+   "mesh": 1,
+   "min": [
+    -0.704,
+    0.0,
+    -0.404
+   ],
+   "superfici": 12,
+   "trasformata_radice": false,
+   "tri": 1528
+  }
+ },
+ "E2-armadio-farmaci": {
+  "E2_Armadio": {
+   "figli": [
+    "E2_Anta"
+   ],
+   "max": [
+    0.501,
+    1.95,
+    0.395
+   ],
+   "mesh": 2,
+   "min": [
+    -0.525,
+    0.0,
+    -0.25
+   ],
+   "superfici": 27,
+   "trasformata_radice": false,
+   "tri": 6730
+  },
+  "E2_Scrivania": {
+   "figli": [
+    "E2_Cassetto",
+    "E2_Cassetto_2",
+    "E2_Cassetto_3"
+   ],
+   "max": [
+    0.8,
+    1.19,
+    0.352
+   ],
+   "mesh": 4,
+   "min": [
+    -0.8,
+    0.0,
+    -0.35
+   ],
+   "superfici": 35,
+   "trasformata_radice": false,
+   "tri": 5160
+  }
+ },
+ "E3-biblioteca": {
+  "E3_BancoPrestito": {
+   "figli": [
+    "E3_Cassettino_1",
+    "E3_Cassettino_2",
+    "E3_Cassettino_3",
+    "E3_Cassettino_4",
+    "E3_Cassettino_5",
+    "E3_Cassettino_6",
+    "E3_Cassetto_1",
+    "E3_Cassetto_2",
+    "E3_Cassetto_3"
+   ],
+   "max": [
+    0.9,
+    1.3,
+    0.35
+   ],
+   "mesh": 10,
+   "min": [
+    -0.9,
+    0.0,
+    -0.35
+   ],
+   "superfici": 53,
+   "trasformata_radice": false,
+   "tri": 7246
+  },
+  "E3_Scaffale": {
+   "figli": [],
+   "max": [
+    0.815,
+    1.928,
+    0.235
+   ],
+   "mesh": 1,
+   "min": [
+    -0.815,
+    0.0,
+    -0.235
+   ],
+   "superfici": 15,
+   "trasformata_radice": false,
+   "tri": 5236
+  },
+  "E3_Tavolo": {
+   "figli": [],
+   "max": [
+    1.1,
+    0.815,
+    0.45
+   ],
+   "mesh": 1,
+   "min": [
+    -1.1,
+    0.0,
+    -0.45
+   ],
+   "superfici": 7,
+   "trasformata_radice": false,
+   "tri": 1704
+  }
+ },
+ "E4-carrello-libri": {
+  "E4_CarrelloLibri": {
+   "figli": [],
+   "max": [
+    0.607,
+    1.024,
+    0.25
+   ],
+   "mesh": 1,
+   "min": [
+    -0.488,
+    0.0,
+    -0.25
+   ],
+   "superfici": 18,
+   "trasformata_radice": false,
+   "tri": 6616
+  }
+ },
+ "E5-matricola-foto": {
+  "E5_MetroMuro": {
+   "figli": [],
+   "max": [
+    0.65,
+    2.16,
+    0.62
+   ],
+   "mesh": 1,
+   "min": [
+    -0.65,
+    0.0,
+    0.0
+   ],
+   "superfici": 3,
+   "trasformata_radice": false,
+   "tri": 4116
+  },
+  "E5_Scrivania": {
+   "figli": [
+    "E5_Cassetto_1",
+    "E5_Cassetto_2",
+    "E5_Cassetto_3",
+    "E5_Cassetto_4",
+    "E5_Cassetto_5",
+    "E5_Cassetto_6"
+   ],
+   "max": [
+    1.42,
+    1.19,
+    0.303
+   ],
+   "mesh": 7,
+   "min": [
+    -1.42,
+    0.0,
+    -0.42
+   ],
+   "superfici": 39,
+   "trasformata_radice": false,
+   "tri": 5850
+  },
+  "E5_Tampone": {
+   "figli": [
+    "E5_TamponeCoperchio"
+   ],
+   "max": [
+    0.073,
+    0.025,
+    0.048
+   ],
+   "mesh": 2,
+   "min": [
+    -0.073,
+    -0.011,
+    -0.052
+   ],
+   "superfici": 5,
+   "trasformata_radice": false,
+   "tri": 332
+  },
+  "E5_Treppiede": {
+   "figli": [
+    "E5_Macchina"
+   ],
+   "max": [
+    0.382,
+    1.576,
+    0.228
+   ],
+   "mesh": 2,
+   "min": [
+    -0.382,
+    0.0,
+    -0.438
+   ],
+   "superfici": 9,
+   "trasformata_radice": false,
+   "tri": 4472
+  }
+ },
+ "E6-casellario": {
+  "E6_Casellario": {
+   "figli": [
+    "E6_Sacco_101",
+    "E6_Sacco_102",
+    "E6_Sacco_103",
+    "E6_Sacco_104",
+    "E6_Sacco_105",
+    "E6_Sacco_106",
+    "E6_Sacco_107",
+    "E6_Sacco_108",
+    "E6_Sacco_109",
+    "E6_Sacco_110",
+    "E6_Sacco_111",
+    "E6_Sacco_112",
+    "E6_Sacco_113",
+    "E6_Sacco_114",
+    "E6_Sacco_115"
+   ],
+   "max": [
+    1.115,
+    2.0,
+    0.24
+   ],
+   "mesh": 16,
+   "min": [
+    -1.115,
+    0.0,
+    -0.24
+   ],
+   "superfici": 64,
+   "trasformata_radice": false,
+   "tri": 8458
+  },
+  "E6_CassettaValori": {
+   "figli": [
+    "E6_Coperchio"
+   ],
+   "max": [
+    0.557,
+    0.554,
+    0.351
+   ],
+   "mesh": 2,
+   "min": [
+    -0.557,
+    0.0,
+    -0.327
+   ],
+   "superfici": 18,
+   "trasformata_radice": false,
+   "tri": 7044
+  }
+ },
+ "E7-telefono-posta": {
+  "E7_CasellarioPosta": {
+   "figli": [],
+   "max": [
+    1.12,
+    1.95,
+    0.24
+   ],
+   "mesh": 1,
+   "min": [
+    -1.12,
+    0.0,
+    -0.2
+   ],
+   "superfici": 11,
+   "trasformata_radice": false,
+   "tri": 7924
+  },
+  "E7_Telefono": {
+   "figli": [
+    "E7_Cornetta"
+   ],
+   "max": [
+    0.33,
+    1.95,
+    0.406
+   ],
+   "mesh": 2,
+   "min": [
+    -0.33,
+    1.15,
+    0.0
+   ],
+   "superfici": 11,
+   "trasformata_radice": false,
+   "tri": 6556
+  }
+ },
+ "E8-spaccio-distributori": {
+  "E8_BancoSpaccio": {
+   "figli": [
+    "E8_Sportello"
+   ],
+   "max": [
+    1.21,
+    2.6,
+    0.29
+   ],
+   "mesh": 2,
+   "min": [
+    -1.21,
+    0.0,
+    -0.272
+   ],
+   "superfici": 17,
+   "trasformata_radice": false,
+   "tri": 5380
+  },
+  "E8_DistributoreCaffe": {
+   "figli": [
+    "E8_SportelloServizio"
+   ],
+   "max": [
+    0.379,
+    1.83,
+    0.49
+   ],
+   "mesh": 2,
+   "min": [
+    -0.379,
+    0.0,
+    -0.304
+   ],
+   "superfici": 20,
+   "trasformata_radice": false,
+   "tri": 5984
+  },
+  "E8_DistributoreSnack": {
+   "figli": [
+    "E8_Ribalta"
+   ],
+   "max": [
+    0.379,
+    1.83,
+    0.33
+   ],
+   "mesh": 2,
+   "min": [
+    -0.379,
+    0.0,
+    -0.304
+   ],
+   "superfici": 22,
+   "trasformata_radice": false,
+   "tri": 7096
+  }
+ },
+ "E9-controllo-posta": {
+  "E9_Lettera": {
+   "figli": [],
+   "max": [
+    0.133,
+    0.01,
+    0.182
+   ],
+   "mesh": 1,
+   "min": [
+    -0.133,
+    -0.01,
+    -0.182
+   ],
+   "superfici": 5,
+   "trasformata_radice": false,
+   "tri": 392
+  },
+  "E9_Registratore": {
+   "figli": [
+    "E9_Anta_1",
+    "E9_Anta_2"
+   ],
+   "max": [
+    0.61,
+    1.52,
+    0.244
+   ],
+   "mesh": 3,
+   "min": [
+    -0.61,
+    0.0,
+    -0.238
+   ],
+   "superfici": 26,
+   "trasformata_radice": false,
+   "tri": 4003
+  },
+  "E9_Tavolo": {
+   "figli": [
+    "E9_CoperchioLatta",
+    "E9_Pacco",
+    "E9_Latta",
+    "E9_Maglietta",
+    "E9_MagliettaVerde",
+    "E9_Maglione",
+    "E9_Pantaloni"
+   ],
+   "max": [
+    1.104,
+    1.045,
+    0.454
+   ],
+   "mesh": 8,
+   "min": [
+    -1.104,
+    0.0,
+    -0.454
+   ],
+   "superfici": 36,
+   "trasformata_radice": false,
+   "tri": 4305
+  }
+ },
+ "F1-console-controllo": {
+  "F1_Console": {
+   "figli": [
+    "F1_Pulsante_1",
+    "F1_Pulsante_2",
+    "F1_Pulsante_3",
+    "F1_Pulsante_4",
+    "F1_Pulsante_5",
+    "F1_Pulsante_6",
+    "F1_Pulsante_7",
+    "F1_Pulsante_8",
+    "F1_Sportello_1",
+    "F1_Sportello_2"
+   ],
+   "max": [
+    2.52,
+    1.636,
+    0.486
+   ],
+   "mesh": 11,
+   "min": [
+    -2.52,
+    0.0,
+    -0.47
+   ],
+   "superfici": 35,
+   "trasformata_radice": false,
+   "tri": 10982
+  }
+ },
+ "F10-postazione-ufficio": {
+  "F10_Cassettiera": {
+   "figli": [
+    "F10_Cassetto_1",
+    "F10_Cassetto_2",
+    "F10_Cassetto_3"
+   ],
+   "max": [
+    0.21,
+    0.6,
+    0.315
+   ],
+   "mesh": 4,
+   "min": [
+    -0.21,
+    0.001,
+    -0.275
+   ],
+   "superfici": 19,
+   "trasformata_radice": false,
+   "tri": 3320
+  },
+  "F10_PC": {
+   "figli": [],
+   "max": [
+    0.4,
+    0.51,
+    0.29
+   ],
+   "mesh": 1,
+   "min": [
+    -0.48,
+    -0.003,
+    -0.3
+   ],
+   "superfici": 11,
+   "trasformata_radice": false,
+   "tri": 1212
+  },
+  "F10_Scrivania": {
+   "figli": [],
+   "max": [
+    0.803,
+    0.94,
+    0.403
+   ],
+   "mesh": 1,
+   "min": [
+    -0.803,
+    0.0,
+    -0.403
+   ],
+   "superfici": 11,
+   "trasformata_radice": false,
+   "tri": 1892
+  },
+  "F10_Sedia": {
+   "figli": [
+    "F10_Seduta"
+   ],
+   "max": [
+    0.299,
+    1.118,
+    0.26
+   ],
+   "mesh": 2,
+   "min": [
+    -0.299,
+    0.001,
+    -0.338
+   ],
+   "superfici": 5,
+   "trasformata_radice": false,
+   "tri": 3612
+  }
+ },
+ "F11-stampante-badge": {
+  "F11_Armadio": {
+   "figli": [
+    "F11_AntaDx",
+    "F11_AntaSx"
+   ],
+   "max": [
+    0.506,
+    2.0,
+    0.275
+   ],
+   "mesh": 3,
+   "min": [
+    -0.506,
+    0.0,
+    -0.225
+   ],
+   "superfici": 18,
+   "trasformata_radice": false,
+   "tri": 4224
+  },
+  "F11_Plastificatrice": {
+   "figli": [],
+   "max": [
+    0.282,
+    0.108,
+    0.19
+   ],
+   "mesh": 1,
+   "min": [
+    -0.22,
+    0.0,
+    -0.184
+   ],
+   "superfici": 9,
+   "trasformata_radice": false,
+   "tri": 928
+  },
+  "F11_Rastrelliera": {
+   "figli": [
+    "F11_Badge_01",
+    "F11_Badge_02",
+    "F11_Badge_03",
+    "F11_Badge_04",
+    "F11_Badge_05",
+    "F11_Badge_06",
+    "F11_Badge_07",
+    "F11_Badge_08",
+    "F11_Badge_09",
+    "F11_Badge_10",
+    "F11_Badge_11",
+    "F11_Badge_12",
+    "F11_Badge_13",
+    "F11_Badge_14",
+    "F11_Badge_15",
+    "F11_Badge_16",
+    "F11_Badge_17",
+    "F11_Badge_18"
+   ],
+   "max": [
+    0.5,
+    0.36,
+    0.045
+   ],
+   "mesh": 19,
+   "min": [
+    -0.5,
+    -0.36,
+    0.0
+   ],
+   "superfici": 114,
+   "trasformata_radice": false,
+   "tri": 3838
+  },
+  "F11_Stampante": {
+   "figli": [
+    "F11_CassettoCarta_1",
+    "F11_CassettoCarta_2",
+    "F11_Coperchio",
+    "F11_SportelloToner"
+   ],
+   "max": [
+    0.31,
+    1.19,
+    0.418
+   ],
+   "mesh": 5,
+   "min": [
+    -0.31,
+    0.001,
+    -0.325
+   ],
+   "superfici": 25,
+   "trasformata_radice": false,
+   "tri": 3816
+  }
+ },
+ "F12-bagno-agenti": {
+  "F12_Asciugamani": {
+   "figli": [
+    "F12_SportelloSalviette"
+   ],
+   "max": [
+    0.16,
+    0.19,
+    0.22
+   ],
+   "mesh": 2,
+   "min": [
+    -0.16,
+    -0.92,
+    0.0
+   ],
+   "superfici": 8,
+   "trasformata_radice": false,
+   "tri": 1168
+  },
+  "F12_Cabina": {
+   "figli": [
+    "F12_Porta",
+    "F12_Nottolino"
+   ],
+   "max": [
+    0.469,
+    2.0,
+    0.818
+   ],
+   "mesh": 3,
+   "min": [
+    -0.45,
+    0.0,
+    -0.75
+   ],
+   "superfici": 7,
+   "trasformata_radice": false,
+   "tri": 3380
+  },
+  "F12_Lavabo": {
+   "figli": [],
+   "max": [
+    0.435,
+    1.8,
+    0.449
+   ],
+   "mesh": 1,
+   "min": [
+    -0.275,
+    0.445,
+    0.0
+   ],
+   "superfici": 12,
+   "trasformata_radice": false,
+   "tri": 3226
+  },
+  "F12_WC": {
+   "figli": [
+    "F12_Coperchio"
+   ],
+   "max": [
+    0.182,
+    1.135,
+    0.543
+   ],
+   "mesh": 2,
+   "min": [
+    -0.382,
+    0.0,
+    0.0
+   ],
+   "superfici": 10,
+   "trasformata_radice": false,
+   "tri": 2832
+  }
+ },
+ "F13-docce-agenti": {
+  "F13_Box": {
+   "figli": [
+    "F13_Asciugamano",
+    "F13_Divisorio",
+    "F13_Leva",
+    "F13_Tenda"
+   ],
+   "max": [
+    0.496,
+    2.07,
+    1.001
+   ],
+   "mesh": 5,
+   "min": [
+    -0.611,
+    0.0,
+    0.0
+   ],
+   "superfici": 18,
+   "trasformata_radice": false,
+   "tri": 4554
+  },
+  "F13_Tappetino": {
+   "figli": [],
+   "max": [
+    0.3,
+    0.014,
+    0.2
+   ],
+   "mesh": 1,
+   "min": [
+    -0.3,
+    0.0,
+    -0.2
+   ],
+   "superfici": 2,
+   "trasformata_radice": false,
+   "tri": 444
+  }
+ },
+ "F14-radio-sala-controllo": {
+  "F14_StazioneRadio": {
+   "figli": [
+    "F14_AntaDx",
+    "F14_AntaSx",
+    "F14_Radio_1",
+    "F14_Radio_2",
+    "F14_Radio_3",
+    "F14_Radio_4",
+    "F14_Radio_5",
+    "F14_Radio_6",
+    "F14_Spia_1",
+    "F14_Spia_2",
+    "F14_Spia_3",
+    "F14_Spia_4",
+    "F14_Spia_5",
+    "F14_Spia_6"
+   ],
+   "max": [
+    0.61,
+    1.132,
+    0.255
+   ],
+   "mesh": 15,
+   "min": [
+    -0.61,
+    0.0,
+    -0.225
+   ],
+   "superfici": 74,
+   "trasformata_radice": false,
+   "tri": 5412
+  }
+ },
+ "F15-tavolo-armeria": {
+  "F15_Tavolo": {
+   "figli": [
+    "F15_Cassetto",
+    "F15_CoperchioCassetta",
+    "F15_PilaStracci",
+    "F15_Stracci"
+   ],
+   "max": [
+    1.1,
+    1.353,
+    0.485
+   ],
+   "mesh": 5,
+   "min": [
+    -1.1,
+    0.0,
+    -0.45
+   ],
+   "superfici": 37,
+   "trasformata_radice": false,
+   "tri": 4364
+  }
+ },
+ "F16-microonde": {
+  "F16_Cartello": {
+   "figli": [],
+   "max": [
+    0.188,
+    0.138,
+    0.004
+   ],
+   "mesh": 1,
+   "min": [
+    -0.188,
+    -0.138,
+    0.0
+   ],
+   "superfici": 4,
+   "trasformata_radice": false,
+   "tri": 296
+  },
+  "F16_Microonde": {
+   "figli": [
+    "F16_Sportello"
+   ],
+   "max": [
+    0.25,
+    0.3,
+    0.248
+   ],
+   "mesh": 2,
+   "min": [
+    -0.25,
+    0.0,
+    -0.224
+   ],
+   "superfici": 17,
+   "trasformata_radice": false,
+   "tri": 1684
+  },
+  "F16_Microonde2": {
+   "figli": [
+    "F16_Sportello2"
+   ],
+   "max": [
+    0.25,
+    0.3,
+    0.244
+   ],
+   "mesh": 2,
+   "min": [
+    -0.25,
+    0.0,
+    -0.224
+   ],
+   "superfici": 20,
+   "trasformata_radice": false,
+   "tri": 1952
+  },
+  "F16_Tavolino": {
+   "figli": [],
+   "max": [
+    0.319,
+    0.93,
+    0.229
+   ],
+   "mesh": 1,
+   "min": [
+    -0.304,
+    -0.001,
+    -0.267
+   ],
+   "superfici": 11,
+   "trasformata_radice": false,
+   "tri": 1848
+  }
+ },
+ "F17-frigo-ristoro": {
+  "F17_Frigo": {
+   "figli": [
+    "F17_CassettoFreezer_1",
+    "F17_CassettoFreezer_2",
+    "F17_CassettoVerdure",
+    "F17_Porta",
+    "F17_PortaFreezer"
+   ],
+   "max": [
+    0.3,
+    1.864,
+    0.365
+   ],
+   "mesh": 6,
+   "min": [
+    -0.3,
+    0.0,
+    -0.325
+   ],
+   "superfici": 46,
+   "trasformata_radice": false,
+   "tri": 5037
+  }
+ },
+ "F2-monitor-tvcc": {
+  "F2_PareteMonitor": {
+   "figli": [
+    "F2_Anta_1",
+    "F2_Anta_2",
+    "F2_Anta_3",
+    "F2_Anta_4"
+   ],
+   "max": [
+    2.41,
+    2.29,
+    0.18
+   ],
+   "mesh": 5,
+   "min": [
+    -2.41,
+    0.0,
+    -0.15
+   ],
+   "superfici": 27,
+   "trasformata_radice": false,
+   "tri": 4479
+  },
+  "F2_Rack": {
+   "figli": [
+    "F2_AntaRack"
+   ],
+   "max": [
+    0.325,
+    2.054,
+    0.575
+   ],
+   "mesh": 2,
+   "min": [
+    -0.325,
+    0.0,
+    -0.51
+   ],
+   "superfici": 17,
+   "trasformata_radice": false,
+   "tri": 8172
+  }
+ },
+ "F3-bacheca-chiavi": {
+  "F3_Bacheca": {
+   "figli": [
+    "F3_Anta",
+    "F3_Chiave_01",
+    "F3_Chiave_02",
+    "F3_Chiave_03",
+    "F3_Chiave_04",
+    "F3_Chiave_05",
+    "F3_Chiave_06",
+    "F3_Chiave_07",
+    "F3_Chiave_08",
+    "F3_Chiave_09",
+    "F3_Chiave_10",
+    "F3_Chiave_11",
+    "F3_Chiave_12"
+   ],
+   "max": [
+    0.55,
+    0.4,
+    0.145
+   ],
+   "mesh": 14,
+   "min": [
+    -0.564,
+    -0.4,
+    0.0
+   ],
+   "superfici": 36,
+   "trasformata_radice": false,
+   "tri": 7536
+  }
+ },
+ "F4-armeria": {
+  "F4_ArmadioMunizioni": {
+   "figli": [
+    "F4_AntaDx",
+    "F4_AntaSx"
+   ],
+   "max": [
+    0.711,
+    1.9,
+    0.458
+   ],
+   "mesh": 3,
+   "min": [
+    -0.711,
+    0.0,
+    -0.35
+   ],
+   "superfici": 14,
+   "trasformata_radice": false,
+   "tri": 6411
+  },
+  "F4_Leggio": {
+   "figli": [
+    "F4_Registro"
+   ],
+   "max": [
+    0.3,
+    1.162,
+    0.225
+   ],
+   "mesh": 2,
+   "min": [
+    -0.3,
+    0.0,
+    -0.2
+   ],
+   "superfici": 6,
+   "trasformata_radice": false,
+   "tri": 1174
+  },
+  "F4_Rastrelliera": {
+   "figli": [
+    "F4_Barra",
+    "F4_Lucchetto"
+   ],
+   "max": [
+    1.05,
+    1.8,
+    0.2
+   ],
+   "mesh": 3,
+   "min": [
+    -1.018,
+    0.0,
+    -0.2
+   ],
+   "superfici": 10,
+   "trasformata_radice": false,
+   "tri": 6200
+  }
+ },
+ "F5-spogliatoio": {
+  "F5_Armadietti": {
+   "figli": [
+    "F5_Anfibi_1",
+    "F5_Anfibi_2",
+    "F5_Anfibi_3",
+    "F5_Anfibi_4",
+    "F5_Anfibi_5",
+    "F5_Anta_1",
+    "F5_Lucchetto_1",
+    "F5_Anta_2",
+    "F5_Lucchetto_2",
+    "F5_Anta_3",
+    "F5_Lucchetto_3",
+    "F5_Anta_4",
+    "F5_Lucchetto_4",
+    "F5_Anta_5",
+    "F5_Lucchetto_5",
+    "F5_Cappello_1",
+    "F5_Cappello_2",
+    "F5_Cappello_3",
+    "F5_Cappello_4",
+    "F5_Cappello_5",
+    "F5_Giacca_1",
+    "F5_Giacca_2",
+    "F5_Giacca_3",
+    "F5_Giacca_4",
+    "F5_Giacca_5"
+   ],
+   "max": [
+    1.5,
+    1.95,
+    0.285
+   ],
+   "mesh": 26,
+   "min": [
+    -1.505,
+    0.0,
+    -0.225
+   ],
+   "superfici": 83,
+   "trasformata_radice": false,
+   "tri": 9658
+  },
+  "F5_Cesta": {
+   "figli": [
+    "F5_DivisaSporca_1",
+    "F5_DivisaSporca_2"
+   ],
+   "max": [
+    0.513,
+    1.002,
+    0.369
+   ],
+   "mesh": 3,
+   "min": [
+    -0.455,
+    0.0,
+    -0.325
+   ],
+   "superfici": 9,
+   "trasformata_radice": false,
+   "tri": 3257
+  },
+  "F5_Panca": {
+   "figli": [
+    "F5_Asciugamano",
+    "F5_CappelloPanca",
+    "F5_GiaccaPanca",
+    "F5_Telo"
+   ],
+   "max": [
+    1.5,
+    1.8,
+    0.147
+   ],
+   "mesh": 5,
+   "min": [
+    -1.5,
+    0.0,
+    -0.146
+   ],
+   "superfici": 14,
+   "trasformata_radice": false,
+   "tri": 2644
+  }
+ },
+ "F6-ristoro-agenti": {
+  "F6_Bacheca": {
+   "figli": [],
+   "max": [
+    1.0,
+    0.45,
+    0.056
+   ],
+   "mesh": 1,
+   "min": [
+    -1.0,
+    -0.45,
+    0.0
+   ],
+   "superfici": 10,
+   "trasformata_radice": false,
+   "tri": 1189
+  },
+  "F6_Cucinotto": {
+   "figli": [
+    "F6_AntaAlta_1",
+    "F6_AntaAlta_2",
+    "F6_AntaAlta_3",
+    "F6_AntaAlta_4",
+    "F6_AntaBassa_1",
+    "F6_AntaBassa_2",
+    "F6_AntaBassa_3",
+    "F6_AntaBassa_4",
+    "F6_PortaFreezer",
+    "F6_PortaFrigo",
+    "F6_SportelloMicroonde"
+   ],
+   "max": [
+    1.5,
+    2.18,
+    0.34
+   ],
+   "mesh": 12,
+   "min": [
+    -1.5,
+    0.0,
+    -0.3
+   ],
+   "superfici": 57,
+   "trasformata_radice": false,
+   "tri": 8718
+  },
+  "F6_Divano": {
+   "figli": [],
+   "max": [
+    1.0,
+    0.82,
+    0.425
+   ],
+   "mesh": 1,
+   "min": [
+    -1.0,
+    0.0,
+    -0.425
+   ],
+   "superfici": 3,
+   "trasformata_radice": false,
+   "tri": 3300
+  },
+  "F6_Moka": {
+   "figli": [],
+   "max": [
+    0.092,
+    0.12,
+    0.057
+   ],
+   "mesh": 1,
+   "min": [
+    -0.106,
+    -0.111,
+    -0.057
+   ],
+   "superfici": 4,
+   "trasformata_radice": false,
+   "tri": 1444
+  },
+  "F6_Tavolo": {
+   "figli": [],
+   "max": [
+    1.504,
+    0.866,
+    0.604
+   ],
+   "mesh": 1,
+   "min": [
+    -1.504,
+    0.0,
+    -0.604
+   ],
+   "superfici": 12,
+   "trasformata_radice": false,
+   "tri": 2376
+  }
+ },
+ "F7-ufficio-comandante": {
+  "F7_ArmadioBlindato": {
+   "figli": [
+    "F7_Anta",
+    "F7_CassettoSicurezza"
+   ],
+   "max": [
+    0.4,
+    1.85,
+    0.458
+   ],
+   "mesh": 3,
+   "min": [
+    -0.426,
+    0.0,
+    -0.3
+   ],
+   "superfici": 29,
+   "trasformata_radice": false,
+   "tri": 6688
+  },
+  "F7_Scrivania": {
+   "figli": [
+    "F7_Cassetto_1",
+    "F7_Cassetto_2",
+    "F7_Cassetto_3",
+    "F7_Radio"
+   ],
+   "max": [
+    1.1,
+    1.328,
+    0.46
+   ],
+   "mesh": 5,
+   "min": [
+    -1.1,
+    0.0,
+    -0.45
+   ],
+   "superfici": 40,
+   "trasformata_radice": false,
+   "tri": 4987
+  }
+ },
+ "F8-archivio": {
+  "F8_Cassettiera": {
+   "figli": [
+    "F8_Cassetto",
+    "F8_Cassetto_1",
+    "F8_Cassetto_2",
+    "F8_Cassetto_4",
+    "F8_Cassetto_5",
+    "F8_Cassetto_6",
+    "F8_Cassetto_7"
+   ],
+   "max": [
+    0.71,
+    0.982,
+    0.5
+   ],
+   "mesh": 8,
+   "min": [
+    -0.71,
+    0.0,
+    -0.475
+   ],
+   "superfici": 42,
+   "trasformata_radice": false,
+   "tri": 5772
+  },
+  "F8_Scaffale": {
+   "figli": [],
+   "max": [
+    0.55,
+    2.32,
+    0.23
+   ],
+   "mesh": 1,
+   "min": [
+    -0.505,
+    0.0,
+    -0.23
+   ],
+   "superfici": 11,
+   "trasformata_radice": false,
+   "tri": 5208
+  }
+ },
+ "F9-ufficio-direttore": {
+  "F9_Cassaforte": {
+   "figli": [
+    "F9_ChiaveGenerale",
+    "F9_Sportello",
+    "F9_Manopola"
+   ],
+   "max": [
+    0.35,
+    1.0,
+    0.48
+   ],
+   "mesh": 4,
+   "min": [
+    -0.366,
+    0.0,
+    -0.325
+   ],
+   "superfici": 16,
+   "trasformata_radice": false,
+   "tri": 4716
+  },
+  "F9_Divano": {
+   "figli": [],
+   "max": [
+    1.112,
+    0.857,
+    0.435
+   ],
+   "mesh": 1,
+   "min": [
+    -1.112,
+    0.0,
+    -0.425
+   ],
+   "superfici": 4,
+   "trasformata_radice": false,
+   "tri": 3540
+  },
+  "F9_Scrivania": {
+   "figli": [
+    "F9_Cassetto_1",
+    "F9_Cassetto_2",
+    "F9_Cassetto_3",
+    "F9_Cassetto_4",
+    "F9_Cassetto_5",
+    "F9_Cassetto_6",
+    "F9_Timbro"
+   ],
+   "max": [
+    1.2,
+    1.32,
+    0.511
+   ],
+   "mesh": 8,
+   "min": [
+    -1.2,
+    0.0,
+    -0.5
+   ],
+   "superfici": 43,
+   "trasformata_radice": false,
+   "tri": 5320
+  },
+  "F9_Sedia": {
+   "figli": [],
+   "max": [
+    0.24,
+    0.88,
+    0.25
+   ],
+   "mesh": 1,
+   "min": [
+    -0.24,
+    0.0,
+    -0.24
+   ],
+   "superfici": 2,
+   "trasformata_radice": false,
+   "tri": 1096
+  },
+  "F9_TavoloRiunioni": {
+   "figli": [],
+   "max": [
+    1.1,
+    1.0,
+    0.5
+   ],
+   "mesh": 1,
+   "min": [
+    -1.1,
+    0.0,
+    -0.5
+   ],
+   "superfici": 5,
+   "trasformata_radice": false,
+   "tri": 1264
+  }
+ },
+ "G1-centrale-termica": {
+  "G1_Accumulo": {
+   "figli": [],
+   "max": [
+    0.9,
+    2.629,
+    0.745
+   ],
+   "mesh": 1,
+   "min": [
+    -0.712,
+    0.0,
+    -0.712
+   ],
+   "superfici": 7,
+   "trasformata_radice": false,
+   "tri": 4376
+  },
+  "G1_Caldaia": {
+   "figli": [
+    "G1_Portellone"
+   ],
+   "max": [
+    0.614,
+    3.0,
+    0.995
+   ],
+   "mesh": 2,
+   "min": [
+    -0.614,
+    0.0,
+    -0.958
+   ],
+   "superfici": 18,
+   "trasformata_radice": false,
+   "tri": 8788
+  },
+  "G1_Pompe": {
+   "figli": [],
+   "max": [
+    0.7,
+    2.629,
+    0.37
+   ],
+   "mesh": 1,
+   "min": [
+    -0.7,
+    0.0,
+    -0.3
+   ],
+   "superfici": 6,
+   "trasformata_radice": false,
+   "tri": 8772
+  },
+  "G1_Tubazione": {
+   "figli": [],
+   "max": [
+    1.0,
+    3.0,
+    0.32
+   ],
+   "mesh": 1,
+   "min": [
+    -1.0,
+    2.392,
+    -0.32
+   ],
+   "superfici": 4,
+   "trasformata_radice": false,
+   "tri": 1820
+  },
+  "G1_VasoEspansione": {
+   "figli": [],
+   "max": [
+    0.432,
+    2.629,
+    0.439
+   ],
+   "mesh": 1,
+   "min": [
+    -0.432,
+    0.0,
+    -0.432
+   ],
+   "superfici": 7,
+   "trasformata_radice": false,
+   "tri": 2632
+  }
+ },
+ "G2-quadro-generale": {
+  "G2_Contatori": {
+   "figli": [
+    "G2_Volantino"
+   ],
+   "max": [
+    0.898,
+    2.14,
+    0.224
+   ],
+   "mesh": 2,
+   "min": [
+    -0.88,
+    0.0,
+    -0.004
+   ],
+   "superfici": 15,
+   "trasformata_radice": false,
+   "tri": 5376
+  },
+  "G2_Quadro": {
+   "figli": [
+    "G2_Leva",
+    "G2_Porta_1",
+    "G2_Porta_2",
+    "G2_Porta_3"
+   ],
+   "max": [
+    1.223,
+    3.0,
+    0.265
+   ],
+   "mesh": 5,
+   "min": [
+    -0.92,
+    0.0,
+    -0.22
+   ],
+   "superfici": 39,
+   "trasformata_radice": false,
+   "tri": 11052
+  }
+ },
+ "G3-lavanderia": {
+  "G3_AsseDaStiro": {
+   "figli": [
+    "G3_DivisaStiro"
+   ],
+   "max": [
+    0.646,
+    1.052,
+    0.2
+   ],
+   "mesh": 2,
+   "min": [
+    -1.007,
+    0.004,
+    -0.256
+   ],
+   "superfici": 9,
+   "trasformata_radice": false,
+   "tri": 4548
+  },
+  "G3_Essiccatoio": {
+   "figli": [
+    "G3_Filtro",
+    "G3_PanniEssiccatoio_1",
+    "G3_PanniEssiccatoio_2",
+    "G3_SportelloEssiccatoio"
+   ],
+   "max": [
+    0.6,
+    3.0,
+    0.742
+   ],
+   "mesh": 5,
+   "min": [
+    -0.6,
+    0.0,
+    -0.6
+   ],
+   "superfici": 26,
+   "trasformata_radice": false,
+   "tri": 7540
+  },
+  "G3_Lavatrice": {
+   "figli": [
+    "G3_Cassetto",
+    "G3_PanniLavatrice_1",
+    "G3_PanniLavatrice_2",
+    "G3_Sportello"
+   ],
+   "max": [
+    0.5,
+    1.48,
+    0.63
+   ],
+   "mesh": 5,
+   "min": [
+    -0.5,
+    0.0,
+    -0.602
+   ],
+   "superfici": 29,
+   "trasformata_radice": false,
+   "tri": 7822
+  },
+  "G3_Tavolo": {
+   "figli": [
+    "G3_Asciugamano_1",
+    "G3_Asciugamano_2",
+    "G3_Asciugamano_3",
+    "G3_Asciugamano_4",
+    "G3_Asciugamano_5",
+    "G3_Asciugamano_6",
+    "G3_Divisa_1",
+    "G3_Divisa_2",
+    "G3_Divisa_3",
+    "G3_Divisa_4",
+    "G3_Divisa_5",
+    "G3_DivisaCuoco_1",
+    "G3_DivisaCuoco_2",
+    "G3_DivisaCuoco_3",
+    "G3_DivisaCuoco_4",
+    "G3_Lenzuolo_1",
+    "G3_Lenzuolo_2",
+    "G3_Lenzuolo_3",
+    "G3_Lenzuolo_4",
+    "G3_Lenzuolo_5",
+    "G3_Lenzuolo_6",
+    "G3_Lenzuolo_7",
+    "G3_LenzuoloAperto",
+    "G3_ScortaCoperte",
+    "G3_ScortaLenzuola"
+   ],
+   "max": [
+    1.5,
+    1.219,
+    0.66
+   ],
+   "mesh": 26,
+   "min": [
+    -1.5,
+    0.0,
+    -0.6
+   ],
+   "superfici": 28,
+   "trasformata_radice": false,
+   "tri": 7124
+  }
+ },
+ "G4-scaffale-pulito": {
+  "G4_Armadio": {
+   "figli": [
+    "G4_AntaD",
+    "G4_AntaS"
+   ],
+   "max": [
+    0.614,
+    2.09,
+    0.325
+   ],
+   "mesh": 3,
+   "min": [
+    -0.614,
+    0.0,
+    -0.26
+   ],
+   "superfici": 24,
+   "trasformata_radice": false,
+   "tri": 8238
+  },
+  "G4_Scaffale": {
+   "figli": [
+    "G4_Asciugamani_1",
+    "G4_Asciugamani_2",
+    "G4_Asciugamani_3",
+    "G4_Coperte",
+    "G4_DiviseCuoco_1",
+    "G4_DiviseCuoco_2",
+    "G4_DiviseCuoco_3",
+    "G4_DiviseDetenuto_1",
+    "G4_DiviseDetenuto_2",
+    "G4_DiviseDetenuto_3",
+    "G4_DiviseLavorante_1",
+    "G4_DiviseLavorante_2",
+    "G4_DiviseLavorante_3",
+    "G4_Lenzuola_1",
+    "G4_Lenzuola_2"
+   ],
+   "max": [
+    1.06,
+    2.0,
+    0.235
+   ],
+   "mesh": 16,
+   "min": [
+    -1.06,
+    0.0,
+    -0.235
+   ],
+   "superfici": 22,
+   "trasformata_radice": false,
+   "tri": 8416
+  }
+ },
+ "G5-deposito": {
+  "G5_Brande": {
+   "figli": [],
+   "max": [
+    0.971,
+    0.441,
+    0.457
+   ],
+   "mesh": 1,
+   "min": [
+    -1.011,
+    0.0,
+    -0.457
+   ],
+   "superfici": 4,
+   "trasformata_radice": false,
+   "tri": 4844
+  },
+  "G5_Coperte": {
+   "figli": [
+    "G5_Lenzuola"
+   ],
+   "max": [
+    0.281,
+    0.46,
+    0.219
+   ],
+   "mesh": 2,
+   "min": [
+    -0.297,
+    0.0,
+    -0.215
+   ],
+   "superfici": 5,
+   "trasformata_radice": false,
+   "tri": 888
+  },
+  "G5_Ferramenta": {
+   "figli": [
+    "G5_CoperchioCassetta"
+   ],
+   "max": [
+    0.44,
+    0.202,
+    0.19
+   ],
+   "mesh": 2,
+   "min": [
+    -0.44,
+    -0.004,
+    -0.209
+   ],
+   "superfici": 15,
+   "trasformata_radice": false,
+   "tri": 5732
+  },
+  "G5_Latta": {
+   "figli": [],
+   "max": [
+    0.111,
+    0.173,
+    0.103
+   ],
+   "mesh": 1,
+   "min": [
+    -0.111,
+    -0.105,
+    -0.103
+   ],
+   "superfici": 5,
+   "trasformata_radice": false,
+   "tri": 1848
+  },
+  "G5_Scaffalatura": {
+   "figli": [],
+   "max": [
+    1.025,
+    2.22,
+    0.27
+   ],
+   "mesh": 1,
+   "min": [
+    -1.025,
+    0.0,
+    -0.27
+   ],
+   "superfici": 6,
+   "trasformata_radice": false,
+   "tri": 4960
+  }
+ },
+ "G6-scala-a-pioli": {
+  "G6_Ganci": {
+   "figli": [
+    "G6_Scala"
+   ],
+   "max": [
+    1.505,
+    1.952,
+    0.165
+   ],
+   "mesh": 2,
+   "min": [
+    -1.505,
+    1.37,
+    0.0
+   ],
+   "superfici": 7,
+   "trasformata_radice": false,
+   "tri": 2932
+  }
+ },
+ "G7-gruppo-elettrogeno": {
+  "G7_Cisterna": {
+   "figli": [
+    "G7_Volantino"
+   ],
+   "max": [
+    1.07,
+    2.985,
+    1.552
+   ],
+   "mesh": 2,
+   "min": [
+    -1.07,
+    0.0,
+    -1.07
+   ],
+   "superfici": 11,
+   "trasformata_radice": false,
+   "tri": 5940
+  },
+  "G7_Gruppo": {
+   "figli": [
+    "G7_Sportello"
+   ],
+   "max": [
+    2.0,
+    3.0,
+    0.75
+   ],
+   "mesh": 2,
+   "min": [
+    -2.0,
+    -0.001,
+    -0.894
+   ],
+   "superfici": 26,
+   "trasformata_radice": false,
+   "tri": 13354
+  }
+ },
+ "G8-pompe-sollevamento": {
+  "G8_Pompe": {
+   "figli": [
+    "G8_Sportello"
+   ],
+   "max": [
+    0.525,
+    2.525,
+    0.15
+   ],
+   "mesh": 2,
+   "min": [
+    -0.525,
+    -0.9,
+    -0.87
+   ],
+   "superfici": 30,
+   "trasformata_radice": false,
+   "tri": 4825
+  },
+  "G8_Pozzetto": {
+   "figli": [
+    "G8_Grigliato"
+   ],
+   "max": [
+    0.97,
+    0.02,
+    0.62
+   ],
+   "mesh": 2,
+   "min": [
+    -0.97,
+    -1.02,
+    -0.62
+   ],
+   "superfici": 8,
+   "trasformata_radice": false,
+   "tri": 1298
+  }
+ },
+ "H1-cortile": {
+  "H1_Fontanella": {
+   "figli": [],
+   "max": [
+    0.3,
+    1.0,
+    0.3
+   ],
+   "mesh": 1,
+   "min": [
+    -0.3,
+    0.0,
+    -0.3
+   ],
+   "superfici": 6,
+   "trasformata_radice": false,
+   "tri": 2186
+  },
+  "H1_Porta": {
+   "figli": [],
+   "max": [
+    1.61,
+    2.083,
+    0.48
+   ],
+   "mesh": 1,
+   "min": [
+    -1.61,
+    0.0,
+    -0.52
+   ],
+   "superfici": 6,
+   "trasformata_radice": false,
+   "tri": 2964
+  },
+  "H1_Tettoia": {
+   "figli": [],
+   "max": [
+    3.15,
+    2.922,
+    2.395
+   ],
+   "mesh": 1,
+   "min": [
+    -3.15,
+    0.0,
+    -2.52
+   ],
+   "superfici": 6,
+   "trasformata_radice": false,
+   "tri": 4504
+  }
+ },
+ "H2-uta-camino": {
+  "H2_Camino": {
+   "figli": [
+    "H2_Sportello"
+   ],
+   "max": [
+    0.665,
+    2.32,
+    0.665
+   ],
+   "mesh": 2,
+   "min": [
+    -0.665,
+    0.0,
+    -0.665
+   ],
+   "superfici": 10,
+   "trasformata_radice": false,
+   "tri": 4812
+  },
+  "H2_UTA": {
+   "figli": [
+    "H2_Portina_1",
+    "H2_Portina_2"
+   ],
+   "max": [
+    1.657,
+    2.075,
+    0.875
+   ],
+   "mesh": 3,
+   "min": [
+    -1.522,
+    -0.02,
+    -0.835
+   ],
+   "superfici": 19,
+   "trasformata_radice": false,
+   "tri": 11756
+  }
+ },
+ "H3-impianti-tetto": {
+  "H3_Antenna": {
+   "figli": [],
+   "max": [
+    1.419,
+    5.8,
+    1.62
+   ],
+   "mesh": 1,
+   "min": [
+    -1.419,
+    0.0,
+    -0.87
+   ],
+   "superfici": 9,
+   "trasformata_radice": false,
+   "tri": 2624
+  },
+  "H3_Fotovoltaico": {
+   "figli": [],
+   "max": [
+    1.015,
+    1.89,
+    1.659
+   ],
+   "mesh": 1,
+   "min": [
+    -1.015,
+    0.0,
+    -1.629
+   ],
+   "superfici": 7,
+   "trasformata_radice": false,
+   "tri": 2628
+  },
+  "H3_Parabola": {
+   "figli": [],
+   "max": [
+    0.62,
+    1.744,
+    0.55
+   ],
+   "mesh": 1,
+   "min": [
+    -0.62,
+    0.0,
+    -0.55
+   ],
+   "superfici": 7,
+   "trasformata_radice": false,
+   "tri": 2864
+  },
+  "H3_Serbatoio": {
+   "figli": [
+    "H3_Coperchio"
+   ],
+   "max": [
+    1.25,
+    2.774,
+    1.404
+   ],
+   "mesh": 2,
+   "min": [
+    -1.1,
+    0.0,
+    -1.07
+   ],
+   "superfici": 12,
+   "trasformata_radice": false,
+   "tri": 6888
+  }
+ },
+ "H4-altana-faro": {
+  "H4_Altana": {
+   "figli": [
+    "H4_Faro",
+    "H4_Porta"
+   ],
+   "max": [
+    1.67,
+    4.815,
+    1.67
+   ],
+   "mesh": 3,
+   "min": [
+    -1.67,
+    0.0,
+    -2.04
+   ],
+   "superfici": 24,
+   "trasformata_radice": false,
+   "tri": 8348
+  },
+  "H4_Piedistallo": {
+   "figli": [
+    "H4_FaroPalo"
+   ],
+   "max": [
+    0.43,
+    2.095,
+    0.34
+   ],
+   "mesh": 2,
+   "min": [
+    -0.43,
+    0.0,
+    -0.42
+   ],
+   "superfici": 10,
+   "trasformata_radice": false,
+   "tri": 3880
+  }
+ },
+ "H5-strada": {
+  "H5_Divieto": {
+   "figli": [],
+   "max": [
+    0.305,
+    2.68,
+    0.122
+   ],
+   "mesh": 1,
+   "min": [
+    -0.305,
+    0.0,
+    -0.078
+   ],
+   "superfici": 6,
+   "trasformata_radice": false,
+   "tri": 1436
+  },
+  "H5_Lampione": {
+   "figli": [
+    "H5_Portello"
+   ],
+   "max": [
+    0.22,
+    6.661,
+    2.05
+   ],
+   "mesh": 2,
+   "min": [
+    -0.22,
+    -0.02,
+    -0.22
+   ],
+   "superfici": 10,
+   "trasformata_radice": false,
+   "tri": 1704
+  },
+  "H5_Marciapiede": {
+   "figli": [],
+   "max": [
+    1.0,
+    0.158,
+    0.9
+   ],
+   "mesh": 1,
+   "min": [
+    -1.0,
+    0.0,
+    -0.9
+   ],
+   "superfici": 3,
+   "trasformata_radice": false,
+   "tri": 300
+  },
+  "H5_Pericolo": {
+   "figli": [],
+   "max": [
+    0.361,
+    2.616,
+    0.117
+   ],
+   "mesh": 1,
+   "min": [
+    -0.361,
+    0.0,
+    -0.078
+   ],
+   "superfici": 7,
+   "trasformata_radice": false,
+   "tri": 924
+  },
+  "H5_SensoUnico": {
+   "figli": [],
+   "max": [
+    0.405,
+    2.53,
+    0.118
+   ],
+   "mesh": 1,
+   "min": [
+    -0.405,
+    0.0,
+    -0.078
+   ],
+   "superfici": 6,
+   "trasformata_radice": false,
+   "tri": 1140
+  },
+  "H5_Strada": {
+   "figli": [],
+   "max": [
+    1.0,
+    0.004,
+    1.75
+   ],
+   "mesh": 1,
+   "min": [
+    -1.0,
+    -0.12,
+    -1.75
+   ],
+   "superfici": 3,
+   "trasformata_radice": false,
+   "tri": 132
+  }
+ },
+ "H6-cortile-campo": {
+  "H6_Pallone": {
+   "figli": [],
+   "max": [
+    0.11,
+    0.11,
+    0.11
+   ],
+   "mesh": 1,
+   "min": [
+    -0.11,
+    -0.11,
+    -0.11
+   ],
+   "superfici": 2,
+   "trasformata_radice": false,
+   "tri": 720
+  },
+  "H6_Righe": {
+   "figli": [],
+   "max": [
+    8.0,
+    0.002,
+    5.0
+   ],
+   "mesh": 1,
+   "min": [
+    -8.0,
+    0.002,
+    -5.0
+   ],
+   "superfici": 1,
+   "trasformata_radice": false,
+   "tri": 220
+  },
+  "H6_Sbarra": {
+   "figli": [],
+   "max": [
+    2.14,
+    2.356,
+    0.14
+   ],
+   "mesh": 1,
+   "min": [
+    -1.14,
+    0.0,
+    -0.14
+   ],
+   "superfici": 4,
+   "trasformata_radice": false,
+   "tri": 1034
+  }
+ },
+ "I1-telecamera": {
+  "I1_Staffa": {
+   "figli": [
+    "I1_Testa"
+   ],
+   "max": [
+    0.075,
+    0.168,
+    0.0
+   ],
+   "mesh": 2,
+   "min": [
+    -0.075,
+    -0.085,
+    -0.445
+   ],
+   "superfici": 9,
+   "trasformata_radice": false,
+   "tri": 3780
+  }
+ },
+ "I2-lettore-badge": {
+  "I2_Citofono": {
+   "figli": [],
+   "max": [
+    0.065,
+    0.12,
+    0.031
+   ],
+   "mesh": 1,
+   "min": [
+    -0.065,
+    -0.12,
+    0.0
+   ],
+   "superfici": 6,
+   "trasformata_radice": false,
+   "tri": 956
+  },
+  "I2_LettoreBadge": {
+   "figli": [],
+   "max": [
+    0.05,
+    0.085,
+    0.043
+   ],
+   "mesh": 1,
+   "min": [
+    -0.05,
+    -0.085,
+    0.0
+   ],
+   "superfici": 6,
+   "trasformata_radice": false,
+   "tri": 916
+  },
+  "I2_SerraturaElettrica": {
+   "figli": [
+    "I2_Scrocco"
+   ],
+   "max": [
+    0.198,
+    0.272,
+    0.085
+   ],
+   "mesh": 2,
+   "min": [
+    -0.15,
+    -0.075,
+    -0.009
+   ],
+   "superfici": 9,
+   "trasformata_radice": false,
+   "tri": 1260
+  }
+ },
+ "I3-luci-sirena": {
+  "I3_LampadaEmergenza": {
+   "figli": [],
+   "max": [
+    0.17,
+    0.065,
+    0.07
+   ],
+   "mesh": 1,
+   "min": [
+    -0.17,
+    -0.065,
+    0.0
+   ],
+   "superfici": 6,
+   "trasformata_radice": false,
+   "tri": 920
+  },
+  "I3_Neon": {
+   "figli": [],
+   "max": [
+    0.65,
+    0.0,
+    0.102
+   ],
+   "mesh": 1,
+   "min": [
+    -0.65,
+    -0.145,
+    -0.102
+   ],
+   "superfici": 6,
+   "trasformata_radice": false,
+   "tri": 1552
+  },
+  "I3_Sirena": {
+   "figli": [],
+   "max": [
+    0.13,
+    0.215,
+    0.115
+   ],
+   "mesh": 1,
+   "min": [
+    -0.13,
+    -0.234,
+    -0.007
+   ],
+   "superfici": 5,
+   "trasformata_radice": false,
+   "tri": 1526
+  }
+ },
+ "I4-estintore-cartelli": {
+  "I4_Bacheca": {
+   "figli": [],
+   "max": [
+    0.47,
+    0.32,
+    0.033
+   ],
+   "mesh": 1,
+   "min": [
+    -0.47,
+    -0.32,
+    0.0
+   ],
+   "superfici": 12,
+   "trasformata_radice": false,
+   "tri": 1584
+  },
+  "I4_CartelloDivietoFumo": {
+   "figli": [],
+   "max": [
+    0.125,
+    0.165,
+    0.015
+   ],
+   "mesh": 1,
+   "min": [
+    -0.125,
+    -0.165,
+    0.0
+   ],
+   "superfici": 4,
+   "trasformata_radice": false,
+   "tri": 1576
+  },
+  "I4_CartelloEstintore": {
+   "figli": [],
+   "max": [
+    0.125,
+    0.125,
+    0.017
+   ],
+   "mesh": 1,
+   "min": [
+    -0.125,
+    -0.125,
+    0.0
+   ],
+   "superfici": 2,
+   "trasformata_radice": false,
+   "tri": 648
+  },
+  "I4_CartelloUscita": {
+   "figli": [],
+   "max": [
+    0.2,
+    0.1,
+    0.026
+   ],
+   "mesh": 1,
+   "min": [
+    -0.2,
+    -0.1,
+    0.0
+   ],
+   "superfici": 2,
+   "trasformata_radice": false,
+   "tri": 812
+  },
+  "I4_Cestino": {
+   "figli": [],
+   "max": [
+    0.177,
+    0.485,
+    0.177
+   ],
+   "mesh": 1,
+   "min": [
+    -0.177,
+    0.0,
+    -0.177
+   ],
+   "superfici": 3,
+   "trasformata_radice": false,
+   "tri": 1208
+  },
+  "I4_Estintore": {
+   "figli": [],
+   "max": [
+    0.091,
+    0.634,
+    0.09
+   ],
+   "mesh": 1,
+   "min": [
+    -0.089,
+    0.0,
+    -0.135
+   ],
+   "superfici": 13,
+   "trasformata_radice": false,
+   "tri": 1700
+  }
+ },
+ "L1-chiave": {
+  "L1_Chiave": {
+   "figli": [],
+   "max": [
+    0.235,
+    0.024,
+    0.053
+   ],
+   "mesh": 1,
+   "min": [
+    -0.265,
+    -0.024,
+    -0.086
+   ],
+   "superfici": 4,
+   "trasformata_radice": false,
+   "tri": 2944
+  }
+ },
+ "L10-detersivi": {
+  "L10_Ammoniaca": {
+   "figli": [],
+   "max": [
+    0.044,
+    0.124,
+    0.045
+   ],
+   "mesh": 1,
+   "min": [
+    -0.044,
+    -0.124,
+    -0.045
+   ],
+   "superfici": 6,
+   "trasformata_radice": false,
+   "tri": 2424
+  },
+  "L10_Candeggina": {
+   "figli": [],
+   "max": [
+    0.065,
+    0.137,
+    0.04
+   ],
+   "mesh": 1,
+   "min": [
+    -0.065,
+    -0.137,
+    -0.04
+   ],
+   "superfici": 6,
+   "trasformata_radice": false,
+   "tri": 2544
+  }
+ },
+ "L11-coltello": {
+  "L11_Coltello": {
+   "figli": [],
+   "max": [
+    0.168,
+    0.009,
+    0.028
+   ],
+   "mesh": 1,
+   "min": [
+    -0.168,
+    -0.009,
+    -0.028
+   ],
+   "superfici": 4,
+   "trasformata_radice": false,
+   "tri": 1548
+  }
+ },
+ "L12-mensa-spaccio": {
+  "L12_Caffe": {
+   "figli": [],
+   "max": [
+    0.064,
+    0.101,
+    0.047
+   ],
+   "mesh": 1,
+   "min": [
+    -0.064,
+    -0.101,
+    -0.047
+   ],
+   "superfici": 4,
+   "trasformata_radice": false,
+   "tri": 1656
+  },
+  "L12_Posate": {
+   "figli": [],
+   "max": [
+    0.087,
+    0.006,
+    0.051
+   ],
+   "mesh": 1,
+   "min": [
+    -0.087,
+    -0.006,
+    -0.051
+   ],
+   "superfici": 2,
+   "trasformata_radice": false,
+   "tri": 1712
+  },
+  "L12_Sigarette": {
+   "figli": [],
+   "max": [
+    0.055,
+    0.088,
+    0.051
+   ],
+   "mesh": 1,
+   "min": [
+    -0.055,
+    -0.088,
+    -0.051
+   ],
+   "superfici": 5,
+   "trasformata_radice": false,
+   "tri": 2228
+  },
+  "L12_Vassoio": {
+   "figli": [],
+   "max": [
+    0.23,
+    0.013,
+    0.17
+   ],
+   "mesh": 1,
+   "min": [
+    -0.23,
+    -0.013,
+    -0.17
+   ],
+   "superfici": 1,
+   "trasformata_radice": false,
+   "tri": 690
+  }
+ },
+ "L13-divise": {
+  "L13_CamiceMedico": {
+   "figli": [],
+   "max": [
+    0.153,
+    0.033,
+    0.12
+   ],
+   "mesh": 1,
+   "min": [
+    -0.153,
+    -0.033,
+    -0.12
+   ],
+   "superfici": 7,
+   "trasformata_radice": false,
+   "tri": 4112
+  },
+  "L13_DivisaAgente": {
+   "figli": [],
+   "max": [
+    0.153,
+    0.072,
+    0.125
+   ],
+   "mesh": 1,
+   "min": [
+    -0.153,
+    -0.072,
+    -0.125
+   ],
+   "superfici": 5,
+   "trasformata_radice": false,
+   "tri": 4720
+  },
+  "L13_DivisaCuoco": {
+   "figli": [],
+   "max": [
+    0.153,
+    0.124,
+    0.128
+   ],
+   "mesh": 1,
+   "min": [
+    -0.153,
+    -0.124,
+    -0.128
+   ],
+   "superfici": 2,
+   "trasformata_radice": false,
+   "tri": 4106
+  },
+  "L13_DivisaLavorante": {
+   "figli": [],
+   "max": [
+    0.153,
+    0.046,
+    0.12
+   ],
+   "mesh": 1,
+   "min": [
+    -0.153,
+    -0.046,
+    -0.12
+   ],
+   "superfici": 6,
+   "trasformata_radice": false,
+   "tri": 4212
+  }
+ },
+ "L14-corda-calata": {
+  "L14_Corda3m": {
+   "figli": [],
+   "max": [
+    0.406,
+    0.087,
+    0.376
+   ],
+   "mesh": 1,
+   "min": [
+    -0.089,
+    -3.503,
+    -0.05
+   ],
+   "superfici": 2,
+   "trasformata_radice": false,
+   "tri": 2220
+  },
+  "L14_Corda7m": {
+   "figli": [],
+   "max": [
+    0.392,
+    0.087,
+    0.381
+   ],
+   "mesh": 1,
+   "min": [
+    -0.104,
+    -7.003,
+    -0.061
+   ],
+   "superfici": 2,
+   "trasformata_radice": false,
+   "tri": 3716
+  },
+  "L14_Rampino": {
+   "figli": [],
+   "max": [
+    0.281,
+    0.118,
+    0.133
+   ],
+   "mesh": 1,
+   "min": [
+    -0.281,
+    -0.118,
+    -0.133
+   ],
+   "superfici": 4,
+   "trasformata_radice": false,
+   "tri": 1342
+  }
+ },
+ "L15-mazzo-chiavi": {
+  "L15_MazzoMagazziniere": {
+   "figli": [],
+   "max": [
+    0.218,
+    0.011,
+    0.217
+   ],
+   "mesh": 1,
+   "min": [
+    -0.218,
+    -0.011,
+    -0.217
+   ],
+   "superfici": 7,
+   "trasformata_radice": false,
+   "tri": 1776
+  },
+  "L15_MazzoRiserva": {
+   "figli": [],
+   "max": [
+    0.266,
+    0.011,
+    0.244
+   ],
+   "mesh": 1,
+   "min": [
+    -0.266,
+    -0.01,
+    -0.244
+   ],
+   "superfici": 8,
+   "trasformata_radice": false,
+   "tri": 2386
+  },
+  "L15_MazzoTecnico": {
+   "figli": [],
+   "max": [
+    0.141,
+    0.008,
+    0.099
+   ],
+   "mesh": 1,
+   "min": [
+    -0.141,
+    -0.008,
+    -0.099
+   ],
+   "superfici": 7,
+   "trasformata_radice": false,
+   "tri": 1504
+  }
+ },
+ "L16-pranzi-al-sacco": {
+  "L16_BorsaFrigo": {
+   "figli": [],
+   "max": [
+    0.122,
+    0.271,
+    0.085
+   ],
+   "mesh": 1,
+   "min": [
+    -0.122,
+    0.0,
+    -0.085
+   ],
+   "superfici": 4,
+   "trasformata_radice": false,
+   "tri": 852
+  },
+  "L16_Bottiglietta": {
+   "figli": [],
+   "max": [
+    0.035,
+    0.22,
+    0.036
+   ],
+   "mesh": 1,
+   "min": [
+    -0.035,
+    0.0,
+    -0.036
+   ],
+   "superfici": 3,
+   "trasformata_radice": false,
+   "tri": 566
+  },
+  "L16_Panino": {
+   "figli": [],
+   "max": [
+    0.104,
+    0.089,
+    0.06
+   ],
+   "mesh": 1,
+   "min": [
+    -0.104,
+    0.0,
+    -0.06
+   ],
+   "superfici": 4,
+   "trasformata_radice": false,
+   "tri": 838
+  },
+  "L16_Sacchetto": {
+   "figli": [],
+   "max": [
+    0.083,
+    0.228,
+    0.053
+   ],
+   "mesh": 1,
+   "min": [
+    -0.083,
+    0.0,
+    -0.053
+   ],
+   "superfici": 3,
+   "trasformata_radice": false,
+   "tri": 617
+  },
+  "L16_Schiscetta": {
+   "figli": [],
+   "max": [
+    0.104,
+    0.078,
+    0.074
+   ],
+   "mesh": 1,
+   "min": [
+    -0.104,
+    0.0,
+    -0.074
+   ],
+   "superfici": 6,
+   "trasformata_radice": false,
+   "tri": 727
+  }
+ },
+ "L17-cibo-scaduto": {
+  "L17_Formaggio": {
+   "figli": [],
+   "max": [
+    0.063,
+    0.079,
+    0.041
+   ],
+   "mesh": 1,
+   "min": [
+    -0.063,
+    0.0,
+    -0.041
+   ],
+   "superfici": 6,
+   "trasformata_radice": false,
+   "tri": 1168
+  },
+  "L17_Insalata": {
+   "figli": [],
+   "max": [
+    0.09,
+    0.053,
+    0.129
+   ],
+   "mesh": 1,
+   "min": [
+    -0.09,
+    0.0,
+    -0.129
+   ],
+   "superfici": 7,
+   "trasformata_radice": false,
+   "tri": 1035
+  },
+  "L17_Latte": {
+   "figli": [],
+   "max": [
+    0.052,
+    0.258,
+    0.045
+   ],
+   "mesh": 1,
+   "min": [
+    -0.052,
+    0.0,
+    -0.045
+   ],
+   "superfici": 5,
+   "trasformata_radice": false,
+   "tri": 636
+  },
+  "L17_Limone": {
+   "figli": [],
+   "max": [
+    0.045,
+    0.058,
+    0.045
+   ],
+   "mesh": 1,
+   "min": [
+    -0.045,
+    0.0,
+    -0.045
+   ],
+   "superfici": 7,
+   "trasformata_radice": false,
+   "tri": 836
+  },
+  "L17_Vaschetta": {
+   "figli": [],
+   "max": [
+    0.086,
+    0.142,
+    0.064
+   ],
+   "mesh": 1,
+   "min": [
+    -0.086,
+    0.0,
+    -0.064
+   ],
+   "superfici": 6,
+   "trasformata_radice": false,
+   "tri": 1080
+  },
+  "L17_Yogurt": {
+   "figli": [],
+   "max": [
+    0.067,
+    0.152,
+    0.054
+   ],
+   "mesh": 1,
+   "min": [
+    -0.067,
+    0.0,
+    -0.054
+   ],
+   "superfici": 6,
+   "trasformata_radice": false,
+   "tri": 1058
+  }
+ },
+ "L18-biancheria": {
+  "L18_Asciugamano": {
+   "figli": [],
+   "max": [
+    0.18,
+    0.06,
+    0.149
+   ],
+   "mesh": 1,
+   "min": [
+    -0.18,
+    0.0,
+    -0.15
+   ],
+   "superfici": 2,
+   "trasformata_radice": false,
+   "tri": 84
+  },
+  "L18_Coperta": {
+   "figli": [],
+   "max": [
+    0.23,
+    0.1,
+    0.18
+   ],
+   "mesh": 1,
+   "min": [
+    -0.23,
+    0.0,
+    -0.178
+   ],
+   "superfici": 2,
+   "trasformata_radice": false,
+   "tri": 132
+  },
+  "L18_Cuscino": {
+   "figli": [],
+   "max": [
+    0.3,
+    0.123,
+    0.212
+   ],
+   "mesh": 1,
+   "min": [
+    -0.3,
+    0.0,
+    -0.212
+   ],
+   "superfici": 2,
+   "trasformata_radice": false,
+   "tri": 384
+  },
+  "L18_Fagotto": {
+   "figli": [],
+   "max": [
+    0.298,
+    0.447,
+    0.3
+   ],
+   "mesh": 1,
+   "min": [
+    -0.271,
+    0.0,
+    -0.248
+   ],
+   "superfici": 3,
+   "trasformata_radice": false,
+   "tri": 652
+  },
+  "L18_Lenzuolo": {
+   "figli": [],
+   "max": [
+    0.2,
+    0.05,
+    0.15
+   ],
+   "mesh": 1,
+   "min": [
+    -0.2,
+    0.0,
+    -0.149
+   ],
+   "superfici": 2,
+   "trasformata_radice": false,
+   "tri": 132
+  },
+  "L18_LenzuoloSporco": {
+   "figli": [],
+   "max": [
+    0.362,
+    0.304,
+    0.187
+   ],
+   "mesh": 1,
+   "min": [
+    -0.225,
+    0.0,
+    -0.19
+   ],
+   "superfici": 1,
+   "trasformata_radice": false,
+   "tri": 764
+  }
+ },
+ "L2-badge-e-pass": {
+  "L2_BadgeAgente": {
+   "figli": [],
+   "max": [
+    0.054,
+    0.007,
+    0.143
+   ],
+   "mesh": 1,
+   "min": [
+    -0.054,
+    -0.007,
+    -0.143
+   ],
+   "superfici": 12,
+   "trasformata_radice": false,
+   "tri": 2936
+  },
+  "L2_BadgeCivile": {
+   "figli": [],
+   "max": [
+    0.054,
+    0.005,
+    0.113
+   ],
+   "mesh": 1,
+   "min": [
+    -0.054,
+    -0.005,
+    -0.113
+   ],
+   "superfici": 10,
+   "trasformata_radice": false,
+   "tri": 2292
+  },
+  "L2_PassFalso": {
+   "figli": [],
+   "max": [
+    0.06,
+    0.005,
+    0.097
+   ],
+   "mesh": 1,
+   "min": [
+    -0.06,
+    -0.005,
+    -0.097
+   ],
+   "superfici": 6,
+   "trasformata_radice": false,
+   "tri": 1796
+  },
+  "L2_PassVisitatore": {
+   "figli": [],
+   "max": [
+    0.054,
+    0.005,
+    0.113
+   ],
+   "mesh": 1,
+   "min": [
+    -0.054,
+    -0.005,
+    -0.113
+   ],
+   "superfici": 6,
+   "trasformata_radice": false,
+   "tri": 1646
+  }
+ },
+ "L3-attrezzi": {
+  "L3_Cacciavite": {
+   "figli": [],
+   "max": [
+    0.111,
+    0.018,
+    0.018
+   ],
+   "mesh": 1,
+   "min": [
+    -0.111,
+    -0.018,
+    -0.018
+   ],
+   "superfici": 4,
+   "trasformata_radice": false,
+   "tri": 684
+  },
+  "L3_ChiaveGrezza": {
+   "figli": [],
+   "max": [
+    0.181,
+    0.024,
+    0.068
+   ],
+   "mesh": 1,
+   "min": [
+    -0.181,
+    -0.024,
+    -0.068
+   ],
+   "superfici": 2,
+   "trasformata_radice": false,
+   "tri": 1328
+  },
+  "L3_Lima": {
+   "figli": [],
+   "max": [
+    0.164,
+    0.016,
+    0.016
+   ],
+   "mesh": 1,
+   "min": [
+    -0.164,
+    -0.016,
+    -0.016
+   ],
+   "superfici": 4,
+   "trasformata_radice": false,
+   "tri": 768
+  },
+  "L3_Seghetto": {
+   "figli": [],
+   "max": [
+    0.264,
+    0.015,
+    0.103
+   ],
+   "mesh": 1,
+   "min": [
+    -0.264,
+    -0.015,
+    -0.103
+   ],
+   "superfici": 5,
+   "trasformata_radice": false,
+   "tri": 2512
+  },
+  "L3_Tronchese": {
+   "figli": [],
+   "max": [
+    0.236,
+    0.017,
+    0.076
+   ],
+   "mesh": 1,
+   "min": [
+    -0.236,
+    -0.017,
+    -0.076
+   ],
+   "superfici": 4,
+   "trasformata_radice": false,
+   "tri": 1732
+  }
+ },
+ "L4-corda-filo-vernice": {
+  "L4_CordaLenzuola": {
+   "figli": [],
+   "max": [
+    0.245,
+    0.043,
+    0.257
+   ],
+   "mesh": 1,
+   "min": [
+    -0.245,
+    -0.043,
+    -0.257
+   ],
+   "superfici": 2,
+   "trasformata_radice": false,
+   "tri": 4424
+  },
+  "L4_FilDiFerro": {
+   "figli": [],
+   "max": [
+    0.119,
+    0.013,
+    0.139
+   ],
+   "mesh": 1,
+   "min": [
+    -0.119,
+    -0.013,
+    -0.139
+   ],
+   "superfici": 2,
+   "trasformata_radice": false,
+   "tri": 1784
+  },
+  "L4_Vernice": {
+   "figli": [],
+   "max": [
+    0.102,
+    0.147,
+    0.093
+   ],
+   "mesh": 1,
+   "min": [
+    -0.102,
+    -0.147,
+    -0.093
+   ],
+   "superfici": 7,
+   "trasformata_radice": false,
+   "tri": 3614
+  }
+ },
+ "L5-libro-scavato": {
+  "L5_Libro": {
+   "figli": [
+    "L5_Contenuto",
+    "L5_Copertina"
+   ],
+   "max": [
+    0.085,
+    0.026,
+    0.12
+   ],
+   "mesh": 3,
+   "min": [
+    -0.089,
+    -0.025,
+    -0.12
+   ],
+   "superfici": 8,
+   "trasformata_radice": false,
+   "tri": 3502
+  }
+ },
+ "L6-sonnifero-caffe": {
+  "L6_Caffe": {
+   "figli": [],
+   "max": [
+    0.121,
+    0.059,
+    0.121
+   ],
+   "mesh": 1,
+   "min": [
+    -0.121,
+    -0.059,
+    -0.121
+   ],
+   "superfici": 4,
+   "trasformata_radice": false,
+   "tri": 3016
+  },
+  "L6_Sonnifero": {
+   "figli": [],
+   "max": [
+    0.034,
+    0.1,
+    0.035
+   ],
+   "mesh": 1,
+   "min": [
+    -0.034,
+    -0.1,
+    -0.035
+   ],
+   "superfici": 5,
+   "trasformata_radice": false,
+   "tri": 1640
+  }
+ },
+ "L7-radio-torcia": {
+  "L7_Radio": {
+   "figli": [],
+   "max": [
+    0.151,
+    0.035,
+    0.047
+   ],
+   "mesh": 1,
+   "min": [
+    -0.151,
+    -0.035,
+    -0.047
+   ],
+   "superfici": 8,
+   "trasformata_radice": false,
+   "tri": 2486
+  },
+  "L7_Torcia": {
+   "figli": [],
+   "max": [
+    0.166,
+    0.034,
+    0.037
+   ],
+   "mesh": 1,
+   "min": [
+    -0.166,
+    -0.034,
+    -0.037
+   ],
+   "superfici": 7,
+   "trasformata_radice": false,
+   "tri": 2200
+  }
+ },
+ "L8-documenti": {
+  "L8_Fascicolo": {
+   "figli": [],
+   "max": [
+    0.135,
+    0.01,
+    0.168
+   ],
+   "mesh": 1,
+   "min": [
+    -0.135,
+    -0.01,
+    -0.168
+   ],
+   "superfici": 11,
+   "trasformata_radice": false,
+   "tri": 3804
+  },
+  "L8_Ordine": {
+   "figli": [],
+   "max": [
+    0.105,
+    0.002,
+    0.148
+   ],
+   "mesh": 1,
+   "min": [
+    -0.105,
+    -0.002,
+    -0.148
+   ],
+   "superfici": 5,
+   "trasformata_radice": false,
+   "tri": 2784
+  },
+  "L8_Planimetria": {
+   "figli": [],
+   "max": [
+    0.301,
+    0.032,
+    0.103
+   ],
+   "mesh": 1,
+   "min": [
+    -0.301,
+    -0.032,
+    -0.103
+   ],
+   "superfici": 5,
+   "trasformata_radice": false,
+   "tri": 1960
+  },
+  "L8_Timbro": {
+   "figli": [],
+   "max": [
+    0.04,
+    0.074,
+    0.06
+   ],
+   "mesh": 1,
+   "min": [
+    -0.04,
+    -0.074,
+    -0.06
+   ],
+   "superfici": 5,
+   "trasformata_radice": false,
+   "tri": 1044
+  }
+ },
+ "L9-effetti-personali": {
+  "L9_Orologio": {
+   "figli": [],
+   "max": [
+    0.043,
+    0.014,
+    0.166
+   ],
+   "mesh": 1,
+   "min": [
+    -0.043,
+    -0.014,
+    -0.166
+   ],
+   "superfici": 5,
+   "trasformata_radice": false,
+   "tri": 1768
+  },
+  "L9_Portafogli": {
+   "figli": [],
+   "max": [
+    0.11,
+    0.017,
+    0.098
+   ],
+   "mesh": 1,
+   "min": [
+    -0.11,
+    -0.017,
+    -0.098
+   ],
+   "superfici": 5,
+   "trasformata_radice": false,
+   "tri": 1872
+  },
+  "L9_Sacco": {
+   "figli": [],
+   "max": [
+    0.152,
+    0.212,
+    0.118
+   ],
+   "mesh": 1,
+   "min": [
+    -0.152,
+    -0.212,
+    -0.118
+   ],
+   "superfici": 6,
+   "trasformata_radice": false,
+   "tri": 2692
+  },
+  "L9_Telefono": {
+   "figli": [],
+   "max": [
+    0.055,
+    0.008,
+    0.112
+   ],
+   "mesh": 1,
+   "min": [
+    -0.055,
+    -0.008,
+    -0.112
+   ],
+   "superfici": 10,
+   "trasformata_radice": false,
+   "tri": 1146
+  }
+ },
+ "M1-detenuti": {
+  "M1_Azzurro_Agente": {
+   "figli": [],
+   "max": [
+    0.802,
+    1.7,
+    0.262
+   ],
+   "mesh": 1,
+   "min": [
+    -0.802,
+    0.0,
+    -0.211
+   ],
+   "superfici": 15,
+   "trasformata_radice": false,
+   "tri": 7010
+  },
+  "M1_Azzurro_Cuoco": {
+   "figli": [],
+   "max": [
+    0.802,
+    1.859,
+    0.282
+   ],
+   "mesh": 1,
+   "min": [
+    -0.802,
+    0.0,
+    -0.282
+   ],
+   "superfici": 9,
+   "trasformata_radice": false,
+   "tri": 6298
+  },
+  "M1_Azzurro_Lavorante": {
+   "figli": [],
+   "max": [
+    0.802,
+    1.67,
+    0.244
+   ],
+   "mesh": 1,
+   "min": [
+    -0.802,
+    0.0,
+    -0.166
+   ],
+   "superfici": 10,
+   "trasformata_radice": false,
+   "tri": 5280
+  },
+  "M1_Azzurro_Medico": {
+   "figli": [],
+   "max": [
+    0.802,
+    1.67,
+    0.269
+   ],
+   "mesh": 1,
+   "min": [
+    -0.802,
+    0.0,
+    -0.166
+   ],
+   "superfici": 17,
+   "trasformata_radice": false,
+   "tri": 7024
+  },
+  "M1_Azzurro_Propri": {
+   "figli": [],
+   "max": [
+    0.802,
+    1.693,
+    0.245
+   ],
+   "mesh": 1,
+   "min": [
+    -0.802,
+    0.0,
+    -0.185
+   ],
+   "superfici": 12,
+   "trasformata_radice": false,
+   "tri": 6048
+  },
+  "M1_Giallo_Agente": {
+   "figli": [],
+   "max": [
+    0.833,
+    1.855,
+    0.328
+   ],
+   "mesh": 1,
+   "min": [
+    -0.833,
+    0.0,
+    -0.274
+   ],
+   "superfici": 15,
+   "trasformata_radice": false,
+   "tri": 7802
+  },
+  "M1_Giallo_Cuoco": {
+   "figli": [],
+   "max": [
+    0.833,
+    2.022,
+    0.353
+   ],
+   "mesh": 1,
+   "min": [
+    -0.833,
+    0.0,
+    -0.353
+   ],
+   "superfici": 10,
+   "trasformata_radice": false,
+   "tri": 7006
+  },
+  "M1_Giallo_Lavorante": {
+   "figli": [],
+   "max": [
+    0.833,
+    1.882,
+    0.257
+   ],
+   "mesh": 1,
+   "min": [
+    -0.833,
+    0.0,
+    -0.247
+   ],
+   "superfici": 11,
+   "trasformata_radice": false,
+   "tri": 6496
+  },
+  "M1_Giallo_Medico": {
+   "figli": [],
+   "max": [
+    0.833,
+    1.882,
+    0.257
+   ],
+   "mesh": 1,
+   "min": [
+    -0.833,
+    0.0,
+    -0.247
+   ],
+   "superfici": 15,
+   "trasformata_radice": false,
+   "tri": 7844
+  },
+  "M1_Giallo_Propri": {
+   "figli": [],
+   "max": [
+    0.833,
+    1.882,
+    0.257
+   ],
+   "mesh": 1,
+   "min": [
+    -0.833,
+    0.0,
+    -0.247
+   ],
+   "superfici": 11,
+   "trasformata_radice": false,
+   "tri": 6232
+  },
+  "M1_Rosso_Agente": {
+   "figli": [],
+   "max": [
+    0.948,
+    1.915,
+    0.297
+   ],
+   "mesh": 1,
+   "min": [
+    -0.948,
+    0.0,
+    -0.24
+   ],
+   "superfici": 16,
+   "trasformata_radice": false,
+   "tri": 7702
+  },
+  "M1_Rosso_Cuoco": {
+   "figli": [],
+   "max": [
+    0.948,
+    2.094,
+    0.32
+   ],
+   "mesh": 1,
+   "min": [
+    -0.948,
+    0.0,
+    -0.32
+   ],
+   "superfici": 10,
+   "trasformata_radice": false,
+   "tri": 6922
+  },
+  "M1_Rosso_Lavorante": {
+   "figli": [],
+   "max": [
+    0.948,
+    1.887,
+    0.269
+   ],
+   "mesh": 1,
+   "min": [
+    -0.948,
+    0.0,
+    -0.18
+   ],
+   "superfici": 11,
+   "trasformata_radice": false,
+   "tri": 5884
+  },
+  "M1_Rosso_Medico": {
+   "figli": [],
+   "max": [
+    0.948,
+    1.887,
+    0.269
+   ],
+   "mesh": 1,
+   "min": [
+    -0.948,
+    0.0,
+    -0.19
+   ],
+   "superfici": 16,
+   "trasformata_radice": false,
+   "tri": 7232
+  },
+  "M1_Rosso_Propri": {
+   "figli": [],
+   "max": [
+    0.948,
+    1.887,
+    0.269
+   ],
+   "mesh": 1,
+   "min": [
+    -0.948,
+    0.0,
+    -0.253
+   ],
+   "superfici": 10,
+   "trasformata_radice": false,
+   "tri": 6220
+  },
+  "M1_Verde_Agente": {
+   "figli": [],
+   "max": [
+    0.841,
+    1.817,
+    0.327
+   ],
+   "mesh": 1,
+   "min": [
+    -0.841,
+    0.0,
+    -0.273
+   ],
+   "superfici": 15,
+   "trasformata_radice": false,
+   "tri": 7382
+  },
+  "M1_Verde_Cuoco": {
+   "figli": [],
+   "max": [
+    0.841,
+    1.979,
+    0.351
+   ],
+   "mesh": 1,
+   "min": [
+    -0.841,
+    0.0,
+    -0.351
+   ],
+   "superfici": 9,
+   "trasformata_radice": false,
+   "tri": 6586
+  },
+  "M1_Verde_Lavorante": {
+   "figli": [],
+   "max": [
+    0.841,
+    1.869,
+    0.251
+   ],
+   "mesh": 1,
+   "min": [
+    -0.841,
+    0.0,
+    -0.238
+   ],
+   "superfici": 10,
+   "trasformata_radice": false,
+   "tri": 6012
+  },
+  "M1_Verde_Medico": {
+   "figli": [],
+   "max": [
+    0.841,
+    1.869,
+    0.251
+   ],
+   "mesh": 1,
+   "min": [
+    -0.841,
+    0.0,
+    -0.238
+   ],
+   "superfici": 14,
+   "trasformata_radice": false,
+   "tri": 7648
+  },
+  "M1_Verde_Propri": {
+   "figli": [],
+   "max": [
+    0.841,
+    1.919,
+    0.251
+   ],
+   "mesh": 1,
+   "min": [
+    -0.841,
+    0.0,
+    -0.246
+   ],
+   "superfici": 9,
+   "trasformata_radice": false,
+   "tri": 6732
+  }
+ },
+ "M2-agente": {
+  "M2_Agente": {
+   "figli": [],
+   "max": [
+    0.907,
+    1.84,
+    0.298
+   ],
+   "mesh": 1,
+   "min": [
+    -0.907,
+    0.0,
+    -0.243
+   ],
+   "superfici": 15,
+   "trasformata_radice": false,
+   "tri": 7234
+  }
+ },
+ "M3-personaggi-non-giocanti": {
+  "M3_CapoDArte": {
+   "figli": [],
+   "max": [
+    0.897,
+    1.796,
+    0.254
+   ],
+   "mesh": 1,
+   "min": [
+    -0.897,
+    0.0,
+    -0.18
+   ],
+   "superfici": 12,
+   "trasformata_radice": false,
+   "tri": 7564
+  },
+  "M3_Direttore": {
+   "figli": [],
+   "max": [
+    0.869,
+    1.843,
+    0.26
+   ],
+   "mesh": 1,
+   "min": [
+    -0.869,
+    0.0,
+    -0.19
+   ],
+   "superfici": 9,
+   "trasformata_radice": false,
+   "tri": 6466
+  },
+  "M3_Impiegato": {
+   "figli": [],
+   "max": [
+    0.787,
+    1.7,
+    0.243
+   ],
+   "mesh": 1,
+   "min": [
+    -0.787,
+    0.0,
+    -0.169
+   ],
+   "superfici": 15,
+   "trasformata_radice": false,
+   "tri": 6234
+  },
+  "M3_Medico": {
+   "figli": [],
+   "max": [
+    0.841,
+    1.775,
+    0.251
+   ],
+   "mesh": 1,
+   "min": [
+    -0.841,
+    0.0,
+    -0.178
+   ],
+   "superfici": 16,
+   "trasformata_radice": false,
+   "tri": 7294
+  },
+  "M3_Tecnico": {
+   "figli": [],
+   "max": [
+    0.897,
+    1.822,
+    0.336
+   ],
+   "mesh": 1,
+   "min": [
+    -0.897,
+    0.0,
+    -0.196
+   ],
+   "superfici": 16,
+   "trasformata_radice": false,
+   "tri": 7764
+  },
+  "M3_Visitatrice": {
+   "figli": [],
+   "max": [
+    0.765,
+    1.681,
+    0.237
+   ],
+   "mesh": 1,
+   "min": [
+    -0.765,
+    0.0,
+    -0.174
+   ],
+   "superfici": 12,
+   "trasformata_radice": false,
+   "tri": 7292
+  }
+ }
+}
