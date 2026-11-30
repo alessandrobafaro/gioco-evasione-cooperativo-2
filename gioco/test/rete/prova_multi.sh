@@ -115,14 +115,14 @@ for giro in $(seq 1 "$giri"); do
 		timeout 300 godot --headless --path . -- --server --porta $porta2 --senza-upnp --attesa-vuoto 3 >"$d/server.log" 2>&1 &
 		server=$!
 		i=0; while ! grep -q "Server dedicato pronto" "$d/server.log" 2>/dev/null && [ $i -lt 300 ]; do sleep 0.1; i=$((i + 1)); done
-		attore "$d" Fabio cliente_dedicato --entrata "127.0.0.1:$porta2" &
+		attore "$d" Fabio cliente_dedicato --sim-vera --entrata "127.0.0.1:$porta2" &
 		f1=$!
-		attore "$d" Gina cliente_dedicato --entrata "127.0.0.1:$porta2" &
+		attore "$d" Gina cliente_dedicato --sim-vera --entrata "127.0.0.1:$porta2" &
 		f2=$!
 		wait $f1 $f2
 		# rimasto vuoto a partita iniziata, il server torna da solo in sala d'attesa (qui dopo 3 secondi): Ugo ricomincia
 		i=0; while ! grep -q "si torna alla sala d'attesa" "$d/server.log" 2>/dev/null && [ $i -lt 100 ]; do sleep 0.1; i=$((i + 1)); done
-		attore "$d" Ugo cliente_dedicato_dopo --entrata "127.0.0.1:$porta2"
+		attore "$d" Ugo cliente_dedicato_dopo --sim-vera --entrata "127.0.0.1:$porta2"
 		sleep 0.5
 		kill -INT $server 2>/dev/null; wait $server 2>/dev/null
 		echo "   server dedicato ($(($(date +%s) - inizio)) s):"

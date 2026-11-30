@@ -39,10 +39,12 @@ func esegui(a: Object) -> void:
 		var n: Node3D = a.nodo(p)
 		a.controlla(n.applicati > 0 and n.position.distance_to(a.partenza(p)) < 0.05,
 			"%s libero: lo manda il server (%d stati) ed è al suo posto" % [p, n.applicati])
-	# il server dedicato è il gioco vero, con la Sim segnaposto che non ha ancora istantanea() né anagrafe(): Rete
-	# deve semplicemente non mandare niente (le istantanee si provano con la partita ospitata e la Sim finta)
-	await a.pausa(1.0)
-	a.controlla(a.sim.istantanee_ricevute == 0 and a.sim.anagrafi_ricevute == 0, "con la Sim segnaposto sul server non arriva niente")
+	# il server dedicato è il gioco vero: fa girare la Sim vera e manda anagrafe e istantanee vere, che la Sim di questo
+	# client (lanciato con --sim-vera) deve saper leggere (le prove fini sulle istantanee restano quelle con la Sim finta)
+	await a.aspetta(func() -> bool: return a.sim.persone.size() >= 40, 15.0, "arrivano anagrafe e istantanee della Sim vera")
+	var m0: float = a.sim.minuto()
+	await a.pausa(2.0)
+	a.controlla(a.sim.persone.size() >= 40 and a.sim.minuto() > m0, "persone %d, l'ora di gioco avanza (%s)" % [a.sim.persone.size(), a.sim.ora()])
 	await a.barriera("controllati", 2)
 
 	if nome == "Fabio":

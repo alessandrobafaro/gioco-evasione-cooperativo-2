@@ -50,7 +50,9 @@ func _initialize() -> void:
 	porta = int(arg.get("porta", "0"))
 	rete = root.get_node("Rete")
 	sim = root.get_node("Sim")
-	sim.set_script(SimFinta)
+	# con --sim-vera resta la Sim del gioco (serve contro il server dedicato, che è il gioco vero e manda istantanee vere)
+	if not arg.has("sim-vera"):
+		sim.set_script(SimFinta)
 	rete.usa_upnp = arg.has("upnp")
 	rete.stato_cambiato.connect(func(k: String, v: Variant) -> void: stati_cambiati.append([k, v]))
 	rete.richiesta.connect(func(p: int, az: StringName, ar: Dictionary) -> void: richieste.append([p, az, ar]))
