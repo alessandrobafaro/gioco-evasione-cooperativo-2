@@ -30,20 +30,6 @@ func _ready() -> void:
 	var partita: Node = load("res://scene/partita.tscn").instantiate()
 	add_child(partita)
 	print("partita costruita in %d ms" % (Time.get_ticks_msec() - t0))
-	if get_node_or_null("/root/Stile") and Stile.has_method("ambiente"):
-		add_child(Stile.ambiente())
-	else:
-		var e := WorldEnvironment.new()
-		e.environment = Environment.new()
-		e.environment.background_mode = Environment.BG_COLOR
-		e.environment.background_color = Color(0.75, 0.82, 0.9)
-		e.environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-		e.environment.ambient_light_color = Color.WHITE
-		e.environment.ambient_light_energy = 0.45
-		add_child(e)
-		var sole := DirectionalLight3D.new()
-		sole.rotation_degrees = Vector3(-55, 35, 0)
-		add_child(sole)
 	Sim.avvia(3, {"ora": ora})
 	var cam := Camera3D.new()
 	cam.fov = 75
@@ -56,9 +42,19 @@ func _ready() -> void:
 		await get_tree().process_frame
 		fotogrammi += 1
 	print("ora di gioco %s, persone %d, %d fotogrammi in 6 s" % [Sim.ora(), Sim.persone.size(), fotogrammi])
+	if a.has("--buio"):
+		partita.imposta_buio(true)
 	var solo := ""
 	if a.has("--vista") and a.find("--vista") + 1 < a.size():
 		solo = a[a.find("--vista") + 1]
+	# prima una foto dalla telecamera vera del giocatore, poi la si ferma per usare quella della prova
+	await RenderingServer.frame_post_draw
+	get_viewport().get_texture().get_image().save_png("res://foto/partita_vista_giocatore.png")
+	var rig: Node = get_tree().get_first_node_in_group("telecamera_giocatore")
+	if rig:
+		rig.set_process(false)
+		rig.set_physics_process(false)
+	cam.make_current()
 	for v in VISTE:
 		if solo != "" and v[0] != solo:
 			continue

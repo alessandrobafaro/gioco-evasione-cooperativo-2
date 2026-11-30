@@ -1,12 +1,14 @@
-[gd_scene load_steps=6 format=3]
+[gd_scene load_steps=7 format=3]
 
 [ext_resource type="Script" path="res://src/rete/giocatori_rete.gd" id="1_giocatori"]
 [ext_resource type="Script" path="res://src/ui/menu/menu_partita.gd" id="2_menu"]
 [ext_resource type="PackedScene" path="res://scene/edificio.tscn" id="3_edificio"]
 [ext_resource type="PackedScene" path="res://scene/arredi.tscn" id="4_arredi"]
 [ext_resource type="PackedScene" path="res://scene/popolazione.tscn" id="5_popolazione"]
+[ext_resource type="Script" path="res://src/gioco/partita.gd" id="6_partita"]
 
 [node name="Partita" type="Node3D"]
+script = ExtResource("6_partita")
 
 [node name="Edificio" parent="." instance=ExtResource("3_edificio")]
 
