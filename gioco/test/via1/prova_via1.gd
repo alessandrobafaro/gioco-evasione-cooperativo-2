@@ -326,6 +326,24 @@ func _fase_indizi() -> void:
 		await att.metti("A", "pt", dv.x, dv.y, rad_to_deg(d2) + 180.0)
 		att.ok(await att.usa("via1:anziano@", "Parla", 4.0), "A parla con un detenuto in sala comune")
 		att.ok(t.e_scoperto("anziano_buio"), "taccuino: il buio apre le porte elettriche")
+	# il cuoco (uno dei due detenuti cuochi), quando è fermo da qualche parte
+	var cuoco := {}
+	att.veloce(3.0)
+	await att.finche(func() -> bool:
+		for pe in Sim.persone:
+			if String(pe.get("codice", "")) in via.cuochi() and pe.get("visibile", false) and pe.get("piano") == "pt" and int(pe.get("andatura", 1)) == 0:
+				cuoco.merge(pe)
+				return true
+		return false, 240.0)
+	att.veloce(1.0)
+	if cuoco.is_empty():
+		att.nota("nessun cuoco fermo da trovare adesso: salto il cuoco")
+	else:
+		var dc := deg_to_rad(float(cuoco["dir"]))
+		var qc := Vector2(float(cuoco["x"]), float(cuoco["y"])) + Vector2(cos(dc), sin(dc)) * 1.1
+		await att.metti("A", "pt", qc.x, qc.y, rad_to_deg(dc) + 180.0)
+		att.ok(await att.usa("via1:cuoco@", "Parla", 3.0), "A parla con il cuoco (%s, %s)" % [cuoco.get("nome", ""), Mondo.stanza("pt", qc.x, qc.y).get("id", "")])
+		att.ok(t.e_scoperto("cuoco"), "taccuino: la frase del cuoco")
 	att.ok(via.fatto(11), "passo 11: il portiere è vegano, il pranzo è nel frigo")
 	await att.metti("A", "s", 9.0, 15.5, 90.0)
 	await att.metti("D", "pt", 30.0, 6.0, 0.0)
@@ -374,7 +392,7 @@ func _fase_dose() -> void:
 
 ## Il personaggio scende dalla botola del cunicolo (dove sta già, o accanto) e cammina (corre) fino in fondo, sotto
 ## la portineria.
-func _giu_nel_cunicolo(p: String) -> void:
+func _giu_nel_cunicolo(p: String, fino_in_fondo: bool = true) -> void:
 	await att.controlla(p)
 	if att.g(p).pianta().distance_to(Vector2(11.75, 34.05)) > 0.6:
 		await att.metti(p, "s", 11.75, 34.05, 90.0)
@@ -383,9 +401,10 @@ func _giu_nel_cunicolo(p: String) -> void:
 	att.ok(await att.pioli(p, false, 15.0), "%s scende nel cunicolo" % p)
 	att.ok(att.g(p).global_position.y < -5.0, "%s è nel cunicolo (quota %.2f)" % [p, att.g(p).global_position.y])
 	var meta := 47.6 - ["C", "D", "B", "A"].find(p) * 0.8
+	if not fino_in_fondo:
+		att.ok(await att.cammina(p, [[12.3, 35.0], [13.6 + ["C", "D"].find(p) * 0.9, 35.0]]), "%s si sposta dal fondo del pozzo" % p)
+		return
 	att.ok(await att.cammina(p, [[12.3, 35.0], [meta, 35.0]], true), "%s percorre il cunicolo" % p)
-	if p == "C":
-		await att.foto("cunicolo")
 
 
 ## La ronda del primo piano (A11) non è nel corridoio dell'Ala C vicino alla sala ristoro.
@@ -520,8 +539,16 @@ func _fase_fuga() -> void:
 	att.ok(Rete.leggi_stato("buio", false) == true, "buio")
 	att.ok(via.fatto(15), "passo 15")
 	await att.foto("buio")
+	# 16 (prima parte) · A prende la leva e si mette accanto alla porta, dentro; B dietro il generatore
+	await att.controlla("A")
+	await att.guarda("A", 7.3, 34.6)
+	att.ok(await att.cammina("A", [[6.4, 34.7]]), "A va a prendere la leva")
+	await att.guarda("A", 7.3, 34.6)
+	att.ok(await att.usa("ogg:piede_di_porco", "Prendi"), "A riprende la leva")
+	await att.metti("A", "s", 7.2, 34.6, 0.0)
+	await att.metti("B", "s", 2.0, 40.0, 0.0)
 	# 17 (prima parte) · subito, prima che arrivi il tecnico: C e D sollevano la botola (C tiene premuto, D libero accanto fa
-	# da secondo) e scendono nel cunicolo
+	# da secondo) e scendono nel pozzo
 	await att.controlla("C")
 	await att.metti("C", "s", 11.75, 34.1, 90.0)
 	await att.metti("D", "s", 11.2, 34.35, 0.0)
@@ -530,16 +557,10 @@ func _fase_fuga() -> void:
 	att.ok(await att.usa("via1:botola_forzata", "Solleva"), "C tiene premuto «Solleva il chiusino (in due)», D (libero) accanto fa da secondo")
 	att.ok(Gioco.porte.aperta("s:botola"), "la botola è aperta")
 	for p in ["C", "D"]:
-		await _giu_nel_cunicolo(p)
-	# 16 · A aspetta il tecnico accanto alla porta, con la leva; B dietro il generatore
+		await _giu_nel_cunicolo(p, false)
+	# 16 · A aspetta il tecnico accanto alla porta, con la leva
 	await att.controlla("A")
-	await att.guarda("A", 7.3, 34.6)
-	att.ok(await att.cammina("A", [[6.4, 34.7]]), "A va a prendere la leva")
-	await att.guarda("A", 7.3, 34.6)
-	att.ok(await att.usa("ogg:piede_di_porco", "Prendi"), "A riprende la leva")
-	await att.metti("B", "s", 2.0, 40.0, 0.0)
-	await att.controlla("A")
-	await att.metti("A", "s", 7.2, 34.6, 0.0)
+	await att.guarda("A", 9.0, 35.2)
 	att.ok(await att.fino_alle("14:40", 4.0, func() -> bool: return String(via.stato("tecnico", "")) == "generatore"), "il tecnico scende")
 	att.ok(await att.fino_alle("14:40", 2.0, func() -> bool: return att.persona("T1").get("piano") == "s" and att.dove("T1").distance_to(Vector2(11.8, 30.0)) < 4.0), "il tecnico è nel corridoio")
 	var vicino: bool = await att.finche(func() -> bool:
@@ -551,7 +572,13 @@ func _fase_fuga() -> void:
 	att.ok(via.fatto(16) and Gioco.giornata.in_corso(), "passo 16, nessun allarme")
 	await att.reale(1.0)
 	await att.foto("tecnico_steso")
-	# 17 · anche B e A nel cunicolo
+	# 17 · tutti in fondo al cunicolo: C e D (già giù), poi B e A
+	for p in ["C", "D"]:
+		await att.controlla(p)
+		var meta := 47.6 - ["C", "D", "B", "A"].find(p) * 0.8
+		att.ok(await att.cammina(p, [[meta, 35.0]], true), "%s percorre il cunicolo" % p)
+		if p == "C":
+			await att.foto("cunicolo")
 	for p in ["B", "A"]:
 		await _giu_nel_cunicolo(p)
 	att.ok(await att.fino_alle("14:31", 4.0), "si aspettano le 14:30 in fondo al cunicolo")

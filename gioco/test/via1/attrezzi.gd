@@ -418,13 +418,21 @@ func foto_da(nome: String, piano: String, ox: float, oy: float, oh: float, mx: f
 	add_child(cam)
 	cam.position = Mondo.a_mondo(piano, ox, oy, oh)
 	cam.look_at(Mondo.a_mondo(piano, mx, my, mh))
-	var prima := get_viewport().get_camera_3d()
+	# la telecamera del giocatore si ferma (se no si riprende lo schermo), poi riparte
+	var rig: Node = get_tree().get_first_node_in_group("telecamera_giocatore")
+	if rig:
+		rig.set_process(false)
+		rig.set_physics_process(false)
 	cam.make_current()
-	await reale(0.45)
+	await reale(0.6)
 	await RenderingServer.frame_post_draw
 	get_viewport().get_texture().get_image().save_png("res://foto/%s_%s.png" % [prefisso_foto, nome])
 	_foto_fatte.append(nome)
-	if prima:
-		prima.make_current()
+	if rig:
+		rig.set_process(true)
+		rig.set_physics_process(true)
+		var c: Variant = rig.get("camera")
+		if c is Camera3D:
+			(c as Camera3D).make_current()
 	cam.queue_free()
 	await reale(0.1)
