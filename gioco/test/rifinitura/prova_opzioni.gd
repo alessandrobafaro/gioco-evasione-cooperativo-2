@@ -1,0 +1,165 @@
+extends Node
+## Prova delle opzioni grafiche (src/stile/opzioni.gd, src/ui/menu/pannello_opzioni.gd): applicazione, salvataggio
+## in user://, rilettura all'avvio, il pannello dei due menu, il tasto F2 del contatore. Usa un file suo
+## (user://opzioni_prova.cfg) e alla fine rimette le opzioni di prima.
+## Uso: strumenti/prova.sh res://test/rifinitura/prova_opzioni.tscn
+
+const Opzioni := preload("res://src/stile/opzioni.gd")
+const PannelloOpzioni := preload("res://src/ui/menu/pannello_opzioni.gd")
+const FILE_PROVA := "user://opzioni_prova.cfg"
+
+var errori: PackedStringArray = []
+
+
+func ok(cond: bool, cosa: String) -> void:
+	print(("  ok    " if cond else "  NO    ") + cosa)
+	if not cond:
+		errori.append(cosa)
+
+
+func _ready() -> void:
+	var o: Node = Stile.opzioni()
+	ok(o != null, "Stile.opzioni() c'è da subito (figlio dell'autoload Stile)")
+	if o == null:
+		_fine()
+		return
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(FILE_PROVA))
+	o.file = FILE_PROVA
+	o.carica()
+	o.applica_tutto()
+	ok(o.valore("qualita") == "alta" and o.valore("occlusione") == true and o.valore("contatore_fps") == false,
+		"senza file valgono le predefinite (qualità alta, occlusione, niente contatore)")
+	var vp := get_viewport()
+	ok(vp.msaa_3d == Viewport.MSAA_4X and is_equal_approx(vp.scaling_3d_scale, 1.0) and Stile.livello_contorni() == 2 and Stile.livello_ombre() == 2,
+		"alta: MSAA 4× (come il progetto), scala 1, contorni pieni, ombre a due fasce (msaa %d, scala %.2f, contorni %d, ombre %d)" % [vp.msaa_3d,
+		vp.scaling_3d_scale, Stile.livello_contorni(), Stile.livello_ombre()])
+	ok(vp.use_occlusion_culling, "occlusione accesa sulla finestra")
+
+	# ---- le tre qualità
+	o.imposta("qualita", "media", false)
+	ok(vp.msaa_3d == Viewport.MSAA_DISABLED and vp.screen_space_aa == Viewport.SCREEN_SPACE_AA_FXAA and is_equal_approx(vp.scaling_3d_scale, 0.85)
+		and Stile.livello_contorni() == 1 and Stile.livello_ombre() == 1 and is_equal_approx(vp.mesh_lod_threshold, 1.5),
+		"media: FXAA, scala 0,85, contorni leggeri, ombre a una fascia, dettaglio 1,5")
+	var sole: DirectionalLight3D = Stile.sole()
+	add_child(sole)
+	ok(sole.directional_shadow_mode == DirectionalLight3D.SHADOW_ORTHOGONAL and is_equal_approx(sole.directional_shadow_max_distance, 20.0),
+		"un sole nuovo prende le ombre della qualità media")
+	o.imposta("qualita", "bassa", false)
+	ok(vp.msaa_3d == Viewport.MSAA_DISABLED and vp.screen_space_aa == Viewport.SCREEN_SPACE_AA_DISABLED and is_equal_approx(vp.scaling_3d_scale, 0.7)
+		and Stile.livello_contorni() == 0 and not sole.shadow_enabled,
+		"bassa: niente antialiasing, scala 0,7, niente contorni, niente ombre (anche sul sole che c'era già)")
+	var amb: WorldEnvironment = Stile.ambiente()
+	add_child(amb)
+	ok(not (amb.get_node("Contorni") as Node3D).visible, "in bassa il quadrato dei contorni è spento")
+	o.imposta("qualita", "alta", false)
+	ok((amb.get_node("Contorni") as Node3D).visible and Stile.livello_contorni() == 2, "tornando ad alta i contorni si riaccendono")
+	ok(sole.directional_shadow_mode == DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS, "e le ombre tornano a due fasce")
+	o.imposta("scala_3d", 0.6, false)
+	ok(is_equal_approx(vp.scaling_3d_scale, 0.6), "la risoluzione 3D scelta a mano vince su quella della qualità (0,6)")
+	o.imposta("scala_3d", 7.0, false)
+	ok(is_equal_approx(float(o.valore("scala_3d")), 1.0), "valori fuori misura si tagliano (scala 7 → 1)")
+	o.imposta("occlusione", false, false)
+	ok(not vp.use_occlusion_culling, "occlusione spenta")
+	o.imposta("sensibilita", 2.0, false)
+	ok(is_equal_approx(TelecameraGiocatore.sensibilita(), 2.0), "la telecamera legge la sensibilità del mouse (2×)")
+
+	# ---- contatore dei fotogrammi, anche con F2
+	ok(InputMap.has_action("contatore_fps"), "c'è l'azione contatore_fps")
+	var f2 := false
+	for ev in InputMap.action_get_events("contatore_fps"):
+		if ev is InputEventKey and (ev as InputEventKey).physical_keycode == KEY_F2:
+			f2 = true
+	ok(f2, "l'azione contatore_fps è il tasto F2")
+	var premi := InputEventKey.new()
+	premi.physical_keycode = KEY_F2
+	premi.pressed = true
+	vp.push_input(premi)
+	await get_tree().process_frame
+	ok(bool(o.valore("contatore_fps")), "F2 accende il contatore")
+	var cont: CanvasLayer = o.get_node_or_null("ContatoreFotogrammi")
+	ok(cont != null and cont.visible, "il contatore si vede")
+	for k in 40:
+		await get_tree().process_frame
+	var testo: String = (cont.get_child(0) as Label).text if cont else ""
+	ok(testo.contains("fps") and testo.contains("chiamate"), "il contatore scrive fps, millisecondi e chiamate («%s»)" % testo.replace("\n", " / "))
+	var lascia := premi.duplicate()
+	lascia.pressed = false
+	vp.push_input(lascia)
+	vp.push_input(premi.duplicate())
+	await get_tree().process_frame
+	ok(not bool(o.valore("contatore_fps")) and not cont.visible, "F2 di nuovo lo spegne")
+
+	# ---- salvataggio e rilettura all'avvio
+	o.imposta("qualita", "media", false)
+	o.imposta("schermo_intero", true, false)
+	o.imposta("vsync", false, false)
+	o.imposta("contatore_fps", true, false)
+	o.salva()
+	ok(FileAccess.file_exists(FILE_PROVA), "salvate in %s" % FILE_PROVA)
+	var nuove: Node = Opzioni.new()
+	nuove.file = FILE_PROVA
+	vp.scaling_3d_scale = 1.0
+	add_child(nuove)        # _ready: carica e applica, come all'avvio del gioco
+	ok(nuove.valore("qualita") == "media" and nuove.valore("schermo_intero") == true and nuove.valore("vsync") == false
+		and is_equal_approx(float(nuove.valore("sensibilita")), 2.0) and nuove.valore("occlusione") == false and nuove.valore("contatore_fps") == true,
+		"un avvio nuovo rilegge tutto (%s)" % str(nuove.valori))
+	ok(is_equal_approx(vp.scaling_3d_scale, 1.0), "e applica: la scala 3D scelta a mano (1) e non quella della qualità media")
+	nuove.queue_free()
+
+	# ---- il pannello del menu
+	var tema := Control.new()
+	tema.theme = preload("res://src/ui/menu/tema_menu.gd").crea()
+	add_child(tema)
+	var p: PanelContainer = PannelloOpzioni.new()
+	tema.add_child(p)
+	await get_tree().process_frame
+	ok(p._qualita.selected == 1 and p._contatore.button_pressed, "il pannello mostra i valori di adesso (media, contatore acceso)")
+	p._qualita.select(2)
+	p._qualita.item_selected.emit(2)
+	ok(o.valore("qualita") == "bassa" and Stile.livello_contorni() == 0, "scegliere «Bassa» nel pannello cambia la qualità")
+	p._sensibilita.value = 0.5
+	ok(is_equal_approx(float(o.valore("sensibilita")), 0.5), "il cursore cambia la sensibilità")
+	p._contatore.button_pressed = false
+	ok(not bool(o.valore("contatore_fps")), "l'interruttore spegne il contatore")
+	var c := ConfigFile.new()
+	c.load(FILE_PROVA)
+	ok(String(c.get_value("opzioni", "qualita", "")) == "bassa", "quello che si sceglie nel pannello si salva subito")
+	var chiuso := [false]
+	p.chiuso.connect(func() -> void: chiuso[0] = true)
+	(p.find_child("Chiudi", true, false) as Button).pressed.emit()
+	ok(chiuso[0], "«Chiudi» chiude")
+
+	# ---- i due menu hanno il bottone
+	var mp: CanvasLayer = load("res://src/ui/menu/menu_partita.gd").new()
+	add_child(mp)
+	await get_tree().process_frame
+	mp.apri()
+	var b: Button = mp.find_child("BottoneOpzioni", true, false)
+	ok(b != null, "il menu di pausa ha «Opzioni»")
+	if b:
+		b.pressed.emit()
+		ok((mp.find_child("PannelloOpzioni", true, false) as Control).visible, "e lo apre")
+		mp.chiudi()
+	mp.queue_free()
+	var menu: Control = load("res://src/ui/menu/menu.gd").new()
+	add_child(menu)
+	await get_tree().process_frame
+	var bm: Button = menu.find_child("BottoneOpzioni", true, false)
+	ok(bm != null, "il menu iniziale ha «Opzioni»")
+	if bm:
+		bm.pressed.emit()
+		ok((menu.find_child("VeloOpzioni", true, false) as Control).visible, "e lo apre")
+	menu.queue_free()
+
+	# ---- si rimette tutto com'era
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(FILE_PROVA))
+	o.file = Opzioni.FILE
+	o.carica()
+	o.applica_tutto()
+	_fine()
+
+
+func _fine() -> void:
+	print("")
+	print("prova_opzioni: " + ("tutto a posto" if errori.is_empty() else "%d errori" % errori.size()))
+	get_tree().quit(0 if errori.is_empty() else 1)

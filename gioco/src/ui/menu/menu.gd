@@ -1,12 +1,14 @@
 extends Control
 ## Menu iniziale e sala d'attesa (scene/principale.tscn). Tre schermate:
-## - inizio: nome del giocatore (ricordato in user://impostazioni.cfg), «Ospita una partita», «Entra in una partita»;
+## - inizio: nome del giocatore (ricordato in user://impostazioni.cfg), «Ospita una partita», «Entra in una partita»,
+##   «Opzioni» (il pannello di pannello_opzioni.gd, sopra a tutto);
 ## - collegamento: mentre si cerca di entrare, con «Annulla»;
 ## - sala d'attesa: giocatori, scelta del personaggio, codice partita ed esito di UPnP per chi ospita, «Inizia».
 ## Tutto si usa con il solo mouse. Disegnato per 1600×900; con lo stretch canvas_items del progetto si legge uguale a
 ## 1280×720. Se il gioco è un server dedicato (`-- --server`), mostra la sala vista dal server.
 
 const Tema := preload("res://src/ui/menu/tema_menu.gd")
+const PannelloOpzioni := preload("res://src/ui/menu/pannello_opzioni.gd")
 const CodicePartita := preload("res://src/rete/codice_partita.gd")
 const FILE_IMPOSTAZIONI := "user://impostazioni.cfg"
 const LARGHEZZA_INIZIO := 1160.0
@@ -40,6 +42,7 @@ var _avviso_sala: Label
 var _bottone_inizia: Button
 var _bottone_esci_sala: Button
 var _conferma_chiusura := false
+var _velo_opzioni: Control
 
 
 func _ready() -> void:
@@ -53,6 +56,7 @@ func _ready() -> void:
 	_inizio = _crea_inizio()
 	_collegamento = _crea_collegamento()
 	_sala = _crea_sala()
+	_velo_opzioni = _crea_opzioni()
 	_carica_impostazioni()
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 
@@ -413,7 +417,11 @@ func _crea_inizio() -> Control:
 	colonna.add_child(_riempitivo())
 
 	var fondo := HBoxContainer.new()
+	fondo.add_theme_constant_override("separation", 14)
 	fondo.add_child(_bottone("Esci dal gioco", func() -> void: get_tree().quit(), false))
+	var opzioni := _bottone("Opzioni", mostra_opzioni, false)
+	opzioni.name = "BottoneOpzioni"
+	fondo.add_child(opzioni)
 	fondo.add_child(_riempitivo(true))
 	fondo.add_child(_etichetta("versione %s" % Rete.versione(), "Piccolo"))
 	colonna.add_child(fondo)
@@ -623,6 +631,35 @@ func _riempitivo(orizzontale: bool = false) -> Control:
 	else:
 		c.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	return c
+
+
+# --- opzioni -------------------------------------------------------------------------------------------------------
+
+## Mostra il pannello delle opzioni sopra il menu.
+func mostra_opzioni() -> void:
+	_velo_opzioni.visible = true
+	(_velo_opzioni.get_meta("pannello") as Control).call("aggiorna")
+
+
+func _crea_opzioni() -> Control:
+	var velo := Control.new()
+	velo.name = "VeloOpzioni"
+	velo.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	var fondo := ColorRect.new()
+	fondo.color = Color(Tema.SFONDO, 0.86)
+	fondo.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	velo.add_child(fondo)
+	var centro := CenterContainer.new()
+	centro.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	velo.add_child(centro)
+	var pannello := PannelloOpzioni.new()
+	pannello.name = "PannelloOpzioni"
+	pannello.chiuso.connect(func() -> void: velo.visible = false)
+	centro.add_child(pannello)
+	velo.set_meta("pannello", pannello)
+	velo.visible = false
+	add_child(velo)
+	return velo
 
 
 # --- impostazioni ---------------------------------------------------------------------------------------------------
