@@ -267,7 +267,7 @@ for (const piano of ['pt', 'p1']) for (let i = 0; i < 8; i++) { cella(piano, i, 
   // ---- sala comune: tre tavoli fissi da quattro (la scala aperta ai ballatoi è dell'edificio)
   [[15.8, 16.6], [20, 20.8], [31.8, 32.6]].forEach(([x, cx], k) => dentro(`sala_comune_tavolo_${k + 1}`, 'B6-tavolo-sala-comune', null, P,
     T4(F(P, x, 5.6)), 90, { collisione: TAVOLO4(1.6, 0.8, 0.76, 0.4, 0.75), etichette: ['tavolo', 'sedia'] }));
-  aMuro('sala_comune_bacheca_regolamento', 'I4-estintore-cartelli', 'I4_Bacheca', P, 29.4, 4.5, 'n', 1.5, { etichette: ['bacheca', 'via1'] });
+  aMuro('sala_comune_bacheca_regolamento', 'I5-cartelli-via1', 'I5_Regolamento', P, 29.4, 4.5, 'n', 1.55, { etichette: ['bacheca', 'cartello', 'via1'] });
 
   // ---- docce: sei docce a muro, la panca, l'appendiabiti con gli asciugamani, tre lavabi con lo specchio
   for (let i = 0; i < 6; i++) {
@@ -381,6 +381,9 @@ for (const piano of ['pt', 'p1']) for (let i = 0; i < 8; i++) { cella(piano, i, 
       // la rete davanti (con il vano della porta) e lo scaffale delle scorte; la porta la anima il gioco
       collisione: [S(-0.6, 1.6, 1.6, 2.3, 3.2, 0.06), S(1.6, 1.6, 1.6, 0.3, 3.2, 0.06), S(-1.4, 1.0, -0.6, 0.6, 2.0, 1.6)],
     });
+    // la sagoma del piede di porco sul pannello, con la leva appesa (D11 ha la stessa origine di D3_Gabbia)
+    metti('officina_sagoma_piede_di_porco', 'D11-sagoma-piede-di-porco', 'D11_Sagoma', P, 24.25, fm - 1.575, 270, {
+      scala: sc, collisione: 'nessuna', etichette: ['attrezzi', 'piede_di_porco', 'via1'] });
   }
   punto('officina_porta_corridoio', P, 14.6, 36.4, { dir: 270, porta: porta(P, 14.6, 36.4).id, etichette: ['porta', 'via1'], nota: 'porta a sbarre fra officina e corridoio dell’Ala D (la mette l’edificio)' });
 
@@ -421,7 +424,7 @@ for (const piano of ['pt', 'p1']) for (let i = 0; i < 8; i++) { cella(piano, i, 
   metti('portineria_sedia', 'B7-box-agenti', 'B7_Sedia', P, 47.1, 37.0, 90, { ingombro: FC(P, 47.1, 37.0).r, fonte: 'pianta', etichette: ['sedia', 'portiere', 'via1'] });
   aMuro('portineria_bacheca_chiavi', 'F3-bacheca-chiavi', null, P, 49.0, 37.35, 'e', 1.55, { fonte: 'dettaglio', etichette: ['chiavi'] }).ingombro = D(49.05, 36.6, 0.22, 1.5).r;
   punto('portineria_inferriata', P, 46.0, 35.2, { dir: 180, porta: porta(P, 46.0, 35.2).id, etichette: ['inferriata', 'via1'], nota: 'grata fra il corridoio dell’Ala C e la portineria (la mette l’edificio)' });
-  aMuro('portineria_cartello_pausa', 'F16-microonde', 'F16_Cartello', P, 45.5, 36.15, 'e', 1.5, { etichette: ['cartello', 'via1'] });
+  aMuro('portineria_cartello_pausa', 'I5-cartelli-via1', 'I5_CartelloPausa', P, 45.5, 36.15, 'e', 1.5, { etichette: ['cartello', 'via1'] });
   punto('cunicolo_botola_portineria', P, 48.7, 35.0, { etichette: ['botola', 'cunicolo', 'via1'], nota: 'botola del cunicolo sotto la portineria (la mette l’edificio)' });
   // ---- atrio: panca d'attesa, bagno di guardie e visitatori (via 1: il portiere ci si chiude)
   {
@@ -667,6 +670,7 @@ for (const piano of ['pt', 'p1']) for (let i = 0; i < 8; i++) { cella(piano, i, 
   fila('lavanderia_scaffale_pulito', 'G4-scaffale-pulito', 'G4_Scaffale', P, D(2.6, 12.4, 4.2, 0.45), 90, 2, { retro: 'muro', etichette: ['scaffale', 'divise'] });
   dentro('lavanderia_armadio_detersivi', 'G4-scaffale-pulito', 'G4_Armadio', P, D(9.6, 13.4, 0.7, 1.6), 180, { retro: 'muro', etichette: ['detersivi'] });
   aMuro('lavanderia_bacheca', 'I4-estintore-cartelli', 'I4_Bacheca', P, 10.3, 16.0, 'e', 1.5, { etichette: ['bacheca', 'guasti', 'via1'] });
+  aMuro('lavanderia_foglio_guasti', 'I5-cartelli-via1', 'I5_FoglioGuasti', P, 10.3, 16.0, 'e', 1.5, { etichette: ['cartello', 'guasti', 'via1'] });
   // ---- deposito
   for (let i = 0; i < 5; i++) fila(`deposito_scaffale_${i + 1}`, 'G5-deposito', 'G5_Scaffalatura', P, F(P, 1, 25 + i * 1.5), 90, 3, { passo: 2.0, etichette: ['scaffale'] });
   dentro('deposito_pallet_1', 'C8-pallet-transpallet', 'C8_PalletCarico', P, D(8.6, 24.5, 1.2, 1.2), 0, { etichette: ['pallet'] });
@@ -686,7 +690,9 @@ for (const piano of ['pt', 'p1']) for (let i = 0; i < 8; i++) { cella(piano, i, 
   dentro('generatore_gruppo', 'G7-gruppo-elettrogeno', 'G7_Gruppo', P, F(P, 1.5, 37), 90, { etichette: ['generatore', 'via1'] });
   metti('generatore_cisterna', 'G7-gruppo-elettrogeno', 'G7_Cisterna', P, 2.6, 41.6, 0, {
     ingombro: FC(P, 2.6, 41.6).r, fonte: 'pianta', etichette: ['cisterna', 'gasolio', 'valvola', 'via1'], collisione: [S(0, 1.15, 0, 1.9, 2.3, 1.9)] });
-  aMuro('generatore_quadro_scambio', 'C9-quadro-elettrico', 'C9_Quadro', P, 0.6, 35.9, 'o', 0, { collisione: 'scatola', fonte: 'pianta', etichette: ['quadro', 'scambio', 'corrente', 'via1'] }).ingombro = F(P, 0.3, 35).r;
+  dentro('generatore_quadro_scambio', 'G9-quadro-scambio', 'G9_Quadro', P, F(P, 0.3, 35), 0, { retro: 'muro', etichette: ['quadro', 'scambio', 'corrente', 'via1'] });
+  aMuro('generatore_targa', 'I5-cartelli-via1', 'I5_TargaGeneratore', P, 8.9, 36.05, 'o', 1.6, { etichette: ['cartello', 'via1'] });
+  aMuro('corr_serv_cartello_lavoranti', 'I5-cartelli-via1', 'I5_CartelloLavoranti', P, 12.6, 31.6, 'e', 1.7, { etichette: ['cartello', 'via1'] });
   punto('generatore_porta', P, 8.4, 35.2, { dir: 0, porta: porta(P, 8.4, 35.2).id, etichette: ['porta', 'via1'], nota: 'porta blindata del gruppo elettrogeno, a chiusura automatica' });
   punto('cunicolo_botola_sotterraneo', P, 11.75, 35.0, { etichette: ['botola', 'cunicolo', 'via1'], nota: 'botola del cunicolo (A18, la mette l’edificio)' });
   // ---- pompe di sollevamento: vasca e pompe nel locale accanto

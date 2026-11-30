@@ -1797,6 +1797,46 @@
    "tri": 2496
   }
  },
+ "A28-botola-cunicolo": {
+  "A28_Botola": {
+   "figli": [
+    "A28_BotolaCoperchio"
+   ],
+   "max": [
+    0.54,
+    0.013,
+    0.54
+   ],
+   "mesh": 2,
+   "min": [
+    -0.54,
+    -0.6,
+    -0.54
+   ],
+   "superfici": 6,
+   "trasformata_radice": false,
+   "tri": 3228
+  }
+ },
+ "A29-grata-posto-agente": {
+  "A29_Grata": {
+   "figli": [],
+   "max": [
+    0.93,
+    2.1,
+    0.19
+   ],
+   "mesh": 1,
+   "min": [
+    -0.93,
+    0.98,
+    -0.19
+   ],
+   "superfici": 2,
+   "trasformata_radice": false,
+   "tri": 3164
+  }
+ },
  "A3-porta-cella": {
   "A3_Telaio": {
    "figli": [
@@ -1818,6 +1858,63 @@
    "superfici": 15,
    "trasformata_radice": false,
    "tri": 11156
+  }
+ },
+ "A30-inferriata-portineria": {
+  "A30_Inferriata": {
+   "figli": [],
+   "max": [
+    0.64,
+    2.4,
+    0.41
+   ],
+   "mesh": 1,
+   "min": [
+    -0.64,
+    0.0,
+    -0.115
+   ],
+   "superfici": 7,
+   "trasformata_radice": false,
+   "tri": 6788
+  }
+ },
+ "A31-chiudiporta": {
+  "A31_Corpo": {
+   "figli": [
+    "A31_Braccio"
+   ],
+   "max": [
+    0.42,
+    2.214,
+    0.06
+   ],
+   "mesh": 2,
+   "min": [
+    0.04,
+    1.98,
+    0.0
+   ],
+   "superfici": 5,
+   "trasformata_radice": true,
+   "tri": 716
+  },
+  "A31_Guida": {
+   "figli": [],
+   "max": [
+    0.021,
+    2.222,
+    0.168
+   ],
+   "mesh": 1,
+   "min": [
+    -0.271,
+    2.168,
+    0.13
+   ],
+   "superfici": 2,
+   "trasformata_radice": false,
+   "tri": 324
   }
  },
  "A4-cancello-scorrevole": {
@@ -3578,6 +3675,27 @@
    "superfici": 1,
    "trasformata_radice": false,
    "tri": 96
+  }
+ },
+ "D11-sagoma-piede-di-porco": {
+  "D11_Sagoma": {
+   "figli": [
+    "D11_PiedeDiPorco"
+   ],
+   "max": [
+    1.26,
+    1.962,
+    -1.523
+   ],
+   "mesh": 2,
+   "min": [
+    1.081,
+    1.209,
+    -1.575
+   ],
+   "superfici": 4,
+   "trasformata_radice": false,
+   "tri": 792
   }
  },
  "D2-macchine-utensili": {
@@ -5783,6 +5901,27 @@
    "tri": 2632
   }
  },
+ "G10-borsa-tecnico": {
+  "G10_Borsa": {
+   "figli": [
+    "G10_Mazzo"
+   ],
+   "max": [
+    0.228,
+    0.445,
+    0.152
+   ],
+   "mesh": 2,
+   "min": [
+    -0.228,
+    0.0,
+    -0.118
+   ],
+   "superfici": 20,
+   "trasformata_radice": false,
+   "tri": 4488
+  }
+ },
  "G2-quadro-generale": {
   "G2_Contatori": {
    "figli": [
@@ -6179,6 +6318,30 @@
    "superfici": 8,
    "trasformata_radice": false,
    "tri": 1298
+  }
+ },
+ "G9-quadro-scambio": {
+  "G9_Quadro": {
+   "figli": [
+    "G9_Leva",
+    "G9_Porta",
+    "G9_SpiaGeneratore",
+    "G9_SpiaRete"
+   ],
+   "max": [
+    0.92,
+    3.0,
+    0.25
+   ],
+   "mesh": 5,
+   "min": [
+    -0.92,
+    0.0,
+    -0.17
+   ],
+   "superfici": 25,
+   "trasformata_radice": false,
+   "tri": 7642
   }
  },
  "H1-cortile": {
@@ -6778,6 +6941,146 @@
    "superfici": 13,
    "trasformata_radice": false,
    "tri": 1700
+  }
+ },
+ "I5-cartelli-via1": {
+  "I5_CartelloLavoranti": {
+   "figli": [],
+   "max": [
+    0.3,
+    0.17,
+    0.016
+   ],
+   "mesh": 1,
+   "min": [
+    -0.3,
+    -0.17,
+    0.0
+   ],
+   "superfici": 5,
+   "trasformata_radice": false,
+   "tri": 982
+  },
+  "I5_CartelloPausa": {
+   "figli": [],
+   "max": [
+    0.241,
+    0.179,
+    0.003
+   ],
+   "mesh": 1,
+   "min": [
+    -0.241,
+    -0.148,
+    0.0
+   ],
+   "superfici": 4,
+   "trasformata_radice": false,
+   "tri": 961
+  },
+  "I5_FoglioGuasti": {
+   "figli": [],
+   "max": [
+    0.21,
+    0.148,
+    0.046
+   ],
+   "mesh": 1,
+   "min": [
+    -0.21,
+    -0.148,
+    0.0
+   ],
+   "superfici": 5,
+   "trasformata_radice": false,
+   "tri": 1799
+  },
+  "I5_Regolamento": {
+   "figli": [],
+   "max": [
+    0.31,
+    0.43,
+    0.03
+   ],
+   "mesh": 1,
+   "min": [
+    -0.31,
+    -0.43,
+    0.0
+   ],
+   "superfici": 7,
+   "trasformata_radice": false,
+   "tri": 2891
+  },
+  "I5_TargaGeneratore": {
+   "figli": [],
+   "max": [
+    0.28,
+    0.2,
+    0.019
+   ],
+   "mesh": 1,
+   "min": [
+    -0.28,
+    -0.2,
+    0.0
+   ],
+   "superfici": 5,
+   "trasformata_radice": false,
+   "tri": 1779
+  }
+ },
+ "I6-tracce": {
+  "I6_Macchia_1": {
+   "figli": [],
+   "max": [
+    0.17,
+    0.003,
+    0.082
+   ],
+   "mesh": 1,
+   "min": [
+    -0.138,
+    -0.003,
+    -0.082
+   ],
+   "superfici": 2,
+   "trasformata_radice": false,
+   "tri": 748
+  },
+  "I6_Macchia_2": {
+   "figli": [],
+   "max": [
+    0.337,
+    0.003,
+    0.047
+   ],
+   "mesh": 1,
+   "min": [
+    -0.095,
+    -0.003,
+    -0.048
+   ],
+   "superfici": 2,
+   "trasformata_radice": false,
+   "tri": 964
+  },
+  "I6_Macchia_3": {
+   "figli": [],
+   "max": [
+    0.101,
+    0.003,
+    0.059
+   ],
+   "mesh": 1,
+   "min": [
+    -0.088,
+    -0.003,
+    -0.053
+   ],
+   "superfici": 2,
+   "trasformata_radice": false,
+   "tri": 616
   }
  },
  "L1-chiave": {
@@ -7395,6 +7698,25 @@
    "tri": 764
   }
  },
+ "L19-piede-di-porco": {
+  "L19_PiedeDiPorco": {
+   "figli": [],
+   "max": [
+    0.363,
+    0.023,
+    0.077
+   ],
+   "mesh": 1,
+   "min": [
+    -0.363,
+    -0.023,
+    -0.077
+   ],
+   "superfici": 2,
+   "trasformata_radice": false,
+   "tri": 492
+  }
+ },
  "L2-badge-e-pass": {
   "L2_BadgeAgente": {
    "figli": [],
@@ -7463,6 +7785,141 @@
    "superfici": 6,
    "trasformata_radice": false,
    "tri": 1646
+  }
+ },
+ "L20-fermaporta": {
+  "L20_Fermaporta": {
+   "figli": [],
+   "max": [
+    0.17,
+    0.079,
+    0.08
+   ],
+   "mesh": 1,
+   "min": [
+    -0.17,
+    0.0,
+    -0.08
+   ],
+   "superfici": 2,
+   "trasformata_radice": false,
+   "tri": 620
+  }
+ },
+ "L21-lassativo": {
+  "L21_Lassativo": {
+   "figli": [],
+   "max": [
+    0.1,
+    0.067,
+    0.051
+   ],
+   "mesh": 1,
+   "min": [
+    -0.101,
+    0.0,
+    -0.051
+   ],
+   "superfici": 6,
+   "trasformata_radice": false,
+   "tri": 1094
+  }
+ },
+ "L22-pranzi-frigo": {
+  "L22_PranzoCotoletta": {
+   "figli": [
+    "L22_CoperchioCotoletta"
+   ],
+   "max": [
+    0.106,
+    0.077,
+    0.076
+   ],
+   "mesh": 2,
+   "min": [
+    -0.106,
+    0.0,
+    -0.076
+   ],
+   "superfici": 9,
+   "trasformata_radice": false,
+   "tri": 2076
+  },
+  "L22_PranzoRagu": {
+   "figli": [
+    "L22_CoperchioRagu"
+   ],
+   "max": [
+    0.106,
+    0.077,
+    0.076
+   ],
+   "mesh": 2,
+   "min": [
+    -0.106,
+    0.0,
+    -0.076
+   ],
+   "superfici": 7,
+   "trasformata_radice": false,
+   "tri": 1804
+  },
+  "L22_PranzoRiso": {
+   "figli": [
+    "L22_CoperchioRiso"
+   ],
+   "max": [
+    0.106,
+    0.077,
+    0.076
+   ],
+   "mesh": 2,
+   "min": [
+    -0.106,
+    0.0,
+    -0.076
+   ],
+   "superfici": 11,
+   "trasformata_radice": false,
+   "tri": 2712
+  },
+  "L22_PranzoTofu": {
+   "figli": [
+    "L22_CoperchioTofu"
+   ],
+   "max": [
+    0.106,
+    0.077,
+    0.076
+   ],
+   "mesh": 2,
+   "min": [
+    -0.106,
+    0.0,
+    -0.076
+   ],
+   "superfici": 12,
+   "trasformata_radice": false,
+   "tri": 2432
+  }
+ },
+ "L23-borsa-ghiaccio": {
+  "L23_BorsaGhiaccio": {
+   "figli": [],
+   "max": [
+    0.118,
+    0.151,
+    0.12
+   ],
+   "mesh": 1,
+   "min": [
+    -0.118,
+    0.0,
+    -0.12
+   ],
+   "superfici": 4,
+   "trasformata_radice": false,
+   "tri": 1308
   }
  },
  "L3-attrezzi": {
