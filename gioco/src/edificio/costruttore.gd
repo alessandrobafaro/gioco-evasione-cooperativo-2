@@ -189,6 +189,60 @@ func luminoso(file: String, nodo: String, nome: String, inverso: bool = false) -
 	return _luminosi[k]
 
 
+var _esiste: Dictionary = {}
+
+## C'è il pezzo `nodo` nel modello `file`? Senza avvisi se manca (per i modelli che possono non esserci ancora).
+func ha_pezzo(file: String, nodo: String) -> bool:
+	var k := file + "/" + nodo
+	if _esiste.has(k):
+		return _esiste[k]
+	var ok := false
+	var percorso := "res://modelli/%s.glb" % file
+	if ResourceLoader.exists(percorso):
+		var ps := load(percorso) as PackedScene
+		if ps:
+			var r := ps.instantiate()
+			ok = r.find_child(nodo, true, false) != null
+			r.free()
+	_esiste[k] = ok
+	return ok
+
+
+var _leggeri: Dictionary = {}
+
+## Alleggerisce un pezzo tenuto da parte (quelli che si ripetono a centinaia: plafoniere, griglie, condotti):
+## al posto della mesh piena usa il livello di dettaglio con circa `rapporto` dei triangoli.
+func alleggerisci(file: String, nodo: String, rapporto: float) -> void:
+	var k := file + "/" + nodo
+	if _leggeri.has(k):
+		return
+	_leggeri[k] = true
+	var p := pezzo(file, nodo)
+	if p == null:
+		return
+	for mi in [p] + p.find_children("*", "MeshInstance3D", true, false):
+		if not (mi is MeshInstance3D) or (mi as MeshInstance3D).mesh == null:
+			continue
+		var me: Mesh = (mi as MeshInstance3D).mesh
+		var im := ImporterMesh.new()
+		for i in me.get_surface_count():
+			im.add_surface(Mesh.PRIMITIVE_TRIANGLES, me.surface_get_arrays(i), [], {}, me.surface_get_material(i))
+		im.generate_lods(25.0, 60.0, [])
+		var nuova := ArrayMesh.new()
+		for i in im.get_surface_count():
+			var arr := im.get_surface_arrays(i)
+			var pieni: int = (arr[Mesh.ARRAY_INDEX] as PackedInt32Array).size()
+			var scelto: PackedInt32Array = arr[Mesh.ARRAY_INDEX]
+			for lod in im.get_surface_lod_count(i):
+				var ind := im.get_surface_lod_indices(i, lod)
+				if ind.size() >= pieni * rapporto:
+					scelto = ind
+			arr[Mesh.ARRAY_INDEX] = scelto
+			nuova.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
+			nuova.surface_set_material(nuova.get_surface_count() - 1, im.get_surface_material(i))
+		(mi as MeshInstance3D).mesh = nuova
+
+
 ## Misura (AABB) di un pezzo, nel suo riferimento.
 func misura_pezzo(file: String, nodo: String) -> AABB:
 	var p := pezzo(file, nodo)
@@ -240,24 +294,111 @@ func torrini() -> Array:
 	return [Rect2(0, 5.6, 5, 6.4), Rect2(49, 5.6, 5, 6.4), Rect2(49.4, 34, 4.6, 4.6)]
 
 
-## Materiali delle facce di un muro: verso fuori cemento, verso dentro zoccolo verde sotto e intonaco sopra.
+## Locali con le pareti piastrellate fino a 2 m (come B8 e F12) e locali tecnici in cemento a vista.
+const PIASTRELLATE := ["docce", "bagni_p1", "cucina"]
+const BAGNO_ATRIO := Rect2(51.2, 42.3, 2.8, 1.7)          # il bagno di guardie e visitatori, dentro la stanza "atrio"
+const TECNICI := {"s": ["centrale", "contatori", "generatore", "pompe", "mc", "deposito"], "pt": ["quadro", "baia", "mc"]}
+const ALTO_PIASTRELLE := 2.0
+const FUGA := 0.25                                         # piastrelle da 25 cm
+
+
+## Che finitura ha la parete che dà sul punto di pianta: "esterno", "piastrelle", "tecnico" o "normale".
+func finitura_muro(piano: String, x: float, y: float) -> String:
+	if esterno(piano, x, y):
+		return "esterno"
+	if piano == "pt" and R.contiene(BAGNO_ATRIO, x, y):
+		return "piastrelle"
+	var s := stanza(piano, x, y)
+	if s in PIASTRELLATE:
+		return "piastrelle"
+	if s in TECNICI.get(piano, []):
+		return "tecnico"
+	return "normale"
+
+
+## Le facce di un muro, spezzate dove cambia la stanza che ci sta davanti. Fuori: cemento. Dentro: zoccolo verde fino
+## a 1,20 m e intonaco sopra (come il «plastico» delle anteprime), con lo stacco alla stessa quota dappertutto, anche
+## nelle mazzette di porte e finestre; nei bagni e nelle docce piastrelle chiare a griglia fino a 2 m; nei locali
+## tecnici cemento scuro sotto e cemento sopra.
 func faccia_muro(f: Fusore, piano: String, a: Vector3, b: Vector3, c: Vector3, d: Vector3, n: Vector3, y0: float) -> void:
 	# a, b in basso; c, d in alto (a→b→c→d in giro)
-	var mezzo := (a + c) * 0.5
-	var sonda := mezzo + n * 0.35
-	if esterno(piano, sonda.x, sonda.z):
-		f.quad(a, b, c, d, n, T.mat("cemento"))
+	var lungo := b - a
+	var l := lungo.length()
+	if l < 1e-4:
 		return
-	var hz := y0 + ZOCCOLO
-	if a.y >= hz - 1e-3:
-		f.quad(a, b, c, d, n, T.mat("intonaco"))
-	elif d.y <= hz + 1e-3:
-		f.quad(a, b, c, d, n, T.mat("zoccolo"))
-	else:
-		var a2 := Vector3(a.x, hz, a.z)
-		var b2 := Vector3(b.x, hz, b.z)
-		f.quad(a, b, b2, a2, n, T.mat("zoccolo"))
-		f.quad(a2, b2, c, d, n, T.mat("intonaco"))
+	var dir := lungo / l
+	var tagli: Array[float] = [0.0, l]
+	var lungo_x := absf(dir.x) > 0.5
+	var fila := a.z if lungo_x else a.x           # la coordinata costante della faccia
+	for s in pianta(piano).get("stanze", []):
+		var r: Array = s["r"]
+		var lato_lo: float = r[1] if lungo_x else r[0]
+		var lato_hi: float = r[3] if lungo_x else r[2]
+		if fila < lato_lo - 0.6 or fila > lato_hi + 0.6:
+			continue
+		for v in ([r[0], r[2]] if lungo_x else [r[1], r[3]]):
+			var t: float = (float(v) - (a.x if lungo_x else a.z)) * (1.0 if (dir.x if lungo_x else dir.z) > 0 else -1.0)
+			if t > 0.02 and t < l - 0.02:
+				tagli.append(t)
+	if piano == "pt":
+		for v in ([BAGNO_ATRIO.position.x, BAGNO_ATRIO.end.x] if lungo_x else [BAGNO_ATRIO.position.y, BAGNO_ATRIO.end.y]):
+			var t: float = (float(v) - (a.x if lungo_x else a.z)) * (1.0 if (dir.x if lungo_x else dir.z) > 0 else -1.0)
+			if t > 0.02 and t < l - 0.02:
+				tagli.append(t)
+	tagli.sort()
+	var y_lo := a.y
+	var y_hi := d.y
+	for i in tagli.size() - 1:
+		var t0: float = tagli[i]
+		var t1: float = tagli[i + 1]
+		if t1 - t0 < 1e-3:
+			continue
+		var p0 := a + dir * t0
+		var p1 := a + dir * t1
+		var sonda := (p0 + p1) * 0.5 + n * 0.35
+		match finitura_muro(piano, sonda.x, sonda.z):
+			"esterno":
+				_fascia(f, p0, p1, y_lo, y_hi, n, T.mat("cemento"))
+			"tecnico":
+				_fascia(f, p0, p1, y_lo, minf(y_hi, y0 + ZOCCOLO), n, T.mat("cemento_scuro"))
+				_fascia(f, p0, p1, maxf(y_lo, y0 + ZOCCOLO), y_hi, n, T.mat("cemento"))
+			"piastrelle":
+				var cima := minf(y_hi, y0 + ALTO_PIASTRELLE)
+				_fascia(f, p0, p1, y_lo, cima, n, T.mat("piastrella"))
+				_fascia(f, p0, p1, maxf(y_lo, y0 + ALTO_PIASTRELLE), y_hi, n, T.mat("intonaco"))
+				_fughe(f, p0, p1, y_lo, cima, n, y0, lungo_x)
+			_:
+				_fascia(f, p0, p1, y_lo, minf(y_hi, y0 + ZOCCOLO), n, T.mat("zoccolo"))
+				_fascia(f, p0, p1, maxf(y_lo, y0 + ZOCCOLO), y_hi, n, T.mat("intonaco"))
+
+
+## Una fascia orizzontale di parete fra le quote y0 e y1 (niente se è vuota).
+func _fascia(f: Fusore, p0: Vector3, p1: Vector3, y0: float, y1: float, n: Vector3, m: Material) -> void:
+	if y1 - y0 < 1e-3:
+		return
+	f.quad(Vector3(p0.x, y0, p0.z), Vector3(p1.x, y0, p1.z), Vector3(p1.x, y1, p1.z), Vector3(p0.x, y1, p0.z), n, m)
+
+
+## Le fughe delle piastrelle: righe sottili ogni 25 cm, allineate alla griglia del mondo (così girano gli angoli).
+func _fughe(f: Fusore, p0: Vector3, p1: Vector3, y0: float, y1: float, n: Vector3, y_pav: float, lungo_x: bool) -> void:
+	if y1 - y0 < 0.05:
+		return
+	var m := T.mat("cemento")
+	var off := n * 0.002
+	var w := 0.007
+	var h := y_pav + FUGA
+	while h < y1 + 0.001:
+		if h > y0 + 0.01:
+			f.quad(Vector3(p0.x, h - w, p0.z) + off, Vector3(p1.x, h - w, p1.z) + off, Vector3(p1.x, h + w, p1.z) + off, Vector3(p0.x, h + w, p0.z) + off, n, m)
+		h += FUGA
+	var s0 := minf(p0.x, p1.x) if lungo_x else minf(p0.z, p1.z)
+	var s1 := maxf(p0.x, p1.x) if lungo_x else maxf(p0.z, p1.z)
+	var s := ceilf(s0 / FUGA + 0.01) * FUGA
+	while s < s1 - 0.01:
+		var q0 := Vector3(s - w, 0, p0.z) if lungo_x else Vector3(p0.x, 0, s - w)
+		var q1 := Vector3(s + w, 0, p0.z) if lungo_x else Vector3(p0.x, 0, s + w)
+		f.quad(Vector3(q0.x, y0, q0.z) + off, Vector3(q1.x, y0, q1.z) + off, Vector3(q1.x, y1, q1.z) + off, Vector3(q0.x, y1, q0.z) + off, n, m)
+		s += FUGA
 
 
 ## Un blocco di muro dritto (allineato agli assi) da y0 a y1, con le facce colorate come i muri e la testa scura.

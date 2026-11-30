@@ -30,7 +30,9 @@ static func lastre(ctx: C, piano: String) -> Array:
 		"p1":
 			base = R.sottrai_tutti([IMPRONTA], [CORTILE, SALA_COMUNE])
 		"t":
-			base = [Rect2(-0.2, -0.2, 54.4, 12.4), Rect2(40.85, 12.2, 13.35, 21.65), Rect2(12.8, 33.85, 41.4, 10.35)]
+			# tetti alti delle ali A, C e D, più il tetto dell'ufficio del comandante (sul tetto basso, contro l'Ala A)
+			base = [Rect2(-0.2, -0.2, 54.4, 12.4), Rect2(40.85, 12.2, 13.35, 21.65), Rect2(12.8, 33.85, 41.4, 10.35),
+				Rect2(-0.25, 12.2, 6.55, 3.6)]
 	return R.sottrai_tutti(base, ctx.fori[piano])
 
 

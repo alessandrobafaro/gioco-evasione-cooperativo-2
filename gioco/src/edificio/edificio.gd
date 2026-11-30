@@ -16,7 +16,7 @@ const Solai = preload("res://src/edificio/solai.gd")
 const Scale = preload("res://src/edificio/scale.gd")
 const Via1 = preload("res://src/edificio/via1.gd")
 const Esterno = preload("res://src/edificio/esterno.gd")
-const Luci = preload("res://src/edificio/luci.gd")
+const Soffitti = preload("res://src/edificio/soffitti.gd")
 const Telecamere = preload("res://src/edificio/telecamere.gd")
 
 const LUCI_ACCESE := 24
@@ -35,6 +35,7 @@ var _luci: Array = []
 var _emergenza: Array = []
 var _materiali_luce: Array = []
 var _montacarichi: Node3D
+var _ventole: Node
 
 
 func _ready() -> void:
@@ -60,7 +61,7 @@ func _ready() -> void:
 	Via1.costruisci(ctx)
 	Esterno.costruisci(ctx)
 	Telecamere.costruisci(ctx)
-	Luci.costruisci(ctx)
+	Soffitti.costruisci(ctx)
 	var mesh := ctx.finisci()
 	_porte = ctx.porte
 	_punti = ctx.punti
@@ -70,7 +71,8 @@ func _ready() -> void:
 	_emergenza = ctx.luci_emergenza
 	_materiali_luce = ctx.materiali_luce
 	_montacarichi = get_node_or_null("Piano_s/Scale/Montacarichi")
-	statistiche = {"mesh_fuse": mesh, "forme": ctx.forme, "porte": _porte.size(), "luci": _luci.size(), "emergenza": _emergenza.size()}
+	statistiche = {"mesh_fuse": mesh, "forme": ctx.forme, "porte": _porte.size(), "luci": _luci.size(), "emergenza": _emergenza.size(), "soffitti": ctx.get_meta("soffitti", {})}
+	_ventole = get_node_or_null("Ventole")
 	ctx = null
 	if Rete.has_signal("stato_cambiato"):
 		Rete.stato_cambiato.connect(_stato_cambiato)
@@ -138,6 +140,8 @@ func percorso_collegamento(id: String, piano_da: String, piano_a: String) -> Pac
 func imposta_buio(si: bool) -> void:
 	buio = si
 	_aggiorna_luci(true)
+	if _ventole:
+		_ventole.set("ferme", si)
 	for m in _materiali_luce:
 		var mat: StandardMaterial3D = m[0]
 		mat.emission_energy_multiplier = (0.0 if si else float(m[1])) if not m[2] else (float(m[1]) if si else 0.0)
