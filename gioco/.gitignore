@@ -1,0 +1,6 @@
+.godot/
+*.translation
+export/
+/android/
+*.tmp
+foto/

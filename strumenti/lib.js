@@ -41,7 +41,7 @@ class P {
       this.geo.walls.push([x, y, w, h]);
       this.raw('wall', `<rect class="wall" x="${f(this.X(x))}" y="${f(this.Y(y))}" width="${f(w * this.S)}" height="${f(h * this.S)}"/>`);
     }
-    for (const o of ops) { this.geo.ops.push({ ax, c, a: o.a, b: o.b, k: o.k, t }); this._op(ax, c, t, o); }
+    for (const o of ops) { this.geo.ops.push({ ax, c, a: o.a, b: o.b, k: o.k, t, h: o.h, s: o.s, sec: o.sec }); this._op(ax, c, t, o); }
   }
   _bars(ax, c, a, b) {
     const [x1, y1] = this.pt(ax, c, a), [x2, y2] = this.pt(ax, c, b);
