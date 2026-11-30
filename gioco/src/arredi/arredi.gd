@@ -22,8 +22,12 @@ extends Node3D
 ##               conosce), "aggiunto" (estintori, cartelli, lettori di badge, cestini, oggetti di scena).
 ## I modelli vengono da Stile.modello() una volta per file; ogni arredo ne è una copia, che condivide mesh e materiali.
 ## Gli oggetti piccoli smettono di essere disegnati da lontano (visibility range), così i 32 blocchi di celle e le
-## decine di tavoli costano poco quando non si vedono.
+## decine di tavoli costano poco quando non si vedono. Le superfici di colore pieno di ogni modello sono unite in una
+## (Stile.unisci_superfici) e ogni piano ha il suo strato di resa (Visibilita.CONTENUTO): la telecamera disegna solo
+## gli arredi dei piani che si possono vedere. Nodi, nomi e visibilità restano quelli di sempre.
 
+const Unione := preload("res://src/stile/unione.gd")
+const Visibilita := preload("res://src/edificio/visibilita.gd")
 const FILE := "res://dati/arredi.json"
 const FILE_PUNTI := "res://dati/arredi-punti.json"
 const ALTEZZA_VISTA := 1.5      # più alti di così bloccano anche lo sguardo
@@ -68,6 +72,10 @@ func costruisci() -> void:
 			continue
 		(piani.get(String(v.get("piano", "pt")), piani["pt"]) as Node3D).add_child(a)
 		fatti += 1
+	# lo strato di resa del piano: la telecamera disegna solo i piani che si possono vedere (Edificio/Visibilita)
+	for p in piani:
+		if Visibilita.CONTENUTO.has(p):
+			Visibilita.etichetta(piani[p], Visibilita.CONTENUTO[p])
 	var cont_punti := Node3D.new()
 	cont_punti.name = "Punti"
 	add_child(cont_punti)
@@ -184,6 +192,7 @@ func _prototipo(modello: String, nodo: String) -> Node3D:
 		var s: Node3D = Stile.modello(modello)
 		if s == null:
 			return null
+		Stile.unisci_superfici(s)
 		_scene[modello] = s
 	var radice: Node3D = _scene[modello]
 	var p: Node3D = radice.get_node_or_null(NodePath(nodo)) if nodo != "" else (radice.get_child(0) if radice.get_child_count() == 1 else null)
@@ -228,9 +237,11 @@ func _specchia_nodo(n: Node, radice: bool, fatte: Dictionary) -> void:
 
 
 func _specchia_mesh(m: Mesh) -> ArrayMesh:
+	# ImporterMesh: gli array e anche i livelli di dettaglio, che si girano come i triangoli
+	var im := ImporterMesh.from_mesh(m)
 	var out := ArrayMesh.new()
-	for i in m.get_surface_count():
-		var arr := m.surface_get_arrays(i)
+	for i in im.get_surface_count():
+		var arr := im.get_surface_arrays(i)
 		var v: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
 		for k in v.size():
 			v[k].x = -v[k].x
@@ -246,17 +257,23 @@ func _specchia_mesh(m: Mesh) -> ArrayMesh:
 				tg[k] = -tg[k]
 				tg[k + 3] = -tg[k + 3]
 			arr[Mesh.ARRAY_TANGENT] = tg
-		var idx: PackedInt32Array = arr[Mesh.ARRAY_INDEX] if arr[Mesh.ARRAY_INDEX] != null else PackedInt32Array()
-		if idx.size() > 0:
-			for k in range(0, idx.size() - 2, 3):
-				var a := idx[k + 1]
-				idx[k + 1] = idx[k + 2]
-				idx[k + 2] = a
-			arr[Mesh.ARRAY_INDEX] = idx
-		out.add_surface_from_arrays(m.surface_get_primitive_type(i), arr)
-		out.surface_set_material(i, m.surface_get_material(i))
-		out.surface_set_name(i, m.surface_get_name(i))
+		if arr[Mesh.ARRAY_INDEX] != null:
+			arr[Mesh.ARRAY_INDEX] = _gira_triangoli(arr[Mesh.ARRAY_INDEX])
+		var lods := {}
+		for l in im.get_surface_lod_count(i):
+			lods[im.get_surface_lod_size(i, l)] = _gira_triangoli(im.get_surface_lod_indices(i, l))
+		out.add_surface_from_arrays(im.get_surface_primitive_type(i), arr, [], lods, Unione.flag_formato(im.get_surface_format(i)))
+		out.surface_set_material(i, im.get_surface_material(i))
+		out.surface_set_name(i, im.get_surface_name(i))
 	return out
+
+
+func _gira_triangoli(idx: PackedInt32Array) -> PackedInt32Array:
+	for k in range(0, idx.size() - 2, 3):
+		var a := idx[k + 1]
+		idx[k + 1] = idx[k + 2]
+		idx[k + 2] = a
+	return idx
 
 
 # Distanze di disegno e ombre dei pezzi piccoli, una volta sul prototipo.

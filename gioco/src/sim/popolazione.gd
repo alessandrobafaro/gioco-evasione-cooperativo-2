@@ -8,7 +8,11 @@ extends Node3D
 ## resta indietro per un momento (l'orologio di Popolazione rallenta e poi recupera, senza salti).
 ## Sulle scale la persona sale lungo Edificio.percorso_collegamento(id, da, a) se nel mondo c'è un nodo Edificio,
 ## altrimenti cambia quota in linea retta fra i due pianerottoli.
+## Ogni corpo ha lo strato di resa del piano dove sta (Visibilita.CONTENUTO), con quello che ha in mano: la telecamera
+## di questo computer non disegna chi sta su un piano che da lì non si vede. Il corpo resta visibile per tutto il resto
+## (visible, posizione, animazione): la simulazione e le regole non cambiano.
 
+const Visibilita := preload("res://src/edificio/visibilita.gd")
 const RITARDO_SERVER := 0.15
 const RITARDO_CLIENT := 0.25
 const STORIA := 30            # campioni per persona (3 s a 10 al secondo)
@@ -24,6 +28,7 @@ var _edificio: Node = null
 var solo_piano := ""          # se non è vuoto mostra solo chi sta su quel piano (vista dall'alto, debug)
 var _sim: Node
 var _mondo: Node
+var _attesa_strati := 0.0
 
 
 func _ready() -> void:
@@ -109,6 +114,7 @@ func _process(delta: float) -> void:
 		_orologio += (meta - _orologio) * minf(1.0, delta * 1.5)
 		_orologio = minf(_orologio, _ultimo_t)
 	_disegna(_orologio)
+	_process_strati(delta)
 
 
 func _disegna(t: float) -> void:
@@ -133,6 +139,7 @@ func _disegna(t: float) -> void:
 		if not vis:
 			continue
 		c.position = _posizione(a, b, u)
+		_strato(c, false)
 		var dir: float = lerp_angle(deg_to_rad(a[4]), deg_to_rad(b[4]), u)
 		c.rotation.y = _mondo.rot_y(rad_to_deg(dir))
 		var posa: String = a[6] if u < 0.5 else b[6]
@@ -182,6 +189,26 @@ func _su_scala(id: String, da: String, a: String, prog: float) -> Vector3:
 			p0 = _mondo.a_mondo(da, q0[0], q0[1])
 			p1 = _mondo.a_mondo(a, q1[0], q1[1])
 	return p0.lerp(p1, prog)
+
+
+## Lo strato di resa del piano dove sta il corpo (dai piedi). Se il piano non cambia non fa niente, tranne una volta
+## al secondo per corpo (`sempre`), per prendere anche quello che gli è stato messo in mano nel frattempo.
+func _strato(c: Node3D, sempre: bool) -> void:
+	var piano := Visibilita.piano_di(c.position.y + 0.35)
+	var strato: int = Visibilita.CONTENUTO[piano]
+	if sempre or int(c.get_meta("strato", 0)) != strato:
+		Visibilita.etichetta(c, strato)
+
+
+func _process_strati(delta: float) -> void:
+	_attesa_strati -= delta
+	if _attesa_strati > 0.0:
+		return
+	_attesa_strati = 1.0
+	for id in _corpi:
+		var c: Node3D = _corpi[id]
+		if c.visible:
+			_strato(c, true)
 
 
 ## Il corpo di una persona (o null), per chi vuole attaccarci qualcosa.

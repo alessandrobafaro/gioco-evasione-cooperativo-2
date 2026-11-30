@@ -5,7 +5,12 @@ extends Node3D
 ##
 ## Figli: Piano_s, Piano_pt, Piano_p1, Piano_t (muri, solai, porte, scale, luci, telecamere di quel livello) ed
 ## Esterno (terreno, strada). Ogni piano ha: Struttura (mesh fuse), Collisioni (corpi statici per categoria),
-## Porte, Telecamere, Luci, Scale.
+## Porte, Telecamere, Luci, Scale, Occlusori (muri e solai come occlusori di Godot).
+##
+## Prestazioni: le superfici di colore pieno di ogni mesh sono unite in una (Stile.unisci_superfici); ogni piano ha i
+## suoi strati di resa e il figlio Visibilita (src/edificio/visibilita.gd) fa disegnare alla telecamera di questo
+## computer solo i piani che da lì si possono vedere. La faccia di sotto di ogni solaio sta nelle mesh del piano di
+## sotto (è il suo soffitto). Niente di questo tocca nodi, nomi, collisioni o visibilità.
 
 signal costruito
 signal giocatore_in_strada(corpo: Node3D)     # un corpo del gruppo "giocatori" è uscito dal portone sulla strada
@@ -18,6 +23,7 @@ const Via1 = preload("res://src/edificio/via1.gd")
 const Esterno = preload("res://src/edificio/esterno.gd")
 const Soffitti = preload("res://src/edificio/soffitti.gd")
 const Telecamere = preload("res://src/edificio/telecamere.gd")
+const Visibilita = preload("res://src/edificio/visibilita.gd")
 
 const LUCI_ACCESE := 24
 
@@ -36,6 +42,8 @@ var _emergenza: Array = []
 var _materiali_luce: Array = []
 var _montacarichi: Node3D
 var _ventole: Node
+## La regia della visibilità per piani (src/edificio/visibilita.gd), figlio "Visibilita".
+var visibilita: Visibilita
 
 
 func _ready() -> void:
@@ -63,6 +71,10 @@ func _ready() -> void:
 	Telecamere.costruisci(ctx)
 	Soffitti.costruisci(ctx)
 	var mesh := ctx.finisci()
+	# i colori pieni di ogni mesh in una superficie sola (Stile.unisci_superfici): muri, porte, telecamere, ventole
+	var t_unione := Time.get_ticks_usec()
+	Stile.unisci_superfici(self)
+	statistiche["unione_ms"] = (Time.get_ticks_usec() - t_unione) / 1000.0
 	_porte = ctx.porte
 	_punti = ctx.punti
 	_pioli = ctx.scale_pioli
@@ -71,7 +83,12 @@ func _ready() -> void:
 	_emergenza = ctx.luci_emergenza
 	_materiali_luce = ctx.materiali_luce
 	_montacarichi = get_node_or_null("Piano_s/Scale/Montacarichi")
-	statistiche = {"mesh_fuse": mesh, "forme": ctx.forme, "porte": _porte.size(), "luci": _luci.size(), "emergenza": _emergenza.size(), "soffitti": ctx.get_meta("soffitti", {})}
+	_etichetta_piani()
+	visibilita = Visibilita.new()
+	visibilita.name = "Visibilita"
+	add_child(visibilita)
+	visibilita.prepara(self, ctx.fori["pt"], [Via1.POZZO_TOMBINO])
+	statistiche.merge({"mesh_fuse": mesh, "forme": ctx.forme, "porte": _porte.size(), "luci": _luci.size(), "emergenza": _emergenza.size(), "soffitti": ctx.get_meta("soffitti", {})})
 	_ventole = get_node_or_null("Ventole")
 	ctx = null
 	if Rete.has_signal("stato_cambiato"):
@@ -170,11 +187,40 @@ func _aggiorna_luci(sempre: bool) -> void:
 	var spente: Array = _luci if buio else _emergenza
 	for l: Light3D in spente:
 		l.visible = false
+	# le luci si scelgono fra tutte, anche dei piani che Visibilita non disegna: una lampada del piano di sotto può
+	# ancora toccare quello che si vede, e scegliendo solo fra quelle dei piani disegnati l'aspetto cambierebbe
 	var ordine := accese.duplicate()
 	ordine.sort_custom(func(a: Light3D, b: Light3D) -> bool:
 		return a.global_position.distance_squared_to(p) < b.global_position.distance_squared_to(p))
 	for i in ordine.size():
 		(ordine[i] as Light3D).visible = i < LUCI_ACCESE
+
+
+## Gli strati di resa dei piani (vedi Visibilita): la struttura (mesh fuse, scale) e il contenuto (porte,
+## telecamere, ventole). Il montacarichi va su e giù fra due piani: si disegna sempre.
+func _etichetta_piani() -> void:
+	for piano in Visibilita.PIANI:
+		var n := get_node_or_null("Piano_" + piano)
+		if n == null:
+			continue
+		for g in n.get_children():
+			match String(g.name):
+				"Struttura", "Struttura_cunicolo", "Scale":
+					Visibilita.etichetta(g, Visibilita.STRUTTURA[piano])
+				"Luci", "Collisioni", "Occlusori":
+					pass
+				_:
+					Visibilita.etichetta(g, Visibilita.CONTENUTO[piano])
+	if _montacarichi:
+		Visibilita.etichetta(_montacarichi, 1)
+	# il pozzo del tombino si vede dal cortile attraverso la grata: i pezzi del sotterraneo che ci stanno (il ramo del
+	# cunicolo, i pioli) si disegnano anche quando si disegna il piano terra
+	var pozzo := AABB(Vector3(Via1.POZZO_TOMBINO.position.x - 0.6, -7.0, Via1.POZZO_TOMBINO.position.y - 0.6),
+		Vector3(Via1.POZZO_TOMBINO.size.x + 1.2, 7.0, Via1.POZZO_TOMBINO.size.y + 1.2))
+	for g in get_node("Piano_s").find_children("*", "GeometryInstance3D", true, false):
+		var gi := g as GeometryInstance3D
+		if gi.layers == Visibilita.STRUTTURA["s"] and (gi.global_transform * gi.get_aabb()).intersects(pozzo):
+			gi.layers = Visibilita.STRUTTURA["s"] | Visibilita.STRUTTURA["pt"]
 
 
 ## Scale a pioli e alla marinara (pozzi della via 1, scale sui tetti): { id, basso: Vector3, alto: Vector3,

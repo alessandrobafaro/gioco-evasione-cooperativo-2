@@ -26,6 +26,7 @@ uniform float lato_lontano = 0.6;          // quanto è scura la metà della rig
 uniform float distanza_piena = 22.0;       // fin qui il contorno è pieno
 uniform float distanza_nulla = 70.0;       // da qui non c'è più
 uniform bool diagnosi = false;             // mostra sagome (rosso), spigoli (verde) e distanza (blu)
+uniform bool economico = false;            // contorni leggeri (qualità media): niente vicini in diagonale
 
 
 void vertex() {
@@ -92,18 +93,21 @@ void fragment() {
 	vec3 pr = pos_vista(uv + dx, INV_PROJECTION_MATRIX);
 	vec3 pu = pos_vista(uv - dy, INV_PROJECTION_MATRIX);
 	vec3 pd = pos_vista(uv + dy, INV_PROJECTION_MATRIX);
-	vec3 p1 = pos_vista(uv - dx - dy, INV_PROJECTION_MATRIX);
-	vec3 p2 = pos_vista(uv + dx + dy, INV_PROJECTION_MATRIX);
-	vec3 p3 = pos_vista(uv + dx - dy, INV_PROJECTION_MATRIX);
-	vec3 p4 = pos_vista(uv - dx + dy, INV_PROJECTION_MATRIX);
 
 	// inverso della distanza: sui piani varia in modo lineare sullo schermo
 	float ic = -1.0 / pc.z;
 	float lx = salto(ic, -1.0 / pl.z, -1.0 / pr.z);
 	float ly = salto(ic, -1.0 / pu.z, -1.0 / pd.z);
-	float l1 = salto(ic, -1.0 / p1.z, -1.0 / p2.z);
-	float l2 = salto(ic, -1.0 / p3.z, -1.0 / p4.z);
-	float s = max(max(sagoma(lx), sagoma(ly)), max(sagoma(l1), sagoma(l2)));
+	float s = max(sagoma(lx), sagoma(ly));
+	if (!economico) {
+		vec3 p1 = pos_vista(uv - dx - dy, INV_PROJECTION_MATRIX);
+		vec3 p2 = pos_vista(uv + dx + dy, INV_PROJECTION_MATRIX);
+		vec3 p3 = pos_vista(uv + dx - dy, INV_PROJECTION_MATRIX);
+		vec3 p4 = pos_vista(uv - dx + dy, INV_PROJECTION_MATRIX);
+		float l1 = salto(ic, -1.0 / p1.z, -1.0 / p2.z);
+		float l2 = salto(ic, -1.0 / p3.z, -1.0 / p4.z);
+		s = max(s, max(sagoma(l1), sagoma(l2)));
+	}
 
 	float e = 0.0;
 #if CURRENT_RENDERER == RENDERER_FORWARD_PLUS
@@ -114,7 +118,9 @@ void fragment() {
 	vec3 nd = normale(uv + dy);
 	// coppie a cavallo del centro (righe continue anche sugli smussi stretti) e centro con i vicini (creste sottili)
 	float m = min(dot(nl, nr), dot(nu, nd));
-	m = min(m, min(min(dot(nc, nl), dot(nc, nr)), min(dot(nc, nu), dot(nc, nd))));
+	if (!economico) {
+		m = min(m, min(min(dot(nc, nl), dot(nc, nr)), min(dot(nc, nu), dot(nc, nd))));
+	}
 	e = 1.0 - smoothstep(soglia_spigolo - 0.08, soglia_spigolo + 0.08, m);
 #else
 	// dove c'è un salto la piega non vuol dire niente

@@ -36,21 +36,48 @@ static func lastre(ctx: C, piano: String) -> Array:
 	return R.sottrai_tutti(base, ctx.fori[piano])
 
 
+## La faccia di sotto di una lastra è il soffitto del piano di sotto e sta nelle sue mesh (dove quel piano c'è): così
+## chi sta in un piano vede il suo soffitto anche quando il piano di sopra non si disegna (Visibilita).
+const SOTTO := {"pt": "s", "p1": "pt", "t": "p1"}
+
+
 static func costruisci(ctx: C) -> void:
 	for piano in C.PIANI:
 		var q := ctx.quota(piano)
 		var su := T.mat("asfalto") if piano == "t" else (T.mat("cemento") if piano == "s" else T.mat("pavimento"))
 		var giu: Material = null if piano == "s" else T.mat("intonaco")
 		var f := ctx.fusore(piano)
+		var sotto: String = SOTTO.get(piano, "")
 		for r: Rect2 in lastre(ctx, piano):
 			if r.get_area() < 1e-4:
 				continue
 			var a := Vector3(r.position.x, q - C.SOLAIO, r.position.y)
 			var b := Vector3(r.end.x, q, r.end.y)
-			f.scatola(a, b, {"su": su, "giu": giu, "lati": T.mat("cemento")})
+			f.scatola(a, b, {"su": su, "lati": T.mat("cemento")})
+			if giu:
+				# il soffitto: nel piano di sotto dove c'è (il sotterraneo c'è solo sotto le ali A e B), altrimenti qui
+				var dentro: Array = [r] if sotto != "s" else []
+				var fuori: Array = [] if sotto != "s" else [r]
+				if sotto == "s":
+					for imp: Rect2 in _impronta_sotterraneo():
+						if r.intersects(imp):
+							dentro.append(r.intersection(imp))
+					fuori = R.sottrai_tutti([r], _impronta_sotterraneo())
+				for d: Rect2 in dentro:
+					if d.get_area() > 1e-4:
+						ctx.fusore(sotto).scatola(Vector3(d.position.x, q - C.SOLAIO, d.position.y), Vector3(d.end.x, q, d.end.y), {"giu": giu})
+				for d: Rect2 in fuori:
+					if d.get_area() > 1e-4:
+						f.scatola(Vector3(d.position.x, q - C.SOLAIO, d.position.y), Vector3(d.end.x, q, d.end.y), {"giu": giu})
 			ctx.solido_da(piano, "solaio", a, b)
+			ctx.occlusore(piano, a, b)
 		if piano != "t":
 			_finiture(ctx, piano)
+
+
+## Dove c'è il sotterraneo, in pianta (le sue lastre senza i buchi).
+static func _impronta_sotterraneo() -> Array:
+	return [Rect2(-0.25, -0.25, 13.5, 44.5), Rect2(13.25, -0.25, 14.0, 12.5)]
 
 
 ## Le finiture del pavimento stanza per stanza (un velo sopra la lastra, ritagliato sui buchi).

@@ -244,6 +244,9 @@ func _stile(modello: Node3D) -> void:
 	var stile: Node = albero.root.get_node_or_null(^"Stile") if albero else null
 	if stile:
 		stile.applica(modello)
+		# una superficie sola per i colori pieni (pelle, divisa, capelli…): una chiamata di disegno invece di quindici
+		if stile.has_method("unisci_superfici"):
+			stile.unisci_superfici(modello)
 
 
 func _aggancio(nome: String, osso: String) -> BoneAttachment3D:

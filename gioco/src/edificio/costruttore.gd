@@ -29,6 +29,7 @@ var luci_stanze: Array = []          # OmniLight3D che si spengono al buio
 var luci_emergenza: Array = []       # OmniLight3D che si accendono al buio
 var materiali_luce: Array = []       # materiali luminosi da spegnere al buio
 var forme := 0                       # forme di collisione create
+var occlusori: Dictionary = {"s": [], "pt": [], "p1": [], "t": []}   # scatole (AABB) che nascondono quello che hanno dietro
 var conteggio: Dictionary = {}       # triangoli fusi per pezzo di modello (per tenere d'occhio il peso)
 var _pezzi: Dictionary = {}          # "file/nodo" → Node3D (istanza tenuta da parte, per fondere i pezzi dei modelli)
 var _scene: Dictionary = {}          # file → PackedScene
@@ -406,6 +407,7 @@ func blocco_muro(piano: String, x0: float, z0: float, x1: float, z1: float, y0: 
 	var f := fusore(piano)
 	var lo := Vector3(minf(x0, x1), y0, minf(z0, z1))
 	var hi := Vector3(maxf(x0, x1), y1, maxf(z0, z1))
+	occlusore(piano, lo, hi)
 	# la testa dei muri sotto un solaio non si vede mai, se non togliendo i piani di sopra: scura, come nelle piante
 	var testa := T.mat("ferro_scuro") if absf(y1 - (y_pavimento + H_MURO)) < 0.01 and piano != "t" else T.mat("cemento_scuro")
 	f.quad(Vector3(lo.x, hi.y, lo.z), Vector3(hi.x, hi.y, lo.z), Vector3(hi.x, hi.y, hi.z), Vector3(lo.x, hi.y, hi.z), Vector3.UP, testa)
@@ -417,9 +419,45 @@ func blocco_muro(piano: String, x0: float, z0: float, x1: float, z1: float, y0: 
 	faccia_muro(f, piano, Vector3(lo.x, lo.y, lo.z), Vector3(hi.x, lo.y, lo.z), Vector3(hi.x, hi.y, lo.z), Vector3(lo.x, hi.y, lo.z), Vector3.FORWARD, y_pavimento)
 
 
+## Una scatola piena e opaca (muro, solaio) che fa da occlusore: quello che le sta tutto dietro non si disegna
+## (occlusione di Godot, rendering/occlusion_culling/use_occlusion_culling). Si stringe di qualche centimetro perché
+## un oggetto appoggiato al muro o al pavimento non risulti mai «dietro».
+func occlusore(piano: String, a: Vector3, b: Vector3) -> void:
+	var lo := Vector3(minf(a.x, b.x), minf(a.y, b.y), minf(a.z, b.z)) + Vector3(0.03, 0.01, 0.03)
+	var hi := Vector3(maxf(a.x, b.x), maxf(a.y, b.y), maxf(a.z, b.z)) - Vector3(0.03, 0.01, 0.03)
+	if hi.x - lo.x < 0.05 or hi.y - lo.y < 0.05 or hi.z - lo.z < 0.05:
+		return
+	if occlusori.has(piano):
+		occlusori[piano].append(AABB(lo, hi - lo))
+
+
+## Un OccluderInstance3D (Piano_<piano>/Occlusori) con tutte le scatole del piano.
+func _crea_occlusori() -> void:
+	for piano in occlusori:
+		var scatole: Array = occlusori[piano]
+		if scatole.is_empty():
+			continue
+		var v := PackedVector3Array()
+		var ind := PackedInt32Array()
+		for a: AABB in scatole:
+			var base := v.size()
+			for k in 8:
+				v.append(a.get_endpoint(k))
+			# le sei facce (gli angoli di get_endpoint: bit 0 = x, bit 1 = y, bit 2 = z)
+			for f in [[0, 1, 3, 2], [4, 6, 7, 5], [0, 4, 5, 1], [2, 3, 7, 6], [0, 2, 6, 4], [1, 5, 7, 3]]:
+				ind.append_array(PackedInt32Array([base + f[0], base + f[1], base + f[2], base + f[0], base + f[2], base + f[3]]))
+		var occ := ArrayOccluder3D.new()
+		occ.set_arrays(v, ind)
+		var oi := OccluderInstance3D.new()
+		oi.name = "Occlusori"
+		oi.occluder = occ
+		(nodi_piano[piano] as Node3D).add_child(oi)
+
+
 ## Fonde le mesh di tutti i piani e applica lo stile. Restituisce il numero di MeshInstance3D create.
 func finisci() -> int:
 	var n := 0
+	_crea_occlusori()
 	for piano in fusori:
 		var struttura := gruppo("s", "Struttura_cunicolo") if piano == "cunicolo" else gruppo(piano, "Struttura")
 		n += (fusori[piano] as Fusore).costruisci(struttura, "Mesh_" + piano)
