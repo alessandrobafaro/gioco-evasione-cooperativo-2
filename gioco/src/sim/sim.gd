@@ -566,12 +566,14 @@ static func posa_di(a: SimPersona, andatura: int) -> String:
 			return "porta_in_braccio"
 		return "cammina"
 	match an:
-		"fermo", "guarda", "scala", "cammina", "corre", "perquisito":
+		"fermo", "guarda", "scala", "cammina", "corre":
 			return "fermo"
 		"straccio", "lavora":
 			return "lavora_in_piedi"
-		"basket", "perquisisce", "trazioni":
+		"basket", "trazioni":
 			return "interagisci"
+		"perquisisce", "perquisito":
+			return an          # le animazioni ci sono (Personaggio.ANIMAZIONI): perquisizioni delle visite e dello sguardo
 		"pesi":
 			return "sdraiato"
 	return an if an in SimIstantanea.POSE else "fermo"
