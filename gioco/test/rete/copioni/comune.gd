@@ -36,6 +36,16 @@ static func stato_atteso() -> Dictionary:
 	return {"prova/porta": true, "prova/dati": {"a": [1, 2, 3], "b": "ciao", "v": Vector3(1, 2, 3)}, "prova/fine": 1}
 
 
+## Solo le chiavi della prova ("prova/…"): i sistemi delle regole, nella partita, scrivono anche le loro (oggetti,
+## inventari, porte).
+static func solo_prova(stato: Dictionary) -> Dictionary:
+	var out := {}
+	for k in stato:
+		if String(k).begins_with("prova/"):
+			out[k] = stato[k]
+	return out
+
+
 ## Controlli sulle istantanee della Sim finta ricevute da un client.
 static func controlla_istantanee(a: Object, minimo: int) -> void:
 	var sim: Node = a.sim

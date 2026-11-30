@@ -58,7 +58,7 @@ func esegui(a: Object) -> void:
 	a.controlla(a.cambi_di("prova/porta") == 1 and a.cambi_di("prova/dati") == 1 and a.cambi_di("prova/temp") == 2
 		and a.cambi_di("prova/fine") == 1, "stato_cambiato solo per i cambi veri (porta %d, dati %d, temp %d)" % [
 			a.cambi_di("prova/porta"), a.cambi_di("prova/dati"), a.cambi_di("prova/temp")])
-	a.controlla(rete.stato == Comune.stato_atteso(), "stato uguale a quello del server: %s" % [rete.stato])
+	a.controlla(Comune.solo_prova(rete.stato) == Comune.stato_atteso(), "stato uguale a quello del server: %s" % [Comune.solo_prova(rete.stato)])
 	a.controlla(rete.leggi_stato("prova/dati").get("v") == Vector3(1, 2, 3), "leggi_stato con un Vector3 dentro")
 	await a.barriera("stato", 4)
 
@@ -178,9 +178,11 @@ func _esce_e_rientra(a: Object) -> void:
 	var cambi_prima: int = a.stati_cambiati.size()
 	var entrata: String = await _entrata(a)
 	await _entra(a, entrata)
-	a.controlla(a.stati_prima_di_entrato - cambi_prima == Comune.stato_atteso().size(),
-		"tutto lo stato arriva prima di `entrato` (%d cambi)" % (a.stati_prima_di_entrato - cambi_prima))
-	a.controlla(rete.stato == Comune.stato_atteso(), "rientrando ricevo tutto lo stato: %s" % [rete.stato])
+	var cambi_prova := (a.stati_cambiati.slice(cambi_prima, a.stati_prima_di_entrato) as Array).filter(
+		func(c: Array) -> bool: return String(c[0]).begins_with("prova/")).size()
+	a.controlla(cambi_prova == Comune.stato_atteso().size(),
+		"tutto lo stato arriva prima di `entrato` (%d cambi della prova)" % cambi_prova)
+	a.controlla(Comune.solo_prova(rete.stato) == Comune.stato_atteso(), "rientrando ricevo tutto lo stato: %s" % [Comune.solo_prova(rete.stato)])
 	a.controlla(rete.partita_in_corso and rete.giocatori.size() == 4 and rete.peer_di(mio) == 0, "partita in corso, %s libero" % mio)
 	a.controlla(a.sim.anagrafi_ricevute == anagrafi_prima + 1, "rientrando ricevo l'anagrafe")
 	rete.chiedi_personaggio(mio)
