@@ -16,6 +16,9 @@ func esegui(a: Object) -> void:
 	rete.inizia_partita()
 	await a.aspetta(func() -> bool: return a.in_partita(), 20.0, "Anna è in partita")
 	await a.barriera("in_partita", 2)
+	# questa prova guarda i sistemi di base: la via 1 (i suoi interagibili, l'allarme della botola della portineria) la toglie
+	if Gioco.via1:
+		Gioco.via1.queue_free()
 	var o: Node = Gioco.oggetti
 	var g_a: Giocatore = Gioco.giocatore("A")
 	var g_b: Giocatore = Gioco.giocatore("B")
