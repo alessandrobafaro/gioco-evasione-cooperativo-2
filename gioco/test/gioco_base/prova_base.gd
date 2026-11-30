@@ -103,6 +103,10 @@ func _ready() -> void:
 	# questa prova guarda oggetti, porte e movimenti: lo sguardo degli agenti (richiami, allarmi) qui disturberebbe soltanto
 	if Gioco.sguardo:
 		Gioco.sguardo.filtro_osservatori = func(_o: Dictionary) -> bool: return false
+	# e così la via 1, che mette i suoi interagibili sugli stessi cartelli e dà l'allarme quando si apre la botola della portineria
+	if Gioco.via1:
+		Gioco.via1.queue_free()
+		await get_tree().process_frame
 	await _avvio()
 	await _oggetti_base()
 	await _tasche_e_grandi()

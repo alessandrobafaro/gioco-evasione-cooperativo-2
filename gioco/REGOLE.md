@@ -118,3 +118,36 @@ via. Leggere o ascoltare un indizio lo scrive nel **taccuino** (`J`), che è di 
 Orari che contano: 12:00 controllo degli attrezzi · 13:00 il portiere sale a pranzare (lo sostituisce un agente)
 · 14:00 torna in portineria · 14:30 il lassativo fa effetto (90 minuti dopo il pranzo): il portiere corre nel bagno
 dell'atrio e ci resta fino alle 15:00, lasciando una traccia sul pavimento.
+
+## Precisazioni della via 1 nel gioco
+
+Come la tabella diventa gioco (`src/gioco/via1/`). Dove questo elenco aggiunge qualcosa alla via di `gen4.js`, lo dice.
+
+- **Chi c'è nel sotterraneo.** Lo guardano la telecamera del corridoio e l'agente dell'isolamento (dalla grata). La
+  pattuglia del sotterraneo delle routine (A12) faceva il giro del corridoio ed entrava ogni mezz'ora nel locale del
+  generatore: la via originale non la prevede e con lei la via non si può fare. Nel gioco sta di guardia alla baia di
+  carico, al piano terra (aggiunta).
+- **Azioni in due** (la botola): il secondo può essere anche un personaggio libero (che nessuno controlla) fermo entro
+  1,5 m da chi tiene premuto. Così la via si fa anche in meno di quattro (aggiunta).
+- **Ferro nello scivolo**: fanno rumore il piede di porco, il fermaporta e le chiavi del tecnico, se nel carrello di
+  sotto non ci sono lenzuola. L'agente dell'isolamento corre al carrello: si porta via il ferro e gli oggetti rubati che
+  ci trova, e chi ci trova nascosto è scoperto. Ci si butta nello scivolo a mani vuote (`E`, «Buttati nello scivolo»)
+  e si finisce nascosti nel carrello d'arrivo; senza lenzuola, rumore anche così.
+- **L'acqua**: un minuto dopo aver chiuso la saracinesca le caldaie vanno in blocco e chiamano il tecnico. Il tecnico
+  tiene aperta la centrale termica finché c'è. Se si richiude l'acqua mentre lui è in centrale, torna ai contatori:
+  è il momento di rimettere le chiavi. Riprende la borsa quando le caldaie ripartono; se mancano le chiavi, allarme.
+- **Il pugno** si dà solo alle docce (`F` su un compagno). Chi colpisce resta «segnato» per un secondo e mezzo; chi è
+  visto accanto al ferito prima che lo si dica a un agente fa scattare l'allarme. Il ferito può rialzarsi (`E`).
+  Lo si dice a un agente parlandogli (`E`, «Parla»: una scelta). L'agente porta il ferito sul lettino; finché il medico
+  non lo rimanda in sezione l'infermeria per lui è un luogo permesso, ma in piedi, se visto, è richiamato.
+- **Il pranzo del portiere**: il portiere prende il tofu quando arriva al frigorifero (verso le 13:10); conta la dose
+  che c'è in quel momento. Con la dose in un altro pranzo, alle 14:30 un agente sta male e la giornata si chiude.
+  Nel frigorifero si mette la dose scegliendo il pranzo (`E`).
+- **La botola**: la prima leva stride e l'agente dell'isolamento viene a metà corridoio; se si fa leva di nuovo mentre
+  è ancora in giro, viene fino in fondo; quando è tornato al suo posto la seconda leva la forza.
+- **Il buio**: rimettere il quadro sulla rete riporta la luce (senza allarme) e ferma il generatore partito per
+  l'ordine sbagliato: si può riprovare nell'ordine giusto. Il tecnico scende un minuto dopo il buio; lo si può colpire
+  (`E`, con il piede di porco in mano) solo quando scende al generatore.
+- **Carrelli**: chi spinge un carrello apre da sé le porte che potrebbe aprire a mano (la porta della lavanderia).
+- **Indizi**: il detenuto anziano è uno qualunque dei detenuti in sala comune; il cuoco è uno dei due detenuti cuochi;
+  le frasi del portiere si sentono all'inferriata quando lui è al suo posto (dalle 13 alle 14:20 risponde il sostituto).

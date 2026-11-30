@@ -10,6 +10,9 @@ func esegui(a: Object) -> void:
 	await a.aspetta(func() -> bool: return rete.in_sessione() and rete.partita_in_corso, 20.0, "Carla entra a partita iniziata")
 	rete.raggiungi_partita()
 	await a.aspetta(func() -> bool: return a.in_partita() and rete.mio_personaggio() != "", 30.0, "la partita si carica e ho un personaggio")
+	# questa prova guarda i sistemi di base: la via 1 (i suoi interagibili, l'allarme della botola della portineria) la toglie
+	if Gioco.via1:
+		Gioco.via1.queue_free()
 	await a.pausa(1.5)
 	var o: Node = Gioco.oggetti
 	var e := Gioco.edificio()
