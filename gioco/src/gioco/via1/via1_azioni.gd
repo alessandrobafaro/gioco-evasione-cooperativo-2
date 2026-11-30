@@ -97,7 +97,7 @@ func _botola_e_scivolo() -> void:
 	var e := Gioco.edificio()
 	if e:
 		_ia().aggiungi("via1:scivolo", {
-			"punto": e.punto("scivolo_bocca_pt"), "nome": "Scivolo della biancheria", "raggio": 1.5, "vista": false,
+			"punto": e.punto("scivolo_bocca_pt"), "nome": "Scivolo della biancheria", "raggio": 1.5, "vista": false, "priorita": -1,
 			"visibile": func(chi: String) -> bool: return _mano(chi) == "" and _libero(chi),
 			"azioni": [{"testo": "Buttati nello scivolo", "anim": "", "fai": func(chi: String) -> void: via.buttati(chi)}],
 		})

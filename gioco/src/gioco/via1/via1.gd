@@ -123,6 +123,7 @@ func _collega() -> void:
 		o.preso.connect(_su_preso)
 		o.uscito.connect(_su_uscito)
 		o.entrato.connect(_su_entrato)
+		o.posato.connect(_su_posato)
 	if Gioco.porte:
 		Gioco.porte.aperta_da.connect(_su_porta_aperta)
 	if Gioco.movimenti:
@@ -317,6 +318,28 @@ func _process(dt: float) -> void:
 	_controlla_pranzo()
 	_controlla_infermeria()
 	_controlla_carrelli()
+	_porte_per_i_carrelli()
+
+
+## Chi spinge un carrello non ha le mani per aprire le porte: una porta che potrebbe aprire, davanti al carrello o a
+## lui, si apre da sé e resta aperta finché passa (la porta della lavanderia sul corridoio, nel passo 14).
+func _porte_per_i_carrelli() -> void:
+	var e := Gioco.edificio()
+	if e == null or Gioco.movimenti == null or Gioco.porte == null:
+		return
+	for p in Gioco.PERSONAGGI:
+		var m: Dictionary = Gioco.movimenti.movimento(p)
+		if m.get("tipo") != "spinge":
+			continue
+		var g := Gioco.giocatore(p)
+		var ar: Node3D = Gioco.arredi().trova(String(m.get("arredo", ""))) if Gioco.arredi() else null
+		if g == null or ar == null:
+			continue
+		var punti := [g.pianta(), Mondo.a_pianta(ar.global_position), Mondo.a_pianta(ar.global_position - g.davanti() * -0.7)]
+		for q: Vector2 in punti:
+			var porta := e.porta_vicina(g.piano(), q.x, q.y, 1.4)
+			if porta and porta.tipo in ["d", "bd", "g"] and Gioco.porte.motivo(p, porta.id) == "":
+				Gioco.porte.apri(porta.id, 2.0, p)
 
 
 ## Chi è nascosto in un carrello, steso o portato a braccia non fa niente di male: lo sguardo non lo conta.
@@ -364,6 +387,12 @@ func _su_entrato(id: String, cont: String, chi: String) -> void:
 		_passo(4, T.M_LEVA_NASCOSTA, chi)
 	elif cont == "borsa_tecnico" and t == "chiavi_tecnico" and chi != "":
 		_msg("Le chiavi sono di nuovo nella borsa del tecnico.", chi)
+
+
+func _su_posato(id: String, chi: String) -> void:
+	var p: Dictionary = Gioco.oggetti.posto(id)
+	if Gioco.oggetti.tipo_di(id) == "fermaporta" and p.get("a") == "porta" and p.get("porta") == "s:7":
+		_passo(7, T.M_PORTA_GENERATORE, chi)
 
 
 ## Passo 1: il piede di porco non è più sul pannello ed è fuori dall'officina (in mano a qualcuno fuori, nello scivolo…).
@@ -504,7 +533,7 @@ func pugno(chi: String, bersaglio: String) -> void:
 	Gioco.movimenti.libera(bersaglio)
 	Gioco.movimenti.blocca(bersaglio, "a_terra", g.global_position, g.rotation.y)
 	if Gioco.sguardo:
-		_segna(chi, "Hai colpito un detenuto", Gioco.sguardo.ALLARME, 2.5)
+		_segna(chi, "Hai colpito un detenuto", Gioco.sguardo.ALLARME, 1.5)
 		var q := g.pianta()
 		Gioco.sguardo.aggiungi_luogo("via1_ferito", g.piano(), q.x, q.y, 1.4, Gioco.sguardo.ALLARME, "Sei accanto a un detenuto steso a terra")
 	_msg(T.M_PUGNO % bersaglio)
