@@ -4,7 +4,8 @@ extends Node
 ## essere identica a quella con tutto acceso. La simulazione si ferma e persone e giocatori si nascondono (respirano e
 ## aprono porte: cambierebbero fra una foto e l'altra; il loro strato lo controlla prova_visibilita): la scena è ferma
 ## e i pixel si confrontano uno a uno. Due giri: porte chiuse e porte tutte aperte.
-## Uso: strumenti/foto.sh res://test/rifinitura/foto_visibilita.tscn
+## Uso: strumenti/foto.sh res://test/rifinitura/foto_visibilita.tscn [-- --solo-visibilita]
+## (con --solo-visibilita l'occlusione di Godot resta spenta nei due casi: si confronta la sola regia dei piani)
 ## Salva in foto/visibilita_<vista>.png le viste che non tornano (con accanto la differenza), e in fondo dice quante.
 
 const VISTE := [
@@ -78,6 +79,7 @@ func _ready() -> void:
 		ventole.set("ferme", true)
 	cam.make_current()
 	var vp := get_viewport()
+	var solo_visibilita := OS.get_cmdline_user_args().has("--solo-visibilita")
 	var confronti := 0
 	for giro in ["porte chiuse", "porte aperte"]:
 		if giro == "porte aperte":
@@ -92,8 +94,8 @@ func _ready() -> void:
 			vis.attiva = false
 			vp.use_occlusion_culling = false
 			var a := await _foto()
-			# con la regia e l'occlusione
-			vp.use_occlusion_culling = true
+			# con la regia e l'occlusione (con --solo-visibilita l'occlusione resta spenta: si prova la sola regia)
+			vp.use_occlusion_culling = not solo_visibilita
 			vis.attiva = true
 			var b := await _foto()
 			confronti += 1

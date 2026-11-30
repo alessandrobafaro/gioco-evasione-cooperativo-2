@@ -9,8 +9,8 @@ extends Node3D
 ##
 ## Prestazioni: le superfici di colore pieno di ogni mesh sono unite in una (Stile.unisci_superfici); ogni piano ha i
 ## suoi strati di resa e il figlio Visibilita (src/edificio/visibilita.gd) fa disegnare alla telecamera di questo
-## computer solo i piani che da lì si possono vedere. La faccia di sotto di ogni solaio sta nelle mesh del piano di
-## sotto (è il suo soffitto). Niente di questo tocca nodi, nomi, collisioni o visibilità.
+## computer solo i piani che da lì si possono vedere. Muri e solai sono anche occlusori. Niente di questo tocca nodi,
+## nomi, collisioni o visibilità.
 
 signal costruito
 signal giocatore_in_strada(corpo: Node3D)     # un corpo del gruppo "giocatori" è uscito dal portone sulla strada

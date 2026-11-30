@@ -2,9 +2,11 @@ extends Node
 ## Misura quanto si disegna dai punti di vista del giocatore (chiamate di disegno, primitive, oggetti nel fotogramma) e
 ## ne fa una fotografia. Va lanciata con lo schermo finto, perché senza schermo il disegno è finto e i contatori valgono 0:
 ##   strumenti/foto.sh res://test/rifinitura/misura_viste.tscn -- [--etichetta prima] [--senza-visibilita]
-##        [--senza-occlusione] [--senza-unione] [--vista nome] [--qualita alta|media|bassa] [--ora 12:20]
+##        [--senza-occlusione] [--senza-unione] [--ferma] [--vista nome] [--qualita alta|media|bassa] [--ora 12:20]
 ## --senza-visibilita spegne la regia della visibilità (Visibilita.attiva = false), --senza-occlusione l'occlusione di
 ## Godot, --senza-unione l'unione delle superfici (Stile): con tutti e tre le viste sono come prima del lavoro.
+## --ferma: niente simulazione, persone, giocatori, interfaccia e ventole, così due versioni si confrontano pixel per
+## pixel (le porte restano chiuse come alla partenza).
 ## Le foto vanno in foto/viste_<etichetta>_<vista>.png; in fondo stampa la tabella dei conteggi (anche in
 ## foto/viste_<etichetta>.txt). Esce con 0 se ha potuto misurare tutte le viste.
 
@@ -54,19 +56,34 @@ func _ready() -> void:
 			print("(nessuna regia della visibilità: le viste sono già «senza»)")
 	if a.has("--senza-occlusione"):
 		get_viewport().use_occlusion_culling = false
-	Sim.avvia(3, {"ora": ora})
+	var ferma := a.has("--ferma")
+	if not ferma:
+		Sim.avvia(3, {"ora": ora})
 	var cam := Camera3D.new()
 	cam.fov = 70.0
 	cam.near = 0.05
 	cam.far = 300.0
 	add_child(cam)
 	var t1 := Time.get_ticks_msec()
-	while Time.get_ticks_msec() - t1 < 5000:
+	while Time.get_ticks_msec() - t1 < (1000 if ferma else 5000):
 		await get_tree().process_frame
 	var rig: Node = get_tree().get_first_node_in_group("telecamera_giocatore")
 	if rig:
 		rig.set_process(false)
 		rig.set_physics_process(false)
+	if ferma:
+		# scena ferma, per confrontare i pixel fra due versioni: niente persone, giocatori, interfaccia, ventole
+		Sim.ferma()
+		partita.get_node("Popolazione").visible = false
+		partita.get_node("Giocatori").visible = false
+		for c in partita.get_children():
+			if c is CanvasLayer:
+				c.visible = false
+		var ventole := partita.get_node("Edificio").get_node_or_null("Ventole")
+		if ventole:
+			ventole.set("ferme", true)
+		for k in 5:
+			await get_tree().process_frame
 	cam.make_current()
 	var pop: Node = partita.get_node_or_null("Popolazione")
 	for v in VISTE:
@@ -76,6 +93,11 @@ func _ready() -> void:
 		cam.look_at(Mondo.a_mondo(v[1], v[5], v[6], v[7]))
 		if vis and vis.has_method("aggiorna_subito"):
 			vis.aggiorna_subito()
+		# le lampade accese sono le più vicine alla telecamera: si sceglie subito (Edificio lo fa ogni 0,25 s, e con il
+		# disegno lento la foto potrebbe partire prima, con le lampade della vista di prima)
+		var edificio: Node = partita.get_node_or_null("Edificio")
+		if edificio and edificio.has_method("_aggiorna_luci"):
+			edificio.call("_aggiorna_luci", true)
 		for k in 3:
 			await get_tree().process_frame
 		await RenderingServer.frame_post_draw

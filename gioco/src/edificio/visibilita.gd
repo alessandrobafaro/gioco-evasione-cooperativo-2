@@ -13,7 +13,9 @@ extends Node3D
 ## Le lampade non c'entrano: Edificio accende le più vicine come prima, così la luce non cambia.
 ##
 ## Quali piani. Il taglio è fra il sotterraneo (con il cunicolo) e i piani di sopra, dove c'è tanto da guadagnare e
-## pochi buchi: da sotto terra si disegna solo il sotterraneo, da sopra solo il piano terra, il primo piano e i tetti
+## pochi buchi: da sotto terra si disegna il sotterraneo, più la sola struttura del piano terra (la sua lastra è il
+## soffitto del sotterraneo: spostarla nelle mesh di sotto cambierebbe, nel renderer compatibility, quali lampade
+## illuminano le mesh fuse); da sopra solo il piano terra, il primo piano e i tetti
 ## (fra questi tre si vede quasi sempre qualcosa, dal cortile, dalle finestre, dal vuoto della sala comune: lì lavora
 ## l'occlusione di Godot, con i muri e i solai come occlusori). Si disegnano tutti e quattro quando dalla telecamera si
 ## vede un «portale» fra i due mondi: un buco nel solaio del piano terra (scale S1 e S4, montacarichi, scivolo, pozzo
@@ -185,7 +187,8 @@ func _aggiorna(cam: Camera3D) -> void:
 	if aperto:
 		_applica(cam, PIANI, PIANI)
 	elif piano_di(p.y) == "s":
-		_applica(cam, ["s"], ["s"])
+		# la struttura del piano terra serve anche da sotto: la lastra del piano terra è il soffitto del sotterraneo
+		_applica(cam, ["s", "pt"], ["s"])
 	else:
 		_applica(cam, SOPRA, SOPRA)
 

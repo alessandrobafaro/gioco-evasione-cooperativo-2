@@ -281,3 +281,28 @@ Le persone della simulazione aprono da sole le porte davanti a cui camminano (so
 ## Lingua
 
 Commenti, nomi dei file, testi del gioco: italiano. Il codice è tipizzato dove costa poco.
+
+## Prestazioni, visibilità e opzioni (rifinitura)
+
+- **Superfici unite**: `Stile.unisci_superfici(radice)` (dopo `applica`) fonde in ogni mesh le superfici opache senza
+  luce propria in una sola, con il colore nei vertici (attributo CUSTOM0) e il materiale unico
+  `src/stile/cartone_colori.gdshader`. Lo fanno Edificio, Arredi e Personaggio; nodi, nomi e parti mobili non
+  cambiano. Per colorare una parte si usa `material_overlay` (come l'evidenziatura), non il materiale di una
+  superficie. Con `-- --senza-unione` non si fa (per confrontare).
+- **Strati di resa per piano** (`src/edificio/visibilita.gd`, nodo `Edificio/Visibilita`): 11–14 struttura e 15–18
+  contenuto di s, pt, p1, t. La telecamera di ogni computer (`Camera3D.cull_mask`) e le ombre del sole
+  (`Stile.imposta_maschera_ombre`) prendono solo i piani che da lì si possono vedere: il sotterraneo da sotto terra o
+  quando se ne vede un buco (scale S1 e S4, montacarichi, scivolo, botole, tombino), i piani di sopra da sopra (da
+  sotto terra c'è anche la struttura del piano terra, la cui lastra è il soffitto del sotterraneo). Arredi e
+  persone di Popolazione hanno lo strato del loro piano. Quello che non ha uno di questi strati (giocatori, oggetti
+  delle regole, montacarichi, strada) si disegna sempre. `visible` non si tocca: le regole possono continuare a usarlo.
+- **Occlusione**: muri e solai sono occlusori (`Piano_*/Occlusori`), con `rendering/occlusion_culling` acceso nel
+  progetto; si spegne dalle opzioni.
+- **Opzioni** (`Stile.opzioni()`, `src/stile/opzioni.gd`, salvate in `user://opzioni.cfg`, applicate all'avvio):
+  qualità Alta/Media/Bassa, scala 3D, occlusione, schermo intero, sincronia verticale, sensibilità del mouse,
+  contatore dei fotogrammi (F2, azione `contatore_fps`). Il pannello è `src/ui/menu/pannello_opzioni.gd`, nei due menu.
+- **Porta della gabbia degli attrezzi** (`pt:91`): non ha un modello suo, anima `D3_Porta` della gabbia (arredo
+  `officina_pannello_attrezzi`); si apre come le altre, con `Rete.imposta_stato("porta/pt:91", true)`.
+- **`Giocatore.applica_stato_rete`** sul proprio personaggio vale solo per 3 s dopo averne preso il controllo (chi entra
+  a partita iniziata riparte da dov'è il personaggio sul server); dopo si ignora come prima.
+- **Chiusura della finestra**: `Rete` tiene `auto_accept_quit` spento; chi ospita saluta i client e poi esce.
