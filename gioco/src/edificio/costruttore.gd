@@ -48,6 +48,8 @@ func _init(e: Node3D, p: Dictionary) -> void:
 	e.add_child(es)
 	nodi_piano["esterno"] = es
 	fusori["esterno"] = Fusore.new()
+	# il cunicolo ha mesh sue (dentro Piano_s): così le sue poche luci non si mischiano con quelle delle stanze
+	fusori["cunicolo"] = Fusore.new()
 
 
 func quota(piano: String) -> float:
@@ -263,7 +265,9 @@ func blocco_muro(piano: String, x0: float, z0: float, x1: float, z1: float, y0: 
 	var f := fusore(piano)
 	var lo := Vector3(minf(x0, x1), y0, minf(z0, z1))
 	var hi := Vector3(maxf(x0, x1), y1, maxf(z0, z1))
-	f.quad(Vector3(lo.x, hi.y, lo.z), Vector3(hi.x, hi.y, lo.z), Vector3(hi.x, hi.y, hi.z), Vector3(lo.x, hi.y, hi.z), Vector3.UP, T.mat("cemento_scuro"))
+	# la testa dei muri sotto un solaio non si vede mai, se non togliendo i piani di sopra: scura, come nelle piante
+	var testa := T.mat("ferro_scuro") if absf(y1 - (y_pavimento + H_MURO)) < 0.01 and piano != "t" else T.mat("cemento_scuro")
+	f.quad(Vector3(lo.x, hi.y, lo.z), Vector3(hi.x, hi.y, lo.z), Vector3(hi.x, hi.y, hi.z), Vector3(lo.x, hi.y, hi.z), Vector3.UP, testa)
 	if y0 > y_pavimento + 0.05:
 		f.quad(Vector3(lo.x, lo.y, lo.z), Vector3(hi.x, lo.y, lo.z), Vector3(hi.x, lo.y, hi.z), Vector3(lo.x, lo.y, hi.z), Vector3.DOWN, T.mat("intonaco"))
 	faccia_muro(f, piano, Vector3(hi.x, lo.y, lo.z), Vector3(hi.x, lo.y, hi.z), Vector3(hi.x, hi.y, hi.z), Vector3(hi.x, hi.y, lo.z), Vector3.RIGHT, y_pavimento)
@@ -276,23 +280,13 @@ func blocco_muro(piano: String, x0: float, z0: float, x1: float, z1: float, y0: 
 func finisci() -> int:
 	var n := 0
 	for piano in fusori:
-		var struttura := gruppo(piano, "Struttura") if piano != "esterno" else _gruppo_esterno("Struttura")
+		var struttura := gruppo("s", "Struttura_cunicolo") if piano == "cunicolo" else gruppo(piano, "Struttura")
 		n += (fusori[piano] as Fusore).costruisci(struttura, "Mesh_" + piano)
 		Stile.applica(struttura)
 	for k in _pezzi:
 		if _pezzi[k]:
 			(_pezzi[k] as Node).free()
 	_pezzi.clear()
-	return n
-
-
-func _gruppo_esterno(nome: String) -> Node3D:
-	var p: Node3D = nodi_piano["esterno"]
-	var n := p.get_node_or_null(nome)
-	if n == null:
-		n = Node3D.new()
-		n.name = nome
-		p.add_child(n)
 	return n
 
 

@@ -386,7 +386,7 @@ func _prova_percorsi() -> void:
 	# montacarichi: sale e scende con la capsula sopra
 	var mc = edificio.montacarichi()
 	var linea_mc: PackedVector3Array = edificio.percorso_collegamento("MC", "pt", "s")
-	var cmc := _capsula("MC pt>s>pt", linea_mc[0], [{"p": linea_mc[1]}, {"aspetta": 17.0}, {"p": linea_mc[3] + Vector3(0, -3.5, 0)}], 40.0)
+	var cmc := _capsula("MC pt>s", linea_mc[0], [{"p": linea_mc[1]}, {"aspetta": 17.0}, {"p": linea_mc[3] + Vector3(0, -3.5, 0)}], 40.0)
 	cmc.set_meta("arrivo", Vector3(linea_mc[3].x, -3.5, linea_mc[3].z))
 	capsule.append(cmc)
 	await create_timer(3.0).timeout
@@ -417,3 +417,15 @@ func _prova_percorsi() -> void:
 	var po: Vector3 = ogg.global_position
 	_verifica(po.y < -2.5 and po.x < 9.75, "un oggetto lanciato nello scivolo esce dal becco verso il carrello (%s)" % po.snapped(Vector3.ONE * 0.01))
 	_verifica(mc.piano == "s", "il montacarichi è arrivato giù")
+	# e risale con una capsula sopra
+	var linea_su: PackedVector3Array = edificio.percorso_collegamento("MC", "s", "pt")
+	Engine.time_scale = 4.0
+	var csu := _capsula("MC s>pt", linea_su[0], [{"p": linea_su[1]}, {"aspetta": 17.0}, {"p": linea_su[3]}], 40.0)
+	await create_timer(3.0).timeout
+	mc.vai("pt")
+	while not csu.concluso:
+		await create_timer(0.5).timeout
+	Engine.time_scale = 1.0
+	var pos: Vector3 = csu.global_position
+	_verifica(csu.ok and Vector2(pos.x - linea_su[3].x, pos.z - linea_su[3].z).length() < 0.7 and absf(pos.y) < 0.4, "MC s>pt: arrivata a %s (attesa %s) %s" % [pos.snapped(Vector3.ONE * 0.01), linea_su[3], csu.motivo])
+	_verifica(mc.piano == "pt", "il montacarichi è tornato su")

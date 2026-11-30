@@ -147,7 +147,7 @@ static func _scivolo(ctx: C) -> void:
 # ------------------------------------------------------------------ cunicolo
 
 static func _cunicolo(ctx: C) -> void:
-	var f := ctx.fusore("s")
+	var f := ctx.fusore("cunicolo")
 	var pav := {"su": T.mat("cemento_scuro"), "lati": T.mat("cemento")}
 	var muro := T.mat("cemento")
 	# collisioni e pezzi generati: pavimento, soletta (bucata sui pozzi), pareti
@@ -186,9 +186,9 @@ static func _cunicolo(ctx: C) -> void:
 		Rect2(RAMO.position.x, RAMO.position.y, RAMO.size.x, POZZO_TOMBINO.size.y),
 	]
 	for r: Rect2 in camere:
-		f.scatola(Vector3(r.position.x, FONDO - SP, r.position.y), Vector3(r.end.x, FONDO, r.end.y), pav)
+		f.scatola(Vector3(r.position.x, FONDO - SP, r.position.y), Vector3(r.end.x, FONDO - 0.003, r.end.y), pav)
 		for p: Rect2 in R.sottrai_tutti([r], [POZZO_OVEST, POZZO_EST, POZZO_TOMBINO]):
-			f.scatola(Vector3(p.position.x, CIELO, p.position.y), Vector3(p.end.x, SOLETTA, p.end.y), {"giu": muro})
+			f.scatola(Vector3(p.position.x, CIELO + 0.003, p.position.y), Vector3(p.end.x, SOLETTA, p.end.y), {"giu": muro})
 	# pareti delle camere (solo le facce verso dentro)
 	var facce := [
 		[Rect2(DRITTO.position.x - SP, DRITTO.position.y, SP, DRITTO.size.y), "+x"],
@@ -204,7 +204,8 @@ static func _cunicolo(ctx: C) -> void:
 	]
 	for fa in facce:
 		var r: Rect2 = fa[0]
-		f.scatola(Vector3(r.position.x, FONDO, r.position.y), Vector3(r.end.x, CIELO, r.end.y), {fa[1]: muro})
+		var d := {"+x": Vector2(-0.003, 0), "-x": Vector2(0.003, 0), "+z": Vector2(0, -0.003), "-z": Vector2(0, 0.003)}[fa[1]] as Vector2
+		f.scatola(Vector3(r.position.x + d.x, FONDO, r.position.y + d.y), Vector3(r.end.x + d.x, CIELO, r.end.y + d.y), {fa[1]: muro})
 	# pozzi verso la portineria e verso il cortile: pareti dalla soletta fino sotto il solaio di sopra
 	for pz in [POZZO_EST, POZZO_TOMBINO]:
 		var r: Rect2 = pz
@@ -221,18 +222,21 @@ static func _cunicolo(ctx: C) -> void:
 	_pioli(ctx, "tombino_cortile", Vector3(27.0, 0, POZZO_TOMBINO.position.y), Vector3(0, 0, 1), FONDO, 0.0)
 	# luci del cunicolo (si spengono al buio, come le plafoniere dei moduli)
 	var luci := ctx.gruppo("s", "Luci")
-	var x := DRITTO.position.x + 2.0
-	while x < DRITTO.end.x:
+	var posti: Array = [Vector2(11.9, 35.1), Vector2(48.6, 35.1), Vector2(27.0, 31.4)]
+	var x := 15.0
+	while x < DRITTO.end.x - 2.0:
+		posti.append(Vector2(x, 35.2))
+		x += 6.0
+	for q: Vector2 in posti:
 		var l := OmniLight3D.new()
-		l.name = "Luce_cunicolo_%d" % roundi(x)
-		l.position = Vector3(x, CIELO - 0.35, DRITTO.get_center().y + 0.2)
+		l.name = "Luce_cunicolo_%d_%d" % [roundi(q.x), roundi(q.y)]
+		l.position = Vector3(q.x, CIELO - 0.35, q.y)
 		l.light_color = Color("#FFE7A0")
-		l.light_energy = 0.9
+		l.light_energy = 1.0
 		l.omni_range = 5.0
 		l.shadow_enabled = false
 		luci.add_child(l)
 		ctx.luci_stanze.append(l)
-		x += 6.0
 
 
 ## Moduli A20_Dritto da `da` a `a` lungo `dir` (asse x o z), alla coordinata trasversale `t`.
@@ -242,15 +246,18 @@ static func _moduli(ctx: C, dir: Vector3, da: float, a: float, t: float) -> void
 	var xl := dir                          # X del modulo lungo il cunicolo
 	var zl := xl.cross(Vector3.UP)         # base destrorsa: i tubi (lato -Z del modulo) a nord o a ovest
 	var base := Basis(xl * (passo / 2.0), Vector3.UP, zl)
+	var dispari := Basis(xl * (passo / 2.0), Vector3.UP * 1.003, zl * 1.006)
 	for k in n:
 		var s := da + passo * (k + 0.5)
 		var p := Vector3(s, FONDO, t) if dir.x != 0 else Vector3(t, FONDO, s)
-		ctx.fondi("s", "A20-cunicolo", "A20_Dritto", Transform3D(base, p), [], ctx.luminoso("A20-cunicolo", "A20_Dritto", "M_luce_gialla"))
+		if k % 2 == 1:
+			p.y -= 0.004
+		ctx.fondi("cunicolo", "A20-cunicolo", "A20_Dritto", Transform3D(dispari if k % 2 == 1 else base, p), [], ctx.luminoso("A20-cunicolo", "A20_Dritto", "M_luce_gialla"))
 
 
 ## Scala a pioli su una parete: `muro` è un punto sulla faccia della parete, `normale` va dalla parete verso chi sale.
 static func _pioli(ctx: C, id: String, muro: Vector3, normale: Vector3, da: float, a: float) -> void:
-	var f := ctx.fusore("s")
+	var f := ctx.fusore("cunicolo")
 	var lato := normale.cross(Vector3.UP).normalized()
 	var y := da + 0.3
 	while y < a - 0.05:

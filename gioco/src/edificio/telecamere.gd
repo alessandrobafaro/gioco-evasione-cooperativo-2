@@ -55,6 +55,8 @@ static func _telecamera(ctx: C, piano: String, i: int, d: Array) -> void:
 			if not trovato:
 				muro = p
 			passo += 0.02
+		if not trovato:
+			muro = Vector2(t.x, t.y)       # niente muro alle spalle (vano, cancello): resta dove dice la pianta
 		t.position = Vector3(muro.x, q + ALTEZZA, muro.y)
 		t.rotation.y = rot
 		var m3 := ctx.modello("I1-telecamera", "I1_Staffa")

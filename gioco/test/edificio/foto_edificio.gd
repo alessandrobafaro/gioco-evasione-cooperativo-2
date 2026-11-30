@@ -23,15 +23,18 @@ const SCATTI := {
 	"biancheria": ["vista", [], Vector3(6.0, 1.6, 9.0), Vector3(10.0, 0.9, 11.3)],
 	"generatore": ["vista", [], Vector3(12.4, -1.9, 33.6), Vector3(9.0, -3.2, 35.6)],
 	"cunicolo": ["vista", [], Vector3(13.0, -4.25, 35.2), Vector3(40, -4.6, 35.0)],
-	"cunicolo_bivio": ["vista", [], Vector3(24.5, -4.25, 35.2), Vector3(27.0, -4.4, 31)],
-	"pozzo_portineria": ["vista", [], Vector3(47.6, -4.3, 35.2), Vector3(48.7, -1.0, 35.0)],
+	"cunicolo_bivio": ["vista", [], Vector3(27.0, -4.3, 35.4), Vector3(27.0, -4.0, 30.3)],
+	"pozzo_portineria": ["vista", [], Vector3(48.45, -5.0, 35.45), Vector3(48.9, 0.0, 34.9)],
+	"inferriata_portineria": ["vista", [], Vector3(43.6, 1.6, 35.6), Vector3(46.0, 1.3, 35.2)],
+	"porta_generatore": ["vista", [], Vector3(6.2, -1.9, 36.6), Vector3(8.4, -1.4, 35.2)],
 	"portineria": ["vista", [], Vector3(46.6, 1.6, 37.8), Vector3(48.7, 0.0, 35.0)],
 	"atrio": ["vista", [], Vector3(48.7, 1.6, 39.4), Vector3(50.0, 1.2, 44.0)],
 	"scala_s1": ["vista", [], Vector3(4.4, 1.6, 6.0), Vector3(2.0, 1.0, 10.5)],
 	"scala_s3": ["vista", [], Vector3(51.4, 1.6, 38.2), Vector3(52.0, 1.5, 35.0)],
 	"tetto_basso": ["vista", [], Vector3(10.5, 5.2, 42.5), Vector3(5, 3.5, 20)],
 	"buio_corridoio": ["vista", [], Vector3(11.8, 1.6, 13.0), Vector3(11.8, 1.2, 33), "buio"],
-	"buio_portineria": ["vista", [], Vector3(46.6, 1.6, 37.8), Vector3(50.0, 1.0, 43.0), "buio"],
+	"buio_portineria": ["vista", [], Vector3(46.5, 1.6, 34.7), Vector3(48.65, 1.0, 38.6), "buio"],
+	"buio_cunicolo": ["vista", [], Vector3(13.0, -4.25, 35.2), Vector3(40, -4.6, 35.0), "buio"],
 }
 
 var edificio: Node3D
@@ -98,6 +101,7 @@ func _scatta(nome: String, s: Array) -> void:
 		camera.look_at(c, Vector3(0, 0, -1))
 		sole.rotation_degrees = Vector3(-70, -25, 0)
 		sole.light_energy = 0.75
+		sole.shadow_enabled = false
 		ambiente.environment.ambient_light_energy = 0.25
 	else:
 		camera.projection = Camera3D.PROJECTION_PERSPECTIVE
@@ -106,6 +110,7 @@ func _scatta(nome: String, s: Array) -> void:
 		camera.look_at(s[3], Vector3.UP)
 		sole.rotation_degrees = Vector3(-55, -35, 0)
 		sole.light_energy = 1.1
+		sole.shadow_enabled = true
 		ambiente.environment.ambient_light_energy = 0.06 if buio else 0.35
 	edificio.imposta_buio(buio)
 	for i in 4:

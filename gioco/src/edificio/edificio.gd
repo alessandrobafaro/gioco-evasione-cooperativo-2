@@ -71,7 +71,6 @@ func _ready() -> void:
 	_materiali_luce = ctx.materiali_luce
 	_montacarichi = get_node_or_null("Piano_s/Scale/Montacarichi")
 	statistiche = {"mesh_fuse": mesh, "forme": ctx.forme, "porte": _porte.size(), "luci": _luci.size(), "emergenza": _emergenza.size()}
-	set_meta("conteggio", ctx.conteggio)
 	ctx = null
 	if Rete.has_signal("stato_cambiato"):
 		Rete.stato_cambiato.connect(_stato_cambiato)
