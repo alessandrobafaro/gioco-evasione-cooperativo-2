@@ -39,7 +39,8 @@ fs.writeFileSync(path.join(dati, 'routine.json'), JSON.stringify(pulisci(R)));
 
 const src = path.join(radice, 'asset', 'modelli');
 let n = 0;
-for (const f of fs.readdirSync(src)) if (f.endsWith('.glb')) {
+// i personaggi (serie M) non si copiano: il gioco usa quelli con lo scheletro di gioco/modelli/personaggi/
+for (const f of fs.readdirSync(src)) if (f.endsWith('.glb') && !/^M\d/.test(f)) {
   const a = path.join(src, f), b = path.join(modelli, f);
   if (!fs.existsSync(b) || !fs.readFileSync(a).equals(fs.readFileSync(b))) { fs.copyFileSync(a, b); n++; }
 }
