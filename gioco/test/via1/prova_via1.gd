@@ -488,7 +488,13 @@ func _fase_fuga() -> void:
 		await att.metti(p, "s", float(s["presa"][0]), float(s["presa"][1]), 270.0)
 		att.ok(await att.usa("carrello:" + s["carrello"], "Spingi"), "%s: E «Spingi il carrello»" % p)
 		att.ok(mv.movimento(p).get("tipo") == "spinge", "%s spinge" % p)
+		var dentro := "C" if p == "A" else "D"
+		att.ok(mv.nascosto(dentro) and not att.g(dentro).figura().visible and Rete.peer_di(dentro) == 0,
+			"%s, che adesso nessuno controlla, resta nascosto nel carrello" % dentro)
 		att.ok(await att.spingi(p, s["via"]), "%s spinge il carrello lungo il corridoio" % p)
+		var ar_spinto: Node3D = Gioco.arredi().trova(s["carrello"])
+		att.ok(att.g(dentro).global_position.distance_to(ar_spinto.global_position) < 0.8 and mv.nascosto(dentro),
+			"%s è arrivato con il carrello, sempre nascosto" % dentro)
 		if p == "A":
 			await att.foto("carrelli")
 		att.ok(await att.usa("carrello:" + s["carrello"], "Lascia"), "%s lascia il carrello" % p)

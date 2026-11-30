@@ -92,6 +92,7 @@ var _attese: Array = []                # (server) [{ m: minuto di gioco, fai: Ca
 var _attesa := 0.0
 var _cadute: Dictionary = {}           # (server) personaggio → true se è caduto nello scivolo senza niente di morbido
 var _cuochi: Array = []
+var _regia := false                    # la simulazione ha la regia (in certe prove della rete c'è una simulazione finta)
 
 
 func _ready() -> void:
@@ -105,7 +106,8 @@ func _ready() -> void:
 	add_child(_vista)
 	Gioco.giorno_iniziato.connect(_su_giorno)
 	Rete.stato_cambiato.connect(_su_stato)
-	if Gioco.sono_server():
+	_regia = Sim.has_signal("ordine_segnale") and Sim.has_method("ordina") and Sim.has_method("persona_da_codice")
+	if Gioco.sono_server() and _regia:
 		Sim.ordine_segnale.connect(_su_segnale)
 		Gioco.perquisito.connect(_su_perquisito)
 		Gioco.richiamo.connect(_su_richiamo)
@@ -129,7 +131,7 @@ func _collega() -> void:
 	_azioni = Azioni.new(self)
 	_azioni.call("registra")
 	_vista.call("prepara")
-	if not Gioco.sono_server():
+	if not Gioco.sono_server() or not _regia:
 		return
 	var o: Node = Gioco.oggetti
 	if o:
@@ -287,7 +289,7 @@ func _segna(p: String, motivo: String, gravita: String, secondi: float) -> void:
 # =====================================================================================================================
 
 func _su_giorno(_g: int) -> void:
-	if not Gioco.sono_server():
+	if not Gioco.sono_server() or not _regia:
 		return
 	_attese.clear()
 	_cadute.clear()
@@ -312,7 +314,7 @@ func _sposta_pattuglia_sotterraneo() -> void:
 
 
 func _process(dt: float) -> void:
-	if not Gioco.sono_server():
+	if not Gioco.sono_server() or not _regia:
 		return
 	_attesa -= dt
 	if _attesa > 0.0:

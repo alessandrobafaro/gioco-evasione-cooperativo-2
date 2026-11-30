@@ -1,7 +1,7 @@
 extends Node3D
 ## Quello che della via 1 si vede, rifatto su ogni computer dallo stato condiviso "via1/…" (anche per chi entra a
-## partita iniziata): il volantino della saracinesca, quello della valvola del gasolio e la leva del quadro di scambio
-## (Gioco.interazioni.parte_con_stato), le spie del quadro, le tracce sul pavimento dell'atrio dalle 14:30, il tecnico
+## partita iniziata): il volantino della saracinesca, quello della valvola del gasolio e la leva del quadro di scambio,
+## le spie del quadro, le tracce sul pavimento dell'atrio dalle 14:30, il tecnico
 ## senza la borsa a tracolla quando l'ha posata in centrale termica (M3_Tecnico_SenzaBorsa).
 
 const TRACCE := [[47.7, 37.5], [48.45, 38.2], [49.1, 39.3], [49.9, 40.2], [50.8, 41.0], [51.6, 41.7]]
@@ -13,14 +13,13 @@ var _attesa := 0.0
 var _aspetto_tecnico := ""
 var _corpo_tecnico: Node = null
 var _spie: Dictionary = {}
+var _parti: Dictionary = {}             # chiave di stato → { nodo, proprieta, riposo, spostamento, durata }
 
 
 func prepara() -> void:
-	var ia: Node = Gioco.interazioni
-	if ia:
-		ia.parte_con_stato("via1/acqua", "contatori_saracinesca", "G2_Volantino", "rotation:y", deg_to_rad(-1080.0), 2.0)
-		ia.parte_con_stato("via1/valvola", "generatore_cisterna", "G7_Volantino", "rotation:z", deg_to_rad(-720.0), 1.5)
-		ia.parte_con_stato("via1/scambio", "generatore_quadro_scambio", "G9_Leva", "rotation:x", deg_to_rad(180.0), 0.6)
+	_parte("via1/acqua", "contatori_saracinesca", "G2_Volantino", "rotation:y", deg_to_rad(-1080.0), 2.0)
+	_parte("via1/valvola", "generatore_cisterna", "G7_Volantino", "rotation:z", deg_to_rad(-720.0), 1.5)
+	_parte("via1/scambio", "generatore_quadro_scambio", "G9_Leva", "rotation:x", deg_to_rad(180.0), 0.6)
 	var quadro: Node3D = Gioco.arredi().trova("generatore_quadro_scambio") if Gioco.arredi() else null
 	if quadro:
 		for n in ["G9_SpiaRete", "G9_SpiaGeneratore"]:
@@ -32,7 +31,33 @@ func prepara() -> void:
 	_aggiorna_spie()
 
 
+## Una parte mobile di un arredo che segue una chiave di stato (come Interazioni.parte_con_stato, ma la segue questo
+## nodo: finita la partita non resta niente collegato a Rete).
+func _parte(chiave: String, arredo: String, nome: String, proprieta: String, spostamento: float, durata: float) -> void:
+	var a: Node3D = Gioco.arredi().trova(arredo) if Gioco.arredi() else null
+	var p: Node3D = a.find_child(nome, true, false) as Node3D if a else null
+	if p == null:
+		push_warning("Via1: non trovo %s/%s" % [arredo, nome])
+		return
+	_parti[chiave] = {"nodo": p, "proprieta": proprieta, "riposo": float(p.get_indexed(proprieta)), "spostamento": spostamento, "durata": durata}
+	_metti_parte(chiave, true)
+
+
+func _metti_parte(chiave: String, subito: bool) -> void:
+	var d: Dictionary = _parti[chiave]
+	var p: Node3D = d["nodo"]
+	if not is_instance_valid(p):
+		return
+	var verso: float = float(d["riposo"]) + (float(d["spostamento"]) if bool(Rete.leggi_stato(chiave, false)) else 0.0)
+	if subito or not p.is_inside_tree():
+		p.set_indexed(String(d["proprieta"]), verso)
+	else:
+		p.create_tween().tween_property(p, NodePath(String(d["proprieta"])), verso, float(d["durata"])).set_trans(Tween.TRANS_SINE)
+
+
 func _su_stato(chiave: String, _valore: Variant) -> void:
+	if _parti.has(chiave):
+		_metti_parte(chiave, false)
 	match chiave:
 		"via1/tracce":
 			_aggiorna_tracce()
@@ -91,6 +116,8 @@ func _process(dt: float) -> void:
 	var p := Gioco.partita()
 	var pop := p.get_node_or_null("Popolazione") if p else null
 	if pop == null or not pop.has_method("corpo"):
+		return
+	if not Sim.has_method("persona_da_codice"):
 		return
 	var id: int = Sim.persona_da_codice("T1")
 	if id < 0:
