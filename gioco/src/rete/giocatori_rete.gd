@@ -77,8 +77,9 @@ func applica_stato(personaggio: String, s: Array) -> void:
 
 
 ## Lo stato di un personaggio quando si entra a partita iniziata, anche per quello che controllo io: il personaggio
-## deve ripartire da lì. Lo dovrebbe fare applica_stato_rete (vedi le richieste al contratto); finché non lo fa, se lo
-## stato comincia con posizione (Vector3) e rotazione (float), come nel segnaposto, li metto io.
+## deve ripartire da lì. Lo fa Giocatore.applica_stato_rete (appena preso il controllo accetta lo stato del server);
+## per un nodo il cui stato comincia con posizione (Vector3) e rotazione (float), come il giocatore finto delle prove,
+## le metto io.
 func applica_stato_iniziale(personaggio: String, s: Array) -> void:
 	applica_stato(personaggio, s)
 	var g := _nodi.get(personaggio) as Node3D

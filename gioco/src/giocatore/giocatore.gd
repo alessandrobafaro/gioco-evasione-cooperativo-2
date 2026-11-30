@@ -33,6 +33,7 @@ const OCCHI := 1.58                   # altezza dello sguardo, in piedi
 const OCCHI_ACCOVACCIATO := 0.9
 const GRADINO := 0.3                  # il gradino più alto che si sale camminando (le alzate delle scale: 17,5 cm)
 const RITARDO_RETE := 0.15            # s: chi guarda un giocatore remoto lo vede con questo ritardo, senza scatti
+const PRENDI_STATO := 3.0             # s: per tanto, dopo averne preso il controllo, si accetta lo stato del server
 
 ## Durate (s) delle azioni se chi le chiede non dice niente.
 const DURATE := {
@@ -77,6 +78,8 @@ var _scarti: Array[float] = []
 var _t_rete := -1.0
 var _teletrasporto_punto := Vector3.ZERO
 var _teletrasporto_fino := 0
+var _prendi_stato_fino := 0           # ms: fino a quando lo stato che arriva per il mio personaggio dice dove sta
+var _mio := false                     # lo controllavo all'ultimo cambio dei controllori
 
 
 func _ready() -> void:
@@ -126,10 +129,17 @@ func stato_rete() -> Array:
 			accovacciato, aspetto]
 
 
-## Applica lo stato arrivato dalla rete (solo se non lo controllo io). Lo riproduce con un ritardo di RITARDO_RETE,
-## interpolando fra i pacchetti con i tempi del mittente (vedi _segui_rete).
+## Applica lo stato arrivato dalla rete. Se non lo controllo io, lo riproduce con un ritardo di RITARDO_RETE,
+## interpolando fra i pacchetti con i tempi del mittente (vedi _segui_rete). Se lo controllo io lo stato conta solo
+## appena ne ho preso il controllo (entrando a partita iniziata, o prendendo un personaggio libero): è dove il
+## personaggio sta davvero sul server, e ci si mette lì, una volta (vedi PRENDI_STATO).
 func applica_stato_rete(a: Array) -> void:
-	if controllato_da_me() or a.size() < 7:
+	if a.size() < 7:
+		return
+	if controllato_da_me():
+		if Time.get_ticks_msec() < _prendi_stato_fino and a[1] is Vector3:
+			_prendi_stato_fino = 0
+			_prendi_stato(a)
 		return
 	var t := float(a[0]) / 1000.0
 	if not _pacchetti.is_empty() and t <= float(_pacchetti[-1][0]):
@@ -174,6 +184,26 @@ func _teletrasporto(posizione: Vector3, rot_y: float) -> void:
 	_xf_prima = global_transform
 	_xf_ora = global_transform
 	_scarto_y = 0.0
+	_corpo.global_transform = global_transform
+	var rig := TelecameraGiocatore.di(self)
+	if rig and rig.bersaglio == self:
+		rig.salta_al_bersaglio()
+
+
+## Si mette dove dice lo stato `a` (vedi stato_rete): posizione, direzione, accovacciato, aspetto. Solo in locale.
+func _prendi_stato(a: Array) -> void:
+	global_position = a[1]
+	rotation.y = float(a[2])
+	velocity = Vector3.ZERO
+	_pacchetti.clear()
+	_scarti.clear()
+	_t_rete = -1.0
+	_scarto_y = 0.0
+	imposta_accovacciato(bool(a[5]))
+	if String(a[6]) != aspetto and not String(a[6]).is_empty():
+		imposta_aspetto(String(a[6]))
+	_xf_prima = global_transform
+	_xf_ora = global_transform
 	_corpo.global_transform = global_transform
 	var rig := TelecameraGiocatore.di(self)
 	if rig and rig.bersaglio == self:
@@ -513,11 +543,15 @@ func _controllo_cambiato() -> void:
 	_scarti.clear()
 	_t_rete = -1.0
 	if controllato_da_me():
+		if not _mio:
+			_prendi_stato_fino = Time.get_ticks_msec() + int(PRENDI_STATO * 1000.0)
+		_mio = true
 		_xf_prima = global_transform
 		_xf_ora = global_transform
 		var rig := TelecameraGiocatore.per(self)
 		rig.segui(self)
 	else:
+		_mio = false
 		imposta_sfumatura(0.0)
 		if _ero_mio:
 			_ero_mio = false

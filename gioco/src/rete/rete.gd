@@ -92,6 +92,7 @@ var _porta_upnp: RefCounted = null      # PortaUpnp, creato alla prima partita o
 var _generazione := 0                   # cresce a ogni sessione: scarta le risposte che arrivano tardi
 var _vuoto_da := -1.0                   # dedicato: da quando (secondi) è senza giocatori a partita iniziata
 var _peer_in_chiusura: ENetMultiplayerPeer = null   # peer appena chiuso che finisce di salutare
+var _esci_dal_gioco := false                         # finestra chiusa: si esce appena finito di salutare
 var _chiusura_scade := 0
 var _ultimo_dal_server := 0             # client: ms dell'ultimo battito del server
 var _ultimo_da: Dictionary = {}         # server: peer → ms del suo ultimo battito
@@ -102,6 +103,7 @@ var _server_dedicato := false           # client: il server a cui sono collegato
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
+	get_tree().set_auto_accept_quit(false)        # la chiusura della finestra passa da _notification
 	multiplayer.peer_connected.connect(_su_peer_connesso)
 	multiplayer.peer_disconnected.connect(_su_peer_disconnesso)
 	multiplayer.connected_to_server.connect(_su_connesso_al_server)
@@ -124,9 +126,19 @@ func _exit_tree() -> void:
 		_porta_upnp = null
 
 
+## Chiudendo la finestra (o Alt+F4) chi ospita saluta i client prima di uscire: senza, il processo finiva prima che i
+## pacchetti partissero e i client se ne accorgevano solo dopo SILENZIO_MAX. Si esce appena i client si sono
+## staccati, al più dopo un paio di secondi (vedi _process); se non c'è nessuno da salutare, subito.
 func _notification(cosa: int) -> void:
 	if cosa == NOTIFICATION_WM_CLOSE_REQUEST:
 		esci()
+		if _peer_in_chiusura != null and is_inside_tree():
+			_esci_dal_gioco = true
+			if _peer_in_chiusura.host != null:
+				_peer_in_chiusura.host.flush()
+			get_tree().create_timer(2.5, true, false, true).timeout.connect(get_tree().quit)
+		elif is_inside_tree():
+			get_tree().quit()
 
 
 # =====================================================================================================================
@@ -1042,6 +1054,8 @@ func _process(_dt: float) -> void:
 					tutti_staccati = false
 		if tutti_staccati or Time.get_ticks_msec() > _chiusura_scade:
 			_finisci_chiusura()
+			if _esci_dal_gioco:
+				get_tree().quit()
 	if modo == Modo.CLIENT and not _entrato:
 		if _risoluzione >= 0:
 			_controlla_risoluzione()
