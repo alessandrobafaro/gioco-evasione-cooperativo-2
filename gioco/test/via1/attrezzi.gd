@@ -112,7 +112,7 @@ func finche(cond: Callable, secondi: float) -> bool:
 
 
 ## Fa correre il tempo (accelerato di k) finché l'orologio di gioco non arriva a `ora` ("HH:MM"), o finché `smetti`
-## diventa vera. Poi torna a velocità 1.
+## diventa vera. Poi torna a velocità 1. Con `smetti` restituisce se è diventata vera (non basta arrivare all'ora).
 func fino_alle(ora: String, k: float = 10.0, smetti: Callable = Callable()) -> bool:
 	var p := ora.split(":")
 	var m := float(int(p[0]) * 60 + int(p[1]))
@@ -126,7 +126,7 @@ func fino_alle(ora: String, k: float = 10.0, smetti: Callable = Callable()) -> b
 			return false
 		await get_tree().process_frame
 	veloce(1.0)
-	return true
+	return bool(smetti.call()) if smetti.is_valid() else true
 
 
 # ------------------------------------------------------------------------------------------------ personaggi
@@ -295,12 +295,14 @@ func cammina(p: String, punti: Array, corsa: bool = false, tolleranza: float = 0
 
 
 ## Spinge il carrello che il personaggio ha già preso (E «Spingi il carrello») per i punti dati: gira con A/D e
-## avanza con W, come un giocatore.
+## avanza con W, come un giocatore. Un punto { "indietro": [x, y] } ci arriva tirando il carrello all'indietro (S).
 func spingi(p: String, punti: Array, tolleranza: float = 0.45) -> bool:
 	var gg := g(p)
 	var riuscito := true
 	for q in punti:
-		var meta := Vector2(float(q[0]), float(q[1])) if q is Array else q as Vector2
+		var indietro: bool = q is Dictionary and (q as Dictionary).has("indietro")
+		var qq: Variant = (q as Dictionary)["indietro"] if indietro else q
+		var meta := Vector2(float(qq[0]), float(qq[1])) if qq is Array else qq as Vector2
 		var fermo_da := Time.get_ticks_msec()
 		var vicino_prima := INF
 		while true:
@@ -308,17 +310,16 @@ func spingi(p: String, punti: Array, tolleranza: float = 0.45) -> bool:
 			var d := meta - qui
 			if d.length() < tolleranza:
 				break
-			# l'errore di direzione: rotation.y è il davanti del giocatore (−Z)
-			var voluta := Mondo.rot_y(rad_to_deg(atan2(d.y, d.x)))
+			# l'errore di direzione: rotation.y è il davanti del giocatore (−Z); all'indietro il davanti guarda via dalla meta
+			var verso := -d if indietro else d
+			var voluta := Mondo.rot_y(rad_to_deg(atan2(verso.y, verso.x)))
 			var errore := wrapf(voluta - gg.rotation.y, -PI, PI)
-			Input.action_release("muovi_sinistra")
-			Input.action_release("muovi_destra")
+			for a in ["muovi_sinistra", "muovi_destra", "muovi_avanti", "muovi_indietro"]:
+				Input.action_release(a)
 			if absf(errore) > 0.04:
 				Input.action_press("muovi_sinistra" if errore > 0.0 else "muovi_destra", clampf(absf(errore) * 2.5, 0.25, 1.0))
 			if absf(errore) < 0.6:
-				Input.action_press("muovi_avanti", clampf(1.0 - absf(errore), 0.3, 1.0))
-			else:
-				Input.action_release("muovi_avanti")
+				Input.action_press("muovi_indietro" if indietro else "muovi_avanti", clampf(1.0 - absf(errore), 0.3, 1.0))
 			await get_tree().physics_frame
 			if d.length() < vicino_prima - 0.05:
 				vicino_prima = d.length()
@@ -328,7 +329,7 @@ func spingi(p: String, punti: Array, tolleranza: float = 0.45) -> bool:
 				break
 		if not riuscito:
 			break
-	for a in ["muovi_avanti", "muovi_sinistra", "muovi_destra"]:
+	for a in ["muovi_avanti", "muovi_indietro", "muovi_sinistra", "muovi_destra"]:
 		Input.action_release(a)
 	await reale(0.2)
 	return riuscito

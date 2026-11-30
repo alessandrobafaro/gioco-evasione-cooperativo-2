@@ -83,6 +83,8 @@ func _impianti() -> void:
 
 
 func _botola_e_scivolo() -> void:
+	# prima la leva (due volte: rumore, poi cede); forzato, il chiusino si solleva in due (al posto di «porta:s:botola»,
+	# che la scala a pioli lì sopra copre); aperto, resta la scala per scendere
 	_ia().aggiungi("via1:botola", {
 		"porta": "s:botola", "nome": "Chiusino · cunicolo impianti", "raggio": 1.6, "priorita": 3,
 		"visibile": func() -> bool: return String(via.stato("botola", "")) != "forzata",
@@ -91,6 +93,15 @@ func _botola_e_scivolo() -> void:
 				"se": func(chi: String) -> bool: return _mano(chi) == "piede_di_porco",
 				"no": "È incastrato: a mano non si muove.",
 				"durata": 2.0, "anim": "colpo_con_attrezzo", "fai": func(chi: String) -> void: via.leva_botola(chi)},
+			{"testo": "Leggi la scritta", "anim": "", "fai": func(chi: String) -> void: via.leggi(chi, "SCRITTA_BOTOLA")},
+		],
+	})
+	_ia().aggiungi("via1:botola_forzata", {
+		"porta": "s:botola", "nome": "Chiusino · cunicolo impianti", "raggio": 1.6, "priorita": 3,
+		"visibile": func() -> bool: return String(via.stato("botola", "")) == "forzata" and not Gioco.porte.aperta("s:botola"),
+		"azioni": [
+			{"testo": "Solleva il chiusino (in due)", "in_due": true, "durata": 1.5,
+				"fai": func() -> void: Gioco.porte.apri("s:botola", 0.0)},
 			{"testo": "Leggi la scritta", "anim": "", "fai": func(chi: String) -> void: via.leggi(chi, "SCRITTA_BOTOLA")},
 		],
 	})

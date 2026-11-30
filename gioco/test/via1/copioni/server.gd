@@ -49,7 +49,7 @@ func esegui(attore: Object) -> void:
 
 	# --- il buio: A chiude la valvola e sposta il quadro; Bruno aspetta il tecnico con la leva ---------------------
 	o.sposta("piede_di_porco", {"a": "terra", "pos": Mondo.a_mondo("s", 6.6, 34.75, 0.0), "rot": 0.0})
-	await a.metti("A", "s", 3.7, 41.6, 180.0)
+	await a.metti("A", "s", 4.15, 41.6, 180.0)
 	await _tieni("via1:valvola", 2.2)
 	a.controlla(bool(via.stato("valvola", false)), "A chiude la valvola del gasolio")
 	await a.metti("A", "s", 1.35, 35.9, 180.0)
@@ -64,7 +64,7 @@ func esegui(attore: Object) -> void:
 	veloce(1.0)
 	await a.aspetta(func() -> bool: return String(via.stato("tecnico", "")) == "steso" or not Gioco.giornata.in_corso(), 60.0, "Bruno stende il tecnico")
 	a.controlla(via.fatto(16) and Gioco.giornata.in_corso(), "passo 16, nessun allarme (%s)" % Gioco.giornata.esito())
-	a.controlla(Sim.persona_id(Sim.persona_da_codice("T1")).get("posa", "") == "a_terra", "il tecnico è a terra")
+	await a.aspetta(func() -> bool: return Sim.persona_id(Sim.persona_da_codice("T1")).get("posa", "") == "a_terra", 3.0, "il tecnico è a terra")
 	print("[via1 rete] passi: ", via.passi())
 
 	# --- Carla entra a partita iniziata ------------------------------------------------------------------------------

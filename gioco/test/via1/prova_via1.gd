@@ -65,7 +65,7 @@ func _prepara(fase: String) -> void:
 		Rete.imposta_stato("via1/botola", "forzata")
 		Gioco.porte.sblocca("s:botola")
 		o.sposta("piede_di_porco", {"a": "terra", "pos": Mondo.a_mondo("s", 7.3, 34.6, 0.0), "rot": 0.0})
-		Sim.avvia(Rete.seme if Rete.seme != 0 else 1, {"ora": "13:40"})
+		Sim.avvia(Rete.seme if Rete.seme != 0 else 1, {"ora": "12:55"})
 		Sim.secondi_per_minuto = Regole.SECONDI_PER_MINUTO
 		via.call("_sposta_pattuglia_sotterraneo")
 	await att.reale(1.0)
@@ -352,7 +352,7 @@ func _fase_dose() -> void:
 	await att.metti("D", "p1", 42.5, 25.95, 0.0)
 	await att.finche(func() -> bool: return att.nessuno_vede("D") and _ronda_lontana(), 240.0)
 	att.ok(await att.usa("porta:p1:72", "Apri"), "D apre la porta della sala ristoro")
-	att.ok(await att.cammina("D", [[44.3, 25.95], [50.0, 25.0], [53.1, 25.05]]), "D entra e va al frigorifero")
+	att.ok(await att.cammina("D", [[44.3, 25.95], [45.8, 24.9], [52.4, 24.9], [53.1, 25.05]]), "D entra e va al frigorifero")
 	await att.guarda("D", 53.1, 23.9)
 	att.ok(await att.usa("via1:frigo", "Apri"), "D apre il frigorifero")
 	await att.foto("frigo")
@@ -363,13 +363,29 @@ func _fase_dose() -> void:
 	att.ok(String(via.stato("dose", "")) == "pranzo_tofu", "la dose è nel tofu")
 	att.ok(via.fatto(12), "passo 12")
 	att.ok(await att.usa("via1:frigo", "Chiudi"), "D richiude il frigorifero")
-	att.ok(await att.cammina("D", [[50.0, 25.0], [44.2, 25.95]]), "D torna alla porta")
+	att.ok(await att.cammina("D", [[52.4, 24.9], [45.8, 24.9], [44.2, 25.95]]), "D torna alla porta")
 	await att.guarda("D", 42.0, 25.95)
 	if not Gioco.porte.aperta("p1:72"):
 		await att.usa("porta:p1:72", "Apri")
 	att.ok(await att.cammina("D", [[42.4, 25.95]]), "ed esce")
 	att.ok(Gioco.giornata.in_corso(), "nessuno l'ha visto")
 	await att.metti("D", "pt", 30.0, 6.0, 0.0)
+
+
+## Il personaggio scende dalla botola del cunicolo (dove sta già, o accanto) e cammina (corre) fino in fondo, sotto
+## la portineria.
+func _giu_nel_cunicolo(p: String) -> void:
+	await att.controlla(p)
+	if att.g(p).pianta().distance_to(Vector2(11.75, 34.05)) > 0.6:
+		await att.metti(p, "s", 11.75, 34.05, 90.0)
+	await att.guarda(p, 11.75, 35.0)
+	att.ok(await att.usa("scala:botola_cunicolo:alto", "Scendi", 2.0), "%s: E «Scendi la scala a pioli»" % p)
+	att.ok(await att.pioli(p, false, 15.0), "%s scende nel cunicolo" % p)
+	att.ok(att.g(p).global_position.y < -5.0, "%s è nel cunicolo (quota %.2f)" % [p, att.g(p).global_position.y])
+	var meta := 47.6 - ["C", "D", "B", "A"].find(p) * 0.8
+	att.ok(await att.cammina(p, [[12.3, 35.0], [meta, 35.0]], true), "%s percorre il cunicolo" % p)
+	if p == "C":
+		await att.foto("cunicolo")
 
 
 ## La ronda del primo piano (A11) non è nel corridoio dell'Ala C vicino alla sala ristoro.
@@ -422,8 +438,21 @@ func _fase_botola() -> void:
 func _fase_fuga() -> void:
 	var o: Node = Gioco.oggetti
 	var mv: Node = Gioco.movimenti
-	att.ok(await att.fino_alle("13:55", 10.0), "si aspettano le 13:55")
-	# 14 · C e D nello scivolo
+	# (da soli, con un personaggio alla volta, conviene cominciare presto: alle 14:30 tutti e quattro devono essere in fondo
+	# al cunicolo, e il portiere torna alle 15:00)
+	att.ok(await att.fino_alle("13:40", 10.0, func() -> bool: return String(via.stato("pranzo", "")) == "preso"), "verso le 13:10 il portiere prende il suo pranzo")
+	att.ok(String(via.stato("effetto", "")) == "portiere", "è il tofu con la dose (%s)" % via.stato("effetto", ""))
+	# 14 · C e D nello scivolo: prima qualche lenzuolo, poi si buttano
+	for p in ["C", "D"]:
+		await att.controlla(p)
+		await att.metti(p, "pt", 7.65, 9.75, 90.0)
+		att.ok(await att.usa("carrello:biancheria_carrello_2", "Prendi"), "%s prende le lenzuola sporche dal carrello" % p)
+		if not Gioco.interfaccia.contenuto()["scelta"].is_empty():
+			await att.rispondi(0)
+		await att.metti(p, "pt", 8.35, 11.3, 0.0)
+		att.ok(await att.usa("cont:scivolo_pt", "Butta"), "%s le butta nello scivolo" % p)
+		await att.metti(p, "pt", 6.4, 8.9 + (0.0 if p == "C" else 0.7), 90.0)
+		await att.reale(1.0)
 	for p in ["C", "D"]:
 		await att.controlla(p)
 		await att.metti(p, "pt", 8.35, 11.3, 0.0)
@@ -436,7 +465,9 @@ func _fase_fuga() -> void:
 	for p in ["C", "D"]:
 		await att.controlla(p)
 		att.ok(await att.usa("carrello:scivolo_carrello_arrivo", "Esci"), "%s esce dal carrello" % p)
-		att.ok(await att.cammina(p, [[7.95, 11.4]]), "%s va alla porta della lavanderia" % p)
+		# (se è uscito dal lato del corridoio, gira attorno al carrello dal lato nord)
+		var giro: Array = [[9.6, 10.15], [7.9, 10.15], [7.95, 11.4]] if att.g(p).pianta().x > 9.2 else [[7.95, 11.4]]
+		att.ok(await att.cammina(p, giro), "%s va alla porta della lavanderia" % p)
 		await att.guarda(p, 7.95, 12.5)
 		if not Gioco.porte.aperta("s:4"):
 			att.ok(await att.usa("porta:s:4", "Apri"), "%s apre la porta" % p)
@@ -447,8 +478,9 @@ func _fase_fuga() -> void:
 		att.ok(mv.nascosto(p), "%s è nascosto" % p)
 	# A e B spingono i carrelli fino in fondo al corridoio
 	var spinte := {
-		"A": {"carrello": "lavanderia_carrello_3", "presa": [7.8, 22.75], "via": [[7.8, 18.6], [7.9, 17.7], [9.2, 17.7], [11.6, 17.7], [11.8, 20.0], [11.8, 31.0], [11.6, 33.2]]},
-		"B": {"carrello": "lavanderia_carrello_2", "presa": [9.1, 22.75], "via": [[8.2, 20.8], [7.9, 18.6], [8.2, 17.7], [9.2, 17.7], [11.6, 17.7], [11.8, 20.0], [11.8, 30.0], [12.2, 32.0]]},
+		"A": {"carrello": "lavanderia_carrello_3", "presa": [7.8, 22.75], "via": [[7.8, 18.6], [7.9, 17.7], [9.2, 17.7], [11.6, 17.7], [11.8, 20.0], [11.6, 31.0], [11.4, 33.2]]},
+		"B": {"carrello": "lavanderia_carrello_2", "presa": [9.1, 22.75], "via": [{"indietro": [9.1, 23.35]}, [8.0, 22.6], [7.9, 19.0], [7.9, 18.6],
+			[7.9, 17.7], [9.2, 17.7], [11.6, 17.7], [11.8, 20.0], [11.8, 28.5]]},
 	}
 	for p in ["A", "B"]:
 		var s: Dictionary = spinte[p]
@@ -465,11 +497,16 @@ func _fase_fuga() -> void:
 		await att.controlla(p)
 		var ar: Node3D = Gioco.arredi().trova(nascondigli[p])
 		att.ok(await att.usa("carrello:" + nascondigli[p], "Esci", 2.0), "%s esce dal carrello" % p)
-		att.ok(await att.cammina(p, [[10.2, 35.2], [6.0, 39.5]]), "%s entra nel locale del generatore" % p)
+		# esce da un lato o dall'altro: passa dietro il suo carrello, poi lungo il muro est del corridoio (A ha lasciato il
+		# suo carrello contro il muro ovest) e nel pianerottolo, fino alla porta del generatore
+		var qui: Vector2 = att.g(p).pianta()
+		var dietro := Mondo.a_pianta(ar.global_position).y + 0.95
+		var giro: Array = [[qui.x, dietro], [12.4, dietro], [12.4, 35.6], [10.85, 35.6], [9.6, 35.2], [7.6, 35.2], [6.0, 39.5]]
+		att.ok(await att.cammina(p, giro), "%s entra nel locale del generatore" % p)
 	att.ok(via.fatto(14), "passo 14: C e D in fondo al corridoio senza farsi vedere")
 	# 15 · prima la valvola (B), poi il quadro (A)
 	await att.controlla("B")
-	await att.metti("B", "s", 3.7, 41.6, 180.0)
+	await att.metti("B", "s", 4.15, 41.6, 180.0)
 	att.ok(await att.usa("via1:valvola", "Chiudi"), "B: E (tenuto) «Chiudi la valvola»")
 	await att.controlla("A")
 	await att.metti("A", "s", 1.35, 35.9, 180.0)
@@ -477,14 +514,24 @@ func _fase_fuga() -> void:
 	att.ok(Rete.leggi_stato("buio", false) == true, "buio")
 	att.ok(via.fatto(15), "passo 15")
 	await att.foto("buio")
-	# 16 · A aspetta il tecnico accanto alla porta, con la leva
+	# 17 (prima parte) · subito, prima che arrivi il tecnico: C e D sollevano la botola (C tiene premuto, D libero accanto fa
+	# da secondo) e scendono nel cunicolo
+	await att.controlla("C")
+	await att.metti("C", "s", 11.75, 34.1, 90.0)
+	await att.metti("D", "s", 11.2, 34.35, 0.0)
+	await att.controlla("D")
+	await att.controlla("C")
+	att.ok(await att.usa("via1:botola_forzata", "Solleva"), "C tiene premuto «Solleva il chiusino (in due)», D (libero) accanto fa da secondo")
+	att.ok(Gioco.porte.aperta("s:botola"), "la botola è aperta")
+	for p in ["C", "D"]:
+		await _giu_nel_cunicolo(p)
+	# 16 · A aspetta il tecnico accanto alla porta, con la leva; B dietro il generatore
+	await att.controlla("A")
 	await att.guarda("A", 7.3, 34.6)
 	att.ok(await att.cammina("A", [[6.4, 34.7]]), "A va a prendere la leva")
 	await att.guarda("A", 7.3, 34.6)
 	att.ok(await att.usa("ogg:piede_di_porco", "Prendi"), "A riprende la leva")
 	await att.metti("B", "s", 2.0, 40.0, 0.0)
-	await att.metti("C", "s", 1.5, 39.2, 0.0)
-	await att.metti("D", "s", 2.6, 39.5, 0.0)
 	await att.controlla("A")
 	await att.metti("A", "s", 7.2, 34.6, 0.0)
 	att.ok(await att.fino_alle("14:40", 4.0, func() -> bool: return String(via.stato("tecnico", "")) == "generatore"), "il tecnico scende")
@@ -498,24 +545,9 @@ func _fase_fuga() -> void:
 	att.ok(via.fatto(16) and Gioco.giornata.in_corso(), "passo 16, nessun allarme")
 	await att.reale(1.0)
 	await att.foto("tecnico_steso")
-	# 17 · C e D sollevano la botola (in due); tutti nel cunicolo
-	await att.controlla("C")
-	await att.metti("C", "s", 11.75, 34.1, 90.0)
-	await att.metti("D", "s", 11.2, 34.35, 0.0)
-	await att.controlla("D")
-	await att.controlla("C")
-	att.ok(await att.usa("porta:s:botola", "Apri"), "C tiene premuto «Apri la botola», D (libero) accanto fa da secondo")
-	att.ok(Gioco.porte.aperta("s:botola"), "la botola è aperta")
-	for p in ["C", "D", "B", "A"]:
-		await att.controlla(p)
-		await att.metti(p, "s", 11.75, 34.05, 90.0)
-		att.ok(await att.usa("scala:botola_cunicolo:alto", "Scendi", 2.0), "%s: E «Scendi la scala a pioli»" % p)
-		att.ok(await att.pioli(p, false, 15.0), "%s scende nel cunicolo" % p)
-		att.ok(att.g(p).global_position.y < -5.0, "%s è nel cunicolo (quota %.2f)" % [p, att.g(p).global_position.y])
-		var meta := 47.6 - ["C", "D", "B", "A"].find(p) * 0.8
-		att.ok(await att.cammina(p, [[12.3, 35.0], [meta, 35.0]], true), "%s percorre il cunicolo" % p)
-		if p == "C":
-			await att.foto("cunicolo")
+	# 17 · anche B e A nel cunicolo
+	for p in ["B", "A"]:
+		await _giu_nel_cunicolo(p)
 	att.ok(await att.fino_alle("14:31", 4.0), "si aspettano le 14:30 in fondo al cunicolo")
 	att.ok(String(via.stato("portiere", "")) == "bagno", "il lassativo fa effetto: il portiere corre in bagno")
 	att.ok(await att.fino_alle("14:40", 3.0, func() -> bool: return via.in_portineria().is_empty()), "la portineria è vuota")

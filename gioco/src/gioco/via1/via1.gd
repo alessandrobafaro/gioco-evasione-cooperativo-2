@@ -108,7 +108,20 @@ func _ready() -> void:
 	if Gioco.sono_server():
 		Sim.ordine_segnale.connect(_su_segnale)
 		Gioco.perquisito.connect(_su_perquisito)
+		Gioco.richiamo.connect(_su_richiamo)
 	_collega.call_deferred()
+
+
+## Tolta la via (una prova dei sistemi di base la toglie), i suoi interagibili se ne vanno con lei.
+func _exit_tree() -> void:
+	var ia: Node = Gioco.interazioni
+	if ia == null:
+		return
+	for id in ia._registro.keys():
+		if String(id).begins_with("via1:"):
+			ia.togli(id)
+	if Gioco.oggetti and Gioco.oggetti.has_method("_registra_contenitore"):
+		Gioco.oggetti.call("_registra_contenitore", "ristoro_frigo")
 
 
 ## Quando tutti i sistemi ci sono: gli interagibili (su tutti i computer) e, sul server, i segnali dei sistemi.
@@ -655,6 +668,24 @@ func _controlla_infermeria() -> void:
 		_segna(f, "Sei in piedi in infermeria", Gioco.sguardo.RICHIAMO, 0.6)
 
 
+## Il ferito visto in piedi in infermeria: è il medico che lo vede, e il richiamo lo fa lui, lì: gli toglie quello che
+## ha preso e lo rimanda in sezione (riaccompagnato in sala comune), invece di aspettare un agente da lontano.
+func _su_richiamo(p: String, _agente: int, motivo: String) -> void:
+	if p != ferito() or ferito_fase() != "lettino" or motivo != "Sei in piedi in infermeria":
+		return
+	if Gioco.sguardo:
+		Gioco.sguardo.annulla_richiamo(p)
+		Gioco.sguardo.togli_segno(p, motivo)
+	var tolti: Array = Gioco.oggetti.sequestra(p)
+	if Gioco.zone:
+		Gioco.zone.togli_classe(p, "pt", "infermeria")
+	_metti("ferito_fase", "cacciato")
+	Sim.annulla_ordine(_id("M1"), ET_MEDICO)
+	if Gioco.giornata:
+		Gioco.giornata.riporta_al_punto_di_partenza(p)
+	_msg("Il medico ti ha visto in piedi: %s e ti rimanda in sezione." % ("ti toglie quello che hai preso" if not tolti.is_empty() else "ti rimprovera"), p, "avviso")
+
+
 func _su_perquisito(p: String, _agente: int, _sequestrati: Array) -> void:
 	if p == ferito() and ferito_fase() == "lettino":
 		if Gioco.zone:
@@ -925,10 +956,20 @@ func colpisci_tecnico(chi: String) -> void:
 func _su_porta_aperta(id: String, chi: String) -> void:
 	if id == "pt:botola":
 		var pe := in_portineria()
-		if not pe.is_empty():
+		if not pe.is_empty() and _osserva(pe):
 			_allarme(T.A_PORTINERIA % String(pe.get("nome", "un agente")), chi)
 			return
 		_passo(17, T.M_BOTOLA_PORTINERIA)
+
+
+## La persona conta come osservatore (le prove possono spegnere gli sguardi con Gioco.sguardo.filtro_osservatori).
+func _osserva(pe: Dictionary) -> bool:
+	var f: Callable = Gioco.sguardo.filtro_osservatori if Gioco.sguardo else Callable()
+	if not f.is_valid():
+		return true
+	return bool(f.call({"tipo": "agente", "id": int(pe.get("id", -1)), "nodo": null, "nome": pe.get("nome", ""), "piano": pe.get("piano", ""),
+		"x": float(pe.get("x", 0.0)), "y": float(pe.get("y", 0.0)), "dir": float(pe.get("dir", 0.0)), "portata": Regole.VISTA_AGENTE_METRI,
+		"apertura": Regole.VISTA_AGENTE_GRADI, "ronda": false}))
 
 
 # =====================================================================================================================
@@ -956,10 +997,15 @@ func _su_segnale(id: int, etichetta: String, nome: String) -> void:
 					Gioco.porte.tieni_aperta("s:0", false)
 				"riaccende":
 					if String(stato("tecnico", "")) == "generatore":
-						Rete.imposta_stato("buio", null)
-						_metti("valvola", null)
-						_metti("scambio", null)
-						_allarme(T.A_GENERATORE)
+						# trova la valvola chiusa o il quadro sul generatore: riaccende e dà l'allarme; se qualcuno ha già
+						# rimesso tutto a posto, non trova niente e se ne va
+						if bool(stato("valvola", false)) or bool(stato("scambio", false)):
+							Rete.imposta_stato("buio", null)
+							_metti("valvola", null)
+							_metti("scambio", null)
+							_allarme(T.A_GENERATORE)
+						else:
+							_metti("tecnico", "via")
 		ET_ISOLAMENTO:
 			if nome == "carrello":
 				_isolamento_al_carrello_arrivato()

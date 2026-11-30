@@ -4,7 +4,7 @@ extends Node
 ## la mattina (resta solo il taccuino). Partita vera, tasti simulati e persone della simulazione vere, come in
 ## prova_via1; qualche volta la prova sposta una persona della simulazione con la regia per mettere in scena il
 ## fallimento (un agente che arriva alle docce o in fondo al corridoio): è detto nel punto in cui lo fa.
-## Uso: strumenti/prova.sh res://test/via1/prova_fallimenti.tscn [-- --solo <nome>]
+## Uso: strumenti/prova.sh res://test/via1/prova_fallimenti.tscn [-- --solo <nome>[,<nome>…]]
 ## Nomi: capo, scivolo, tecnico_vede, borsa, pugno, medico, portiere, generatore, telecamera, botola, pranzo.
 
 const Attrezzi := preload("res://test/via1/attrezzi.gd")
@@ -29,7 +29,7 @@ func _ready() -> void:
 	var args := OS.get_cmdline_user_args()
 	var elenco := PROVE
 	if "--solo" in args:
-		elenco = [args[args.find("--solo") + 1]]
+		elenco = Array(args[args.find("--solo") + 1].split(","))
 	for nome in elenco:
 		print("\n========== %s (giorno %d, %s) ==========" % [nome, Gioco.giornata.giorno(), Sim.ora()])
 		await call("_" + nome)
@@ -187,10 +187,11 @@ func _medico() -> void:
 	att.ok(await att.fino_alle("10:00", 4.0, func() -> bool: return via.ferito_fase() == "lettino"), "D è portato in infermeria")
 	await att.controlla("D")
 	att.ok(await att.fino_alle("10:30", 2.0, func() -> bool: return att.dove("M1").distance_to(Vector2(45.3, 13.4)) < 1.0), "il medico è al lettino")
-	att.ok(await att.usa("via1:se:D", "Alzati"), "D si alza davanti al medico")
+	Gioco.oggetti.sposta("lassativo", {"a": "tasca", "chi": "D"})          # come se l'avesse già preso
+	att.ok(await att.usa("via1:se:D", "Alzati"), "D si alza davanti al medico, con il lassativo in tasca")
 	att.ok(await att.finche(func() -> bool: return richiami.any(func(r: Array) -> bool: return r[0] == "D"), 6.0), "il medico lo vede in piedi: richiamo (%s)" % [richiami])
-	await att.finche(func() -> bool: return not Gioco.sguardo.richiamo_in_corso("D"), 40.0)
-	att.nota("dopo il richiamo: fase %s, perquisizioni %s" % [via.ferito_fase(), perquisiti])
+	att.ok(await att.finche(func() -> bool: return via.ferito_fase() == "cacciato", 3.0), "il medico lo rimanda in sezione (%s)" % via.ferito_fase())
+	att.ok(Gioco.oggetti.posto("lassativo").get("a") == "nessuno" and att.stanza("D") == "sala_comune", "senza lassativo, in sala comune (%s)" % att.stanza("D"))
 	# la botola della portineria, con il portiere al suo posto
 	var scala: Dictionary = {}
 	for s in Gioco.movimenti.scale():
@@ -211,7 +212,7 @@ func _medico() -> void:
 func _generatore() -> void:
 	Gioco.oggetti.sposta("fermaporta", {"a": "porta", "porta": "s:7"})
 	await att.controlla("A")
-	await att.metti("B", "s", 3.7, 41.6, 180.0)
+	await att.metti("B", "s", 4.15, 41.6, 180.0)
 	await att.metti("A", "s", 1.35, 35.9, 180.0)
 	att.ok(await att.usa("via1:quadro", "Sposta"), "A sposta il quadro sul generatore (prima della valvola)")
 	att.ok(not bool(Rete.leggi_stato("buio", false)) and bool(via.stato("generatore", false)), "il generatore parte: niente buio")
