@@ -121,6 +121,10 @@ Costruisce i quattro livelli da `Mondo.piante`: muri con i vani, pavimenti e sol
 finestre, vetri, grate, porte, scale percorribili a piedi, scivolo della biancheria, botole, cunicolo, cortile, tetti,
 muro di cinta, strada. Nodi `Piano_s`, `Piano_pt`, `Piano_p1`, `Piano_t`.
 
+- **Aspetto degli interni** (scelta del committente): pareti a due colori come nelle anteprime degli asset — fascia
+  bassa verde-azzurra fino a 1,20 m (`zoccolo` di `asset/blender/comune.py`), parte alta chiara (`intonaco`); piastrelle
+  chiare in docce e bagni. **Ogni ambiente ha il soffitto**, e sul soffitto ci sono luci (`I3_Neon`, `I7_Plafoniera`),
+  condotti d'aerazione (`A19`), ventole ed estrattori (`I7_VentolaPale`, `I7_Estrattore`), rilevatori di fumo.
 - Collisioni: muri e pavimenti su `STRATO_MONDO | STRATO_VISTA`; vetri, finestre e sbarre solo su `STRATO_MONDO`
   (fermano i corpi, non lo sguardo).
 - **Porte**: ogni apertura `d`, `bd`, `g`, `r` è un nodo `Porta` (`class_name Porta`, gruppo `"porte"`) con
