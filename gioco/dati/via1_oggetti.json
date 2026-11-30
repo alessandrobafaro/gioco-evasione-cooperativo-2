@@ -1,0 +1,1987 @@
+{
+  "via": "Il cunicolo (via di fuga 1)",
+  "fonte": "strumenti/gen4.js, righe 125–338",
+  "convenzioni": {
+    "posizione": "piano (\"s\", \"pt\", \"p1\", \"t\"), x e y di pianta in metri, dir = gradi di pianta verso cui guarda il davanti del modello (-Y in Blender, +Z in Godot): 0 est, 90 sud, 180 ovest, 270 nord; altezza in metri sopra il pavimento del piano. \"su\" = il nodo su cui sta appoggiato o appeso.",
+    "parti_mobili": "asse, da, a e perno nelle coordinate del modello in Blender (X destra, Y verso il retro, Z su; il davanti è -Y), come nelle intestazioni degli script; asse_godot, da_godot e a_godot sono gli stessi nel .glb importato in Godot (Blender X → X, Z → Y, Y → -Z). tipo: rotazione (gradi), traslazione (metri), si_toglie, luce.",
+    "stato": "esistente = c’era già e va bene per quest’uso; nuovo = fatto per la via 1; manca = serve ma non c’è.",
+    "chi_lo_mette": "edificio (porte, botole, grate: dalle piante), arredi (arredi.json), gioco (oggetti che si spostano durante la via), personaggi.",
+    "modello": "file in res://modelli/ senza estensione; icona: percorso in res://"
+  },
+  "passi": {
+    "1": "Rubare la leva",
+    "2": "Il fermaporta e lo scivolo",
+    "3": "In fondo allo scivolo",
+    "4": "Chiudere l’acqua",
+    "5": "Il tecnico e la borsa",
+    "6": "La porta del generatore",
+    "7": "Rimettere le chiavi",
+    "8": "Un pugno alle docce",
+    "9": "In infermeria",
+    "10": "Il portiere è vegano",
+    "11": "Il pranzo nel frigorifero",
+    "12": "La botola, e il rumore",
+    "13": "Giù dallo scivolo",
+    "14": "Il buio",
+    "15": "Il tecnico",
+    "16": "Il cunicolo",
+    "17": "La portineria vuota"
+  },
+  "oggetti": [
+    {
+      "id": "piede_di_porco",
+      "descrizione": "Piede di porco rosso a collo d’oca. Solleva botole e chiusini; in mano è un oggetto contundente (A stende il tecnico).",
+      "passi": [
+        1,
+        2,
+        3,
+        12,
+        15
+      ],
+      "modello": "L19-piede-di-porco",
+      "nodo": "L19_PiedeDiPorco",
+      "parti_mobili": [],
+      "icona": "icone/piede_di_porco.png",
+      "posizione": [
+        {
+          "piano": "pt",
+          "x": 25.42,
+          "y": 43.95,
+          "dir": 270,
+          "altezza": 1.586,
+          "su": "D11_Sagoma",
+          "nota": "appeso al pannello: è D11_PiedeDiPorco finché non lo si prende"
+        },
+        {
+          "piano": "s",
+          "x": 6.0,
+          "y": 23.1,
+          "altezza": 0.6,
+          "su": "G3_Essiccatoio",
+          "nota": "nascosto nel cestello dell’essiccatoio (passo 3)"
+        }
+      ],
+      "stato": "nuovo",
+      "chi_lo_mette": "gioco",
+      "nota": "A terra va a z = +0,018. Presa della mano sulla barra a (+0,12, 0, 0) dall’origine. In mano, dopo il 12:00 è un oggetto rubato.",
+      "inventario": true
+    },
+    {
+      "id": "pannello_sagome_leva",
+      "descrizione": "Il piede di porco appeso al pannello a sagome della gabbia degli attrezzi, con la sua sagoma gialla: quando manca resta la sagoma vuota (il capo d’arte se ne accorge al controllo delle 12:00).",
+      "passi": [
+        1
+      ],
+      "modello": "D11-sagoma-piede-di-porco",
+      "nodo": "D11_Sagoma",
+      "parti_mobili": [
+        {
+          "nome": "D11_PiedeDiPorco",
+          "tipo": "si_toglie",
+          "perno": [
+            1.17,
+            1.546,
+            1.586
+          ],
+          "nota": "si stacca tirandolo verso -Y e si nasconde; al giocatore va L19_PiedeDiPorco. Rimesso, torna lì con rotazione nulla."
+        }
+      ],
+      "icona": null,
+      "posizione": [
+        {
+          "piano": "pt",
+          "x": 24.25,
+          "y": 42.4,
+          "dir": 270,
+          "altezza": 0.0,
+          "nota": "stessa posizione e rotazione di D3_Gabbia"
+        }
+      ],
+      "stato": "nuovo",
+      "chi_lo_mette": "arredi"
+    },
+    {
+      "id": "gabbia_attrezzi",
+      "descrizione": "Gabbia degli attrezzi dell’officina con il pannello a sagome (gli altri attrezzi).",
+      "passi": [
+        1
+      ],
+      "modello": "D3-gabbia-attrezzi",
+      "nodo": "D3_Gabbia",
+      "parti_mobili": [
+        {
+          "nome": "D3_Porta",
+          "tipo": "rotazione",
+          "asse": "Z",
+          "da": 0,
+          "a": -100,
+          "unita": "gradi",
+          "asse_godot": "Y",
+          "da_godot": 0,
+          "a_godot": -100
+        },
+        {
+          "nome": "D3_Lucchetto",
+          "tipo": "si_toglie",
+          "nota": "lungo -Y, prima di aprire"
+        }
+      ],
+      "icona": null,
+      "posizione": [
+        {
+          "piano": "pt",
+          "x": 24.25,
+          "y": 42.4,
+          "dir": 270,
+          "altezza": 0.0
+        }
+      ],
+      "stato": "esistente",
+      "chi_lo_mette": "arredi",
+      "nota": "Il pannello di D3 non ha il piede di porco: lo aggiunge D11, nella stessa posizione."
+    },
+    {
+      "id": "porta_officina",
+      "descrizione": "Porta a sbarre dell’officina sul corridoio dell’Ala D: C ci passa la leva fra le sbarre a D.",
+      "passi": [
+        1
+      ],
+      "modello": "A5-porta-sbarre",
+      "nodo": "A5_Telaio",
+      "parti_mobili": [
+        {
+          "nome": "A5_Anta",
+          "tipo": "rotazione",
+          "asse": "Z",
+          "da": 0,
+          "a": -100,
+          "unita": "gradi",
+          "asse_godot": "Y",
+          "da_godot": 0,
+          "a_godot": -100
+        }
+      ],
+      "icona": null,
+      "posizione": [
+        {
+          "piano": "pt",
+          "x": 14.6,
+          "y": 36.4,
+          "altezza": 0.0
+        }
+      ],
+      "stato": "esistente",
+      "chi_lo_mette": "edificio"
+    },
+    {
+      "id": "lenzuola_sporche",
+      "descrizione": "Lenzuola sporche: morbide, attutiscono quello che ci cade sopra (la leva nello scivolo, poi C e D).",
+      "passi": [
+        2,
+        13
+      ],
+      "modello": "L18-biancheria",
+      "nodo": "L18_LenzuoloSporco",
+      "parti_mobili": [],
+      "icona": "icone/lenzuola_sporche.png",
+      "posizione": [
+        {
+          "piano": "pt",
+          "x": 5.85,
+          "y": 10.95,
+          "altezza": 0.62,
+          "su": "B9_Carrello",
+          "nota": "dai carrelli del locale biancheria (B9_Lenzuolo, B9_Biancheria)"
+        },
+        {
+          "piano": "pt",
+          "x": 7.65,
+          "y": 10.95,
+          "altezza": 0.62,
+          "su": "B9_Carrello"
+        }
+      ],
+      "stato": "esistente",
+      "chi_lo_mette": "gioco",
+      "nota": "L18_Fagotto (fagotto di biancheria sporca) va bene come variante per più lenzuola.",
+      "inventario": true
+    },
+    {
+      "id": "carrelli_biancheria_pt",
+      "descrizione": "Carrelli di tela del locale biancheria, da cui si prendono le lenzuola sporche.",
+      "passi": [
+        2,
+        13
+      ],
+      "modello": "B9-carrello-biancheria",
+      "nodo": "B9_Carrello",
+      "parti_mobili": [
+        {
+          "nome": "B9_Biancheria",
+          "tipo": "traslazione",
+          "asse": "Z",
+          "da": 0,
+          "a": -0.35,
+          "unita": "metri",
+          "asse_godot": "Y",
+          "da_godot": 0,
+          "a_godot": -0.35,
+          "nota": "il mucchio scende per fare posto a chi si nasconde"
+        },
+        {
+          "nome": "B9_Lenzuolo",
+          "tipo": "si_toglie"
+        },
+        {
+          "nome": "B9_Asciugamano",
+          "tipo": "si_toglie"
+        },
+        {
+          "nome": "B9_Divisa",
+          "tipo": "si_toglie"
+        }
+      ],
+      "icona": null,
+      "posizione": [
+        {
+          "piano": "pt",
+          "x": 5.85,
+          "y": 10.95,
+          "dir": 0,
+          "altezza": 0.0
+        },
+        {
+          "piano": "pt",
+          "x": 7.65,
+          "y": 10.95,
+          "dir": 0,
+          "altezza": 0.0
+        }
+      ],
+      "stato": "esistente",
+      "chi_lo_mette": "arredi",
+      "nota": "In pianta 0,70 × 1,10 col lato lungo su y: il modello è lungo su X, quindi dir 0 o 180."
+    },
+    {
+      "id": "fermaporta",
+      "descrizione": "Fermaporta, cuneo di gomma gialla: tiene aperta una porta che si chiude da sola.",
+      "passi": [
+        2,
+        3,
+        6,
+        14
+      ],
+      "modello": "L20-fermaporta",
+      "nodo": "L20_Fermaporta",
+      "parti_mobili": [],
+      "icona": "icone/fermaporta.png",
+      "posizione": [
+        {
+          "piano": "pt",
+          "x": 14.02,
+          "y": 13.75,
+          "dir": 270,
+          "altezza": 0.0,
+          "nota": "per terra davanti alla porta del cortile dell’Ala B, nell’ora d’aria la tiene aperta; punta verso est"
+        },
+        {
+          "piano": "s",
+          "x": 8.4,
+          "y": 35.2,
+          "altezza": 0.0,
+          "nota": "sotto la porta blindata del gruppo elettrogeno, dal passo 6: la punta sotto il bordo libero dell’anta"
+        }
+      ],
+      "stato": "nuovo",
+      "chi_lo_mette": "gioco",
+      "nota": "Origine al centro della base: si posa direttamente sul pavimento.",
+      "inventario": true
+    },
+    {
+      "id": "porta_cortile_alab",
+      "descrizione": "Porta del cortile dell’Ala B: nell’ora d’aria la tiene aperta il fermaporta; tolto quello, si richiude.",
+      "passi": [
+        2
+      ],
+      "modello": "A5-porta-sbarre",
+      "nodo": "A5_Telaio",
+      "parti_mobili": [
+        {
+          "nome": "A5_Anta",
+          "tipo": "rotazione",
+          "asse": "Z",
+          "da": 0,
+          "a": -100,
+          "unita": "gradi",
+          "asse_godot": "Y",
+          "da_godot": 0,
+          "a_godot": -100
+        }
+      ],
+      "icona": null,
+      "posizione": [
+        {
+          "piano": "pt",
+          "x": 13.0,
+          "y": 14.2,
+          "altezza": 0.0
+        }
+      ],
+      "stato": "esistente",
+      "chi_lo_mette": "edificio",
+      "nota": "In pianta è una porta a sbarre da 1,20 (bd, y da 13,6 a 14,8); A5 ha la luce da 0,90."
+    },
+    {
+      "id": "scivolo_bocca",
+      "descrizione": "Bocca dello scivolo della biancheria nel locale biancheria (piano terra), con lo sportello a ribalta.",
+      "passi": [
+        2,
+        13
+      ],
+      "modello": "A21-scivolo-biancheria",
+      "nodo": "A21_Bocca",
+      "parti_mobili": [
+        {
+          "nome": "A21_Sportello",
+          "tipo": "rotazione",
+          "asse": "X",
+          "da": 0,
+          "a": 85,
+          "unita": "gradi",
+          "asse_godot": "X",
+          "da_godot": 0,
+          "a_godot": 85,
+          "perno": [
+            0,
+            -0.055,
+            0.68
+          ]
+        }
+      ],
+      "icona": null,
+      "posizione": [
+        {
+          "piano": "pt",
+          "x": 10.5,
+          "y": 11.3,
+          "dir": 180,
+          "altezza": 0.0
+        }
+      ],
+      "stato": "esistente",
+      "chi_lo_mette": "edificio"
+    },
+    {
+      "id": "scivolo_arrivo",
+      "descrizione": "Arrivo dello scivolo nel sotterraneo: il becco con la tenda di gomma, sopra il carrello.",
+      "passi": [
+        2,
+        3,
+        13
+      ],
+      "modello": "A21-scivolo-biancheria",
+      "nodo": "A21_Arrivo",
+      "parti_mobili": [],
+      "icona": null,
+      "posizione": [
+        {
+          "piano": "s",
+          "x": 10.0,
+          "y": 11.3,
+          "dir": 180,
+          "altezza": 0.0
+        }
+      ],
+      "stato": "esistente",
+      "chi_lo_mette": "edificio"
+    },
+    {
+      "id": "carrello_arrivo_scivolo",
+      "descrizione": "Carrello della biancheria sporca sotto l’arrivo dello scivolo: ci cadono le lenzuola, la leva, il fermaporta e poi C e D. Senza lenzuola il ferro sbatte sul fondo (rumore).",
+      "passi": [
+        2,
+        3,
+        13
+      ],
+      "modello": "B9-carrello-biancheria",
+      "nodo": "B9_Carrello",
+      "parti_mobili": [
+        {
+          "nome": "B9_Biancheria",
+          "tipo": "traslazione",
+          "asse": "Z",
+          "da": 0,
+          "a": -0.35,
+          "unita": "metri",
+          "asse_godot": "Y",
+          "da_godot": 0,
+          "a_godot": -0.35
+        }
+      ],
+      "icona": null,
+      "posizione": [
+        {
+          "piano": "s",
+          "x": 8.85,
+          "y": 11.15,
+          "dir": 0,
+          "altezza": 0.0
+        }
+      ],
+      "stato": "esistente",
+      "chi_lo_mette": "arredi"
+    },
+    {
+      "id": "essiccatoio",
+      "descrizione": "Essiccatoio della lavanderia: si apre lo sportello e ci si nasconde la leva.",
+      "passi": [
+        3,
+        12
+      ],
+      "modello": "G3-lavanderia",
+      "nodo": "G3_Essiccatoio",
+      "parti_mobili": [
+        {
+          "nome": "G3_SportelloEssiccatoio",
+          "tipo": "rotazione",
+          "asse": "Z",
+          "da": 0,
+          "a": -115,
+          "unita": "gradi",
+          "asse_godot": "Y",
+          "da_godot": 0,
+          "a_godot": -115,
+          "perno": [
+            -0.44,
+            -0.67,
+            0
+          ]
+        },
+        {
+          "nome": "G3_Filtro",
+          "tipo": "traslazione",
+          "asse": "Y",
+          "da": 0,
+          "a": -0.35,
+          "unita": "metri",
+          "asse_godot": "Z",
+          "da_godot": 0,
+          "a_godot": 0.35
+        }
+      ],
+      "icona": null,
+      "posizione": [
+        {
+          "piano": "s",
+          "x": 3.2,
+          "y": 23.1,
+          "dir": 270,
+          "altezza": 0.0
+        },
+        {
+          "piano": "s",
+          "x": 4.6,
+          "y": 23.1,
+          "dir": 270,
+          "altezza": 0.0
+        },
+        {
+          "piano": "s",
+          "x": 6.0,
+          "y": 23.1,
+          "dir": 270,
+          "altezza": 0.0,
+          "nota": "quello del passo 3"
+        }
+      ],
+      "stato": "esistente",
+      "chi_lo_mette": "arredi"
+    },
+    {
+      "id": "carrelli_lavanderia",
+      "descrizione": "Carrelli di tela della lavanderia: un giocatore rannicchiato ci sta dentro, sotto le lenzuola; un altro lo spinge.",
+      "passi": [
+        13,
+        14
+      ],
+      "modello": "B9-carrello-biancheria",
+      "nodo": "B9_Carrello",
+      "parti_mobili": [
+        {
+          "nome": "B9_Biancheria",
+          "tipo": "traslazione",
+          "asse": "Z",
+          "da": 0,
+          "a": -0.35,
+          "unita": "metri",
+          "asse_godot": "Y",
+          "da_godot": 0,
+          "a_godot": -0.35,
+          "nota": "a -0,35 c’è posto per chi si nasconde, coperto dalla biancheria"
+        }
+      ],
+      "icona": null,
+      "posizione": [
+        {
+          "piano": "s",
+          "x": 9.1,
+          "y": 20.2,
+          "dir": 0,
+          "altezza": 0.0
+        },
+        {
+          "piano": "s",
+          "x": 9.1,
+          "y": 21.8,
+          "dir": 0,
+          "altezza": 0.0
+        },
+        {
+          "piano": "s",
+          "x": 7.8,
+          "y": 21.8,
+          "dir": 0,
+          "altezza": 0.0
+        }
+      ],
+      "stato": "esistente",
+      "chi_lo_mette": "arredi",
+      "nota": "Sacco profondo 0,70 m su 0,70 × 1,10: in pianta i posti sono 0,80 × 1,20."
+    },
+    {
+      "id": "grata_posto_agente",
+      "descrizione": "Grata del posto agente dell’isolamento sul corridoio di servizio: di qui l’agente vede il corridoio.",
+      "passi": [
+        3,
+        13
+      ],
+      "modello": "A29-grata-posto-agente",
+      "nodo": "A29_Grata",
+      "parti_mobili": [],
+      "icona": null,
+      "posizione": [
+        {
+          "piano": "s",
+          "x": 13.0,
+          "y": 9.5,
+          "dir": 180,
+          "altezza": 0.0
+        }
+      ],
+      "stato": "nuovo",
+      "chi_lo_mette": "edificio",
+      "nota": "Vano da 1,80 × 1,10 (davanzale a 1,00) nel muro da 20: il pezzo di muro con questo vano non c’è in A1."
+    },
+    {
+      "id": "foglio_guasti",
+      "descrizione": "Foglio dei guasti sulla bacheca della lavanderia.",
+      "passi": [
+        4
+      ],
+      "modello": "I5-cartelli-via1",
+      "nodo": "I5_FoglioGuasti",
+      "parti_mobili": [],
+      "icona": null,
+      "posizione": [
+        {
+          "piano": "s",
+          "x": 10.5,
+          "y": 16.2,
+          "dir": 180,
+          "altezza": 1.5,
+          "su": "I4_Bacheca"
+        }
+      ],
+      "stato": "nuovo",
+      "chi_lo_mette": "arredi",
+      "testo": "Caldaie in blocco: chiamare il tecnico. Non chiudere mai la saracinesca dell’acqua, le caldaie si bloccano.",
+      "indizio": "Come far venire il tecnico."
+    },
+    {
+      "id": "bacheca_lavanderia",
+      "descrizione": "Bacheca di sughero della lavanderia, su cui sta il foglio dei guasti.",
+      "passi": [
+        4
+      ],
+      "modello": "I4-estintore-cartelli",
+      "nodo": "I4_Bacheca",
+      "parti_mobili": [],
+      "icona": null,
+      "posizione": [
+        {
+          "piano": "s",
+          "x": 10.5,
+          "y": 16.2,
+          "dir": 180,
+          "altezza": 1.5
+        }
+      ],
+      "stato": "esistente",
+      "chi_lo_mette": "arredi",
+      "nota": "Non è in pianta: posto proposto sul muro est della lavanderia, fra l’armadio dei detersivi e la porta sul corridoio."
+    },
+    {
+      "id": "saracinesca_acqua",
+      "descrizione": "Contatori con la saracinesca generale dell’acqua e il volantino rosso: chiusa, le caldaie vanno in blocco.",
+      "passi": [
+        4,
+        5,
+        7
+      ],
+      "modello": "G2-quadro-generale",
+      "nodo": "G2_Contatori",
+      "parti_mobili": [
+        {
+          "nome": "G2_Volantino",
+          "tipo": "rotazione",
+          "asse": "Z",
+          "da": 0,
+          "a": -1080,
+          "unita": "gradi",
+          "asse_godot": "Y",
+          "da_godot": 0,
+          "a_godot": -1080,
+          "nota": "chiudere = tre giri in senso orario visto dall’alto"
+        }
+      ],
+      "icona": null,
+      "posizione": [
+        {
+          "piano": "s",
+          "x": 11.8,
+          "y": 0.4,
+          "dir": 90,
+          "altezza": 0.0
+        }
+      ],
+      "stato": "esistente",
+      "chi_lo_mette": "arredi"
+    },
+    {
+      "id": "caldaie",
+      "descrizione": "Le due caldaie della centrale termica: senz’acqua vanno in blocco e arriva il tecnico.",
+      "passi": [
+        4,
+        5,
+        7
+      ],
+      "modello": "G1-centrale-termica",
+      "nodo": "G1_Caldaia",
+      "parti_mobili": [
+        {
+          "nome": "G1_Portellone",
+          "tipo": "rotazione",
+          "asse": "Z",
+          "da": 0,
+          "a": 100,
+          "unita": "gradi",
+          "asse_godot": "Y",
+          "da_godot": 0,
+          "a_godot": 100,
+          "perno": [
+            0.56,
+            -0.61,
+            0
+          ]
+        }
+      ],
+      "icona": null,
+      "posizione": [
+        {
+          "piano": "s",
+          "x": 1.35,
+          "y": 1.5,
+          "dir": 90,
+          "altezza": 0.0
+        },
+        {
+          "piano": "s",
+          "x": 3.35,
+          "y": 1.5,
+          "dir": 90,
+          "altezza": 0.0
+        }
+      ],
+      "stato": "esistente",
+      "chi_lo_mette": "arredi"
+    },
+    {
+      "id": "borsa_tecnico",
+      "descrizione": "Borsa degli attrezzi del tecnico, aperta, posata a terra in centrale termica; dentro, il mazzo di chiavi.",
+      "passi": [
+        5,
+        7
+      ],
+      "modello": "G10-borsa-tecnico",
+      "nodo": "G10_Borsa",
+      "parti_mobili": [
+        {
+          "nome": "G10_Mazzo",
+          "tipo": "si_toglie",
+          "perno": [
+            0.03,
+            -0.035,
+            0.298
+          ],
+          "rotazione": [
+            14,
+            -6,
+            8
+          ],
+          "nota": "si toglie (al giocatore va L15_MazzoTecnico) e si rimette nello stesso posto e con la stessa rotazione"
+        }
+      ],
+      "icona": null,
+      "posizione": [
+        {
+          "piano": "s",
+          "x": 9.3,
+          "y": 2.0,
+          "dir": 90,
+          "altezza": 0.0,
+          "nota": "dove il tecnico la posa (nella via: 9,3; 1,5, ma lì c’è il vaso d’espansione)"
+        }
+      ],
+      "stato": "nuovo",
+      "chi_lo_mette": "gioco",
+      "nota": "M3_Tecnico ha la borsa fusa nel corpo: quando la posa, quella addosso resta (va tolta dal modello del personaggio)."
+    },
+    {
+      "id": "chiavi_tecnico",
+      "descrizione": "Mazzo di chiavi del tecnico (moschettone, tre chiavi, targhetta C.T.): aprono i locali tecnici, c’è quella del gruppo elettrogeno. Vanno rimesse nella borsa.",
+      "passi": [
+        5,
+        6,
+        7
+      ],
+      "modello": "L15-mazzo-chiavi",
+      "nodo": "L15_MazzoTecnico",
+      "parti_mobili": [],
+      "icona": "icone/chiavi_tecnico.png",
+      "posizione": [
+        {
+          "piano": "s",
+          "x": 9.3,
+          "y": 2.0,
+          "altezza": 0.298,
+          "su": "G10_Borsa",
+          "nota": "è G10_Mazzo finché sta nella borsa"
+        }
+      ],
+      "stato": "esistente",
+      "chi_lo_mette": "gioco",
+      "inventario": true
+    },
+    {
+      "id": "porta_generatore",
+      "descrizione": "Porta blindata del locale del gruppo elettrogeno: si apre con la chiave del tecnico e si richiude da sola; il fermaporta la tiene aperta.",
+      "passi": [
+        6,
+        12,
+        14,
+        15
+      ],
+      "modello": "A6-porta-blindata",
+      "nodo": "A6_Telaio",
+      "parti_mobili": [
+        {
+          "nome": "A6_Anta",
+          "tipo": "rotazione",
+          "asse": "Z",
+          "da": 0,
+          "a": -100,
+          "unita": "gradi",
+          "asse_godot": "Y",
+          "da_godot": 0,
+          "a_godot": -100
+        }
+      ],
+      "icona": null,
+      "posizione": [
+        {
+          "piano": "s",
+          "x": 8.4,
+          "y": 35.2,
+          "altezza": 0.0
+        }
+      ],
+      "stato": "esistente",
+      "chi_lo_mette": "edificio",
+      "nota": "A6 non ha il chiudiporta: lo aggiunge A31. La sua targhetta dice solo RISERVATO: il testo vero è sulla targa I5_TargaGeneratore accanto."
+    },
+    {
+      "id": "targa_generatore",
+      "descrizione": "Targa accanto alla porta del gruppo elettrogeno.",
+      "passi": [
+        6
+      ],
+      "modello": "I5-cartelli-via1",
+      "nodo": "I5_TargaGeneratore",
+      "parti_mobili": [],
+      "icona": null,
+      "posizione": [
+        {
+          "piano": "s",
+          "x": 8.5,
+          "y": 36.05,
+          "dir": 0,
+          "altezza": 1.6,
+          "nota": "sul muro dal lato del corridoio, a sud della porta"
+        }
+      ],
+      "stato": "nuovo",
+      "chi_lo_mette": "arredi",
+      "testo": "Accesso riservato. La chiave è del tecnico della manutenzione. Porta a chiusura automatica.",
+      "indizio": "La chiave ce l’ha il tecnico. La porta si richiude: serve qualcosa che la tenga aperta."
+    },
+    {
+      "id": "telecamera_corridoio",
+      "descrizione": "Telecamera in fondo al corridoio di servizio: guarda a nord, la botola resta alle sue spalle. Vede chi passa senza la divisa della lavanderia.",
+      "passi": [
+        6,
+        12,
+        13
+      ],
+      "modello": "I1-telecamera",
+      "nodo": "I1_Staffa",
+      "parti_mobili": [
+        {
+          "nome": "I1_Testa",
+          "tipo": "rotazione",
+          "asse": "Z",
+          "da": 0,
+          "a": 0,
+          "unita": "gradi",
+          "asse_godot": "Y",
+          "da_godot": 0,
+          "a_godot": 0,
+          "nota": "brandeggio su Z e inclinazione su X; ferma nella via"
+        }
+      ],
+      "icona": null,
+      "posizione": [
+        {
+          "piano": "s",
+          "x": 11.8,
+          "y": 33.7,
+          "dir": 270,
+          "altezza": 2.6
+        }
+      ],
+      "stato": "esistente",
+      "chi_lo_mette": "edificio",
+      "nota": "I1 guarda verso +Y (eccezione di STILE.md): va girata di conseguenza."
+    },
+    {
+      "id": "cartello_lavoranti",
+      "descrizione": "Cartello sotto la telecamera del corridoio di servizio.",
+      "passi": [
+        6,
+        13
+      ],
+      "modello": "I5-cartelli-via1",
+      "nodo": "I5_CartelloLavoranti",
+      "parti_mobili": [],
+      "icona": null,
+      "posizione": [
+        {
+          "piano": "s",
+          "x": 11.8,
+          "y": 33.7,
+          "dir": 270,
+          "altezza": 2.0,
+          "nota": "sotto la telecamera, girato verso nord (chi arriva dal corridoio)"
+        }
+      ],
+      "stato": "nuovo",
+      "chi_lo_mette": "arredi",
+      "testo": "Corridoio riservato ai lavoranti della lavanderia.",
+      "indizio": "C e D lì sotto non possono farsi vedere: viaggiano nei carrelli."
+    },
+    {
+      "id": "divisa_lavanderia",
+      "descrizione": "Divisa della lavanderia: A e B la indossano già (è un abito dei personaggi); C e D non ce l’hanno e non la prendono.",
+      "passi": [
+        6,
+        13
+      ],
+      "modello": "L13-divise",
+      "nodo": "L13_DivisaLavorante",
+      "parti_mobili": [],
+      "icona": null,
+      "posizione": [],
+      "stato": "esistente",
+      "chi_lo_mette": "personaggi",
+      "nota": "Nella via 1 non serve un oggetto «divisa» da raccogliere: conta l’aspetto del personaggio (M1_..._Lavorante)."
+    },
+    {
+      "id": "regolamento_sala_comune",
+      "descrizione": "Regolamento della sezione in sala comune.",
+      "passi": [
+        8
+      ],
+      "modello": "I5-cartelli-via1",
+      "nodo": "I5_Regolamento",
+      "parti_mobili": [],
+      "icona": null,
+      "posizione": [
+        {
+          "piano": "pt",
+          "x": 29.6,
+          "y": 3.9,
+          "dir": 90,
+          "altezza": 1.55,
+          "nota": "sul muro nord della sala comune, fra due porte di cella"
+        }
+      ],
+      "stato": "nuovo",
+      "chi_lo_mette": "arredi",
+      "testo": "Chi si fa male viene portato in infermeria.",
+      "nota": "Il testo della via è la regola 4 (evidenziata); le altre regole sono di contorno.",
+      "indizio": "Come entrare in infermeria."
+    },
+    {
+      "id": "lettino_ambulatorio",
+      "descrizione": "Lettino dell’ambulatorio: il medico ci visita D.",
+      "passi": [
+        8,
+        9
+      ],
+      "modello": "E1-infermeria-letti",
+      "nodo": "E1_Lettino",
+      "parti_mobili": [],
+      "icona": null,
+      "posizione": [
+        {
+          "piano": "pt",
+          "x": 44.55,
+          "y": 13.45,
+          "dir": 0,
+          "altezza": 0.0
+        }
+      ],
+      "stato": "esistente",
+      "chi_lo_mette": "arredi"
+    },
+    {
+      "id": "carrello_farmaci",
+      "descrizione": "Carrello dei farmaci da banco dell’infermeria: sopra c’è la scatola di lassativo.",
+      "passi": [
+        9
+      ],
+      "modello": "E1-infermeria-letti",
+      "nodo": "E1_Carrello",
+      "parti_mobili": [
+        {
+          "nome": "E1_Cassetto1",
+          "tipo": "traslazione",
+          "asse": "Y",
+          "da": 0,
+          "a": -0.3,
+          "unita": "metri",
+          "asse_godot": "Z",
+          "da_godot": 0,
+          "a_godot": 0.3
+        },
+        {
+          "nome": "E1_Cassetto2",
+          "tipo": "traslazione",
+          "asse": "Y",
+          "da": 0,
+          "a": -0.3,
+          "unita": "metri",
+          "asse_godot": "Z",
+          "da_godot": 0,
+          "a_godot": 0.3
+        },
+        {
+          "nome": "E1_Cassetto3",
+          "tipo": "traslazione",
+          "asse": "Y",
+          "da": 0,
+          "a": -0.3,
+          "unita": "metri",
+          "asse_godot": "Z",
+          "da_godot": 0,
+          "a_godot": 0.3
+        }
+      ],
+      "icona": null,
+      "posizione": [
+        {
+          "piano": "pt",
+          "x": 48.15,
+          "y": 21.08,
+          "dir": 0,
+          "altezza": 0.0
+        }
+      ],
+      "stato": "esistente",
+      "chi_lo_mette": "arredi",
+      "nota": "Piano a z = 0,91."
+    },
+    {
+      "id": "lassativo",
+      "descrizione": "Scatola di lassativo: una dose, fa effetto 90 minuti dopo che lo si è mangiato.",
+      "passi": [
+        9,
+        10,
+        11
+      ],
+      "modello": "L21-lassativo",
+      "nodo": "L21_Lassativo",
+      "parti_mobili": [],
+      "icona": "icone/lassativo.png",
+      "posizione": [
+        {
+          "piano": "pt",
+          "x": 48.15,
+          "y": 21.08,
+          "altezza": 0.91,
+          "su": "E1_Carrello",
+          "nota": "sul piano del carrello, nel posto libero davanti (0, -0,12 rispetto al carrello)"
+        }
+      ],
+      "stato": "nuovo",
+      "chi_lo_mette": "gioco",
+      "inventario": true
+    },
+    {
+      "id": "borsa_ghiaccio",
+      "descrizione": "Borsa del ghiaccio: il medico va a prenderla in degenza e la mette in testa a D; in quei secondi D prende il lassativo.",
+      "passi": [
+        9
+      ],
+      "modello": "L23-borsa-ghiaccio",
+      "nodo": "L23_BorsaGhiaccio",
+      "parti_mobili": [],
+      "icona": null,
+      "posizione": [
+        {
+          "piano": "pt",
+          "x": 51.0,
+          "y": 21.0,
+          "altezza": 0.75,
+          "su": "E11_Tavolo",
+          "nota": "sul tavolo della degenza"
+        }
+      ],
+      "stato": "nuovo",
+      "chi_lo_mette": "gioco"
+    },
+    {
+      "id": "inferriata_portineria",
+      "descrizione": "Inferriata della portineria in fondo al corridoio dell’Ala C: di qui si parla con il portiere.",
+      "passi": [
+        10
+      ],
+      "modello": "A30-inferriata-portineria",
+      "nodo": "A30_Inferriata",
+      "parti_mobili": [],
+      "icona": null,
+      "posizione": [
+        {
+          "piano": "pt",
+          "x": 46.0,
+          "y": 35.2,
+          "dir": 180,
+          "altezza": 0.0,
+          "nota": "il lato del corridoio (-Y del modello) guarda a ovest"
+        }
+      ],
+      "stato": "nuovo",
+      "chi_lo_mette": "edificio",
+      "nota": "In pianta è un’apertura «g» da 1,20: questa non si apre."
+    },
+    {
+      "id": "cartello_pausa_portiere",
+      "descrizione": "Cartello sul vetro dell’inferriata della portineria.",
+      "passi": [
+        10
+      ],
+      "modello": "I5-cartelli-via1",
+      "nodo": "I5_CartelloPausa",
+      "parti_mobili": [],
+      "icona": null,
+      "posizione": [
+        {
+          "piano": "pt",
+          "x": 46.0,
+          "y": 35.2,
+          "dir": 180,
+          "altezza": 1.24,
+          "su": "A30_Inferriata",
+          "nota": "in (0,22, 0,015, 1,24) rispetto ad A30, rotazione nulla"
+        }
+      ],
+      "stato": "nuovo",
+      "chi_lo_mette": "arredi",
+      "testo": "Pausa del portiere dalle 13 alle 14. Lo sostituisce l’agente di turno.",
+      "indizio": "Che cosa mangia il portiere, e a che ora."
+    },
+    {
+      "id": "bancone_portineria",
+      "descrizione": "Bancone della portineria con la pulsantiera delle porte: il portiere siede qui.",
+      "passi": [
+        10,
+        17
+      ],
+      "modello": "D7-bancone-portineria",
+      "nodo": "D7_Bancone",
+      "parti_mobili": [
+        {
+          "nome": "D7_Pulsante1",
+          "tipo": "traslazione",
+          "asse": "Z",
+          "da": 0,
+          "a": -0.012,
+          "unita": "metri",
+          "asse_godot": "Y",
+          "da_godot": 0,
+          "a_godot": -0.012,
+          "nota": "Z locale del pulsante"
+        },
+        {
+          "nome": "D7_Pulsante2",
+          "tipo": "traslazione",
+          "asse": "Z",
+          "da": 0,
+          "a": -0.012,
+          "unita": "metri",
+          "asse_godot": "Y",
+          "da_godot": 0,
+          "a_godot": -0.012,
+          "nota": "Z locale del pulsante"
+        },
+        {
+          "nome": "D7_Allarme",
+          "tipo": "traslazione",
+          "asse": "Z",
+          "da": 0,
+          "a": -0.012,
+          "unita": "metri",
+          "asse_godot": "Y",
+          "da_godot": 0,
+          "a_godot": -0.012,
+          "nota": "l’allarme se la botola si muove con il portiere al suo posto"
+        }
+      ],
+      "icona": null,
+      "posizione": [
+        {
+          "piano": "pt",
+          "x": 47.1,
+          "y": 37.8,
+          "dir": 270,
+          "altezza": 0.0
+        }
+      ],
+      "stato": "esistente",
+      "chi_lo_mette": "arredi"
+    },
+    {
+      "id": "frigorifero_ristoro",
+      "descrizione": "Frigorifero della sala ristoro degli agenti, al primo piano: i pranzi portati da casa.",
+      "passi": [
+        11
+      ],
+      "modello": "F17-frigo-ristoro",
+      "nodo": "F17_Frigo",
+      "parti_mobili": [
+        {
+          "nome": "F17_Porta",
+          "tipo": "rotazione",
+          "asse": "Z",
+          "da": 0,
+          "a": -105,
+          "unita": "gradi",
+          "asse_godot": "Y",
+          "da_godot": 0,
+          "a_godot": -105,
+          "perno": [
+            -0.3,
+            -0.295,
+            0
+          ]
+        },
+        {
+          "nome": "F17_PortaFreezer",
+          "tipo": "rotazione",
+          "asse": "Z",
+          "da": 0,
+          "a": -100,
+          "unita": "gradi",
+          "asse_godot": "Y",
+          "da_godot": 0,
+          "a_godot": -100
+        },
+        {
+          "nome": "F17_CassettoVerdure",
+          "tipo": "traslazione",
+          "asse": "Y",
+          "da": 0,
+          "a": -0.3,
+          "unita": "metri",
+          "asse_godot": "Z",
+          "da_godot": 0,
+          "a_godot": 0.3
+        }
+      ],
+      "icona": null,
+      "posizione": [
+        {
+          "piano": "p1",
+          "x": 53.2,
+          "y": 24.1,
+          "dir": 180,
+          "altezza": 0.0
+        }
+      ],
+      "stato": "esistente",
+      "chi_lo_mette": "arredi"
+    },
+    {
+      "id": "pranzo_ragu",
+      "descrizione": "Pranzo nel frigo: pasta al ragù, in una vaschetta trasparente con il coperchio a bordo rosso.",
+      "passi": [
+        11
+      ],
+      "modello": "L22-pranzi-frigo",
+      "nodo": "L22_PranzoRagu",
+      "parti_mobili": [
+        {
+          "nome": "L22_CoperchioRagu",
+          "tipo": "traslazione",
+          "asse": "Z",
+          "da": 0,
+          "a": 0.06,
+          "unita": "metri",
+          "asse_godot": "Y",
+          "da_godot": 0,
+          "a_godot": 0.06,
+          "perno": [
+            0,
+            0,
+            0.065
+          ],
+          "nota": "si alza e poi si toglie di lato"
+        }
+      ],
+      "icona": null,
+      "posizione": [
+        {
+          "piano": "p1",
+          "x": 53.2,
+          "y": 24.1,
+          "dir": 180,
+          "altezza": 1.23,
+          "su": "F17_Frigo",
+          "nota": "sul ripiano a 1.23 m, in (-0.12, -0,06) rispetto al frigo"
+        }
+      ],
+      "stato": "nuovo",
+      "chi_lo_mette": "arredi",
+      "vegano": false
+    },
+    {
+      "id": "pranzo_cotoletta",
+      "descrizione": "Pranzo nel frigo: cotoletta e patate, in una vaschetta trasparente con il coperchio a bordo giallo.",
+      "passi": [
+        11
+      ],
+      "modello": "L22-pranzi-frigo",
+      "nodo": "L22_PranzoCotoletta",
+      "parti_mobili": [
+        {
+          "nome": "L22_CoperchioCotoletta",
+          "tipo": "traslazione",
+          "asse": "Z",
+          "da": 0,
+          "a": 0.06,
+          "unita": "metri",
+          "asse_godot": "Y",
+          "da_godot": 0,
+          "a_godot": 0.06,
+          "perno": [
+            0,
+            0,
+            0.065
+          ],
+          "nota": "si alza e poi si toglie di lato"
+        }
+      ],
+      "icona": null,
+      "posizione": [
+        {
+          "piano": "p1",
+          "x": 53.2,
+          "y": 24.1,
+          "dir": 180,
+          "altezza": 1.23,
+          "su": "F17_Frigo",
+          "nota": "sul ripiano a 1.23 m, in (0.12, -0,06) rispetto al frigo"
+        }
+      ],
+      "stato": "nuovo",
+      "chi_lo_mette": "arredi",
+      "vegano": false
+    },
+    {
+      "id": "pranzo_riso",
+      "descrizione": "Pranzo nel frigo: insalata di riso con tonno e uova, in una vaschetta trasparente con il coperchio a bordo blu.",
+      "passi": [
+        11
+      ],
+      "modello": "L22-pranzi-frigo",
+      "nodo": "L22_PranzoRiso",
+      "parti_mobili": [
+        {
+          "nome": "L22_CoperchioRiso",
+          "tipo": "traslazione",
+          "asse": "Z",
+          "da": 0,
+          "a": 0.06,
+          "unita": "metri",
+          "asse_godot": "Y",
+          "da_godot": 0,
+          "a_godot": 0.06,
+          "perno": [
+            0,
+            0,
+            0.065
+          ],
+          "nota": "si alza e poi si toglie di lato"
+        }
+      ],
+      "icona": null,
+      "posizione": [
+        {
+          "piano": "p1",
+          "x": 53.2,
+          "y": 24.1,
+          "dir": 180,
+          "altezza": 1.52,
+          "su": "F17_Frigo",
+          "nota": "sul ripiano a 1.52 m, in (-0.12, -0,06) rispetto al frigo"
+        }
+      ],
+      "stato": "nuovo",
+      "chi_lo_mette": "arredi",
+      "vegano": false
+    },
+    {
+      "id": "pranzo_tofu",
+      "descrizione": "Pranzo nel frigo: tofu e burger vegetale, in una vaschetta trasparente con il coperchio a bordo verde. È il pranzo del portiere vegano: la dose di lassativo va qui.",
+      "passi": [
+        11
+      ],
+      "modello": "L22-pranzi-frigo",
+      "nodo": "L22_PranzoTofu",
+      "parti_mobili": [
+        {
+          "nome": "L22_CoperchioTofu",
+          "tipo": "traslazione",
+          "asse": "Z",
+          "da": 0,
+          "a": 0.06,
+          "unita": "metri",
+          "asse_godot": "Y",
+          "da_godot": 0,
+          "a_godot": 0.06,
+          "perno": [
+            0,
+            0,
+            0.065
+          ],
+          "nota": "si alza e poi si toglie di lato"
+        }
+      ],
+      "icona": null,
+      "posizione": [
+        {
+          "piano": "p1",
+          "x": 53.2,
+          "y": 24.1,
+          "dir": 180,
+          "altezza": 1.52,
+          "su": "F17_Frigo",
+          "nota": "sul ripiano a 1.52 m, in (0.12, -0,06) rispetto al frigo"
+        }
+      ],
+      "stato": "nuovo",
+      "chi_lo_mette": "arredi",
+      "vegano": true
+    },
+    {
+      "id": "porta_sala_ristoro",
+      "descrizione": "Porta a vetri della sala ristoro degli agenti: se una ronda vede D varcarla è allarme.",
+      "passi": [
+        11
+      ],
+      "modello": "A7-porte-ufficio",
+      "nodo": "A7_Vetri_Telaio",
+      "parti_mobili": [
+        {
+          "nome": "A7_Vetri_Anta",
+          "tipo": "rotazione",
+          "asse": "Z",
+          "da": 0,
+          "a": -100,
+          "unita": "gradi",
+          "asse_godot": "Y",
+          "da_godot": 0,
+          "a_godot": -100
+        }
+      ],
+      "icona": null,
+      "posizione": [
+        {
+          "piano": "p1",
+          "x": 43.4,
+          "y": 25.95,
+          "altezza": 0.0
+        }
+      ],
+      "stato": "esistente",
+      "chi_lo_mette": "edificio"
+    },
+    {
+      "id": "botola_cunicolo",
+      "descrizione": "Botola del cunicolo in fondo al corridoio di servizio, alle spalle della telecamera: chiusino di ghisa con la scritta, incastrato; si solleva con il piede di porco (stride: rumore). Pesa.",
+      "passi": [
+        12,
+        15,
+        16
+      ],
+      "modello": "A28-botola-cunicolo",
+      "nodo": "A28_Botola",
+      "parti_mobili": [
+        {
+          "nome": "A28_BotolaCoperchio",
+          "tipo": "rotazione",
+          "asse": "X",
+          "da": 0,
+          "a": -105,
+          "unita": "gradi",
+          "asse_godot": "X",
+          "da_godot": 0,
+          "a_godot": -105,
+          "perno": [
+            0,
+            0.42,
+            -0.005
+          ]
+        }
+      ],
+      "icona": null,
+      "posizione": [
+        {
+          "piano": "s",
+          "x": 11.75,
+          "y": 35.0,
+          "dir": 270,
+          "altezza": 0.0,
+          "nota": "la tacca per la leva e il verso di lettura della scritta guardano a nord, verso il corridoio"
+        }
+      ],
+      "stato": "nuovo",
+      "chi_lo_mette": "edificio",
+      "testo": "Cunicolo impianti · portineria",
+      "indizio": "Dove porta la botola, e con che cosa si apre."
+    },
+    {
+      "id": "quadro_scambio",
+      "descrizione": "Quadro di scambio del gruppo elettrogeno: la leva sceglie RETE o GENERATORE. Con il gasolio chiuso, sul generatore il carcere resta al buio.",
+      "passi": [
+        14
+      ],
+      "modello": "G9-quadro-scambio",
+      "nodo": "G9_Quadro",
+      "parti_mobili": [
+        {
+          "nome": "G9_Leva",
+          "tipo": "rotazione",
+          "asse": "X",
+          "da": 0,
+          "a": 180,
+          "unita": "gradi",
+          "asse_godot": "X",
+          "da_godot": 0,
+          "a_godot": 180,
+          "perno": [
+            0.45,
+            -0.22,
+            1.15
+          ],
+          "nota": "0 = RETE (su), 180 = GENERATORE (giù)"
+        },
+        {
+          "nome": "G9_Porta",
+          "tipo": "rotazione",
+          "asse": "Z",
+          "da": 0,
+          "a": -105,
+          "unita": "gradi",
+          "asse_godot": "Y",
+          "da_godot": 0,
+          "a_godot": -105,
+          "perno": [
+            -0.875,
+            -0.18,
+            0
+          ]
+        },
+        {
+          "nome": "G9_SpiaRete",
+          "tipo": "luce",
+          "nota": "accesa con la rete"
+        },
+        {
+          "nome": "G9_SpiaGeneratore",
+          "tipo": "luce",
+          "nota": "accesa con il generatore in moto"
+        }
+      ],
+      "icona": null,
+      "posizione": [
+        {
+          "piano": "s",
+          "x": 0.45,
+          "y": 35.9,
+          "dir": 0,
+          "altezza": 0.0
+        }
+      ],
+      "stato": "nuovo",
+      "chi_lo_mette": "arredi"
+    },
+    {
+      "id": "gruppo_elettrogeno",
+      "descrizione": "Gruppo elettrogeno diesel: riparte da solo; dietro ci si nasconde ad aspettare il tecnico.",
+      "passi": [
+        14,
+        15
+      ],
+      "modello": "G7-gruppo-elettrogeno",
+      "nodo": "G7_Gruppo",
+      "parti_mobili": [
+        {
+          "nome": "G7_Sportello",
+          "tipo": "rotazione",
+          "asse": "Z",
+          "da": 0,
+          "a": -110,
+          "unita": "gradi",
+          "asse_godot": "Y",
+          "da_godot": 0,
+          "a_godot": -110,
+          "perno": [
+            0.894,
+            -0.544,
+            0
+          ]
+        }
+      ],
+      "icona": null,
+      "posizione": [
+        {
+          "piano": "s",
+          "x": 3.5,
+          "y": 37.9,
+          "altezza": 0.0
+        }
+      ],
+      "stato": "esistente",
+      "chi_lo_mette": "arredi"
+    },
+    {
+      "id": "valvola_gasolio",
+      "descrizione": "Valvola del gasolio sotto la cisterna, con il volantino rosso: chiusa, il generatore resta a secco.",
+      "passi": [
+        14
+      ],
+      "modello": "G7-gruppo-elettrogeno",
+      "nodo": "G7_Cisterna",
+      "parti_mobili": [
+        {
+          "nome": "G7_Volantino",
+          "tipo": "rotazione",
+          "asse": "Y",
+          "da": 0,
+          "a": 720,
+          "unita": "gradi",
+          "asse_godot": "Z",
+          "da_godot": 0,
+          "a_godot": -720,
+          "nota": "chiudere = due giri in senso orario visto da davanti"
+        }
+      ],
+      "icona": null,
+      "posizione": [
+        {
+          "piano": "s",
+          "x": 2.6,
+          "y": 41.6,
+          "dir": 0,
+          "altezza": 0.0,
+          "nota": "la valvola (davanti, -Y del modello) verso est: nella via è a 3,6; 41,3"
+        }
+      ],
+      "stato": "esistente",
+      "chi_lo_mette": "arredi"
+    },
+    {
+      "id": "cunicolo",
+      "descrizione": "Cunicolo impianti: 36 m al buio dal fondo del corridoio di servizio a sotto la portineria, con un ramo cieco al tombino del cortile.",
+      "passi": [
+        16
+      ],
+      "modello": "A20-cunicolo",
+      "nodo": "A20_Dritto",
+      "parti_mobili": [],
+      "icona": null,
+      "posizione": [
+        {
+          "piano": "s",
+          "x": 12.2,
+          "y": 35.0,
+          "altezza": 0.0,
+          "nota": "da qui a 48,3; 35,0; ramo da 27,0; 35,0 a 27,0; 31,1"
+        }
+      ],
+      "stato": "esistente",
+      "chi_lo_mette": "edificio",
+      "nota": "Kit: A20_Dritto, A20_Curva, A20_Pozzetto."
+    },
+    {
+      "id": "tombino_cortile",
+      "descrizione": "Tombino del cortile in cima al ramo del cunicolo: non porta fuori.",
+      "passi": [
+        16
+      ],
+      "modello": "A18-botola-tombino",
+      "nodo": "A18_Tombino",
+      "parti_mobili": [
+        {
+          "nome": "A18_Grata",
+          "tipo": "traslazione",
+          "asse": "Z",
+          "da": 0,
+          "a": 0.06,
+          "unita": "metri",
+          "asse_godot": "Y",
+          "da_godot": 0,
+          "a_godot": 0.06,
+          "nota": "poi scivola di lato"
+        }
+      ],
+      "icona": null,
+      "posizione": [
+        {
+          "piano": "pt",
+          "x": 27.0,
+          "y": 30.65,
+          "altezza": 0.0
+        },
+        {
+          "piano": "s",
+          "x": 27.0,
+          "y": 30.65,
+          "altezza": 0.0,
+          "nota": "sotto: A20_Pozzetto con i pioli"
+        }
+      ],
+      "stato": "esistente",
+      "chi_lo_mette": "edificio"
+    },
+    {
+      "id": "botola_portineria",
+      "descrizione": "Botola sotto il pavimento della portineria, in fondo al cunicolo: si solleva da sotto.",
+      "passi": [
+        16,
+        17
+      ],
+      "modello": "A18-botola-tombino",
+      "nodo": "A18_Botola",
+      "parti_mobili": [
+        {
+          "nome": "A18_BotolaCoperchio",
+          "tipo": "rotazione",
+          "asse": "X",
+          "da": 0,
+          "a": -105,
+          "unita": "gradi",
+          "asse_godot": "X",
+          "da_godot": 0,
+          "a_godot": -105,
+          "perno": [
+            0,
+            0.42,
+            -0.005
+          ]
+        }
+      ],
+      "icona": null,
+      "posizione": [
+        {
+          "piano": "pt",
+          "x": 48.7,
+          "y": 35.0,
+          "altezza": 0.0
+        }
+      ],
+      "stato": "esistente",
+      "chi_lo_mette": "edificio"
+    },
+    {
+      "id": "scaletta",
+      "descrizione": "«Ci si fa la scaletta»: il primo sale (con l’aiuto degli altri) e tira su gli altri.",
+      "passi": [
+        17
+      ],
+      "modello": "A20-cunicolo",
+      "nodo": "A20_Pozzetto",
+      "parti_mobili": [],
+      "icona": null,
+      "posizione": [
+        {
+          "piano": "s",
+          "x": 48.7,
+          "y": 35.0,
+          "altezza": 0.0
+        }
+      ],
+      "stato": "esistente",
+      "chi_lo_mette": "edificio",
+      "nota": "A20_Pozzetto ha i pioli fino a +3,50: basta come scaletta. Se si vuole la scaletta umana (nessun appiglio), il pozzetto della portineria va fatto senza pioli: quel modello non c’è."
+    },
+    {
+      "id": "tracce_pavimento",
+      "descrizione": "Le tracce che il portiere lascia correndo dalla portineria al bagno dell’atrio: si vede la strada che ha fatto.",
+      "passi": [
+        17
+      ],
+      "modello": "I6-tracce",
+      "nodo": "I6_Macchia_1",
+      "parti_mobili": [],
+      "icona": null,
+      "posizione": [
+        {
+          "piano": "pt",
+          "x": 47.7,
+          "y": 37.5,
+          "altezza": 0.0,
+          "nodo": "I6_Macchia_3"
+        },
+        {
+          "piano": "pt",
+          "x": 48.45,
+          "y": 38.2,
+          "altezza": 0.0,
+          "nodo": "I6_Macchia_1"
+        },
+        {
+          "piano": "pt",
+          "x": 49.1,
+          "y": 39.3,
+          "altezza": 0.0,
+          "nodo": "I6_Macchia_2"
+        },
+        {
+          "piano": "pt",
+          "x": 49.9,
+          "y": 40.2,
+          "altezza": 0.0,
+          "nodo": "I6_Macchia_1"
+        },
+        {
+          "piano": "pt",
+          "x": 50.8,
+          "y": 41.0,
+          "altezza": 0.0,
+          "nodo": "I6_Macchia_3"
+        },
+        {
+          "piano": "pt",
+          "x": 51.6,
+          "y": 41.7,
+          "altezza": 0.0,
+          "nodo": "I6_Macchia_2"
+        }
+      ],
+      "stato": "nuovo",
+      "chi_lo_mette": "gioco",
+      "nota": "Tre varianti (I6_Macchia_1…3): si girano nel verso della corsa (+X del modello lungo il percorso). Compaiono alle 14:30."
+    },
+    {
+      "id": "porta_atrio",
+      "descrizione": "Porta di sicurezza fra la portineria e l’atrio: con il buio si apre a mano.",
+      "passi": [
+        17
+      ],
+      "modello": "A6-porta-blindata",
+      "nodo": "A6_Telaio",
+      "parti_mobili": [
+        {
+          "nome": "A6_Anta",
+          "tipo": "rotazione",
+          "asse": "Z",
+          "da": 0,
+          "a": -100,
+          "unita": "gradi",
+          "asse_godot": "Y",
+          "da_godot": 0,
+          "a_godot": -100
+        }
+      ],
+      "icona": null,
+      "posizione": [
+        {
+          "piano": "pt",
+          "x": 48.65,
+          "y": 38.6,
+          "altezza": 0.0
+        }
+      ],
+      "stato": "esistente",
+      "chi_lo_mette": "edificio"
+    },
+    {
+      "id": "porta_bagno_atrio",
+      "descrizione": "Porta del bagno di guardie e visitatori nell’atrio: il portiere è chiuso lì dentro.",
+      "passi": [
+        17
+      ],
+      "modello": "A7-porte-ufficio",
+      "nodo": "A7_Legno_Telaio",
+      "parti_mobili": [
+        {
+          "nome": "A7_Legno_Anta",
+          "tipo": "rotazione",
+          "asse": "Z",
+          "da": 0,
+          "a": -100,
+          "unita": "gradi",
+          "asse_godot": "Y",
+          "da_godot": 0,
+          "a_godot": -100
+        }
+      ],
+      "icona": null,
+      "posizione": [
+        {
+          "piano": "pt",
+          "x": 51.9,
+          "y": 42.3,
+          "altezza": 0.0
+        }
+      ],
+      "stato": "esistente",
+      "chi_lo_mette": "edificio",
+      "nota": "In pianta la luce è 0,80; A7 è da 0,90."
+    },
+    {
+      "id": "portone",
+      "descrizione": "Portone sulla strada: l’ultima porta. Con il buio si apre a mano.",
+      "passi": [
+        17
+      ],
+      "modello": "A12-portone",
+      "nodo": "A12_Telaio",
+      "parti_mobili": [
+        {
+          "nome": "A12_AntaDx",
+          "tipo": "rotazione",
+          "asse": "Z",
+          "da": 0,
+          "a": 90,
+          "unita": "gradi",
+          "asse_godot": "Y",
+          "da_godot": 0,
+          "a_godot": 90
+        },
+        {
+          "nome": "A12_AntaSx",
+          "tipo": "rotazione",
+          "asse": "Z",
+          "da": 0,
+          "a": -90,
+          "unita": "gradi",
+          "asse_godot": "Y",
+          "da_godot": 0,
+          "a_godot": -90
+        }
+      ],
+      "icona": null,
+      "posizione": [
+        {
+          "piano": "pt",
+          "x": 50.0,
+          "y": 44.0,
+          "altezza": 0.0
+        }
+      ],
+      "stato": "esistente",
+      "chi_lo_mette": "edificio"
+    },
+    {
+      "id": "chiudiporta_generatore",
+      "descrizione": "Chiudiporta sulla porta blindata del gruppo elettrogeno: fa vedere che la porta si richiude da sola.",
+      "passi": [
+        6,
+        12,
+        14,
+        15
+      ],
+      "modello": "A31-chiudiporta",
+      "nodo": "A31_Corpo",
+      "parti_mobili": [
+        {
+          "nome": "A31_Braccio",
+          "tipo": "rotazione",
+          "asse": "Z",
+          "da": -1.4,
+          "a": 109.6,
+          "unita": "gradi",
+          "asse_godot": "Y",
+          "da_godot": -1.4,
+          "a_godot": 109.6,
+          "perno": [
+            0.1,
+            -0.035,
+            0
+          ],
+          "nota": "segue l’anta: ψ = φ − θ con θ = rotazione di A6_Anta; tabella e formula in testa ad a31_chiudiporta.py"
+        },
+        {
+          "nome": "A31_Guida",
+          "tipo": "fisso",
+          "nota": "radice a sé: va figlia di A6_Telaio con trasformazione nulla"
+        }
+      ],
+      "icona": null,
+      "posizione": [
+        {
+          "piano": "s",
+          "x": 8.4,
+          "y": 35.2,
+          "altezza": 0.0,
+          "su": "A6_Anta",
+          "nota": "A31_Corpo figlio di A6_Anta con trasformazione nulla; A31_Guida figlia di A6_Telaio"
+        }
+      ],
+      "stato": "nuovo",
+      "chi_lo_mette": "edificio",
+      "braccio_per_apertura": {
+        "0": -1.4,
+        "-15": 18.3,
+        "-30": 37.2,
+        "-45": 55.2,
+        "-60": 71.8,
+        "-75": 87.2,
+        "-90": 101.1,
+        "-100": 109.6
+      }
+    }
+  ]
+}
