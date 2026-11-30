@@ -685,6 +685,29 @@ func scegli(personaggio: String, titolo: String, opzioni: Array, risposta: Calla
 	return _n_scelta
 
 
+## Una parte mobile di un arredo (leva, volantino, sportello) che segue una chiave di stato, su ogni computer e anche
+## per chi entra dopo: con il valore vero va a riposo + `spostamento` (radianti per le rotazioni, metri per le
+## posizioni), con falso o senza chiave torna a riposo. Va chiamata su TUTTI i computer (come aggiungi). Esempio:
+##   Gioco.interazioni.parte_con_stato("via1/valvola", "generatore_cisterna", "G7_Volantino", "rotation:z", deg_to_rad(-720))
+func parte_con_stato(chiave: String, arredo: String, parte: String, proprieta: String, spostamento: float, durata: float = 0.8) -> void:
+	var a: Node3D = Gioco.arredi().trova(arredo) if Gioco.arredi() else null
+	var p: Node3D = a.find_child(parte, true, false) as Node3D if a else null
+	if p == null:
+		push_warning("Interazioni.parte_con_stato: non trovo %s/%s" % [arredo, parte])
+		return
+	var riposo := float(p.get_indexed(proprieta))
+	var metti := func(valore: Variant, subito: bool) -> void:
+		var verso := riposo + (spostamento if (valore is bool and valore) or (valore is float and valore != 0.0) or (valore is int and valore != 0) else 0.0)
+		if subito or not p.is_inside_tree():
+			p.set_indexed(proprieta, verso)
+		else:
+			p.create_tween().tween_property(p, NodePath(proprieta), verso, durata).set_trans(Tween.TRANS_SINE)
+	metti.call(Rete.leggi_stato(chiave, false), true)
+	Rete.stato_cambiato.connect(func(k: String, v: Variant) -> void:
+		if k == chiave and is_instance_valid(p):
+			metti.call(v, false))
+
+
 func ripristina() -> void:
 	if not Gioco.sono_server():
 		return

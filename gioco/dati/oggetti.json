@@ -132,7 +132,7 @@
       "contenuto": "sempre", "posti": [[0.18, 0.905, 0.05], [-0.15, 0.905, 0.05], [0.0, 0.905, -0.1]], "punto": [0, 0.95, 0]
     },
     "ristoro_frigo": {
-      "nome": "Frigorifero", "con_articolo": "il frigorifero", "metti": "Metti %s nel frigorifero", "arredo": "ristoro_frigo", "capienza": 8, "contenuto": "aperto",
+      "nome": "Frigorifero", "con_articolo": "il frigorifero", "metti": "Metti %s nel frigorifero", "arredo": "ristoro_frigo", "capienza": 8, "accetta": ["piccolo"], "contenuto": "aperto",
       "apribile": {"parte": "F17_Porta", "proprieta": "rotation:y", "corsa": -105},
       "posti": [[-0.12, 1.23, 0.0], [0.12, 1.23, 0.0], [-0.12, 1.52, 0.0], [0.12, 1.52, 0.0], [-0.12, 1.06, 0.05], [0.12, 1.06, 0.05], [-0.12, 1.36, 0.05], [0.12, 1.36, 0.05]],
       "punto": [0, 1.3, 0.3]

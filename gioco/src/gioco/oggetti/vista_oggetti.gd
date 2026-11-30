@@ -14,6 +14,7 @@ var _proto: Dictionary = {}          # "modello|nodo" → Node3D prototipo
 var _su_arredo: Dictionary = {}      # id → true: oggetti appoggiati su arredi
 var _preparati: Dictionary = {}      # contenitore → { parte, proprieta, chiusa, aperta, tween }
 var _segnaposto: Dictionary = {}     # contenitore → Marker3D (contenitori su un punto del mondo)
+var _specchiati: Dictionary = {}     # id arredo → true se in arredi.json ha la scala X negativa (modello specchiato)
 
 
 func _exit_tree() -> void:
@@ -49,6 +50,9 @@ func _prepara(c: String) -> Dictionary:
 			var corsa := float(ap.get("corsa", 0.0))
 			if prop.begins_with("rotation"):
 				corsa = deg_to_rad(corsa)
+				# in un modello specchiato le rotazioni attorno a Y e a Z cambiano verso (vedi arredi.gd)
+				if _specchiato(c) and (prop.ends_with(":y") or prop.ends_with(":z")):
+					corsa = -corsa
 			info = {"parte": parte, "proprieta": prop, "chiusa": chiusa, "aperta": chiusa + corsa, "tween": null}
 			parte.set_indexed(prop, info["aperta"] if sistema.aperto(c) else chiusa)
 	if rif != null:
@@ -70,11 +74,11 @@ func riferimento(c: String) -> Node3D:
 	if d.has("oggetto"):
 		var n := nodo(String(d["oggetto"]))
 		return _modello_in(n) if n else null
-	if d.has("punto"):
+	if d.has("nel_mondo"):
 		if not _segnaposto.has(c):
 			var m := Marker3D.new()
 			m.name = "Contenitore_" + c
-			var a: Array = d["punto"]
+			var a: Array = d["nel_mondo"]
 			add_child(m)
 			m.global_position = Vector3(float(a[0]), float(a[1]), float(a[2]))
 			_segnaposto[c] = m
@@ -83,9 +87,16 @@ func riferimento(c: String) -> Node3D:
 	return null
 
 
-## Che cosa si illumina quando il contenitore è a tiro.
+## Che cosa si illumina quando il contenitore è a tiro: la parte che fa le veci di un oggetto, se ce n'è una in vista
+## e il contenitore non ha altri posti (il piede di porco sul pannello); se no l'arredo intero, la porta, il modello.
 func evidenziabile(c: String) -> Node3D:
 	var d: Dictionary = sistema.contenitore(c)
+	var rif := riferimento(c)
+	if rif and d.has("parti") and not d.has("posti"):
+		for t in d["parti"]:
+			var parte := rif.find_child(String(d["parti"][t]), true, false) as Node3D
+			if parte and parte.visible:
+				return parte
 	if d.has("arredo") and Gioco.arredi():
 		return Gioco.arredi().trova(String(d["arredo"]))
 	if d.has("porta"):
@@ -99,12 +110,35 @@ func punto_contenitore(c: String) -> Vector3:
 	var rif := riferimento(c)
 	if rif == null:
 		return Vector3.INF
-	if d.has("punto") and not _segnaposto.has(c):
+	if d.has("punto"):
 		var a: Array = d["punto"]
-		return rif.global_transform * Vector3(float(a[0]), float(a[1]), float(a[2]))
+		return rif.global_transform * _locale(c, Vector3(float(a[0]), float(a[1]), float(a[2])))
 	if _segnaposto.has(c):
 		return rif.global_position
 	return rif.global_position + Vector3.UP * 0.8
+
+
+## Un punto nel riferimento del modello di un contenitore, come sta davvero (con la X girata se l'arredo è specchiato).
+func _locale(c: String, v: Vector3) -> Vector3:
+	return Vector3(-v.x, v.y, v.z) if _specchiato(c) else v
+
+
+func _specchiato(c: String) -> bool:
+	var ar := String(sistema.contenitore(c).get("arredo", ""))
+	return ar != "" and _arredo_specchiato(ar)
+
+
+## true se l'arredo è specchiato (in arredi.json ha la scala X negativa): le parti del modello hanno la X girata.
+func _arredo_specchiato(id: String) -> bool:
+	if _specchiati.is_empty():
+		_specchiati["_letto"] = true
+		var d: Variant = JSON.parse_string(FileAccess.get_file_as_string("res://dati/arredi.json"))
+		if d is Array:
+			for v in d:
+				var s: Variant = v.get("scala")
+				if s is Array and float(s[0]) < 0.0:
+					_specchiati[String(v["id"])] = true
+	return _specchiati.has(id)
 
 
 func nodo(id: String) -> Node3D:
@@ -144,7 +178,10 @@ func aggiorna(id: String, prima: Dictionary) -> void:
 				var n := _crea(id, tipo, "a_terra")
 				(rif if rif else ar).add_child(n)
 				var a: Array = p.get("pos", [0, 0, 0])
-				n.transform = Transform3D(Basis(Vector3.UP, deg_to_rad(float(p.get("rot", 0.0)))), Vector3(float(a[0]), float(a[1]), float(a[2])))
+				var q := Vector3(float(a[0]), float(a[1]), float(a[2]))
+				if _arredo_specchiato(String(p.get("arredo", ""))):
+					q.x = -q.x
+				n.transform = Transform3D(Basis(Vector3.UP, deg_to_rad(float(p.get("rot", 0.0)))), q)
 		"porta":
 			var porta: Porta = Gioco.edificio().porta(String(p.get("porta", ""))) if Gioco.edificio() else null
 			if porta:
@@ -224,7 +261,7 @@ func _disponi(c: String) -> void:
 		var n := _crea(id, tipo, "a_terra")
 		rif.add_child(n)
 		var a: Array = posti[k % posti.size()] if not posti.is_empty() else [0, 0.5, 0]
-		n.position = Vector3(float(a[0]), float(a[1]) + 0.02 * int(k / maxi(posti.size(), 1)), float(a[2]))
+		n.position = _locale(c, Vector3(float(a[0]), float(a[1]) + 0.02 * int(k / maxi(posti.size(), 1)), float(a[2])))
 		k += 1
 	if rif:
 		for tipo in parti:

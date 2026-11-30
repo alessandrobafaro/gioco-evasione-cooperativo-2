@@ -17,6 +17,7 @@ const Tema := preload("res://src/ui/menu/tema_menu.gd")
 const Pezzi := preload("res://src/ui/hud/pezzi_hud.gd")
 
 const DURATA_MESSAGGIO := 6.0
+const LARGHEZZA_RIQUADRO := 660          # testo dei riquadri di lettura e di scelta
 const MAX_MESSAGGI := 5
 const COLORI_PERSONAGGI := {"A": Color("d65a4a"), "B": Color("e6bf3c"), "C": Color("5ea8d8"), "D": Color("6db56d")}
 
@@ -164,6 +165,7 @@ func _costruisci() -> void:
 	col_frase.add_child(_frase_chi)
 	_frase_testo = Pezzi.etichetta("", "Frase")
 	_frase_testo.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_frase_testo.custom_minimum_size = Vector2(740, 0)
 	col_frase.add_child(_frase_testo)
 
 	_azioni = Pezzi.pannello("Riquadro")
@@ -210,9 +212,12 @@ func _costruisci() -> void:
 	col_l.add_theme_constant_override("separation", 14)
 	_lettura.add_child(col_l)
 	_lettura_titolo = Pezzi.etichetta("", "Intestazione")
+	_lettura_titolo.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_lettura_titolo.custom_minimum_size = Vector2(LARGHEZZA_RIQUADRO, 0)
 	col_l.add_child(_lettura_titolo)
 	_lettura_testo = Pezzi.etichetta("", "Lettura")
 	_lettura_testo.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_lettura_testo.custom_minimum_size = Vector2(LARGHEZZA_RIQUADRO, 0)
 	col_l.add_child(_lettura_testo)
 	col_l.add_child(Pezzi.riga_tasto("E", "Chiudi", true, "Esc"))
 	_scelta = _riquadro_centrale()
@@ -221,6 +226,7 @@ func _costruisci() -> void:
 	_scelta.add_child(col_s)
 	_scelta_titolo = Pezzi.etichetta("", "Intestazione")
 	_scelta_titolo.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_scelta_titolo.custom_minimum_size = Vector2(LARGHEZZA_RIQUADRO, 0)
 	col_s.add_child(_scelta_titolo)
 	_scelta_righe = VBoxContainer.new()
 	_scelta_righe.add_theme_constant_override("separation", 6)

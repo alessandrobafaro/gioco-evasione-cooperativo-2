@@ -7,7 +7,7 @@ extends Node
 ##   tipi:        tipo → { nome, con_articolo, descrizione, modello, nodo, icona, grande, rubato, prendibile (true),
 ##                etichette: [..] ("fermaporta" tiene aperte le porte, "morbido", "chiave"…), presa: {pos, rot},
 ##                a_terra: {alza, rot} }. Un tipo nuovo è una voce in più.
-##   contenitori: id → { nome, con_articolo?, uno fra arredo: id | oggetto: id | porta: id | punto: [x, y, z] (mondo),
+##   contenitori: id → { nome, con_articolo?, uno fra arredo: id | oggetto: id | porta: id | nel_mondo: [x, y, z],
 ##                capienza, accetta: [tipi, "piccolo", "grande" o etichette] (vuoto = tutto), contenuto: "sempre" |
 ##                "aperto" | "mai" (quando si vede che cosa c'è dentro), apribile: { parte, proprieta, corsa } (la parte
 ##                mobile del modello: "rotation:y" in gradi, "position:z" in metri), posti: [[x, y, z]…] (dove stanno gli
@@ -15,8 +15,8 @@ extends Node
 ##                dell'oggetto quando è dentro }, punto: [x, y, z] (dove si interagisce, nel riferimento del modello),
 ##                uscita: altro contenitore dove gli oggetti cadono dopo `caduta` secondi (lo scivolo), metti: "Butta %s
 ##                nello scivolo" (testo dell'azione), prendi: false (non si prende niente da qui) }
-##                Il riferimento è il nodo del modello dell'arredo (davanti +Z, come nel .glb), il nodo Porta, o il
-##                modello dell'oggetto.
+##                Il riferimento è il nodo del modello dell'arredo (davanti +Z, come nel .glb; se l'arredo è specchiato
+##                la X si gira da sé), il nodo Porta, il modello dell'oggetto, o un punto del mondo (nel_mondo).
 ##   mattina:     [{ id, tipo, posto }]: dove sta ogni oggetto all'inizio di ogni giornata.
 ##
 ## STATO CONDIVISO (Rete.stato, lo scrive il server)
@@ -476,7 +476,8 @@ func lascia(personaggio: String) -> String:
 	var g := Gioco.giocatore(personaggio)
 	if g == null:
 		return "Non c'è il personaggio."
-	if g.bloccato:
+	# (il server non vede `bloccato` dei giocatori degli altri: guarda i movimenti guidati)
+	if g.bloccato or (Gioco.movimenti != null and not Gioco.movimenti.movimento(personaggio).is_empty()):
 		return "Non adesso."
 	var dove := g.global_position + g.davanti() * 0.45
 	dove.y = _pavimento(dove, g.global_position.y)
@@ -538,6 +539,8 @@ func metti_dentro(personaggio: String, cont: String, id: String = "") -> String:
 	_sposta(id, {"a": "dentro", "in": cont}, personaggio)
 	_aggiorna_inventari()
 	var d := contenitore(cont)
+	if d.has("porta") and Gioco.porte and not Gioco.porte.aperta(String(d["porta"])):
+		Gioco.porte.apri(String(d["porta"]), 1.2)       # lo sportello dello scivolo si apre e ricade
 	if d.has("uscita"):
 		_cadi(id, cont, String(d["uscita"]), float(d.get("caduta", 1.0)), personaggio)
 	return ""

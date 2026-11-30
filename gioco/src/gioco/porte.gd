@@ -428,6 +428,8 @@ func _registra(id: String) -> void:
 	var apri_testo := "Apri " + _con_articolo(p.tipo)
 	Gioco.interazioni.aggiungi("porta:" + id, {
 		"porta": id,
+		# una grata fissa non ha niente da offrire (chi ci vuole parlare attraverso aggiunge il suo interagibile)
+		"visibile": func() -> bool: return tipo(id) != "fissa",
 		"nome": func(chi: String) -> String: return _nome(id, chi),
 		"raggio": 1.5 if p.tipo == "botola" else Regole.DISTANZA_INTERAZIONE,
 		"azioni": [

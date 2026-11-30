@@ -243,7 +243,7 @@ static func opzione(n: int, testo: String, scelta: bool) -> PanelContainer:
 	r.add_child(cap)
 	var t := etichetta(testo, "Lettura" if scelta else "Azione")
 	t.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	t.custom_minimum_size = Vector2(520, 0)
+	t.custom_minimum_size = Vector2(600, 0)
 	t.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	r.add_child(t)
 	return p
