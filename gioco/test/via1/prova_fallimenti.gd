@@ -263,9 +263,24 @@ func _ristoro() -> void:
 		var pe: Dictionary = att.persona("A8")
 		return pe.get("piano") == "p1" and String(Mondo.stanza("p1", float(pe["x"]), float(pe["y"])).get("id", "")) == "ristoro" and int(pe.get("andatura", 1)) == 0),
 		"un agente è in pausa nella sala ristoro")
-	var q: Vector3 = _davanti_a("A8", 1.6)
+	# D entra nella sala ristoro dove l'agente lo vede (un punto libero della stanza nel suo sguardo)
+	var a8 := Sim.persona_da_codice("A8")
+	var dove := Vector2.INF
+	for o in Gioco.sguardo.osservatori():
+		if int(o["id"]) != a8:
+			continue
+		var migliore := INF
+		for i in range(0, 40):
+			for j in range(0, 40):
+				var q := Vector2(43.8 + i * 0.25, 24.0 + j * 0.25)
+				var d := q.distance_to(Vector2(float(o["x"]), float(o["y"])))
+				if d > 0.7 and d < migliore and Gioco.sguardo.vede(o, "p1", q.x, q.y) and Mondo.stanza("p1", q.x, q.y).get("id", "") == "ristoro":
+					migliore = d
+					dove = q
+	if not att.ok(dove != Vector2.INF, "c'è un punto della sala ristoro che l'agente vede (%s)" % [dove]):
+		return
 	await att.controlla("D")
-	await att.metti("D", "p1", q.x, q.y, q.z)
+	await att.metti("D", "p1", dove.x, dove.y, 0.0)
 	await _allarme("D è in un luogo vietato")
 
 
