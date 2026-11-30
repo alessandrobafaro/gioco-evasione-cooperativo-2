@@ -1,5 +1,12 @@
-[gd_scene format=3]
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://src/rete/giocatori_rete.gd" id="1_giocatori"]
+[ext_resource type="Script" path="res://src/ui/menu/menu_partita.gd" id="2_menu"]
 
 [node name="Partita" type="Node3D"]
 
 [node name="Giocatori" type="Node3D" parent="."]
+script = ExtResource("1_giocatori")
+
+[node name="MenuPartita" type="CanvasLayer" parent="."]
+script = ExtResource("2_menu")
