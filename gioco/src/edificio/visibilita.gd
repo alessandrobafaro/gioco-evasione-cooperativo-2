@@ -27,8 +27,8 @@ extends Node3D
 ## scale, montacarichi, scivolo, portineria) si disegna tutto. Il tombino è una grata: da sopra si vede il pozzo, che
 ## per questo Edificio mette anche fra la struttura del piano terra (strati di tutti e due).
 ## Conta solo la posizione della telecamera, non dove guarda: girandosi non spunta niente in ritardo. Il conto si
-## rifà quando la telecamera si sposta di 25 cm, e comunque due volte al secondo (porte che si aprono); costa poche
-## decine di raggi. Con più giocatori ognuno ha la sua telecamera e il suo conto: è tutto locale.
+## rifà quando la telecamera si sposta di 25 cm, e comunque due volte al secondo (porte che si aprono); costa da
+## 140 a 240 raggi, 1–2 ms su questa macchina di prova (vedi test/rifinitura/prova_visibilita). Con più giocatori ognuno ha la sua telecamera e il suo conto: è tutto locale.
 ##
 ## Per le prove: attiva (false = si disegna tutto, come prima), aggiorna_subito(), piani_struttura, piani_contenuto,
 ## raggi e tempo_us dell'ultimo conto, segnale cambiata. Arredi e Popolazione mettono gli strati da sé (etichetta()).
