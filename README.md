@@ -30,6 +30,15 @@ Per una partita sempre accesa c'è anche il server senza schermo:
 | `Tab` | passare a un personaggio libero |
 | `M` / `J` | mappa / taccuino degli indizi |
 | `Invio` / `Esc` | chat / pausa |
+| `F2` / `F3` | fotogrammi al secondo / coni di vista di agenti e telecamere (per le prove) |
+
+**La via di fuga si gioca dall'inizio alla fine**: diciotto passi, dal piede di porco dell'officina al portone, con i
+modi di fallire (allarme, richiamo, perquisizione) e la schermata di vittoria quando tutti e quattro sono sulla strada.
+In meno di quattro si gioca lo stesso: dove servono due persone (la botola) basta un personaggio libero fermo accanto.
+
+Se il gioco va a scatti, nel menu **Opzioni** (dal menu iniziale o dalla pausa) si sceglie la qualità grafica
+**Alta / Media / Bassa**, la risoluzione della scena, schermo intero, sincronia verticale e sensibilità del mouse;
+le scelte restano salvate. Il gioco per ora non ha suoni.
 
 Le regole stanno in [`gioco/REGOLE.md`](gioco/REGOLE.md) (con la via di fuga passo per passo: non leggerla se vuoi
 scoprirla giocando), l'organizzazione del codice in [`gioco/ARCHITETTURA.md`](gioco/ARCHITETTURA.md).

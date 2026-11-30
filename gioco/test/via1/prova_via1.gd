@@ -234,7 +234,7 @@ func _fase_infermeria() -> void:
 	# C se ne va subito (chi è visto accanto al ferito fa scattare l'allarme) e lo dice al primo agente a piedi
 	await att.metti("C", "pt", 9.5, 7.0, 0.0)
 	await att.reale(2.0)
-	att.ok(await att.parla_con_un_agente("C", Rect2(10.6, 3.8, 32.0, 8.4)), "C: E «Parla» con un agente della sezione")
+	att.ok(await att.parla_finche_scelta("C", Rect2(10.6, 3.8, 32.0, 8.4)), "C: E «Parla» con un agente della sezione")
 	att.ok(await att.rispondi(1), "C sceglie «Un detenuto è scivolato in doccia…»")
 	att.ok(via.ferito_fase() == "detto", "l'agente va a vedere (%s)" % via.ferito_fase())
 	att.ok(Gioco.taccuino.e_scoperto("agente_doccia"), "la frase nuova è nel taccuino")

@@ -236,6 +236,18 @@ func usa(id: String, testo: String = "", secondi: float = 2.0) -> bool:
 	return true
 
 
+## Parla con un agente finché non si apre la scelta (il tasto premuto proprio mentre l'agente riparte non fa niente:
+## un giocatore lo ripreme). Dice lo stato del ferito se la scelta non si apre: serve a capire perché.
+func parla_finche_scelta(p: String, zona: Rect2) -> bool:
+	for tentativo in 3:
+		if not await parla_con_un_agente(p, zona):
+			return false
+		if await finche(func() -> bool: return not Gioco.interfaccia.contenuto()["scelta"].is_empty(), 2.0):
+			return true
+		nota("la scelta non si è aperta (ferito «%s», fase «%s»): riprovo" % [Gioco.via1.ferito(), Gioco.via1.ferito_fase()])
+	return false
+
+
 ## Risponde alla scelta aperta come fa il HUD (la i-esima risposta).
 func rispondi(i: int) -> bool:
 	var c := await finche(func() -> bool: return not Gioco.interfaccia.contenuto()["scelta"].is_empty(), 2.0)

@@ -182,7 +182,7 @@ func _medico() -> void:
 	att.ok(await att.usa("via1:pugno:D", "Stendi"), "C stende D alle docce")
 	await att.metti("C", "pt", 9.5, 7.0, 0.0)
 	await att.reale(2.0)
-	att.ok(await att.parla_con_un_agente("C", Rect2(10.6, 3.8, 32.0, 8.4)), "C parla con un agente")
+	att.ok(await att.parla_finche_scelta("C", Rect2(10.6, 3.8, 32.0, 8.4)), "C parla con un agente")
 	await att.rispondi(1)
 	att.ok(await att.fino_alle("10:00", 4.0, func() -> bool: return via.ferito_fase() == "lettino"), "D è portato in infermeria")
 	await att.controlla("D")
