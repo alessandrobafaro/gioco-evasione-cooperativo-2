@@ -1,0 +1,120 @@
+# Evasione — le regole (MVP, via di fuga 1)
+
+Che cosa succede nel gioco e perché. La via di fuga è «Il cunicolo» (`strumenti/gen4.js`, righe 125–338, e
+`planimetrie/4-vie-di-fuga.html`): questo file dice come diventa gioco. Dove la via dice una cosa e questo file tace,
+vale la via. Le regole si possono ritoccare: i numeri stanno tutti in `src/gioco/regole.gd`.
+
+## La giornata
+
+- Si comincia alle **06:50** del giorno 1, in cella. Un minuto di gioco dura **3 secondi** (la mattina fino alle 14:30
+  dura circa 23 minuti veri). L'orario dei detenuti è quello delle routine; ai giocatori **non** è chiesto di
+  rispettarlo (niente conta, niente mensa obbligatoria): contano solo i luoghi in cui si fanno vedere.
+- Ogni giorno è un tentativo. Se scatta l'**allarme**, o arrivano le **21:00**, la giornata finisce: schermo nero,
+  «Giorno 2», e tutto torna com'era la mattina (oggetti, porte, valvole, personaggi). Resta solo il **taccuino** con
+  gli indizi scoperti. Chi ospita può anche chiudere la giornata dal menu di pausa.
+- **Vittoria**: tutti e quattro i personaggi (A, B, C, D) sono sulla strada, fuori dal portone.
+
+## I quattro personaggi
+
+| | Lavoro | Divisa | Dove può stare oltre alle zone comuni |
+|---|---|---|---|
+| A, B | lavanderia | da lavorante della lavanderia | sotterraneo: lavanderia, corridoio di servizio, arrivo dello scivolo, disimpegno, deposito, scala S4 e montacarichi |
+| C | officina | da lavorante | officina |
+| D | pulizie | da lavorante | i corridoi di tutto il carcere, compresi quelli degli agenti al primo piano; il locale biancheria e le docce |
+
+Zone comuni (tutti): celle, sala comune e ballatoi, docce, locale biancheria del piano terra, mensa, cortile,
+biblioteca, spaccio, posta, sala visite, corridoi del piano terra fino ai cancelli.
+
+Con meno di quattro giocatori i personaggi liberi restano fermi dove sono; `Tab` passa a un personaggio libero.
+
+## Farsi vedere
+
+Vedono: gli **agenti**, il **personale** (tecnico, medico, capo d'arte) e le **telecamere** accese. Gli altri detenuti no.
+Un agente vede in un cono di 110° fino a 14 m, se non ci sono muri in mezzo; al buio, 2 m. Una telecamera vede nel
+cono disegnato in pianta.
+
+Ogni luogo, per ogni personaggio, è **permesso**, **fuori posto** o **vietato**:
+
+- *vietato*: le stanze che le routine vietano ai detenuti (uffici, armeria, sala ristoro, sala controllo, portineria,
+  atrio, infermeria senza essere stati portati, locali tecnici, isolamento, tetti…), e tutto il sotterraneo per C e D.
+- *fuori posto*: i luoghi di lavoro degli altri (officina per chi non è C, cucina e dispensa, sotterraneo consentito
+  ad A e B ma non in quel momento…). Per ora: officina per A, B, D; cucina, dispensa e baia per tutti.
+- *permesso*: il resto, secondo la tabella sopra.
+
+Chi è visto si accorge di essere guardato (indicatore sullo schermo che si riempie in **1,2 secondi** di sguardo
+continuo e si svuota quando lo sguardo cessa). Quando è pieno:
+
+- in un luogo **vietato**, o mentre si colpisce qualcuno, o accanto a una persona stesa a terra, o davanti a una
+  botola forzata → **allarme**;
+- in un luogo **fuori posto**, o con in mano un oggetto che non si deve avere (il piede di porco) → **richiamo**:
+  l'agente raggiunge il giocatore, lo perquisisce, sequestra gli oggetti rubati e lo riaccompagna in sala comune.
+  Il personale non insegue: chiama un agente.
+
+**Perquisizioni** (dalle 12:00, se in officina manca il piede di porco): gli agenti di ronda fermano e perquisiscono
+ogni giocatore che vedono entro 3 m. Gli oggetti rubati sequestrati sono persi per la giornata.
+
+## Oggetti
+
+- In **mano** un oggetto alla volta, visibile a tutti; in **tasca** fino a tre oggetti piccoli, che si trovano solo
+  con una perquisizione. Grandi (solo in mano): piede di porco, lenzuola sporche. Piccoli: fermaporta, chiavi del
+  tecnico, lassativo.
+- `E` prende / usa ciò che è evidenziato davanti al giocatore; `F` è la seconda azione (colpire, nascondere, dare);
+  `G` posa a terra; `Q` scorre fra mano e tasche.
+- Un oggetto si può **dare** a un compagno vicino (anche attraverso le sbarre), **posare**, **mettere dentro** a un
+  contenitore (essiccatoio, borsa, carrello, frigorifero), **lanciare nello scivolo**.
+- Oggetti rubati (li sequestrano): piede di porco, chiavi del tecnico, lassativo.
+
+## Porte
+
+- Le porte fra luoghi permessi ai detenuti si aprono a mano (`E`) e si richiudono da sole. Le celle sono aperte dalle
+  07:00 alle 21:00.
+- Le porte verso i luoghi vietati sono chiuse a chiave per i detenuti, salvo quelle che la via lascia aperte
+  (locale contatori, sala ristoro, corridoi degli agenti per chi fa le pulizie). Agenti e personale passano ovunque.
+- Porta del **gruppo elettrogeno**: si apre con le chiavi del tecnico e si richiude da sola; il fermaporta la tiene aperta.
+- Porte **elettriche** (porta dell'atrio, portone, cancelli): chiuse; con il **buio** si aprono a mano.
+- **Botole**: quella del corridoio si forza con il piede di porco (prima un rumore, poi cede) e la sollevano in due;
+  quella della portineria si apre da sotto.
+
+## Rumori
+
+Un rumore ha un punto e un raggio: gli agenti che lo sentono a piedi (secondo le routine) vanno a vedere, guardano
+attorno per qualche secondo e tornano. Fanno rumore: ferro che cade nel carrello senza lenzuola sotto (15 m), una
+persona che cade nel carrello senza lenzuola (15 m), il piede di porco sul chiusino (22 m).
+
+## Il buio
+
+Con il gruppo elettrogeno a secco (prima la **valvola del gasolio**, poi il **quadro di scambio**): luci e
+telecamere spente, porte elettriche aperte. Il tecnico scende a riaccendere: se arriva al generatore, la luce torna
+e scatta l'allarme. Nell'ordine sbagliato il generatore parte e non succede niente.
+
+## Indizi e taccuino
+
+Cartelli, targhe e frasi dei personaggi (portiere, cuoco, agenti, il detenuto anziano) sono quelli elencati nella
+via. Leggere o ascoltare un indizio lo scrive nel **taccuino** (`J`), che è di tutti i giocatori e resta di giorno in giorno.
+
+## La via, passo per passo
+
+| # | Che cosa | Dove | Chi | Che cosa può andare storto |
+|---|---|---|---|---|
+| 1 | Prendere il **piede di porco** dal pannello e darlo a D fra le sbarre | officina, pt | C → D | il capo d'arte vede C staccarlo → richiamo. Alle 12:00 controllo degli attrezzi: partono le perquisizioni |
+| 2 | Prendere il **fermaporta** della porta del cortile | corridoio Ala B, pt | D | — (la porta si richiude) |
+| 3 | Nello scivolo: prima le **lenzuola**, poi leva e fermaporta | locale biancheria, pt | D | senza lenzuola il ferro fa rumore: l'agente dell'isolamento va al carrello e sequestra tutto |
+| 4 | Raccogliere dal carrello, **nascondere la leva** in un essiccatoio; B tiene il fermaporta | sotterraneo | A, B | — |
+| 5 | **Chiudere la saracinesca** dell'acqua: le caldaie si bloccano e arriva il tecnico | locale contatori, s | A | — |
+| 6 | Il tecnico posa la borsa in centrale termica e va ai contatori: **prendere le chiavi** dalla borsa | centrale termica, s | B | il tecnico vede B in centrale → allarme |
+| 7 | Aprire la **porta del generatore** con le chiavi e bloccarla con il fermaporta | fondo del corridoio, s | B | — (la telecamera vede B, ma ha la divisa) |
+| 8 | A richiude l'acqua, il tecnico torna ai contatori, B **rimette le chiavi** | s | A, B | se il tecnico riprende la borsa senza chiavi → allarme |
+| 9 | C **stende D** con un pugno alle docce; C lo dice a un agente; D viene portato in infermeria | docce → infermeria, pt | C, D | pugno visto → allarme |
+| 10 | Mentre il medico va a prendere il ghiaccio, D prende il **lassativo** e torna a stendersi | infermeria | D | il medico vede D in piedi → richiamo |
+| 11 | (indizi) il portiere è vegano, pranza alle 13; il suo pranzo è nel frigo della sala ristoro | portineria, cucina | chiunque | — |
+| 12 | Mettere la dose nel **tofu**, prima delle 13:00 | sala ristoro, p1 | D | visto entrare o dentro → allarme. Pranzo sbagliato: sta male un altro |
+| 13 | Forzare la **botola**: rumore, l'agente dell'isolamento viene a metà corridoio; nascondersi dietro l'angolo, poi finire | fondo del corridoio, s | A, B | visti accanto alla botola forzata → allarme |
+| 14 | Verso le 14:30 C e D lanciano lenzuola e **si buttano nello scivolo**; nei **carrelli** fino in fondo al corridoio, spinti da A e B | pt → s | tutti | C o D visti da telecamera o agente → allarme |
+| 15 | **Valvola** del gasolio, poi **quadro di scambio**: buio | gruppo elettrogeno | B, A | ordine sbagliato: niente buio |
+| 16 | **Stendere il tecnico** con la leva quando entra | porta del generatore | A | se arriva al generatore → luce e allarme |
+| 17 | C e D **sollevano la botola**; cunicolo fino alla portineria; scaletta | s → pt | tutti | portiere (o sostituto) in portineria → allarme |
+| 18 | Porta dell'atrio e **portone** a mano, al buio | atrio | tutti | — |
+
+Orari che contano: 12:00 controllo degli attrezzi · 13:00 il portiere sale a pranzare (lo sostituisce un agente)
+· 14:00 torna in portineria · 14:30 il lassativo fa effetto (90 minuti dopo il pranzo): il portiere corre nel bagno
+dell'atrio e ci resta fino alle 15:00, lasciando una traccia sul pavimento.
