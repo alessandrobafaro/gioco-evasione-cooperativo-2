@@ -2,7 +2,9 @@ extends Node3D
 ## Giocatori — il nodo di partita.tscn che tiene i quattro detenuti giocabili A, B, C, D (res://scene/giocatore.tscn).
 ##
 ## - In _ready li crea (o usa quelli che trova già con quei nomi) davanti alla cella dei giocatori, cioè la zona
-##   `zone-you` del piano terra di piante.json: in fila nella sala comune, a 1,2 m dalla porta, rivolti verso la sala.
+##   `zone-you` del piano terra di piante.json, nei punti di partenza del modulo delle regole (GiornataPartenza: in
+##   fila dalla porta verso il centro della sala comune, girati lungo la sala) o, se non c'è, in fila a 1,2 m dalla
+##   porta, rivolti verso la sala.
 ## - 20 volte al secondo prende `stato_rete()` da chi controlla ogni personaggio e lo fa arrivare a tutti gli altri
 ##   con `applica_stato_rete()`: il client manda il suo al server (canale non affidabile); il server tiene l'ultimo
 ##   stato di ognuno, aggiunge quelli di cui ha l'autorità (il suo, se ospita, e i personaggi liberi) e li rimanda a
@@ -13,6 +15,7 @@ extends Node3D
 const SCENA_GIOCATORE := "res://scene/giocatore.tscn"
 const DISTANZA_DALLA_PORTA := 1.2      # metri fra la porta della cella e la fila dei giocatori
 const INTERVALLO := 0.8                # metri fra un giocatore e l'altro
+const PARTENZA_REGOLE := "res://src/gioco/giornata_partenza.gd"
 const ValoriRete := preload("res://src/rete/valori_rete.gd")
 
 ## La scena istanziata per ogni giocatore. Le prove di rete ci mettono un giocatore finto prima che la partita si carichi.
@@ -114,6 +117,10 @@ func _physics_process(_dt: float) -> void:
 ## I quattro punti di partenza: [{ posizione: Vector3, rotazione: float }] per A, B, C, D. Si calcolano da piante.json:
 ## la porta della cella `zone-you` (piano terra), poi una fila parallela al muro, dalla parte della sala comune.
 static func punti_di_partenza() -> Array[Dictionary]:
+	# se c'è, decide il modulo delle regole (dove ricomincia anche ogni giornata): davanti alla cella, girati lungo la
+	# sala comune, con la telecamera libera alle spalle
+	if ResourceLoader.exists(PARTENZA_REGOLE):
+		return load(PARTENZA_REGOLE).punti()
 	var pianta: Dictionary = Mondo.pianta("pt")
 	var cella: Array = []
 	for z in pianta.get("zone", []):
