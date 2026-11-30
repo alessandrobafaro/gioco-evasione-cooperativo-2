@@ -1,0 +1,156 @@
+{
+  "_nota": "Catalogo degli oggetti, contenitori e oggetti della mattina (lo legge src/gioco/oggetti.gd). Un tipo nuovo è una voce in «tipi». Coordinate: «posti» e «pos» dei contenitori e degli arredi sono nel riferimento del modello (.glb importato: davanti +Z, alto +Y), come le stampa test/gioco_base/albero_modelli.gd. «presa»: posizione e rotazione (gradi) dell'oggetto rispetto a Personaggio.mano() (+Y verso il pollice, −Z verso la punta delle dita). «a_terra»: alza (m) e rotazione (gradi) quando è posato.",
+  "tipi": {
+    "piede_di_porco": {
+      "nome": "Piede di porco", "con_articolo": "il piede di porco",
+      "descrizione": "Solleva botole e chiusini. In mano è un oggetto contundente.",
+      "modello": "L19-piede-di-porco", "nodo": "L19_PiedeDiPorco", "icona": "res://icone/piede_di_porco.png",
+      "grande": true, "rubato": true,
+      "presa": {"pos": [0.0, -0.12, 0.0], "rot": [0, 0, 90]},
+      "a_terra": {"alza": 0.018, "rot": [0, 0, 0]}
+    },
+    "lenzuola_sporche": {
+      "nome": "Lenzuola sporche", "con_articolo": "le lenzuola sporche",
+      "descrizione": "Morbide: attutiscono quello che ci cade sopra.",
+      "modello": "L18-biancheria", "nodo": "L18_LenzuoloSporco", "icona": "res://icone/lenzuola_sporche.png",
+      "grande": true, "rubato": false, "etichette": ["morbido"],
+      "presa": {"pos": [0.0, -0.05, -0.12], "rot": [90, 0, 0]},
+      "a_terra": {"alza": 0.0, "rot": [0, 0, 0]}
+    },
+    "fermaporta": {
+      "nome": "Fermaporta", "con_articolo": "il fermaporta",
+      "descrizione": "Tiene aperta una porta che si chiude da sola.",
+      "modello": "L20-fermaporta", "nodo": "L20_Fermaporta", "icona": "res://icone/fermaporta.png",
+      "grande": false, "rubato": false, "etichette": ["fermaporta"],
+      "presa": {"pos": [0.0, 0.0, -0.03], "rot": [90, 0, 0]},
+      "a_terra": {"alza": 0.0, "rot": [0, 0, 0]}
+    },
+    "chiavi_tecnico": {
+      "nome": "Chiavi del tecnico", "con_articolo": "le chiavi del tecnico",
+      "descrizione": "Aprono i locali tecnici. Vanno rimesse nella borsa.",
+      "modello": "L15-mazzo-chiavi", "nodo": "L15_MazzoTecnico", "icona": "res://icone/chiavi_tecnico.png",
+      "grande": false, "rubato": true, "etichette": ["chiave"],
+      "presa": {"pos": [0.0, 0.0, -0.04], "rot": [90, 0, 0]},
+      "a_terra": {"alza": 0.01, "rot": [0, 0, 0]}
+    },
+    "lassativo": {
+      "nome": "Lassativo", "con_articolo": "il lassativo",
+      "descrizione": "Una dose. Fa effetto 90 minuti dopo che lo si è mangiato.",
+      "modello": "L21-lassativo", "nodo": "L21_Lassativo", "icona": "res://icone/lassativo.png",
+      "grande": false, "rubato": true,
+      "presa": {"pos": [0.0, 0.0, -0.04], "rot": [90, 0, 0]},
+      "a_terra": {"alza": 0.0, "rot": [0, 0, 0]}
+    },
+    "borsa_tecnico": {
+      "nome": "Borsa del tecnico", "con_articolo": "la borsa del tecnico", "metti": "Rimetti %s nella borsa", "con_articolo": "la borsa del tecnico",
+      "descrizione": "La borsa degli attrezzi del tecnico della manutenzione.",
+      "modello": "G10-borsa-tecnico", "nodo": "G10_Borsa",
+      "grande": true, "rubato": false, "prendibile": false
+    },
+    "pranzo_ragu": {
+      "nome": "Pasta al ragù", "con_articolo": "la pasta al ragù", "descrizione": "Il pranzo di qualcuno, in una vaschetta.",
+      "modello": "L22-pranzi-frigo", "nodo": "L22_PranzoRagu", "grande": false, "rubato": false, "prendibile": false
+    },
+    "pranzo_cotoletta": {
+      "nome": "Cotoletta e patate", "con_articolo": "la cotoletta con le patate", "descrizione": "Il pranzo di qualcuno, in una vaschetta.",
+      "modello": "L22-pranzi-frigo", "nodo": "L22_PranzoCotoletta", "grande": false, "rubato": false, "prendibile": false
+    },
+    "pranzo_riso": {
+      "nome": "Insalata di riso", "con_articolo": "l'insalata di riso con tonno e uova", "descrizione": "Il pranzo di qualcuno, in una vaschetta.",
+      "modello": "L22-pranzi-frigo", "nodo": "L22_PranzoRiso", "grande": false, "rubato": false, "prendibile": false
+    },
+    "pranzo_tofu": {
+      "nome": "Tofu e burger vegetale", "con_articolo": "il tofu con il burger vegetale", "descrizione": "Il pranzo di qualcuno, in una vaschetta.",
+      "modello": "L22-pranzi-frigo", "nodo": "L22_PranzoTofu", "grande": false, "rubato": false, "prendibile": false
+    }
+  },
+  "contenitori": {
+    "officina_pannello": {
+      "nome": "Pannello degli attrezzi", "con_articolo": "il pannello degli attrezzi", "arredo": "officina_sagoma_piede_di_porco",
+      "capienza": 1, "accetta": ["piede_di_porco"], "contenuto": "sempre",
+      "parti": {"piede_di_porco": "D11_PiedeDiPorco"}, "punto": [1.17, 1.55, -1.55],
+      "metti": "Rimetti %s al suo posto"
+    },
+    "biancheria_carrello_1": {
+      "nome": "Carrello della biancheria sporca", "con_articolo": "il carrello", "metti": "Metti %s nel carrello", "arredo": "biancheria_carrello_1",
+      "capienza": 4, "contenuto": "sempre", "parti": {"lenzuola_sporche": "B9_Lenzuolo"},
+      "posti": [[0.25, 0.86, 0.05], [-0.2, 0.86, -0.08], [0.05, 0.92, 0.1], [-0.25, 0.92, 0.12]], "punto": [0, 0.9, 0]
+    },
+    "biancheria_carrello_2": {
+      "nome": "Carrello della biancheria sporca", "con_articolo": "il carrello", "metti": "Metti %s nel carrello", "arredo": "biancheria_carrello_2",
+      "capienza": 4, "contenuto": "sempre", "parti": {"lenzuola_sporche": "B9_Lenzuolo"},
+      "posti": [[0.25, 0.86, 0.05], [-0.2, 0.86, -0.08], [0.05, 0.92, 0.1], [-0.25, 0.92, 0.12]], "punto": [0, 0.9, 0]
+    },
+    "scivolo_pt": {
+      "nome": "Scivolo della biancheria", "con_articolo": "lo scivolo", "porta": "pt:scivolo", "capienza": 99, "contenuto": "mai",
+      "uscita": "scivolo_carrello_arrivo", "caduta": 1.2, "metti": "Butta %s nello scivolo", "prendi": false,
+      "punto": [0.0, 1.1, 0.3]
+    },
+    "scivolo_p1": {
+      "nome": "Scivolo della biancheria", "con_articolo": "lo scivolo", "porta": "p1:scivolo", "capienza": 99, "contenuto": "mai",
+      "uscita": "scivolo_carrello_arrivo", "caduta": 1.6, "metti": "Butta %s nello scivolo", "prendi": false,
+      "punto": [0.0, 1.1, 0.3]
+    },
+    "scivolo_carrello_arrivo": {
+      "nome": "Carrello sotto lo scivolo", "con_articolo": "il carrello", "metti": "Metti %s nel carrello", "arredo": "scivolo_carrello_arrivo", "capienza": 8, "contenuto": "sempre",
+      "posti": [[0.2, 0.86, 0.05], [-0.22, 0.86, -0.05], [0.0, 0.9, 0.12], [0.3, 0.92, -0.1], [-0.3, 0.92, 0.1], [0.0, 0.96, -0.1], [0.15, 0.98, 0.0], [-0.1, 1.0, 0.0]],
+      "punto": [0, 0.9, 0]
+    },
+    "lavanderia_carrello_1": {
+      "nome": "Carrello della lavanderia", "con_articolo": "il carrello", "metti": "Metti %s nel carrello", "arredo": "lavanderia_carrello_1", "capienza": 4, "contenuto": "sempre",
+      "posti": [[0.25, 0.86, 0.05], [-0.2, 0.86, -0.08], [0.05, 0.92, 0.1], [-0.25, 0.92, 0.12]], "punto": [0, 0.9, 0]
+    },
+    "lavanderia_carrello_2": {
+      "nome": "Carrello della lavanderia", "con_articolo": "il carrello", "metti": "Metti %s nel carrello", "arredo": "lavanderia_carrello_2", "capienza": 4, "contenuto": "sempre",
+      "posti": [[0.25, 0.86, 0.05], [-0.2, 0.86, -0.08], [0.05, 0.92, 0.1], [-0.25, 0.92, 0.12]], "punto": [0, 0.9, 0]
+    },
+    "lavanderia_carrello_3": {
+      "nome": "Carrello della lavanderia", "con_articolo": "il carrello", "metti": "Metti %s nel carrello", "arredo": "lavanderia_carrello_3", "capienza": 4, "contenuto": "sempre",
+      "posti": [[0.25, 0.86, 0.05], [-0.2, 0.86, -0.08], [0.05, 0.92, 0.1], [-0.25, 0.92, 0.12]], "punto": [0, 0.9, 0]
+    },
+    "lavanderia_essiccatoio_1": {
+      "nome": "Essiccatoio", "con_articolo": "l'essiccatoio", "metti": "Nascondi %s nell'essiccatoio", "arredo": "lavanderia_essiccatoio_1", "capienza": 2, "contenuto": "aperto",
+      "apribile": {"parte": "G3_SportelloEssiccatoio", "proprieta": "rotation:y", "corsa": -115},
+      "posti": [[0.1, 0.78, 0.25], [-0.15, 0.8, 0.2]], "punto": [0, 0.95, 0.65]
+    },
+    "lavanderia_essiccatoio_2": {
+      "nome": "Essiccatoio", "con_articolo": "l'essiccatoio", "metti": "Nascondi %s nell'essiccatoio", "arredo": "lavanderia_essiccatoio_2", "capienza": 2, "contenuto": "aperto",
+      "apribile": {"parte": "G3_SportelloEssiccatoio", "proprieta": "rotation:y", "corsa": -115},
+      "posti": [[0.1, 0.78, 0.25], [-0.15, 0.8, 0.2]], "punto": [0, 0.95, 0.65]
+    },
+    "lavanderia_essiccatoio_3": {
+      "nome": "Essiccatoio", "con_articolo": "l'essiccatoio", "metti": "Nascondi %s nell'essiccatoio", "arredo": "lavanderia_essiccatoio_3", "capienza": 2, "contenuto": "aperto",
+      "apribile": {"parte": "G3_SportelloEssiccatoio", "proprieta": "rotation:y", "corsa": -115},
+      "posti": [[0.1, 0.78, 0.25], [-0.15, 0.8, 0.2]], "punto": [0, 0.95, 0.65]
+    },
+    "borsa_tecnico": {
+      "nome": "Borsa del tecnico", "con_articolo": "la borsa del tecnico", "metti": "Rimetti %s nella borsa", "oggetto": "borsa_tecnico", "capienza": 1, "accetta": ["chiavi_tecnico"],
+      "contenuto": "sempre", "parti": {"chiavi_tecnico": "G10_Mazzo"}, "punto": [0, 0.35, 0]
+    },
+    "infermeria_carrello_farmaci": {
+      "nome": "Carrello dei farmaci", "con_articolo": "il carrello dei farmaci", "metti": "Metti %s sul carrello", "arredo": "infermeria_carrello_farmaci", "capienza": 3, "accetta": ["piccolo"],
+      "contenuto": "sempre", "posti": [[0.18, 0.905, 0.05], [-0.15, 0.905, 0.05], [0.0, 0.905, -0.1]], "punto": [0, 0.95, 0]
+    },
+    "ristoro_frigo": {
+      "nome": "Frigorifero", "con_articolo": "il frigorifero", "metti": "Metti %s nel frigorifero", "arredo": "ristoro_frigo", "capienza": 8, "contenuto": "aperto",
+      "apribile": {"parte": "F17_Porta", "proprieta": "rotation:y", "corsa": -105},
+      "posti": [[-0.12, 1.23, 0.0], [0.12, 1.23, 0.0], [-0.12, 1.52, 0.0], [0.12, 1.52, 0.0], [-0.12, 1.06, 0.05], [0.12, 1.06, 0.05], [-0.12, 1.36, 0.05], [0.12, 1.36, 0.05]],
+      "punto": [0, 1.3, 0.3]
+    }
+  },
+  "mattina": [
+    {"id": "piede_di_porco", "tipo": "piede_di_porco", "posto": {"a": "dentro", "in": "officina_pannello"}},
+    {"id": "fermaporta", "tipo": "fermaporta", "posto": {"a": "porta", "porta": "pt:33"}},
+    {"id": "lenzuola_1", "tipo": "lenzuola_sporche", "posto": {"a": "dentro", "in": "biancheria_carrello_1"}},
+    {"id": "lenzuola_2", "tipo": "lenzuola_sporche", "posto": {"a": "dentro", "in": "biancheria_carrello_1"}},
+    {"id": "lenzuola_3", "tipo": "lenzuola_sporche", "posto": {"a": "dentro", "in": "biancheria_carrello_2"}},
+    {"id": "lenzuola_4", "tipo": "lenzuola_sporche", "posto": {"a": "dentro", "in": "biancheria_carrello_2"}},
+    {"id": "borsa_tecnico", "tipo": "borsa_tecnico", "posto": {"a": "nessuno"}},
+    {"id": "chiavi_tecnico", "tipo": "chiavi_tecnico", "posto": {"a": "dentro", "in": "borsa_tecnico"}},
+    {"id": "lassativo", "tipo": "lassativo", "posto": {"a": "dentro", "in": "infermeria_carrello_farmaci"}},
+    {"id": "pranzo_ragu", "tipo": "pranzo_ragu", "posto": {"a": "dentro", "in": "ristoro_frigo"}},
+    {"id": "pranzo_cotoletta", "tipo": "pranzo_cotoletta", "posto": {"a": "dentro", "in": "ristoro_frigo"}},
+    {"id": "pranzo_riso", "tipo": "pranzo_riso", "posto": {"a": "dentro", "in": "ristoro_frigo"}},
+    {"id": "pranzo_tofu", "tipo": "pranzo_tofu", "posto": {"a": "dentro", "in": "ristoro_frigo"}}
+  ]
+}

@@ -1,0 +1,506 @@
+extends CanvasLayer
+## HUD — l'interfaccia di base a schermo (Gioco.interfaccia): ora e giorno, i quattro personaggi (quale controllo, quali
+## sono liberi), mano e tasche con le icone, le azioni su ciò che è a tiro (con la barra delle azioni tenute), i
+## messaggi (informazioni e avvisi), le frasi dei personaggi con il nome di chi parla, il riquadro per leggere un testo
+## e quello per scegliere una risposta. In alto a destra e in alto al centro non c'è niente: sono per lo sguardo e le
+## schermate. Disegnato per 1600×900 (lo stiramento canvas_items lo scala a 1280×720).
+##
+## INTERFACCIA
+##   func modale_aperto() -> bool            un riquadro (lettura o scelta) prende i tasti: E e F non agiscono nel mondo
+##   func avviso_locale(testo)               un avviso solo su questo computer (un'azione che non si può fare)
+##   func mostra_messaggio(testo, tipo := "info", chi := "")      tipo: info | avviso | frase
+##   func mostra_testo(titolo, testo)         func mostra_scelta(n, titolo, opzioni)      func chiudi_riquadri()
+## Ascolta Rete.evento: &"messaggio" { testo, a, tipo, chi }, &"testo" { a, titolo, testo }, &"scelta" { n, a, titolo,
+## opzioni } (solo quelli per il personaggio che controllo, o per tutti se a è "").
+
+const Tema := preload("res://src/ui/menu/tema_menu.gd")
+const Pezzi := preload("res://src/ui/hud/pezzi_hud.gd")
+
+const DURATA_MESSAGGIO := 6.0
+const MAX_MESSAGGI := 5
+const COLORI_PERSONAGGI := {"A": Color("d65a4a"), "B": Color("e6bf3c"), "C": Color("5ea8d8"), "D": Color("6db56d")}
+
+var _radice: Control
+var _ora: Label
+var _giorno: Label
+var _personaggi: HBoxContainer
+var _messaggi: VBoxContainer
+var _frase: PanelContainer
+var _frase_chi: Label
+var _frase_testo: Label
+var _frase_scade := 0.0
+var _azioni: PanelContainer
+var _azioni_titolo: Label
+var _azioni_righe: VBoxContainer
+var _barra: ProgressBar
+var _barra_testo: Label
+var _mano: Control
+var _mano_nome: Label
+var _tasche: Array = []
+var _velo: ColorRect
+var _lettura: PanelContainer
+var _lettura_titolo: Label
+var _lettura_testo: Label
+var _scelta: PanelContainer
+var _scelta_titolo: Label
+var _scelta_righe: VBoxContainer
+var _scelta_n := -1
+var _scelta_opzioni: Array = []
+var _scelta_indice := 0
+var _chiuso_al_fotogramma := -1
+var _aperto_al_fotogramma := -1
+var _comandi_prima := true
+var _inv_visto := ""
+var _a_tiro_visto := ""
+var _pers_visto := ""
+
+
+func _ready() -> void:
+	layer = 20
+	Gioco.iscrivi("interfaccia", self)
+	_costruisci()
+	Rete.evento.connect(_su_evento)
+	Rete.personaggi_cambiati.connect(_aggiorna_personaggi)
+	Rete.sala_cambiata.connect(_aggiorna_personaggi)
+	Rete.stato_cambiato.connect(func(k: String, _v: Variant) -> void:
+		if k.begins_with("inv/"):
+			_aggiorna_inventario())
+	_aggiorna_personaggi()
+	_aggiorna_inventario()
+
+
+func _exit_tree() -> void:
+	Pezzi.svuota()
+
+
+# =====================================================================================================================
+# Costruzione
+# =====================================================================================================================
+
+func _costruisci() -> void:
+	_radice = Control.new()
+	_radice.name = "HUD"
+	_radice.theme = Pezzi.tema()
+	_radice.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_radice.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(_radice)
+
+	# in alto a sinistra: ora, giorno, personaggi
+	var alto := Pezzi.pannello("Riquadro")
+	alto.position = Vector2(20, 18)
+	_radice.add_child(alto)
+	var colonna := VBoxContainer.new()
+	colonna.add_theme_constant_override("separation", 8)
+	alto.add_child(colonna)
+	var riga_ora := HBoxContainer.new()
+	riga_ora.add_theme_constant_override("separation", 14)
+	colonna.add_child(riga_ora)
+	_ora = Pezzi.etichetta("06:50", "Ora")
+	riga_ora.add_child(_ora)
+	_giorno = Pezzi.etichetta("Giorno 1", "Giorno")
+	_giorno.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	riga_ora.add_child(_giorno)
+	_personaggi = HBoxContainer.new()
+	_personaggi.add_theme_constant_override("separation", 8)
+	colonna.add_child(_personaggi)
+
+	# a sinistra, sotto: i messaggi
+	_messaggi = VBoxContainer.new()
+	_messaggi.position = Vector2(20, 176)
+	_messaggi.custom_minimum_size = Vector2(470, 0)
+	_messaggi.add_theme_constant_override("separation", 6)
+	_messaggi.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_radice.add_child(_messaggi)
+
+	# in basso a sinistra: mano e tasche
+	var inv := Pezzi.pannello("Riquadro")
+	inv.anchor_top = 1.0
+	inv.anchor_bottom = 1.0
+	inv.offset_left = 20
+	inv.offset_top = -196
+	inv.offset_bottom = -20
+	inv.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	_radice.add_child(inv)
+	var colonna_inv := VBoxContainer.new()
+	colonna_inv.add_theme_constant_override("separation", 6)
+	inv.add_child(colonna_inv)
+	var riga_inv := HBoxContainer.new()
+	riga_inv.add_theme_constant_override("separation", 10)
+	colonna_inv.add_child(riga_inv)
+	_mano = Pezzi.casella(104, true)
+	riga_inv.add_child(_mano)
+	var tasche_col := VBoxContainer.new()
+	tasche_col.add_theme_constant_override("separation", 4)
+	riga_inv.add_child(tasche_col)
+	tasche_col.add_child(Pezzi.etichetta("Tasche", "Piccolo"))
+	var riga_tasche := HBoxContainer.new()
+	riga_tasche.add_theme_constant_override("separation", 8)
+	tasche_col.add_child(riga_tasche)
+	for i in Regole.TASCHE:
+		var t := Pezzi.casella(70, false)
+		riga_tasche.add_child(t)
+		_tasche.append(t)
+	var tasti := Pezzi.etichetta("Q cambia   G posa", "Piccolo")
+	tasche_col.add_child(tasti)
+	_mano_nome = Pezzi.etichetta("Mani vuote", "Oggetto")
+	colonna_inv.add_child(_mano_nome)
+
+	# in basso al centro: la frase di chi parla, poi le azioni
+	_frase = Pezzi.pannello("Fumetto")
+	_frase.anchor_left = 0.5
+	_frase.anchor_right = 0.5
+	_frase.anchor_top = 1.0
+	_frase.anchor_bottom = 1.0
+	_frase.offset_left = -400
+	_frase.offset_right = 400
+	_frase.offset_bottom = -232
+	_frase.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	_frase.visible = false
+	_radice.add_child(_frase)
+	var col_frase := VBoxContainer.new()
+	col_frase.add_theme_constant_override("separation", 4)
+	_frase.add_child(col_frase)
+	_frase_chi = Pezzi.etichetta("", "ChiParla")
+	col_frase.add_child(_frase_chi)
+	_frase_testo = Pezzi.etichetta("", "Frase")
+	_frase_testo.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	col_frase.add_child(_frase_testo)
+
+	_azioni = Pezzi.pannello("Riquadro")
+	_azioni.anchor_left = 0.5
+	_azioni.anchor_right = 0.5
+	_azioni.anchor_top = 1.0
+	_azioni.anchor_bottom = 1.0
+	_azioni.offset_left = -260
+	_azioni.offset_right = 260
+	_azioni.offset_bottom = -36
+	_azioni.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	_azioni.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	_azioni.visible = false
+	_radice.add_child(_azioni)
+	var col_az := VBoxContainer.new()
+	col_az.add_theme_constant_override("separation", 6)
+	_azioni.add_child(col_az)
+	_azioni_titolo = Pezzi.etichetta("", "Titolo")
+	_azioni_titolo.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	col_az.add_child(_azioni_titolo)
+	_azioni_righe = VBoxContainer.new()
+	_azioni_righe.add_theme_constant_override("separation", 6)
+	col_az.add_child(_azioni_righe)
+	_barra_testo = Pezzi.etichetta("", "Piccolo")
+	_barra_testo.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_barra_testo.visible = false
+	col_az.add_child(_barra_testo)
+	_barra = ProgressBar.new()
+	_barra.custom_minimum_size = Vector2(0, 12)
+	_barra.show_percentage = false
+	_barra.max_value = 1.0
+	_barra.visible = false
+	col_az.add_child(_barra)
+
+	# al centro: velo, lettura, scelta
+	_velo = ColorRect.new()
+	_velo.color = Color(0.04, 0.05, 0.08, 0.45)
+	_velo.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_velo.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_velo.visible = false
+	_radice.add_child(_velo)
+	_lettura = _riquadro_centrale()
+	var col_l := VBoxContainer.new()
+	col_l.add_theme_constant_override("separation", 14)
+	_lettura.add_child(col_l)
+	_lettura_titolo = Pezzi.etichetta("", "Intestazione")
+	col_l.add_child(_lettura_titolo)
+	_lettura_testo = Pezzi.etichetta("", "Lettura")
+	_lettura_testo.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	col_l.add_child(_lettura_testo)
+	col_l.add_child(Pezzi.riga_tasto("E", "Chiudi", true, "Esc"))
+	_scelta = _riquadro_centrale()
+	var col_s := VBoxContainer.new()
+	col_s.add_theme_constant_override("separation", 12)
+	_scelta.add_child(col_s)
+	_scelta_titolo = Pezzi.etichetta("", "Intestazione")
+	_scelta_titolo.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	col_s.add_child(_scelta_titolo)
+	_scelta_righe = VBoxContainer.new()
+	_scelta_righe.add_theme_constant_override("separation", 6)
+	col_s.add_child(_scelta_righe)
+	col_s.add_child(Pezzi.etichetta("1–9 o W/S per scegliere · E conferma · Esc lascia stare", "Piccolo"))
+
+
+func _riquadro_centrale() -> PanelContainer:
+	var p := Pezzi.pannello("Lettura")
+	p.anchor_left = 0.5
+	p.anchor_right = 0.5
+	p.anchor_top = 0.5
+	p.anchor_bottom = 0.5
+	p.offset_left = -360
+	p.offset_right = 360
+	p.offset_top = -40
+	p.offset_bottom = 40
+	p.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	p.grow_vertical = Control.GROW_DIRECTION_BOTH
+	p.visible = false
+	_radice.add_child(p)
+	return p
+
+
+# =====================================================================================================================
+# Aggiornamento
+# =====================================================================================================================
+
+func _process(_dt: float) -> void:
+	_ora.text = Sim.ora() if Sim.attiva or not Gioco.sono_server() else Regole.ORA_INIZIO
+	_giorno.text = "Giorno %d" % int(Rete.leggi_stato("giorno", 1))
+	var ora := Time.get_ticks_msec() / 1000.0
+	for m in _messaggi.get_children():
+		var scade := float(m.get_meta("scade", 0.0))
+		if ora > scade:
+			m.queue_free()
+		elif scade - ora < 0.6:
+			m.modulate.a = (scade - ora) / 0.6
+	if _frase.visible and ora > _frase_scade:
+		_frase.visible = false
+	_aggiorna_azioni()
+	_tasti_riquadri()
+
+
+func _aggiorna_personaggi() -> void:
+	if _personaggi == null:
+		return
+	var firma := str(Rete.controllori) + str(Rete.giocatori) + Gioco.mio()
+	if firma == _pers_visto:
+		return
+	_pers_visto = firma
+	for c in _personaggi.get_children():
+		c.queue_free()
+	var mio := Gioco.mio()
+	for p in Gioco.PERSONAGGI:
+		var chi := Rete.peer_di(p)
+		var sotto := "libero"
+		if p == mio:
+			sotto = "tu"
+		elif chi != 0:
+			sotto = Rete.nome_di(chi) if Rete.nome_di(chi) != "" else "occupato"
+		_personaggi.add_child(Pezzi.gettone(p, String(Rete.LAVORI.get(p, "")), sotto, COLORI_PERSONAGGI[p], p == mio, chi == 0))
+	var liberi := Rete.primo_libero() != ""
+	if liberi and mio != "":
+		var t := Pezzi.etichetta("Tab: cambia", "Piccolo")
+		t.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		_personaggi.add_child(t)
+	_aggiorna_inventario()
+
+
+func _aggiorna_inventario() -> void:
+	if _mano == null:
+		return
+	var mio := Gioco.mio()
+	var inv := Gioco.inventario(mio) if mio != "" else {"mano": "", "tasche": []}
+	var firma := mio + str(inv)
+	if firma == _inv_visto:
+		return
+	_inv_visto = firma
+	var o: Node = Gioco.oggetti
+	var mano := String(inv.get("mano", ""))
+	Pezzi.riempi(_mano, mano, o)
+	_mano_nome.text = (o.nome(mano) if o else mano) if mano != "" else "Mani vuote"
+	var tasche: Array = inv.get("tasche", [])
+	for i in _tasche.size():
+		Pezzi.riempi(_tasche[i], String(tasche[i]) if i < tasche.size() else "", o)
+
+
+func _aggiorna_azioni() -> void:
+	var ia: Node = Gioco.interazioni
+	var t: Dictionary = ia.a_tiro() if ia else {}
+	var tenuta: Dictionary = ia.tenuta() if ia else {}
+	var vis := not t.is_empty() and not modale_aperto()
+	_azioni.visible = vis
+	if not vis:
+		_a_tiro_visto = ""
+		return
+	var firma := str(t.get("id", "")) + str(t.get("azioni", [])) + str(t.get("nome", "")) + str(tenuta.get("indice", -1))
+	if firma != _a_tiro_visto:
+		_a_tiro_visto = firma
+		_azioni_titolo.text = String(t.get("nome", ""))
+		_azioni_titolo.visible = _azioni_titolo.text != ""
+		for c in _azioni_righe.get_children():
+			c.queue_free()
+		for a in t.get("azioni", []):
+			var testo := String(a["testo"])
+			if a.get("in_due", false):
+				testo += "  (in due)"
+			var riga := Pezzi.riga_tasto(String(a["tasto"]), testo, bool(a["attiva"]), "" if a["attiva"] else String(a["no"]),
+				float(a.get("durata", 0.0)) > 0.0 or a.get("in_due", false))
+			_azioni_righe.add_child(riga)
+	_barra.visible = not tenuta.is_empty()
+	_barra_testo.visible = not tenuta.is_empty()
+	if not tenuta.is_empty():
+		_barra.value = float(tenuta["progresso"])
+		_barra_testo.text = "Serve un compagno: tenete premuto insieme" if tenuta["aspetta"] else String(tenuta["testo"]) + "…"
+
+
+# =====================================================================================================================
+# Messaggi, testi, scelte
+# =====================================================================================================================
+
+func _su_evento(nome: StringName, arg: Dictionary) -> void:
+	var a := String(arg.get("a", ""))
+	if a != "" and a != Gioco.mio():
+		return
+	match nome:
+		&"messaggio":
+			mostra_messaggio(String(arg.get("testo", "")), String(arg.get("tipo", "info")), String(arg.get("chi", "")))
+		&"testo":
+			mostra_testo(String(arg.get("titolo", "")), String(arg.get("testo", "")))
+		&"scelta":
+			mostra_scelta(int(arg.get("n", -1)), String(arg.get("titolo", "")), arg.get("opzioni", []))
+
+
+func mostra_messaggio(testo: String, tipo: String = "info", chi: String = "") -> void:
+	if testo.is_empty():
+		return
+	if tipo == "frase":
+		_frase_chi.text = chi if chi != "" else "Qualcuno"
+		_frase_testo.text = testo
+		_frase.visible = true
+		_frase_scade = Time.get_ticks_msec() / 1000.0 + maxf(DURATA_MESSAGGIO, 2.5 + testo.length() * 0.06)
+		return
+	var m := Pezzi.messaggio(testo, tipo)
+	m.set_meta("scade", Time.get_ticks_msec() / 1000.0 + DURATA_MESSAGGIO)
+	_messaggi.add_child(m)
+	while _messaggi.get_child_count() > MAX_MESSAGGI:
+		var vecchio := _messaggi.get_child(0)
+		_messaggi.remove_child(vecchio)
+		vecchio.queue_free()
+
+
+func avviso_locale(testo: String) -> void:
+	# lo stesso avviso due volte di fila non si ripete
+	var n := _messaggi.get_child_count()
+	if n > 0 and String(_messaggi.get_child(n - 1).get_meta("testo", "")) == testo:
+		_messaggi.get_child(n - 1).set_meta("scade", Time.get_ticks_msec() / 1000.0 + DURATA_MESSAGGIO)
+		return
+	mostra_messaggio(testo, "avviso")
+
+
+func mostra_testo(titolo: String, testo: String) -> void:
+	_chiudi_scelta(false)
+	_lettura_titolo.text = titolo
+	_lettura_titolo.visible = titolo != ""
+	_lettura_testo.text = testo
+	_lettura.visible = true
+	_lettura.reset_size()
+	_apri_modale()
+
+
+func mostra_scelta(n: int, titolo: String, opzioni: Array) -> void:
+	_lettura.visible = false
+	_scelta_n = n
+	_scelta_opzioni = opzioni.duplicate()
+	_scelta_indice = 0
+	_scelta_titolo.text = titolo
+	_ridisegna_scelta()
+	_scelta.visible = true
+	_scelta.reset_size()
+	_apri_modale()
+
+
+func _ridisegna_scelta() -> void:
+	for c in _scelta_righe.get_children():
+		c.queue_free()
+	for i in _scelta_opzioni.size():
+		_scelta_righe.add_child(Pezzi.opzione(i + 1, String(_scelta_opzioni[i]), i == _scelta_indice))
+
+
+## Risponde alla scelta aperta (i = -1: lascia stare).
+func rispondi(i: int) -> void:
+	if _scelta_n < 0:
+		return
+	Rete.chiedi(&"int/risposta", {"n": _scelta_n, "i": i})
+	_chiudi_scelta(true)
+
+
+func _chiudi_scelta(segna: bool) -> void:
+	_scelta.visible = false
+	_scelta_n = -1
+	if segna:
+		_chiudi_modale()
+
+
+func chiudi_riquadri() -> void:
+	if _scelta_n >= 0:
+		rispondi(-1)
+	_lettura.visible = false
+	_chiudi_modale()
+
+
+func modale_aperto() -> bool:
+	return _lettura.visible or _scelta.visible or _chiuso_al_fotogramma == Engine.get_process_frames()
+
+
+## Che cosa mostra adesso: per le prove e per chi scrive la via. { lettura: {titolo, testo}, scelta: {n, titolo,
+## opzioni}, frase: {chi, testo}, azioni: {nome, righe: [testi]}, messaggi: [testi] }
+func contenuto() -> Dictionary:
+	var righe := []
+	for r in _azioni_righe.get_children():
+		righe.append(String(r.get_meta("testo", "")))
+	var mess := []
+	for m in _messaggi.get_children():
+		mess.append(String(m.get_meta("testo", "")))
+	return {
+		"lettura": {"titolo": _lettura_titolo.text, "testo": _lettura_testo.text} if _lettura.visible else {},
+		"scelta": {"n": _scelta_n, "titolo": _scelta_titolo.text, "opzioni": _scelta_opzioni} if _scelta.visible else {},
+		"frase": {"chi": _frase_chi.text, "testo": _frase_testo.text} if _frase.visible else {},
+		"azioni": {"nome": _azioni_titolo.text, "righe": righe} if _azioni.visible else {},
+		"messaggi": mess,
+	}
+
+
+func _apri_modale() -> void:
+	_velo.visible = true
+	_aperto_al_fotogramma = Engine.get_process_frames()
+	var g := Gioco.giocatore(Gioco.mio())
+	if g and g.comandi_attivi:
+		_comandi_prima = true
+		g.comandi_attivi = false
+
+
+func _chiudi_modale() -> void:
+	if _lettura.visible or _scelta.visible:
+		return
+	_velo.visible = false
+	_chiuso_al_fotogramma = Engine.get_process_frames()
+	var g := Gioco.giocatore(Gioco.mio())
+	if g and _comandi_prima:
+		g.comandi_attivi = true
+
+
+func _tasti_riquadri() -> void:
+	if _aperto_al_fotogramma == Engine.get_process_frames():
+		return       # il tasto che l'ha aperto non lo chiude
+	if _lettura.visible:
+		if Input.is_action_just_pressed("interagisci") or Input.is_action_just_pressed("azione_alternativa"):
+			_lettura.visible = false
+			_chiudi_modale()
+	elif _scelta.visible:
+		if Input.is_action_just_pressed("muovi_indietro"):
+			_scelta_indice = (_scelta_indice + 1) % maxi(_scelta_opzioni.size(), 1)
+			_ridisegna_scelta()
+		elif Input.is_action_just_pressed("muovi_avanti"):
+			_scelta_indice = (_scelta_indice - 1 + _scelta_opzioni.size()) % maxi(_scelta_opzioni.size(), 1)
+			_ridisegna_scelta()
+		elif Input.is_action_just_pressed("interagisci"):
+			rispondi(_scelta_indice)
+
+
+func _input(ev: InputEvent) -> void:
+	if not (_lettura.visible or _scelta.visible):
+		return
+	if ev.is_action_pressed("pausa"):
+		chiudi_riquadri()
+		get_viewport().set_input_as_handled()
+	elif _scelta.visible and ev is InputEventKey and ev.pressed and not ev.echo:
+		var k := (ev as InputEventKey).physical_keycode
+		if k >= KEY_1 and k <= KEY_9 and k - KEY_1 < _scelta_opzioni.size():
+			rispondi(k - KEY_1)
+			get_viewport().set_input_as_handled()

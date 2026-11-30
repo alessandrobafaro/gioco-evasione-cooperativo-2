@@ -1,0 +1,334 @@
+extends Node3D
+## La parte visibile del sistema degli oggetti (src/gioco/oggetti.gd), uguale su ogni computer: un modello per ogni
+## oggetto che sta in un posto che si vede (a terra, su un arredo, sotto una porta, in mano a un giocatore o a una
+## persona, dentro un contenitore che mostra il contenuto), le parti degli arredi che fanno le veci di un oggetto
+## (il piede di porco sul pannello, il mazzo nella borsa) e le parti mobili dei contenitori (sportelli, porte).
+
+const DURATA_APERTURA := 0.5
+
+var sistema: Node                    # oggetti.gd
+
+var _nodi: Dictionary = {}           # id → Node3D (il contenitore del modello, dove sta l'oggetto)
+var _in_mano: Dictionary = {}        # personaggio → id mostrato in mano
+var _proto: Dictionary = {}          # "modello|nodo" → Node3D prototipo
+var _su_arredo: Dictionary = {}      # id → true: oggetti appoggiati su arredi
+var _preparati: Dictionary = {}      # contenitore → { parte, proprieta, chiusa, aperta, tween }
+var _segnaposto: Dictionary = {}     # contenitore → Marker3D (contenitori su un punto del mondo)
+
+
+func _exit_tree() -> void:
+	for k in _proto:
+		if is_instance_valid(_proto[k]):
+			(_proto[k] as Node).free()
+	_proto.clear()
+
+
+func prepara_contenitori() -> void:
+	for c in sistema.contenitori:
+		prepara_contenitore(c)
+
+
+func prepara_contenitore(c: String) -> void:
+	_preparati.erase(c)
+	_prepara(c)
+	_disponi(c)
+
+
+func _prepara(c: String) -> Dictionary:
+	if _preparati.has(c):
+		return _preparati[c]
+	var d: Dictionary = sistema.contenitore(c)
+	var info := {}
+	var rif := riferimento(c)
+	if rif != null and d.has("apribile"):
+		var ap: Dictionary = d["apribile"]
+		var parte := rif.find_child(String(ap.get("parte", "")), true, false) as Node3D
+		if parte:
+			var prop := String(ap.get("proprieta", "rotation:y"))
+			var chiusa: float = float(parte.get_indexed(prop))
+			var corsa := float(ap.get("corsa", 0.0))
+			if prop.begins_with("rotation"):
+				corsa = deg_to_rad(corsa)
+			info = {"parte": parte, "proprieta": prop, "chiusa": chiusa, "aperta": chiusa + corsa, "tween": null}
+			parte.set_indexed(prop, info["aperta"] if sistema.aperto(c) else chiusa)
+	if rif != null:
+		_preparati[c] = info
+	return info
+
+
+## Il nodo di riferimento di un contenitore: il modello dell'arredo, la porta, il modello dell'oggetto, un segnaposto.
+func riferimento(c: String) -> Node3D:
+	var d: Dictionary = sistema.contenitore(c)
+	if d.has("arredo"):
+		var ar: Node3D = Gioco.arredi().trova(String(d["arredo"])) if Gioco.arredi() else null
+		if ar == null:
+			return null
+		var m := ar.get_node_or_null(NodePath(String(ar.get_meta("nodo", "")))) as Node3D
+		return m if m else ar
+	if d.has("porta"):
+		return Gioco.edificio().porta(String(d["porta"])) if Gioco.edificio() else null
+	if d.has("oggetto"):
+		var n := nodo(String(d["oggetto"]))
+		return _modello_in(n) if n else null
+	if d.has("punto"):
+		if not _segnaposto.has(c):
+			var m := Marker3D.new()
+			m.name = "Contenitore_" + c
+			var a: Array = d["punto"]
+			add_child(m)
+			m.global_position = Vector3(float(a[0]), float(a[1]), float(a[2]))
+			_segnaposto[c] = m
+			return m
+		return _segnaposto[c]
+	return null
+
+
+## Che cosa si illumina quando il contenitore è a tiro.
+func evidenziabile(c: String) -> Node3D:
+	var d: Dictionary = sistema.contenitore(c)
+	if d.has("arredo") and Gioco.arredi():
+		return Gioco.arredi().trova(String(d["arredo"]))
+	if d.has("porta"):
+		var p := riferimento(c)
+		return p.get_node_or_null("Modello") as Node3D if p else null
+	return riferimento(c)
+
+
+func punto_contenitore(c: String) -> Vector3:
+	var d: Dictionary = sistema.contenitore(c)
+	var rif := riferimento(c)
+	if rif == null:
+		return Vector3.INF
+	if d.has("punto") and not _segnaposto.has(c):
+		var a: Array = d["punto"]
+		return rif.global_transform * Vector3(float(a[0]), float(a[1]), float(a[2]))
+	if _segnaposto.has(c):
+		return rif.global_position
+	return rif.global_position + Vector3.UP * 0.8
+
+
+func nodo(id: String) -> Node3D:
+	var n: Node3D = _nodi.get(id)
+	return n if is_instance_valid(n) else null
+
+
+## Dove sta l'oggetto (per le interazioni): il suo modello, o la parte che ne fa le veci.
+func posizione(id: String) -> Vector3:
+	var n := nodo(id)
+	if n:
+		return n.global_position + Vector3.UP * 0.12
+	return Vector3.INF
+
+
+# ---------------------------------------------------------------------------------------------------------- aggiorna
+
+## L'oggetto ha cambiato posto (o è nato, o non c'è più): rifà il suo modello.
+func aggiorna(id: String, prima: Dictionary) -> void:
+	_togli(id)
+	if prima.get("a") == "dentro":
+		_disponi(String(prima.get("in", "")))
+	var o: Variant = sistema._oggetti.get(id)
+	if o == null:
+		return
+	var tipo := String(o["tipo"])
+	var p: Dictionary = o["posto"]
+	match String(p.get("a", "")):
+		"terra":
+			var n := _crea(id, tipo, "a_terra")
+			add_child(n)
+			n.global_transform = Transform3D(Basis(Vector3.UP, float(p.get("rot", 0.0))), p.get("pos", Vector3.ZERO) as Vector3)
+		"arredo":
+			var ar: Node3D = Gioco.arredi().trova(String(p.get("arredo", ""))) if Gioco.arredi() else null
+			if ar:
+				var rif := ar.get_node_or_null(NodePath(String(ar.get_meta("nodo", "")))) as Node3D
+				var n := _crea(id, tipo, "a_terra")
+				(rif if rif else ar).add_child(n)
+				var a: Array = p.get("pos", [0, 0, 0])
+				n.transform = Transform3D(Basis(Vector3.UP, deg_to_rad(float(p.get("rot", 0.0)))), Vector3(float(a[0]), float(a[1]), float(a[2])))
+		"porta":
+			var porta: Porta = Gioco.edificio().porta(String(p.get("porta", ""))) if Gioco.edificio() else null
+			if porta:
+				var n := _crea(id, tipo, "a_terra")
+				porta.add_child(n)
+				n.transform = _sotto_porta(porta)
+		"mano":
+			var chi := String(p.get("chi", ""))
+			var g := Gioco.giocatore(chi)
+			if g and g.has_method("in_mano"):
+				var n := _crea(id, tipo, "presa")
+				g.in_mano(n)
+				_in_mano[chi] = id
+		"persona":
+			var pop := Gioco.partita().get_node_or_null("Popolazione") if Gioco.partita() else null
+			var corpo: Node = pop.call("corpo", int(p.get("id", -1))) if pop and pop.has_method("corpo") else null
+			if corpo and corpo.has_method("mano"):
+				var n := _crea(id, tipo, "presa")
+				(corpo.call("mano") as Node3D).add_child(n)
+				Stile.applica(n)
+		"dentro":
+			_disponi(String(p.get("in", "")))
+	# un oggetto che è anche un contenitore (la borsa): rimette a posto il suo contenuto sul modello nuovo
+	for c in sistema.contenitori:
+		if String(sistema.contenitori[c].get("oggetto", "")) == id:
+			_preparati.erase(c)
+			_disponi(c)
+
+
+func _togli(id: String) -> void:
+	for chi in _in_mano.keys():
+		if _in_mano[chi] == id:
+			_in_mano.erase(chi)
+			var g := Gioco.giocatore(chi)
+			if g and g.has_method("in_mano") and g.oggetto_in_mano() == _nodi.get(id):
+				g.in_mano(null)
+	_libera(_nodi.get(id))
+	_nodi.erase(id)
+
+
+## Toglie un modello dal mondo; una parte di arredo che fa le veci di un oggetto si nasconde soltanto.
+func _libera(n: Variant) -> void:
+	if not is_instance_valid(n):
+		return
+	var nn := n as Node3D
+	if nn.has_meta("fa_le_veci"):
+		nn.visible = false
+		return
+	if nn.get_parent():
+		nn.get_parent().remove_child(nn)
+	nn.queue_free()
+
+
+## Dispone il contenuto di un contenitore: le parti che fanno le veci degli oggetti, e i modelli nei posti.
+func _disponi(c: String) -> void:
+	if c == "" or sistema.contenitore(c).is_empty():
+		return
+	var d: Dictionary = sistema.contenitore(c)
+	var rif := riferimento(c)
+	_prepara(c)
+	var dentro: Array = sistema.contenuto(c)
+	for id in dentro:
+		_libera(_nodi.get(id))
+		_nodi.erase(id)
+	var parti: Dictionary = d.get("parti", {})
+	var presenti := {}
+	var si_vede: bool = String(d.get("contenuto", "sempre")) == "sempre" or (String(d.get("contenuto", "")) == "aperto" and sistema.aperto(c))
+	var posti: Array = d.get("posti", [])
+	var k := 0
+	for id in dentro:
+		var tipo: String = sistema.tipo_di(id)
+		if parti.has(tipo) and not presenti.has(tipo):
+			presenti[tipo] = id
+			continue
+		if not si_vede or rif == null:
+			continue
+		var n := _crea(id, tipo, "a_terra")
+		rif.add_child(n)
+		var a: Array = posti[k % posti.size()] if not posti.is_empty() else [0, 0.5, 0]
+		n.position = Vector3(float(a[0]), float(a[1]) + 0.02 * int(k / maxi(posti.size(), 1)), float(a[2]))
+		k += 1
+	if rif:
+		for tipo in parti:
+			var parte := rif.find_child(String(parti[tipo]), true, false) as Node3D
+			if parte:
+				parte.set_meta("fa_le_veci", true)      # _libera la nasconde invece di toglierla
+				parte.visible = presenti.has(tipo)
+				if presenti.has(tipo):
+					_nodi[presenti[tipo]] = parte
+
+
+## Apre o chiude la parte mobile di un contenitore (su ogni computer, quando cambia lo stato).
+func anima_contenitore(c: String, si: bool) -> void:
+	var info := _prepara(c)
+	if not info.is_empty():
+		var parte: Node3D = info["parte"]
+		if info.get("tween") is Tween and (info["tween"] as Tween).is_valid():
+			(info["tween"] as Tween).kill()
+		if parte.is_inside_tree():
+			var t := parte.create_tween()
+			t.tween_property(parte, NodePath(String(info["proprieta"])), info["aperta"] if si else info["chiusa"], DURATA_APERTURA) \
+				.set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+			info["tween"] = t
+		else:
+			parte.set_indexed(String(info["proprieta"]), info["aperta"] if si else info["chiusa"])
+	_disponi(c)
+
+
+# ---------------------------------------------------------------------------------------------------------- modelli
+
+## Un modello nuovo dell'oggetto: un Node3D con dentro il pezzo del .glb, messo come dice il catalogo (`come`:
+## "a_terra" o "presa").
+func _crea(id: String, tipo: String, come: String) -> Node3D:
+	var radice := Node3D.new()
+	radice.name = "Ogg_" + id
+	var d: Dictionary = sistema.definizione(tipo)
+	var m := _modello(String(d.get("modello", "")), String(d.get("nodo", "")))
+	if m == null:
+		m = _segnaposto_modello()
+	radice.add_child(m)
+	var v: Dictionary = d.get(come, {})
+	if come == "presa":
+		var pos: Array = v.get("pos", [0, 0, 0])
+		var rot: Array = v.get("rot", [0, 0, 0])
+		m.transform = Transform3D(Basis.from_euler(Vector3(deg_to_rad(float(rot[0])), deg_to_rad(float(rot[1])), deg_to_rad(float(rot[2])))),
+			Vector3(float(pos[0]), float(pos[1]), float(pos[2])))
+	else:
+		var rot: Array = v.get("rot", [0, 0, 0])
+		m.transform = Transform3D(Basis.from_euler(Vector3(deg_to_rad(float(rot[0])), deg_to_rad(float(rot[1])), deg_to_rad(float(rot[2])))),
+			Vector3(0, float(v.get("alza", 0.0)), 0))
+	_nodi[id] = radice
+	return radice
+
+
+func _modello(file: String, nome_nodo: String) -> Node3D:
+	if file.is_empty():
+		return null
+	var chiave := file + "|" + nome_nodo
+	if not _proto.has(chiave):
+		var proto: Node3D = null
+		var radice: Node3D = Stile.modello(file)
+		if radice:
+			var n := radice.find_child(nome_nodo, true, false) as Node3D if nome_nodo != "" else radice
+			if n and n != radice:
+				n.get_parent().remove_child(n)
+				radice.free()
+			proto = n
+			if proto:
+				proto.transform = Transform3D.IDENTITY
+		_proto[chiave] = proto
+	var p: Node3D = _proto[chiave]
+	return p.duplicate() as Node3D if p else null
+
+
+func _segnaposto_modello() -> Node3D:
+	var mi := MeshInstance3D.new()
+	var b := BoxMesh.new()
+	b.size = Vector3(0.15, 0.1, 0.15)
+	mi.mesh = b
+	mi.material_override = Stile.materiale_palette("giallo_sicurezza")
+	return mi
+
+
+func _modello_in(radice: Node3D) -> Node3D:
+	if radice.get_child_count() > 0 and radice.get_child(0) is Node3D:
+		return radice.get_child(0)
+	return radice
+
+
+## Dove sta un oggetto posato sotto una porta: a terra nel vano, spostato verso il lato dove si apre il battente.
+func _sotto_porta(p: Porta) -> Transform3D:
+	if p.tipo == "botola" or p.tipo == "sportello":
+		return Transform3D(Basis.IDENTITY, Vector3(0.5, 0.0, 0.0))
+	var lungo := _asse_porta(p)
+	var lato := Vector3(lungo.z, 0, -lungo.x)
+	return Transform3D(Basis(Vector3.UP, atan2(lungo.x, lungo.z) + PI / 2.0), lato * 0.32 + lungo * (p.larghezza * 0.25))
+
+
+## L'asse del vano di una porta (orizzontale), dalle piante.
+static func _asse_porta(p: Porta) -> Vector3:
+	var parti := p.id.split(":")
+	if parti.size() == 2 and parti[1].is_valid_int():
+		var ap: Array = Mondo.pianta(parti[0]).get("aperture", [])
+		var i := int(parti[1])
+		if i < ap.size():
+			return Vector3(1, 0, 0) if ap[i].get("ax") == "h" else Vector3(0, 0, 1)
+	return Vector3(1, 0, 0)
