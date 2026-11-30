@@ -6,6 +6,7 @@ config_version=5
 config/name="Evasione"
 config/description="Evasione dal carcere, cooperativo per 4 giocatori."
 run/main_scene="res://scene/principale.tscn"
+config/version="0.1"
 config/features=PackedStringArray("4.7", "Forward Plus")
 
 [autoload]
@@ -15,6 +16,7 @@ Comandi="*res://src/nucleo/comandi.gd"
 Stile="*res://src/stile/stile.gd"
 Rete="*res://src/rete/rete.gd"
 Sim="*res://src/sim/sim.gd"
+Gioco="*res://src/gioco/gioco.gd"
 
 [display]
 

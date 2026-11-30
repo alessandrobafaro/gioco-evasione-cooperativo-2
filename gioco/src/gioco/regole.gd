@@ -1,0 +1,24 @@
+class_name Regole
+## I numeri delle regole (vedi REGOLE.md). Si ritoccano qui.
+
+const SECONDI_PER_MINUTO := 3.0          # un minuto di gioco, in secondi veri
+const ORA_INIZIO := "06:50"
+const ORA_FINE_GIORNATA := "21:00"
+const ORA_CONTROLLO_ATTREZZI := "12:00"
+
+const VISTA_AGENTE_METRI := 14.0
+const VISTA_AGENTE_GRADI := 110.0
+const VISTA_AL_BUIO_METRI := 2.0
+const SECONDI_PER_ESSERE_NOTATI := 1.2    # sguardo continuo prima che l'indicatore sia pieno
+const PERQUISIZIONE_METRI := 3.0
+const PERQUISIZIONE_SECONDI := 3.0
+
+const DISTANZA_INTERAZIONE := 1.6         # metri fra il giocatore e ciò con cui interagisce
+const TASCHE := 3                         # oggetti piccoli in tasca
+const PORTA_SI_RICHIUDE_DOPO := 4.0       # secondi
+
+const RUMORE_FERRO_NEL_CARRELLO := 15.0   # raggio in metri
+const RUMORE_BOTOLA := 22.0
+
+## Il lavoro di ogni personaggio (decide divisa e luoghi permessi).
+const LAVORO := {"A": "lavanderia", "B": "lavanderia", "C": "officina", "D": "pulizie"}
