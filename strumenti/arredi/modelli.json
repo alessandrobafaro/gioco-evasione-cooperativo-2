@@ -1841,6 +1841,7 @@
   "A3_Telaio": {
    "figli": [
     "A3_Blindo",
+    "A3_Numero",
     "A3_Sportello",
     "A3_Cancello"
    ],
@@ -1849,13 +1850,13 @@
     2.22,
     0.197
    ],
-   "mesh": 4,
+   "mesh": 5,
    "min": [
     -0.57,
     0.0,
     -0.314
    ],
-   "superfici": 15,
+   "superfici": 16,
    "trasformata_radice": false,
    "tri": 11156
   }
@@ -3791,6 +3792,7 @@
     "D3_Lucchetto",
     "D3_Scalpello1",
     "D3_Scalpello2",
+    "D3_Scritta",
     "D3_Sega",
     "D3_Seghetto",
     "D3_Squadra",
@@ -3801,15 +3803,15 @@
     3.2,
     1.82
    ],
-   "mesh": 16,
+   "mesh": 17,
    "min": [
     -1.77,
     0.0,
     -1.62
    ],
-   "superfici": 52,
+   "superfici": 53,
    "trasformata_radice": false,
-   "tri": 8232
+   "tri": 8184
   }
  },
  "D4-tavolo-visite": {
@@ -7081,6 +7083,80 @@
    "superfici": 2,
    "trasformata_radice": false,
    "tri": 616
+  }
+ },
+ "I7-soffitto": {
+  "I7_Estrattore": {
+   "figli": [
+    "I7_Girante"
+   ],
+   "max": [
+    0.25,
+    0.0,
+    0.25
+   ],
+   "mesh": 2,
+   "min": [
+    -0.25,
+    -0.134,
+    -0.25
+   ],
+   "superfici": 4,
+   "trasformata_radice": false,
+   "tri": 812
+  },
+  "I7_Plafoniera": {
+   "figli": [],
+   "max": [
+    0.175,
+    0.0,
+    0.175
+   ],
+   "mesh": 1,
+   "min": [
+    -0.175,
+    -0.11,
+    -0.175
+   ],
+   "superfici": 3,
+   "trasformata_radice": false,
+   "tri": 814
+  },
+  "I7_RilevatoreFumo": {
+   "figli": [],
+   "max": [
+    0.065,
+    0.0,
+    0.065
+   ],
+   "mesh": 1,
+   "min": [
+    -0.065,
+    -0.05,
+    -0.065
+   ],
+   "superfici": 3,
+   "trasformata_radice": false,
+   "tri": 524
+  },
+  "I7_VentolaPale": {
+   "figli": [
+    "I7_Pale"
+   ],
+   "max": [
+    0.65,
+    0.0,
+    0.638
+   ],
+   "mesh": 2,
+   "min": [
+    -0.563,
+    -0.6,
+    -0.638
+   ],
+   "superfici": 5,
+   "trasformata_radice": false,
+   "tri": 904
   }
  },
  "L1-chiave": {

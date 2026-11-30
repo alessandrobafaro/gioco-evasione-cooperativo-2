@@ -277,8 +277,9 @@ for (const piano of ['pt', 'p1']) for (let i = 0; i < 8; i++) { cella(piano, i, 
   }
   dentro('docce_panca', 'B8-docce', 'B8_Panca', P, F(P, 7.2, 0.5), 90, { etichette: ['panca', 'sedia'] });
   aMuro('docce_appendiabiti', 'B8-docce', 'B8_Appendiabiti', P, 8.6, 1.0, 'n', 1.65, { etichette: ['asciugamani'] });
-  // lo scaffale degli asciugamani: nella tavola è a (8,4, 2,3), dove la simulazione fa aspettare i detenuti; va sul muro est
-  controMuro('docce_scaffale_asciugamani', 'B12-asciugamani-pulizie', 'B12_Asciugamani', P, 10.0, 1.5, 'e', { etichette: ['asciugamani'], fonte: 'dettaglio' });
+  // lo scaffale degli asciugamani dove lo mette la tavola, in mezzo alla stanza, con il davanti a sud: la simulazione fa
+  // aspettare alla panca e prendere l'asciugamano dal lato sud (docce.attesa, docce.asciugamani)
+  dentro('docce_scaffale_asciugamani', 'B12-asciugamani-pulizie', 'B12_Asciugamani', P, D(8.4, 2.3, 1.7, 0.45), 90, { etichette: ['asciugamani'] });
   [2, 3, 4].forEach((x, k) => {
     aMuro(`docce_lavabo_${k + 1}`, 'B11-lavabi-docce', 'B11_Lavabo', P, x, 5.0, 's', 0, { collisione: 'scatola', etichette: ['lavabo'], fonte: 'pianta' });
     aMuro(`docce_specchio_${k + 1}`, 'B11-lavabi-docce', 'B11_Specchio', P, x, 5.0, 's', 1.55, {});
@@ -379,7 +380,8 @@ for (const piano of ['pt', 'p1']) for (let i = 0; i < 8; i++) { cella(piano, i, 
     metti('officina_pannello_attrezzi', 'D3-gabbia-attrezzi', null, P, 24.25, fm - 1.575, 270, {
       scala: sc, etichette: ['attrezzi', 'pannello', 'via1'], ingombro: F(P, 22.9, 43.4).r, fonte: 'pianta',
       // la rete davanti (con il vano della porta) e lo scaffale delle scorte; la porta la anima il gioco
-      collisione: [S(-0.6, 1.6, 1.6, 2.3, 3.2, 0.06), S(1.6, 1.6, 1.6, 0.3, 3.2, 0.06), S(-1.4, 1.0, -0.6, 0.6, 2.0, 1.6)],
+      // (la porta del modello, x 0,25–1,15, specchiata cade sulla porta della pianta pt:91, x 24,5–25,4)
+      collisione: [S(-0.75, 1.6, 1.6, 2.0, 3.2, 0.06), S(1.45, 1.6, 1.6, 0.6, 3.2, 0.06), S(-1.4, 1.0, -0.6, 0.6, 2.0, 1.6)],
     });
     // la sagoma del piede di porco sul pannello, con la leva appesa (D11 ha la stessa origine di D3_Gabbia)
     metti('officina_sagoma_piede_di_porco', 'D11-sagoma-piede-di-porco', 'D11_Sagoma', P, 24.25, fm - 1.575, 270, {
