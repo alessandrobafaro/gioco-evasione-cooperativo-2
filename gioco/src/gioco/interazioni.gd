@@ -44,7 +44,9 @@ extends Node
 ##   no: String | Callable(chi, ctx) -> String       perché non si può ("Chiusa a chiave")
 ##   fai: Callable(chi, ctx)                         l'effetto: SOLO SUL SERVER, dopo i controlli
 ##   durata: float (0)           si tiene premuto il tasto per tanti secondi (barra); il server conta il tempo
-##   in_due: bool                servono due personaggi che tengono premuto insieme (la botola): fai riceve ctx.chi_tutti
+##   in_due: bool                servono due personaggi che tengono premuto insieme (la botola): fai riceve ctx.chi_tutti.
+##                               Il secondo può essere un personaggio libero (che nessuno controlla) fermo entro
+##                               AIUTO_METRI da chi tiene premuto: così si gioca anche in meno di quattro
 ##   anim: String                l'animazione di chi la fa ("interagisci"; per quelle tenute "lavora_in_piedi")
 ##   tasto: "E" | "F"
 ## Le Callable possono avere meno argomenti (anche nessuno): ricevono solo quelli che dichiarano. ctx = { id, persona
@@ -78,6 +80,7 @@ const Evidenzia := preload("res://src/gioco/interazioni/evidenzia.gd")
 const TOLLERANZA := 0.8          # metri in più che il server concede (la sua copia della posizione è un po' indietro)
 const ATTESA_TENUTA := 0.8       # s: se il server non conferma la tenuta entro tanto, il client la lascia
 const ANGOLO_MIN := 0.15         # coseno: quanto di lato può stare una cosa per essere «davanti»
+const AIUTO_METRI := 1.5         # un personaggio libero così vicino a chi tiene premuta un'azione «in due» fa da secondo
 
 var _registro: Dictionary = {}
 var _a_tiro: Dictionary = {}       # client: { id, base, persona, nome, azioni }
@@ -569,7 +572,9 @@ func _tieni(chi: String, id: String, a: int, si: bool, peer: int) -> void:
 	if not si:
 		if _tenute.has(k):
 			(_tenute[k]["chi"] as Dictionary).erase(chi)
-			if (_tenute[k]["chi"] as Dictionary).is_empty():
+			# se restano solo personaggi liberi che facevano da secondo, la tenuta finisce
+			var aiuti: Dictionary = _tenute[k].get("aiuti", {})
+			if (_tenute[k]["chi"] as Dictionary).keys().all(func(q: String) -> bool: return aiuti.has(q)):
 				_tenute.erase(k)
 			_pubblica_tenute()
 		return
@@ -581,7 +586,7 @@ func _tieni(chi: String, id: String, a: int, si: bool, peer: int) -> void:
 		_esegui(v, chi)
 		return
 	if not _tenute.has(k):
-		_tenute[k] = {"chi": {}, "id": id, "a": a, "peer": {}}
+		_tenute[k] = {"chi": {}, "id": id, "a": a, "peer": {}, "aiuti": {}}
 	_tenute[k]["chi"][chi] = Time.get_ticks_msec()
 	_tenute[k]["peer"][chi] = peer
 	_pubblica_tenute()
@@ -609,7 +614,21 @@ func _controlla_tenute() -> void:
 		var az: Dictionary = buona["az"]
 		var durata := int(float(az.get("durata", 0.0)) * 1000.0)
 		if az.get("in_due", false):
+			var aiuti: Dictionary = t.get("aiuti", {})
+			if chi_tiene.keys().all(func(q: String) -> bool: return aiuti.has(q)):
+				_tenute.erase(k)          # sono rimasti solo gli aiuti: chi teneva premuto ha lasciato
+				cambiate = true
+				continue
 			if chi_tiene.size() < 2:
+				# un personaggio libero fermo lì accanto fa da secondo (si gioca anche in meno di quattro)
+				var aiuto := _aiuto_libero(t, chi_tiene)
+				if aiuto == "":
+					continue
+				chi_tiene[aiuto] = ora
+				t["peer"][aiuto] = 0
+				aiuti[aiuto] = true
+				t["aiuti"] = aiuti
+				cambiate = true
 				continue
 			var da := 0
 			for chi in chi_tiene:
@@ -621,7 +640,12 @@ func _controlla_tenute() -> void:
 				_tenute.erase(k)
 				cambiate = true
 				_pubblica_tenute()
-				_esegui(buona, String(tutti[0]))
+				var primo := String(tutti[0])
+				for q in tutti:
+					if not aiuti.has(q):
+						primo = String(q)
+						break
+				_esegui(buona, primo)
 		else:
 			for chi in chi_tiene.keys():
 				if ora - int(chi_tiene[chi]) >= durata:
@@ -635,6 +659,31 @@ func _controlla_tenute() -> void:
 				_tenute.erase(k)
 	if cambiate:
 		_pubblica_tenute()
+
+
+## Un personaggio libero (nessuno lo controlla) fermo entro AIUTO_METRI da chi tiene premuta un'azione «in due», che
+## potrebbe farla anche lui (distanza, condizioni): fa da secondo. "" se non c'è.
+func _aiuto_libero(t: Dictionary, chi_tiene: Dictionary) -> String:
+	if chi_tiene.is_empty():
+		return ""
+	var chi := String(chi_tiene.keys()[0])
+	var g := Gioco.giocatore(chi)
+	if g == null or Rete.peer_di(chi) == 0:
+		return ""          # l'aiuto lo ha solo chi tiene premuto davvero (un giocatore)
+	for q in Gioco.PERSONAGGI:
+		if chi_tiene.has(q) or Rete.peer_di(q) != 0:
+			continue
+		if Gioco.movimenti and not Gioco.movimenti.movimento(q).is_empty():
+			continue
+		if Gioco.giornata and Gioco.giornata.e_fuori(q):
+			continue
+		var gq := Gioco.giocatore(q)
+		if gq == null or gq.global_position.distance_to(g.global_position) > AIUTO_METRI:
+			continue
+		if _valida(q, String(t["id"]), int(t["a"]), 0).has("motivo"):
+			continue
+		return q
+	return ""
 
 
 func _pubblica_tenute() -> void:
