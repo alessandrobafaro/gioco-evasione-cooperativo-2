@@ -444,7 +444,9 @@ func _fase_botola() -> void:
 	att.ok(await att.finche(func() -> bool: return via.call("_in_ordine", a5, via.ET_ISOLAMENTO), 3.0), "l'agente dell'isolamento esce a vedere")
 	att.ok(await att.cammina("A", [[10.2, 34.7], [9.2, 34.8]]), "A si nasconde dietro l'angolo")
 	att.ok(await att.finche(func() -> bool: return att.persona("A5").get("piano") == "s" and att.dove("A5").x < 13.0, 60.0), "l'agente è nel corridoio")
-	await att.foto_da("agente_corridoio", "s", 12.2, 27.5, 1.8, 11.9, 19.0, 1.2)
+	if att.foto_attive:
+		await att.finche(func() -> bool: return att.dove("A5").distance_to(Vector2(11.9, 19.4)) < 1.2, 30.0)
+	await att.foto_da("agente_corridoio", "s", 12.2, 26.0, 1.8, 11.9, 19.4, 1.0)
 	att.ok(await att.fino_alle("14:00", 4.0, func() -> bool: return not via.call("_in_ordine", a5, via.ET_ISOLAMENTO)), "e poi torna al suo posto")
 	att.ok(Gioco.giornata.in_corso() and Gioco.oggetti.ha("A", "piede_di_porco") != "", "non ha visto A (che ha ancora la leva)")
 	att.ok(await att.cammina("A", [[10.4, 34.4], [11.75, 34.05]]), "A torna al chiusino")
