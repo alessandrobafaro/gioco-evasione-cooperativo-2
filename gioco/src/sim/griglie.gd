@@ -109,7 +109,10 @@ static func _classe(c: Variant) -> String:
 
 
 ## costruisciGriglie del JS. piante = Mondo.piante (piante.json), R = Mondo.routine (routine.json).
-func costruisci(piante: Dictionary, R: Dictionary) -> void:
+## ostacoli: ostacoli in più che piante.json non ha (piano → [[x, y, w, h], …]), per esempio i mobili delle tavole di
+## dettaglio messi dal modulo arredi; si allargano di 8 cm come gli arredi e valgono per tutti i profili (non per la vista).
+## Senza ostacoli le griglie sono identiche a quelle del JS.
+func costruisci(piante: Dictionary, R: Dictionary, ostacoli: Dictionary = {}) -> void:
 	piani.clear()
 	griglie.clear()
 	for piano in R["livelli"].keys():
@@ -125,6 +128,8 @@ func costruisci(piante: Dictionary, R: Dictionary) -> void:
 			var r: float = c[2]
 			if _classe(c[3]) == "f" and r >= 0.4:
 				_riempi(base, c[0] - r * 0.85, c[1] - r * 0.85, r * 1.7, r * 1.7, 0.08, 1)
+		for o in ostacoli.get(piano, []):
+			_riempi(base, o[0], o[1], o[2], o[3], 0.08, 1)
 		for z in G.get("zone", []):
 			if z[4] == "void" or z[4] == "void-b":
 				_riempi(base, z[0], z[1], z[2], z[3], 0.05, 1)

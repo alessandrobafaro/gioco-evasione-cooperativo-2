@@ -53,7 +53,8 @@ var _per_id := {}              # idn → SimPersona
 var _per_codice := {}          # codice → SimPersona
 
 
-## opz: seme (int), griglie (SimGriglie già costruite, per non rifarle), correzioni (bool).
+## opz: seme (int), griglie (SimGriglie già costruite, per non rifarle), correzioni (bool),
+## ostacoli (piano → [[x, y, w, h], …], vedi SimGriglie.costruisci).
 func _init(routine: Dictionary, piante_json: Dictionary, opz: Dictionary = {}) -> void:
 	R = routine
 	piante = piante_json
@@ -63,7 +64,7 @@ func _init(routine: Dictionary, piante_json: Dictionary, opz: Dictionary = {}) -
 		G = opz["griglie"]
 	else:
 		G = SimGriglie.new()
-		G.costruisci(piante, R)
+		G.costruisci(piante, R, opz.get("ostacoli", {}))
 	spm = R["tempo"]["secondiPerMinuto"]
 	t = 0.0
 	dt = 0.1

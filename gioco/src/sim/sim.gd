@@ -32,6 +32,13 @@ extends Node
 ##   Solo sul server ci sono anche `categoria` (lavoro, pasto, aria, cella, pattuglia, posto, pausa, indagine, visita,
 ##   visitatore, civile, libero) e `pila` (le etichette dei comportamenti, dal fondo).
 ##
+## OSTACOLI IN PIÙ
+##   piante.json non ha i mobili delle tavole di dettaglio (armadietti e tavolini delle celle, carrelli…). In modalità
+##   gioco avvia() legge res://dati/arredi.json, se c'è, e mette nelle griglie le voci "fuori_pianta" con collisione
+##   (vedi ostacoli_da_arredi: rettangoli, cerchi da 40 cm in su; sedie e sgabelli restano passabili come nelle
+##   piante, perché ci si siede sopra). aggiungi_ostacoli(piano, [[x, y, w, h], …]) aggiunge altri rettangoli: prima
+##   di avvia entrano nelle griglie, dopo chiudono subito quei rettangoli. La prova di parità li esclude.
+##
 ## REGIA (solo server; tutte sicure rispetto al thread della simulazione)
 ##   rumore(piano, x, y, tipo = "lattina") -> Dictionary
 ##       tipo: "lattina" (9 m, 1 agente), "vassoio" (15 m, 1), "bidone" (22 m, 2). Il rumore si propaga a piedi;
@@ -105,6 +112,7 @@ const VISTA_METRI := 14.0
 const VISTA_GRADI := 120.0
 const PROFILI_CAMMINO: Array[String] = ["agente", "detenuto", "visitatore"]
 const MAX_ARRETRATI := 40
+const ARREDI := "res://dati/arredi.json"
 
 var attiva := false
 var persone: Array[Dictionary] = []
@@ -145,6 +153,8 @@ var _eventi: Array = []
 var _anag_sporca := true
 var _tempi_passo := PackedFloat64Array()   # durata degli ultimi passi (ms), per le misure
 var finto_client := false       # solo per le prove: si comporta da client anche se Rete dice server
+var _ostacoli_extra := {}       # piano → [[x, y, w, h], …], da aggiungi_ostacoli
+var ostacoli_presunti: Array = []   # arredi con collisione ma senza misure: messi come quadrati da 50 cm (vedi avvia)
 
 
 func _ready() -> void:
@@ -190,7 +200,20 @@ func avvia(seme: int = 1, opz: Dictionary = {}) -> void:
 		R = R.duplicate(true)
 	if opz.has("ora"):
 		R["tempo"]["inizio"] = opz["ora"]
-	motore = SimMotore.new(R, Mo.piante, {"seme": seme, "correzioni": not fedele})
+	var ostacoli := {}
+	for piano in _ostacoli_extra:
+		ostacoli[piano] = _ostacoli_extra[piano].duplicate()
+	ostacoli_presunti = []
+	if opz.get("arredi", not fedele) and FileAccess.file_exists(ARREDI):
+		var l: Variant = JSON.parse_string(FileAccess.get_file_as_string(ARREDI))
+		if l is Array:
+			var da_arredi := ostacoli_da_arredi(l)
+			ostacoli_presunti = da_arredi["presunti"]
+			for piano in da_arredi["ostacoli"]:
+				if not ostacoli.has(piano):
+					ostacoli[piano] = []
+				ostacoli[piano].append_array(da_arredi["ostacoli"][piano])
+	motore = SimMotore.new(R, Mo.piante, {"seme": seme, "correzioni": not fedele, "ostacoli": ostacoli})
 	for id in motore.G.griglie.size():
 		motore.G._componenti(id)
 	_spm = motore.spm
@@ -210,6 +233,89 @@ func avvia(seme: int = 1, opz: Dictionary = {}) -> void:
 		_chiudi = false
 		_thread = Thread.new()
 		_thread.start(_lavora)
+
+
+## Ostacoli in più per le griglie, che piante.json non ha: rettangoli [x, y, w, h] in metri di pianta. Vanno dati
+## prima di avvia (si allargano di 8 cm come gli arredi delle piante). Dopo avvia chiudono subito quei rettangoli,
+## come chiudi_passaggio (allargati di 14 cm). Gli arredi di res://dati/arredi.json avvia li legge da sé.
+func aggiungi_ostacoli(piano: String, rettangoli: Array) -> void:
+	if not _ostacoli_extra.has(piano):
+		_ostacoli_extra[piano] = []
+	for r in rettangoli:
+		_ostacoli_extra[piano].append([float(r[0]), float(r[1]), float(r[2]), float(r[3])])
+		if motore:
+			chiudi_passaggio(piano, r[0], r[1], r[2], r[3], true)
+
+
+func togli_ostacoli() -> void:
+	_ostacoli_extra.clear()
+
+
+## Gli ostacoli dei mobili di arredi.json che piante.json non ha: le voci con l'etichetta "fuori_pianta" e una
+## collisione. Restituisce { ostacoli: piano → [[x, y, w, h], …], ids: piano → [id, …] (in parallelo),
+## seduti: [id], presunti: [id] }. L'impronta è `ingombro` se c'è: un rettangolo [x, y, w, h], oppure un cerchio
+## [x, y, r] che, come i cerchi di piante.json nel motore JS, ferma solo se r >= 40 cm (un quadrato di 1,7 r);
+## i cerchi più piccoli (sedie, sgabelli, secchi) restano passabili, perché ci si siede sopra (`seduti`). Senza
+## `ingombro` valgono le scatole di `collisione` girate secondo `dir`; se non ci sono neanche quelle, un quadrato di
+## 50 cm attorno al punto (`presunti`).
+static func ostacoli_da_arredi(lista: Array) -> Dictionary:
+	var out := {"ostacoli": {}, "ids": {}, "seduti": [], "presunti": []}
+	for a in lista:
+		if not (a is Dictionary) or not ("fuori_pianta" in a.get("etichette", [])):
+			continue
+		var col: Variant = a.get("collisione", "nessuna")
+		if col is String and col == "nessuna":
+			continue
+		var r: Array = []
+		var g: Variant = a.get("ingombro")
+		if g is Array and g.size() == 3:
+			var rr := float(g[2])
+			if rr < 0.4:
+				out["seduti"].append(a.get("id", "?"))
+				continue
+			r = [float(g[0]) - rr * 0.85, float(g[1]) - rr * 0.85, rr * 1.7, rr * 1.7]
+		else:
+			r = rettangolo_arredo(a)
+		if r.is_empty():
+			r = [float(a["x"]) - 0.25, float(a["y"]) - 0.25, 0.5, 0.5]
+			out["presunti"].append(a.get("id", "?"))
+		var piano: String = a.get("piano", "pt")
+		if not out["ostacoli"].has(piano):
+			out["ostacoli"][piano] = []
+			out["ids"][piano] = []
+		out["ostacoli"][piano].append(r)
+		out["ids"][piano].append(a.get("id", "?"))
+	return out
+
+
+## L'impronta rettangolare in pianta [x, y, w, h] di un arredo: `ingombro` se è un rettangolo, o le scatole di
+## `collisione` (["scatola", cx, cy, cz, sx, sy, sz] nel riferimento del modello: davanti +Z, girato verso `dir`).
+## [] se non si sa.
+static func rettangolo_arredo(a: Dictionary) -> Array:
+	if a.has("ingombro") and a["ingombro"] is Array and a["ingombro"].size() >= 4:
+		var g: Array = a["ingombro"]
+		return [float(g[0]), float(g[1]), float(g[2]), float(g[3])]
+	var col: Variant = a.get("collisione")
+	if not (col is Array):
+		return []
+	var d := deg_to_rad(float(a.get("dir", 0.0)))
+	var ux := Vector2(sin(d), -cos(d))    # asse X del modello in pianta
+	var uz := Vector2(cos(d), sin(d))     # asse Z (il davanti) in pianta
+	var lo := Vector2(INF, INF)
+	var hi := Vector2(-INF, -INF)
+	for b in col:
+		if not (b is Array) or b.size() < 7:
+			continue
+		for sx in [-0.5, 0.5]:
+			for sz in [-0.5, 0.5]:
+				var lx: float = b[1] + sx * b[4]
+				var lz: float = b[3] + sz * b[6]
+				var q := Vector2(float(a["x"]), float(a["y"])) + ux * lx + uz * lz
+				lo = lo.min(q)
+				hi = hi.max(q)
+	if lo.x == INF:
+		return []
+	return [lo.x, lo.y, hi.x - lo.x, hi.y - lo.y]
 
 
 func _ferma_thread() -> void:
@@ -309,6 +415,9 @@ func _passo_intero() -> void:
 ## (con _mx_pub) Lascia la fotografia di un passo al thread principale.
 func _consegna(foto: Array, ms: float = -1.0) -> void:
 	_mx_pub.lock()
+	# un'anagrafe nuova non si perde se il thread principale salta qualche fotografia
+	if foto[4] == null and _pub_n != _pub_letto and not _pub.is_empty() and _pub[4] != null:
+		foto[4] = _pub[4]
 	_pub = foto
 	_pub_n += 1
 	_in_passo = false

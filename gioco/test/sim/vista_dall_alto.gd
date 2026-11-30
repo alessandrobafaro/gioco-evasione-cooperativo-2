@@ -47,9 +47,8 @@ func _ready() -> void:
 		S.avvia(3)
 	S.attiva = false
 	for f in FOTO:
-		var meta: float = M.routine["tempo"]["inizio"].split(":")[0].to_int() * 60.0
 		var obiettivo := _minuti(f[0])
-		var ora_min := S.minuto()
+		var ora_min: float = S.minuto()
 		var giorno := floorf(ora_min / 1440.0) * 1440.0
 		var assoluto := giorno + obiettivo
 		if assoluto < ora_min - 0.01:

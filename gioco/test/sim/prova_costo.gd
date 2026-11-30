@@ -16,6 +16,9 @@ var fotogrammi_sim := PackedFloat64Array()
 var fotogrammi_pop := PackedFloat64Array()
 var ritardi := PackedFloat64Array()
 var ordini := 0
+var vel := 10.0
+var ora_da := "10:25"
+var ora_a := "12:10"
 
 
 static func riassunto(v: PackedFloat64Array) -> String:
@@ -34,8 +37,12 @@ func _initialize() -> void:
 	S = root.get_node("Sim")
 	var giorni := 2
 	var arg := OS.get_cmdline_user_args()
-	if not arg.is_empty():
+	if arg.size() >= 1:
 		giorni = int(arg[0])
+	if arg.size() >= 4:
+		vel = float(arg[1])
+		ora_da = arg[2]
+		ora_a = arg[3]
 	# ---- 1. il passo, giornate intere
 	S.usa_thread = false
 	S.avvia(3)
@@ -65,8 +72,8 @@ func _initialize() -> void:
 		print("   in media %.3f ms di thread per fotogramma a 60 fps (un passo ogni 6 fotogrammi)" % (somma / tempi.size() / 6.0))
 	# ---- 2. thread principale
 	S.usa_thread = true
-	S.avvia(3, {"ora": "10:25"})
-	S.velocita = 10.0
+	S.avvia(3, {"ora": ora_da})
+	S.velocita = vel
 	pop = load("res://scene/popolazione.tscn").instantiate()
 	root.add_child(pop)
 	S.set_physics_process(false)
@@ -90,18 +97,18 @@ func _process(_delta: float) -> bool:
 	var u2 := Time.get_ticks_usec()
 	fotogrammi_sim.append((u1 - u0) / 1000.0)
 	fotogrammi_pop.append((u2 - u1) / 1000.0)
-	t_atteso += 10.0 / 60.0
+	t_atteso += vel / 60.0
 	ritardi.append(t_atteso - S.tempo())
 	# ogni tanto un ordine dalla regia, mentre il thread lavora
 	if fotogrammi_sim.size() % 120 == 0:
 		var id: int = S.persona_da_codice("A13")
 		S.ordina(id, [{"aspetta": 1}], 5, "prova")
 		ordini += 1
-	if S.ora() >= "12:10":
+	if S.ora() >= ora_a:
 		var tempi: PackedFloat64Array = S.tempi_passo()
 		var r := ritardi.duplicate()
 		r.sort()
-		print("thread principale, dalle 10:25 alle 12:10 a velocità 10 (%d fotogrammi):" % fotogrammi_sim.size())
+		print("thread principale, dalle %s alle %s a velocità %.0f (%d fotogrammi):" % [ora_da, ora_a, vel, fotogrammi_sim.size()])
 		print("   Sim (passi dovuti, raccolta, persone, segnali): ", riassunto(fotogrammi_sim))
 		print("   Popolazione (%d corpi, interpolazione): %s" % [pop.get_child_count(), riassunto(fotogrammi_pop)])
 		print("   passo sul thread: ", riassunto(tempi))
