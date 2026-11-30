@@ -209,6 +209,8 @@ func _stato_cambiato(chiave: String, valore: Variant, subito: bool = false) -> v
 		if valore.has("sicura"):
 			p.sicura = bool(valore["sicura"])
 		aperta = valore.get("aperta", p.aperta)
+	if aperta == null:
+		aperta = false                 # chiave tolta dallo stato (Rete.imposta_stato(…, null)): chiusa
 	if subito:
 		p.imposta_subito(bool(aperta))
 	else:

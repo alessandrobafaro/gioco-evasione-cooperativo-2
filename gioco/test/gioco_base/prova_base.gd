@@ -100,6 +100,9 @@ func _ready() -> void:
 	add_child(partita)
 	print("partita costruita in %d ms" % (Time.get_ticks_msec() - t0))
 	await aspetta(0.8)
+	# questa prova guarda oggetti, porte e movimenti: lo sguardo degli agenti (richiami, allarmi) qui disturberebbe soltanto
+	if Gioco.sguardo:
+		Gioco.sguardo.filtro_osservatori = func(_o: Dictionary) -> bool: return false
 	await _avvio()
 	await _oggetti_base()
 	await _tasche_e_grandi()
@@ -371,21 +374,33 @@ func _porte() -> void:
 	ok(pt.voce("pt:48").get("orario", []) == ["07:00", "21:00"], "le celle hanno l'orario 07:00–21:00")
 
 
+## Le persone della simulazione entro `r` metri da un punto (per capire chi tiene aperta una porta).
+func _vicino_a(piano: String, x: float, y: float, r: float) -> Array:
+	var out := []
+	for pe in Sim.persone:
+		if pe.get("visibile", false) and pe["piano"] == piano and Vector2(pe["x"], pe["y"]).distance_to(Vector2(x, y)) < r:
+			out.append("%s %.1f,%.1f and=%d «%s»" % [pe.get("id"), pe["x"], pe["y"], pe["andatura"], pe.get("attivita", "")])
+	return out
+
+
 func _porta_davanti_a_un_agente() -> void:
 	print("\n— porte e persone della simulazione")
 	var e := Gioco.edificio()
 	var pt: Node = Gioco.porte
-	ok(not e.porta("pt:54").aperta, "la porta del box agenti è chiusa")
-	var id: int = Sim.aggiungi_persona({"tipo": "agente", "nome": "Agente di prova", "piano": "pt", "x": 42.8, "y": 4.7, "dir": 270.0})
+	# (se in quel momento passa davvero qualcuno, si aspetta che sia passato)
+	var chiusa: bool = await finche(func() -> bool: return not e.porta("pt:54").aperta, 12.0)
+	ok(chiusa, "la porta del box agenti è chiusa (anche con l'agente seduto dentro): %s" % [_vicino_a("pt", 42.8, 3.8, 2.5)])
+	var id: int = Sim.aggiungi_persona({"tipo": "agente", "nome": "Agente di prova", "piano": "pt", "x": 42.8, "y": 5.0, "dir": 270.0})
 	ok(id >= 0, "un agente vicino alla porta")
-	ok(await finche(func() -> bool: return e.porta("pt:54").aperta, 3.0), "la porta chiusa a chiave si apre davanti all'agente")
+	Sim.ordina(id, [{"vai": ["pt", 42.8, 3.8], "desc": "va alla porta del box"}, {"posa": "fermo"}, {"aspetta": 600}], 5, "prova")
+	ok(await finche(func() -> bool: return e.porta("pt:54").aperta, 4.0), "la porta chiusa a chiave si apre davanti all'agente che cammina")
 	ok(not pt.aperta("pt:54"), "ma solo qui: lo stato condiviso dice chiusa")
 	Rete.imposta_stato("porta/pt:54", true)
 	Rete.imposta_stato("porta/pt:54", false)
 	await aspetta(0.05)
 	ok(e.porta("pt:54").aperta, "e resta aperta finché l'agente c'è, anche se lo stato cambia")
 	Sim.togli_persona(id)
-	ok(await finche(func() -> bool: return not e.porta("pt:54").aperta, 3.0), "l'agente se ne va: si richiude")
+	ok(await finche(func() -> bool: return not e.porta("pt:54").aperta, 12.0), "l'agente se ne va: si richiude: %s" % [_vicino_a("pt", 42.8, 3.8, 2.5)])
 	# (un detenuto aggiunto con Sim.aggiungi_persona senza cella rompe la conta della simulazione: si prova la regola)
 	ok(not pt._apre_per({"tipo": "detenuto"}, "pt:54") and pt._apre_per({"tipo": "detenuto"}, "pt:67") and pt._apre_per({"tipo": "civile"}, "pt:54"),
 		"davanti a un detenuto si aprono solo le porte libere; davanti al personale anche le chiuse")

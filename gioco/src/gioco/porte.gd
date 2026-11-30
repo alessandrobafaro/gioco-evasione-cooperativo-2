@@ -48,7 +48,7 @@ const NOMI := {"d": "Porta", "bd": "Porta a sbarre", "g": "Cancello", "r": "Serr
 var tabella: Dictionary = {}
 var _eccezioni: Dictionary = {}
 var _per_piano: Dictionary = {}    # piano → [Porta] (quelle che le persone aprono)
-var _npc: Dictionary = {}          # id → true: aperte su questo computer per una persona della simulazione
+var _npc: Dictionary = {}          # id → fino a quando (secondi): aperte su questo computer per una persona della simulazione
 var _chiusure: Dictionary = {}     # (server) id → ms in cui richiuderla
 var _attesa := 0.0
 var _attesa_server := 0.0
@@ -363,12 +363,20 @@ func _process(dt: float) -> void:
 # Le persone della simulazione aprono le porte davanti a sé (su ogni computer, senza rete)
 # =====================================================================================================================
 
+## Una porta si apre davanti a chi CAMMINA verso di lei (entro RAGGIO_PERSONE) o a chi sta proprio nel vano; chi sta
+## fermo lì vicino (l'agente seduto nel box, il portiere al banco) non la tiene aperta. Dopo l'ultimo passaggio resta
+## aperta ancora RITARDO_PERSONE secondi, così non sbatte se la persona esita.
+const NEL_VANO := 0.55
+const RITARDO_PERSONE := 0.8
+
 func _persone() -> void:
 	var vicine := {}
-	var r2 := RAGGIO_PERSONE * RAGGIO_PERSONE
+	var ora := Time.get_ticks_msec() / 1000.0
 	for pe in Sim.persone:
 		if not pe.get("visibile", false):
 			continue
+		var fermo := int(pe.get("andatura", 0)) == 0
+		var raggio := NEL_VANO if fermo else RAGGIO_PERSONE
 		var lista: Array = _per_piano.get(String(pe.get("piano", "")), [])
 		var q := Vector2(float(pe["x"]), float(pe["y"]))
 		for p: Porta in lista:
@@ -376,21 +384,22 @@ func _persone() -> void:
 				continue
 			var mezzo := maxf(p.larghezza * 0.5 - 0.3, 0.0)
 			var d2 := q.distance_squared_to(p.centro)
-			if d2 > (RAGGIO_PERSONE + mezzo) * (RAGGIO_PERSONE + mezzo):
+			if d2 > (raggio + mezzo) * (raggio + mezzo):
 				continue
 			var a := _asse(p)
-			if mezzo > 0.0 and _distanza_vano(q, p.centro, Vector2(a.x, a.z) * mezzo) > RAGGIO_PERSONE:
+			if mezzo > 0.0 and _distanza_vano(q, p.centro, Vector2(a.x, a.z) * mezzo) > raggio:
 				continue
-			elif mezzo <= 0.0 and d2 > r2:
+			elif mezzo <= 0.0 and d2 > raggio * raggio:
 				continue
 			if _apre_per(pe, p.id):
 				vicine[p.id] = true
 	for id in vicine:
-		if not _npc.has(id):
-			_npc[id] = true
+		var nuova := not _npc.has(id)
+		_npc[id] = ora + RITARDO_PERSONE
+		if nuova:
 			_applica(id)
 	for id in _npc.keys():
-		if not vicine.has(id):
+		if not vicine.has(id) and ora >= float(_npc[id]):
 			_npc.erase(id)
 			_applica(id)
 

@@ -205,10 +205,31 @@ func prova_niente() -> void:
 	await aspetta_che(func() -> bool: return S.indicatore("C")["livello"] == 0.0, 4.0)
 
 
+## Mette degli oggetti in tasca a un personaggio: con il sistema vero degli oggetti li crea, con quello finto scrive
+## l'inventario nello stato.
+var _creati: Array = []
+func in_tasca(p: String, tipi: Array) -> void:
+	if Gioco.oggetti.has_method("crea"):
+		for tipo in tipi:
+			_creati.append(Gioco.oggetti.crea(tipo, {"a": "tasca", "chi": p}))
+	else:
+		Rete.imposta_stato("inv/" + p, {"mano": "", "tasche": tipi})
+
+
+func svuota_tasche() -> void:
+	if Gioco.oggetti.has_method("togli"):
+		for id in _creati:
+			Gioco.oggetti.togli(id)
+		_creati.clear()
+	else:
+		for p in Gioco.PERSONAGGI:
+			Rete.imposta_stato("inv/" + p, null)
+
+
 func prova_richiamo() -> void:
 	print("\n4. fuori posto → richiamo, perquisizione, sequestro, sala comune, l'agente torna al suo posto")
 	var n := allarmi.size()
-	Rete.imposta_stato("inv/B", {"mano": "", "tasche": ["lassativo", "fermaporta"]})
+	in_tasca("B", ["lassativo", "fermaporta"])
 	metti("B", "pt", 4.0, 26.0, 0)                           # in cucina: fuori posto per tutti
 	var ag: int = await agente("pt", 7.5, 26.0, 180, {"tipo": "posto", "punto": ["pt", 7.5, 26.0, 180], "fai": "sorveglia la cucina"})
 	solo([ag])
@@ -243,7 +264,7 @@ func prova_richiamo() -> void:
 	var rinuncia := await aspetta_che(func() -> bool: return S.indicatore("D")["fase"] == "", S.RINUNCIA_SECONDI + 3.0)
 	ok(rinuncia, "D scappa: l'agente rinuncia")
 	Sim.togli_persona(ag)
-	Rete.imposta_stato("inv/B", null)
+	svuota_tasche()
 
 
 func prova_telecamera() -> void:
@@ -297,7 +318,7 @@ func prova_perquisizioni() -> void:
 	var a8 := Sim.persona_da_codice("A8")
 	solo([a8])
 	S.perquisizioni_attive = true
-	Rete.imposta_stato("inv/A", {"mano": "", "tasche": ["chiavi_tecnico"]})
+	in_tasca("A", ["chiavi_tecnico"])
 	perquisiti.clear()
 	var fatto := false
 	for tentativo in 6:
@@ -329,7 +350,7 @@ func prova_perquisizioni() -> void:
 		ok(perquisiti.size() == n, "subito dopo non lo riperquisiscono")
 	S.perquisizioni_attive = false
 	lontano("A")
-	Rete.imposta_stato("inv/A", null)
+	svuota_tasche()
 
 
 func prova_memoria() -> void:
