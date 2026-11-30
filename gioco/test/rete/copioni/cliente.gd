@@ -129,6 +129,9 @@ func esegui(a: Object) -> void:
 		await a.barriera("fine2", 2)
 		await a.pausa(0.5)
 		rete.esci()
+		# chi chiude una partita resta nel menu: il processo non deve finire prima che l'avviso di chiusura sia partito
+		# (smontare la scena del carcere tiene occupato il gioco per qualche decimo di secondo)
+		await a.pausa(2.0)
 	elif nome == "Carla":
 		await a.aspetta(func() -> bool: return a.esiste("riaperto"), 20.0, "Bruno ha riaperto")
 		await _entra(a, "127.0.0.1:" + a.leggi("riaperto"))
@@ -138,7 +141,9 @@ func esegui(a: Object) -> void:
 		await a.aspetta(func() -> bool: return a.in_partita(), 15.0, "partita nuova iniziata anche qui")
 		a.controlla(rete.mio_personaggio() == "B", "chi non sceglie riceve il primo libero (Carla: %s)" % rete.mio_personaggio())
 		await a.barriera("fine2", 2)
-		await a.aspetta(func() -> bool: return not a.sessioni_finite.is_empty() and a.sessioni_finite.size() == 2, 15.0,
+		# 25 s e non 15: se il processo di Bruno esce prima che parta il suo avviso di chiusura, me ne accorgo dal
+		# silenzio, che richiede fino a 15 s
+		await a.aspetta(func() -> bool: return not a.sessioni_finite.is_empty() and a.sessioni_finite.size() == 2, 25.0,
 			"Bruno chiude e io torno al menu")
 		if a.sessioni_finite.size() == 2 and not a.arg.has("ritardo"):
 			# con perdita di pacchetti l'avviso di chiusura può perdersi: allora resta il messaggio generico

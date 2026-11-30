@@ -53,6 +53,8 @@ func _initialize() -> void:
 	# con --sim-vera resta la Sim del gioco (serve contro il server dedicato, che è il gioco vero e manda istantanee vere)
 	if not arg.has("sim-vera"):
 		sim.set_script(SimFinta)
+	# i quattro giocatori nascono già finti (scambiare lo script a un Giocatore vero già costruito lo lascia a metà)
+	load("res://src/rete/giocatori_rete.gd").set("scena_giocatore", "res://test/rete/giocatore_finto.tscn")
 	rete.usa_upnp = arg.has("upnp")
 	rete.stato_cambiato.connect(func(k: String, v: Variant) -> void: stati_cambiati.append([k, v]))
 	rete.richiesta.connect(func(p: int, az: StringName, ar: Dictionary) -> void: richieste.append([p, az, ar]))

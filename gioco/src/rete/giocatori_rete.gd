@@ -15,12 +15,15 @@ const DISTANZA_DALLA_PORTA := 1.2      # metri fra la porta della cella e la fil
 const INTERVALLO := 0.8                # metri fra un giocatore e l'altro
 const ValoriRete := preload("res://src/rete/valori_rete.gd")
 
+## La scena istanziata per ogni giocatore. Le prove di rete ci mettono un giocatore finto prima che la partita si carichi.
+static var scena_giocatore := SCENA_GIOCATORE
+
 var _nodi: Dictionary = {}             # "A".."D" → Node3D
 var _avvisato: Dictionary = {}         # personaggi con uno stato_rete() non valido già segnalato
 
 
 func _ready() -> void:
-	var scena: PackedScene = load(SCENA_GIOCATORE)
+	var scena: PackedScene = load(scena_giocatore)
 	var punti := punti_di_partenza()
 	for i in Rete.PERSONAGGI.size():
 		var p: String = Rete.PERSONAGGI[i]

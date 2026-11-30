@@ -4,9 +4,14 @@ extends Node
 ## Le istantanee sono grandi più di un pacchetto UDP (circa 1,6 kB), per provare anche la frammentazione di ENet.
 
 signal registro(minuto: float, testo: String, tipo: String)
+# quello che Popolazione (ora dentro partita.tscn) si aspetta dalla Sim: i due segnali, tempo() e _sono_server();
+# la Sim finta non ha persone, quindi Popolazione resta vuota
+signal aggiornato()
+signal anagrafe_cambiata()
 
 var attiva := false
 var persone: Array = []
+var anagrafe_ricevuta: Array = []
 var seme := 0
 var contatore := 0
 var avvii := 0
@@ -70,4 +75,12 @@ func anagrafe() -> Array:
 
 func applica_anagrafe(a: Array) -> void:
 	anagrafi_ricevute += 1
-	persone = a.duplicate(true)
+	anagrafe_ricevuta = a.duplicate(true)      # non in `persone`: Popolazione proverebbe a disegnare voci finte
+
+
+func tempo() -> float:
+	return minuto() * 60.0
+
+
+func _sono_server() -> bool:
+	return get_node("/root/Rete").sono_server()
