@@ -1,8 +1,8 @@
 # Gioco evasione cooperativo 2
 
 Gioco di evasione dal carcere in terza persona, cooperativo, per 4 giocatori.
-Per ora qui dentro c'è il **progetto del carcere**: le planimetrie, una prima proposta di vie di fuga e le routine di
-detenuti e agenti, con un simulatore che le fa girare sulle piante. Il gioco vero non è ancora cominciato.
+Qui dentro ci sono il **progetto del carcere** (planimetrie, vie di fuga, routine di detenuti e agenti con il loro
+simulatore), i **modelli 3D** di oggetti e personaggi e, in `gioco/`, il **gioco** in Godot.
 
 ## Che cosa c'è
 
@@ -52,6 +52,44 @@ perché un arredo nuovo può chiudere un passaggio:
 ```bash
 node strumenti/gen2.js && node strumenti/gen3.js && node strumenti/gen4.js && node strumenti/gen5.js && node strumenti/routine/prova.js
 ```
+
+### `asset/` — gli oggetti 3D, fatti in Blender
+
+Tutti gli oggetti dell'elenco, 131 voci in 11 categorie, con lo stile approvato sulle prime quattro: grafica
+da cartone, forme semplici e arrotondate, colori pieni, niente texture. Le misure sono quelle vere delle
+planimetrie, in metri; gli oggetti da raccogliere più piccoli di 15 cm sono ingranditi (fino al doppio) perché si
+leggano da lontano.
+
+| Codici | Che cosa sono |
+|---|---|
+| A1–A27 | Pezzi dell'edificio: muri a moduli, pavimenti, porte, cancelli, finestre (anche con l'inferriata segata), serranda, portone, scale, ballatoi, lucernari, botole, condotti, cunicolo, scivolo, montacarichi, muro di cinta, scarico nascosto fra due celle |
+| B1–B15 | Celle, isolamento con il posto agente, sala comune, box agenti, docce dei detenuti con lavabi, asciugamani e ripostiglio delle pulizie, fantoccio nel letto, fornelletto e TV in cella |
+| C1–C12 | Mensa con la postazione dell'agente, cucina, dispensa, carrelli d'acciaio, furgone con lo specchio d'ispezione, quadro elettrico |
+| D1–D10 | Officina, sala visite, perquisizione, controllo visitatori, portineria |
+| E1–E11 | Infermeria, biblioteca, matricola, posta con il controllo e il registratore delle telefonate, spaccio |
+| F1–F17 | Sala controllo con le radio, armeria, spogliatoio, bagno e docce degli agenti, ristoro con i microonde e il frigo, comandante, archivio, direttore, uffici |
+| G1–G8 | Sotterraneo: centrale termica, quadro generale, lavanderia, deposito, gruppo elettrogeno, pompe del cunicolo |
+| H1–H6 | Cortile con il campo e la sbarra, tetti, altana con il faro, strada |
+| I1–I4 | Elementi che si ripetono: telecamere, lettori di badge, luci, estintori e cartelli |
+| L1–L18 | Oggetti da raccogliere per l'inventario (anche corda calata, mazzi di chiavi, pranzi al sacco, cibo scaduto e biancheria) |
+| M1–M3 | Personaggi: i 4 detenuti giocabili con i travestimenti, l'agente, 6 personaggi non giocanti |
+
+| Cartella | Che cosa c'è |
+|---|---|
+| `anteprime/` | Le immagini degli oggetti. `tavola-A.png` … `tavola-M.png` mostrano una categoria per volta; `insieme.png` mette porta, letto, telecamera e chiave accanto a una sagoma alta 1,75 m. |
+| `modelli/` | Per ogni voce il `.blend` da aprire in Blender e il `.glb` (glTF 2.0) da importare nel motore di gioco. In `personaggi/` un `.fbx` per ogni personaggio, da dare all'auto-rig di Mixamo. |
+| `blender/` | Gli script che costruiscono gli oggetti, uno per voce; `comune.py` con la palette e gli attrezzi; `personaggi.py` con il corpo dei personaggi; `STILE.md` con le regole da seguire per farne di nuovi. |
+
+I contorni neri e l'ombra a bande delle anteprime imitano lo shader del gioco: nei `.glb` ci sono solo forme e
+colori, l'effetto cartone lo farà il motore. Le parti che si muovono (porte, ante, cassetti, sportelli, coperchi,
+leve, pulsanti, volantini, la testa delle telecamere e del faro) sono oggetti separati con il perno già al posto
+giusto, e dietro ogni anta c'è un vano vero; in testa a ogni script c'è scritto come si muovono. Lenzuola, coperte,
+asciugamani e divise sono oggetti separati che si possono prendere. I personaggi sono in T-pose, senza scheletro.
+
+Per rifare tutto dopo una modifica serve Python 3.13 con il modulo di Blender (`pip install bpy`):
+`python asset/blender/genera.py` rifà tutto e le tavole (ci vuole circa un'ora); `python asset/blender/genera.py B1`
+una voce sola, `python asset/blender/genera.py C` una categoria. Con Blender installato:
+`blender -b -P asset/blender/genera.py -- B1`.
 
 ## Il carcere in breve
 
