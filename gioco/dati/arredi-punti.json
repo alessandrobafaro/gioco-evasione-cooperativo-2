@@ -1,0 +1,14 @@
+[
+  {"id":"biancheria_bocca_scivolo","piano":"pt","x":10,"y":11.3,"dir":180,"alza":0,"etichette":["scivolo","via1","biancheria"],"nota":"bocca dello scivolo (A21, la mette l’edificio)"},
+  {"id":"officina_porta_corridoio","piano":"pt","x":14.6,"y":36.4,"dir":270,"alza":0,"etichette":["porta","via1","officina"],"porta":"pt:84","nota":"porta a sbarre fra officina e corridoio dell’Ala D (la mette l’edificio)"},
+  {"id":"portineria_inferriata","piano":"pt","x":46,"y":35.2,"dir":180,"alza":0,"etichette":["inferriata","via1","portineria"],"porta":"pt:92","nota":"grata fra il corridoio dell’Ala C e la portineria (la mette l’edificio)"},
+  {"id":"cunicolo_botola_portineria","piano":"pt","x":48.7,"y":35,"dir":0,"alza":0,"etichette":["botola","cunicolo","via1","portineria"],"nota":"botola del cunicolo sotto la portineria (la mette l’edificio)"},
+  {"id":"atrio_porta_bagno","piano":"pt","x":51.9,"y":42.3,"dir":270,"alza":0,"etichette":["porta","bagno","via1","atrio"],"porta":"pt:99"},
+  {"id":"cortile_porta_ala_b","piano":"pt","x":13,"y":14.2,"dir":180,"alza":0,"etichette":["porta","via1","cortile"],"porta":"pt:33"},
+  {"id":"cortile_fermaporta","piano":"pt","x":14.02,"y":13.75,"dir":0,"alza":0,"etichette":["fermaporta","via1","cortile"],"nota":"ingombro della pianta 13,85 13,67 0,34 × 0,16: manca il modello del fermaporta"},
+  {"id":"biancheria_p1_bocca_scivolo","piano":"p1","x":10,"y":11.3,"dir":180,"alza":0,"etichette":["scivolo","biancheria_p1"],"nota":"bocca dello scivolo del primo piano (la mette l’edificio)"},
+  {"id":"centrale_posto_borsa","piano":"s","x":9.3,"y":1.5,"dir":0,"alza":0,"etichette":["borsa","tecnico","via1","centrale"],"nota":"dove il tecnico posa la borsa (gen4, via 1)"},
+  {"id":"scivolo_arrivo","piano":"s","x":10,"y":11.3,"dir":180,"alza":0,"etichette":["scivolo","via1"],"nota":"arrivo dello scivolo (A21, lo mette l’edificio)"},
+  {"id":"generatore_porta","piano":"s","x":8.4,"y":35.2,"dir":0,"alza":0,"etichette":["porta","via1","pian_s4"],"porta":"s:7","nota":"porta blindata del gruppo elettrogeno, a chiusura automatica"},
+  {"id":"cunicolo_botola_sotterraneo","piano":"s","x":11.75,"y":35,"dir":0,"alza":0,"etichette":["botola","cunicolo","via1","pian_s4"],"nota":"botola del cunicolo (A18, la mette l’edificio)"}
+]
