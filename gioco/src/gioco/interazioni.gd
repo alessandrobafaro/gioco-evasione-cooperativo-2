@@ -749,9 +749,16 @@ func parte_con_stato(chiave: String, arredo: String, parte: String, proprieta: S
 		else:
 			p.create_tween().tween_property(p, NodePath(proprieta), verso, durata).set_trans(Tween.TRANS_SINE)
 	metti.call(Rete.leggi_stato(chiave, false), true)
-	Rete.stato_cambiato.connect(func(k: String, v: Variant) -> void:
-		if k == chiave and is_instance_valid(p):
-			metti.call(v, false))
+	# la parte è tenuta con un riferimento debole e il collegamento si toglie quando la parte esce dalla scena: senza,
+	# a partita chiusa il segnale chiamava una lambda che teneva un nodo ormai liberato
+	var debole: WeakRef = weakref(p)
+	var segui := func(k: String, v: Variant) -> void:
+		if k == chiave and debole.get_ref() != null:
+			metti.call(v, false)
+	Rete.stato_cambiato.connect(segui)
+	p.tree_exiting.connect(func() -> void:
+		if Rete.stato_cambiato.is_connected(segui):
+			Rete.stato_cambiato.disconnect(segui), CONNECT_ONE_SHOT)
 
 
 func ripristina() -> void:

@@ -256,7 +256,11 @@ func _riquadro_centrale() -> PanelContainer:
 # =====================================================================================================================
 
 func _process(_dt: float) -> void:
-	_ora.text = Sim.ora() if Sim.attiva or not Gioco.sono_server() else Regole.ORA_INIZIO
+	# a simulazione ferma (la notte, dopo la vittoria) resta l'ultima ora vista; prima che parta, l'ora d'inizio
+	if Sim.attiva or not Gioco.sono_server():
+		_ora.text = Sim.ora()
+	elif _ora.text.is_empty():
+		_ora.text = Regole.ORA_INIZIO
 	_giorno.text = "Giorno %d" % int(Rete.leggi_stato("giorno", 1))
 	var ora := Time.get_ticks_msec() / 1000.0
 	for m in _messaggi.get_children():
