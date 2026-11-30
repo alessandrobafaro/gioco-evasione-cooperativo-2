@@ -120,22 +120,29 @@ var motore: SimMotore = null
 var _spm := 2.0
 var _per_id := {}               # id → la voce in persone
 var _anagrafe := {}             # id → { id, codice, tipo, nome, ruolo, aspetto }
-var _anagrafe_cambiata := false
 var _collegamenti: Array = []   # id dei collegamenti, per l'istantanea
 var _t := 0.0                   # secondi di simulazione dell'ultimo stato pubblicato
 var _minuto := 6.0 * 60.0 + 50.0
 var _minuto_ricevuto_a := 0.0   # (client) quando è arrivata l'ultima istantanea, in secondi reali
 var _acc := 0.0
 
+# Due lucchetti. _mx protegge il motore: lo tiene il thread della simulazione mentre fa il passo di una persona, e
+# lo prende la regia (rara). _mx_pub protegge solo le code fra i due thread (passi dovuti, eventi, ultima
+# fotografia): è l'unico che il thread principale prende a ogni fotogramma, e non lo si tiene mai a lungo.
+# Quando la regia aspetta _mx, _richiesta fa cedere il passo al thread fra una persona e l'altra.
 var _mx := Mutex.new()
+var _mx_pub := Mutex.new()
 var _sem := Semaphore.new()
 var _thread: Thread = null
 var _chiudi := false
+var _richiesta := 0
+var _in_passo := false
 var _dovuti := 0
 var _pub: Array = []
 var _pub_n := 0
 var _pub_letto := 0
 var _eventi: Array = []
+var _anag_sporca := true
 var _tempi_passo := PackedFloat64Array()   # durata degli ultimi passi (ms), per le misure
 var finto_client := false       # solo per le prove: si comporta da client anche se Rete dice server
 
@@ -194,8 +201,10 @@ func avvia(seme: int = 1, opz: Dictionary = {}) -> void:
 	for a in motore.agenti:
 		a.aspetto = scegli_aspetto(a)
 	_eventi.clear()
-	_pubblica()
-	_applica_pubblicazione()
+	_anag_sporca = true
+	_pub_letto = _pub_n
+	_consegna(_fotografa())
+	_raccogli()
 	attiva = true
 	if usa_thread:
 		_chiudi = false
@@ -205,9 +214,9 @@ func avvia(seme: int = 1, opz: Dictionary = {}) -> void:
 
 func _ferma_thread() -> void:
 	if _thread:
-		_mx.lock()
+		_mx_pub.lock()
 		_chiudi = true
-		_mx.unlock()
+		_mx_pub.unlock()
 		_sem.post()
 		_thread.wait_to_finish()
 		_thread = null
@@ -224,9 +233,9 @@ func _physics_process(delta: float) -> void:
 		_acc -= n * DT
 		if n > 0:
 			if usa_thread and _thread:
-				_mx.lock()
+				_mx_pub.lock()
 				_dovuti = mini(_dovuti + n, MAX_ARRETRATI)
-				_mx.unlock()
+				_mx_pub.unlock()
 				_sem.post()
 			else:
 				for k in mini(n, MAX_ARRETRATI):
@@ -234,25 +243,45 @@ func _physics_process(delta: float) -> void:
 	_raccogli()
 
 
-## Il lavoro del thread: i passi dovuti, uno dopo l'altro; il lucchetto si prende per ogni persona, così la regia
-## (thread principale) aspetta al più il passo di una persona.
+## La regia prende il motore: chiede al thread di cedere il passo fra una persona e l'altra.
+func _blocca() -> void:
+	_richiesta += 1
+	_mx.lock()
+	_richiesta -= 1
+
+
+func _sblocca() -> void:
+	_mx.unlock()
+
+
+func _cedi() -> void:
+	while _richiesta > 0:
+		OS.delay_usec(50)
+
+
+## Il lavoro del thread: i passi dovuti, uno dopo l'altro. Il lucchetto del motore si prende per ogni persona.
 func _lavora() -> void:
 	while true:
 		_sem.wait()
 		while true:
-			_mx.lock()
+			_mx_pub.lock()
 			if _chiudi:
-				_mx.unlock()
+				_mx_pub.unlock()
 				return
 			if _dovuti <= 0:
-				_mx.unlock()
+				_mx_pub.unlock()
 				break
 			_dovuti -= 1
+			_in_passo = true
+			_mx_pub.unlock()
 			var u0 := Time.get_ticks_usec()
+			_cedi()
+			_mx.lock()
 			motore.inizio_passo(DT)
 			_mx.unlock()
 			var i := 0
 			while true:
+				_cedi()
 				_mx.lock()
 				if i >= motore.agenti.size():
 					_mx.unlock()
@@ -260,45 +289,66 @@ func _lavora() -> void:
 				motore.passo_persona(motore.agenti[i])
 				_mx.unlock()
 				i += 1
+			_cedi()
 			_mx.lock()
 			motore.fine_passo()
-			_pubblica()
-			_misura((Time.get_ticks_usec() - u0) / 1000.0)
+			var foto := _fotografa()
 			_mx.unlock()
+			_consegna(foto, (Time.get_ticks_usec() - u0) / 1000.0)
 
 
 func _passo_intero() -> void:
-	_mx.lock()
+	_blocca()
 	var u0 := Time.get_ticks_usec()
 	motore.passo(DT)
-	_pubblica()
-	_misura((Time.get_ticks_usec() - u0) / 1000.0)
-	_mx.unlock()
+	var foto := _fotografa()
+	_sblocca()
+	_consegna(foto, (Time.get_ticks_usec() - u0) / 1000.0)
 
 
-func _misura(ms: float) -> void:
-	_tempi_passo.append(ms)
-	if _tempi_passo.size() > 20000:
-		_tempi_passo = _tempi_passo.slice(10000)
+## (con _mx_pub) Lascia la fotografia di un passo al thread principale.
+func _consegna(foto: Array, ms: float = -1.0) -> void:
+	_mx_pub.lock()
+	_pub = foto
+	_pub_n += 1
+	_in_passo = false
+	if ms >= 0.0:
+		_tempi_passo.append(ms)
+		if _tempi_passo.size() > 20000:
+			_tempi_passo = _tempi_passo.slice(10000)
+	_mx_pub.unlock()
 
 
 ## Le durate dei passi misurate finora (ms), per le prove di costo; le azzera se `azzera`.
 func tempi_passo(azzera: bool = false) -> PackedFloat64Array:
-	_mx.lock()
+	_mx_pub.lock()
 	var t := _tempi_passo.duplicate()
 	if azzera:
 		_tempi_passo.clear()
-	_mx.unlock()
+	_mx_pub.unlock()
 	return t
 
 
-## Fa correre la simulazione di `secondi` subito (sul thread principale; il thread aspetta).
+## Fa correre la simulazione di `secondi` subito. Col thread acceso glieli passa e aspetta che abbia finito.
 func avanza_subito(secondi: float) -> void:
 	if motore == null:
 		return
 	var n := int(SimMat.arrotonda(secondi / DT))
-	for k in n:
-		_passo_intero()
+	if usa_thread and _thread:
+		_mx_pub.lock()
+		_dovuti += n
+		_mx_pub.unlock()
+		_sem.post()
+		while true:
+			_mx_pub.lock()
+			var finito := _dovuti <= 0 and not _in_passo
+			_mx_pub.unlock()
+			if finito:
+				break
+			OS.delay_usec(200)
+	else:
+		for k in n:
+			_passo_intero()
 	_raccogli()
 
 
@@ -324,12 +374,12 @@ func _imposta_spm(v: float) -> void:
 	if motore == null:
 		_spm = v
 		return
-	_mx.lock()
+	_blocca()
 	var m := motore.minuto()
 	motore.spm = v
 	motore.inizio = m - motore.t / v
 	_spm = v
-	_mx.unlock()
+	_sblocca()
 
 
 func fascia() -> Dictionary:
@@ -338,13 +388,24 @@ func fascia() -> Dictionary:
 
 # ================================================================================================ pubblicazione
 
-## (thread della simulazione, con il lucchetto) Fotografa lo stato di tutti in una lista nuova.
-func _pubblica() -> void:
+## (con _mx) Fotografa lo stato di tutti in una lista nuova: [t, minuto, spm, persone, anagrafe o null].
+func _fotografa() -> Array:
 	var lista := []
 	for a in motore.agenti:
 		lista.append(_stato_persona(a))
-	_pub = [motore.t, motore.minuto(), motore.spm, lista]
-	_pub_n += 1
+	_mx_pub.lock()
+	var sporca := _anag_sporca
+	_anag_sporca = false
+	_mx_pub.unlock()
+	var anag: Variant = null
+	if sporca:
+		var l := []
+		for a in motore.agenti:
+			if a.aspetto == "":
+				a.aspetto = scegli_aspetto(a)
+			l.append({"id": a.idn, "codice": a.codice, "tipo": a.tipo, "nome": a.nome, "ruolo": a.ruolo, "aspetto": a.aspetto})
+		anag = l
+	return [motore.t, motore.minuto(), motore.spm, lista, anag]
 
 
 func _stato_persona(a: SimPersona) -> Array:
@@ -397,11 +458,14 @@ static func posa_di(a: SimPersona, andatura: int) -> String:
 
 ## (thread principale) Prende l'ultima fotografia e gli eventi, aggiorna persone ed emette i segnali.
 func _raccogli() -> void:
-	_mx.lock()
+	_mx_pub.lock()
 	var ev := _eventi
 	_eventi = []
-	var nuovo := _pub_n != _pub_letto
-	_mx.unlock()
+	var pub: Array = _pub if _pub_n != _pub_letto else []
+	_pub_letto = _pub_n
+	_mx_pub.unlock()
+	if not pub.is_empty():
+		_applica_pubblicazione(pub)
 	for e in ev:
 		match e[0]:
 			"registro":
@@ -410,36 +474,24 @@ func _raccogli() -> void:
 				ordine_finito.emit(e[1], e[2])
 			"segnale":
 				ordine_segnale.emit(e[1], e[2], e[3])
-			"anagrafe":
-				_anagrafe_cambiata = true
-	if nuovo:
-		_applica_pubblicazione()
 
 
+## Dai segnali del motore (qualunque thread): in coda, li emette il thread principale.
 func _accoda(e: Array) -> void:
-	_mx.lock()
-	_eventi.append(e)
-	_mx.unlock()
+	_mx_pub.lock()
+	if e[0] == "anagrafe":
+		_anag_sporca = true
+	else:
+		_eventi.append(e)
+	_mx_pub.unlock()
 
 
-func _applica_pubblicazione() -> void:
-	_mx.lock()
-	var pub := _pub
-	_pub_letto = _pub_n
-	var anag_nuova := _anagrafe_cambiata or _anagrafe.size() != motore.agenti.size()
-	var anag := []
-	if anag_nuova:
-		for a in motore.agenti:
-			if a.aspetto == "":
-				a.aspetto = scegli_aspetto(a)
-			anag.append({"id": a.idn, "codice": a.codice, "tipo": a.tipo, "nome": a.nome, "ruolo": a.ruolo, "aspetto": a.aspetto})
-	_anagrafe_cambiata = false
-	_mx.unlock()
-	if anag_nuova:
-		_imposta_anagrafe(anag)
+func _applica_pubblicazione(pub: Array) -> void:
+	if pub[4] != null:
+		_imposta_anagrafe(pub[4])
 		var rete := _rete()
 		if rete and rete.has_method("imposta_stato"):
-			rete.imposta_stato("sim/anagrafe", anag)
+			rete.imposta_stato("sim/anagrafe", pub[4])
 	_t = pub[0]
 	_minuto = pub[1]
 	_spm = pub[2]
@@ -564,7 +616,9 @@ static var _modelli: PackedStringArray = []
 static func modelli() -> PackedStringArray:
 	if _modelli.is_empty():
 		var nomi := {}
-		for f in DirAccess.get_files_at("res://modelli/personaggi/"):
+		var cartella := "res://modelli/personaggi/"
+		var file := DirAccess.get_files_at(cartella) if DirAccess.dir_exists_absolute(cartella) else PackedStringArray()
+		for f in file:
 			var n := f.trim_suffix(".remap").trim_suffix(".import")
 			if n.ends_with(".glb") or n.ends_with(".tscn") or n.ends_with(".scn"):
 				nomi[n.get_basename()] = true
@@ -615,14 +669,14 @@ func _p(id: int) -> SimPersona:
 func rumore(piano: String, x: float, y: float, tipo: String = "lattina") -> Dictionary:
 	if motore == null:
 		return {}
-	_mx.lock()
+	_blocca()
 	var ev := motore.rumore(piano, x, y, tipo)
 	var ids := []
 	for c in ev["sentito"]:
 		var a := motore.persona_codice(c)
 		if a:
 			ids.append(a.idn)
-	_mx.unlock()
+	_sblocca()
 	_raccogli()
 	return {"nome": ev["nome"], "sentito": ids}
 
@@ -630,7 +684,7 @@ func rumore(piano: String, x: float, y: float, tipo: String = "lattina") -> Dict
 func aggiungi_persona(def: Dictionary) -> int:
 	if motore == null:
 		return -1
-	_mx.lock()
+	_blocca()
 	var tipo: String = def.get("tipo", "civile")
 	var codice: String = def.get("codice", "")
 	if codice == "":
@@ -655,26 +709,26 @@ func aggiungi_persona(def: Dictionary) -> int:
 		motore.installa(a, {"chiave": "resta", "nome": "Resta dov'è", "crea": func(): return SimComportamenti.Resta.new({})})
 	else:
 		motore.installa(a, motore.attesa(a))
-	_mx.unlock()
+	_sblocca()
 	return a.idn
 
 
 func togli_persona(id: int) -> void:
-	_mx.lock()
+	_blocca()
 	var a := _p(id)
 	if a:
 		for b in a.stack:
 			b.termina(motore, a)
 		a.stack.clear()
 		motore.rimuovi(a)
-	_mx.unlock()
+	_sblocca()
 
 
 func ordina(id: int, passi: Array, priorita: int = 5, etichetta: String = "ordine") -> bool:
-	_mx.lock()
+	_blocca()
 	var a := _p(id)
 	if a == null or a.via:
-		_mx.unlock()
+		_sblocca()
 		return false
 	var b := SimLivello.new(SimComportamenti.Ordine.new(passi.duplicate(true)))
 	b.nome = "ordine"
@@ -684,15 +738,15 @@ func ordina(id: int, passi: Array, priorita: int = 5, etichetta: String = "ordin
 	b.reagisce = false
 	b.ordine = true
 	motore.ordina(a, b)
-	_mx.unlock()
+	_sblocca()
 	return true
 
 
 func annulla_ordine(id: int, etichetta: String = "") -> bool:
-	_mx.lock()
+	_blocca()
 	var a := _p(id)
 	var ok := a != null and motore.annulla(a, etichetta)
-	_mx.unlock()
+	_sblocca()
 	_raccogli()
 	return ok
 
@@ -728,14 +782,14 @@ func vede(id: int, piano: String, x: float, y: float) -> bool:
 func percorso(piano: String, x1: float, y1: float, piano2: String, x2: float, y2: float, profilo: String = "agente") -> Array:
 	if motore == null:
 		return []
-	_mx.lock()
+	_blocca()
 	var a := SimPersona.new()
 	a.profilo = profilo
 	a.piano = piano
 	a.x = x1
 	a.y = y1
 	var r := motore.pianifica(a, {"piano": piano2, "x": x2, "y": y2})
-	_mx.unlock()
+	_sblocca()
 	var out := []
 	if r == null:
 		return out
@@ -752,9 +806,9 @@ func percorso(piano: String, x1: float, y1: float, piano2: String, x2: float, y2
 func chiudi_passaggio(piano: String, x: float, y: float, w: float, h: float, chiuso: bool, profili: Array = PROFILI_CAMMINO) -> void:
 	if motore == null:
 		return
-	_mx.lock()
+	_blocca()
 	motore.chiudi_passaggio(piano, x, y, w, h, chiuso, profili)
-	_mx.unlock()
+	_sblocca()
 
 
 ## Come chiudi_passaggio, per una porta di Edificio: id "<piano>:<indice in aperture>".
@@ -771,7 +825,7 @@ func chiudi_porta(id_porta: String, chiusa: bool, profili: Array = PROFILI_CAMMI
 
 
 func stendi(id: int, secondi: float = 0.0) -> void:
-	_mx.lock()
+	_blocca()
 	var a := _p(id)
 	if a:
 		var b := SimLivello.new(SimComportamenti.Steso.new(secondi))
@@ -781,11 +835,11 @@ func stendi(id: int, secondi: float = 0.0) -> void:
 		b.prio = 9
 		b.reagisce = false
 		motore.ordina(a, b)
-	_mx.unlock()
+	_sblocca()
 
 
 func rialza(id: int) -> void:
-	_mx.lock()
+	_blocca()
 	var a := _p(id)
 	if a:
 		for b in a.stack:
@@ -796,58 +850,58 @@ func rialza(id: int) -> void:
 		for b in a.ordini_in_attesa.duplicate():
 			if b.nome == "steso":
 				a.ordini_in_attesa.erase(b)
-	_mx.unlock()
+	_sblocca()
 
 
 func imposta_orario(id: int, orario: Array) -> void:
-	_mx.lock()
+	_blocca()
 	var a := _p(id)
 	if a:
 		if not a.dati.has("_orario_originale"):
 			a.dati["_orario_originale"] = a.dati.get("orario", []).duplicate(true)
 		a.dati["orario"] = orario.duplicate(true)
-	_mx.unlock()
+	_sblocca()
 
 
 func aggiungi_orario(id: int, voce: Dictionary) -> void:
-	_mx.lock()
+	_blocca()
 	var a := _p(id)
 	var o: Array = a.dati.get("orario", []).duplicate(true) if a else []
-	_mx.unlock()
+	_sblocca()
 	if a:
 		o.push_front(voce.duplicate(true))
 		imposta_orario(id, o)
 
 
 func ripristina_orario(id: int) -> void:
-	_mx.lock()
+	_blocca()
 	var a := _p(id)
 	if a and a.dati.has("_orario_originale"):
 		a.dati["orario"] = a.dati["_orario_originale"]
 		a.dati.erase("_orario_originale")
-	_mx.unlock()
+	_sblocca()
 
 
 func scorta(nome: String) -> float:
 	if motore == null:
 		return 0.0
-	_mx.lock()
+	_blocca()
 	var v := float(motore.scorte.get(nome, 0))
-	_mx.unlock()
+	_sblocca()
 	return v
 
 
 func imposta_scorta(nome: String, valore: float) -> void:
 	if motore == null:
 		return
-	_mx.lock()
+	_blocca()
 	motore.scorte[nome] = valore
-	_mx.unlock()
+	_sblocca()
 
 
 func descrivi(id: int) -> Dictionary:
-	_mx.lock()
+	_blocca()
 	var a := _p(id)
 	var d := motore.descrivi(a) if a else {}
-	_mx.unlock()
+	_sblocca()
 	return d

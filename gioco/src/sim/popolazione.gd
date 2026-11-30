@@ -21,6 +21,7 @@ var _tasso := 1.0            # secondi di simulazione per secondo reale (stimato
 var _ultimo_t := -1.0
 var _ultimo_reale := 0.0
 var _edificio: Node = null
+var solo_piano := ""          # se non è vuoto mostra solo chi sta su quel piano (vista dall'alto, debug)
 var _sim: Node
 var _mondo: Node
 
@@ -126,6 +127,8 @@ func _disegna(t: float) -> void:
 		if b[0] > a[0]:
 			u = clampf((t - a[0]) / (b[0] - a[0]), 0.0, 1.0)
 		var vis: bool = a[7] if u < 0.5 else b[7]
+		if solo_piano != "" and (a[1] if u < 0.5 else b[1]) != solo_piano and a[8] == "":
+			vis = false
 		c.visible = vis
 		if not vis:
 			continue

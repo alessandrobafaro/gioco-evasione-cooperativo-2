@@ -738,6 +738,9 @@ class Aria extends SimCompito:
 		return chiama(EseguiPassi.new(att["passi"], ctx), 2)
 
 
+## basket(ctx): in campo ci si muove in linea retta verso il punto scelto da tick_basket, senza percorsi.
+## Difetto del JS, riportato com'è: se la strada per il campo non c'è (porta del cortile chiusa) la persona entra in
+## partita lo stesso e attraversa i muri per raggiungere il suo punto. Con M.correzioni rinuncia alla partita.
 class Basket extends SimCompito:
 	var ctx: Dictionary
 	var in_campo := false
@@ -754,6 +757,8 @@ class Basket extends SimCompito:
 			var y: float = campo[1] + 0.8 + M.caso() * (campo[3] - 1.6)
 			return chiama(Vai.new(SimComportamenti.dest("pt", x, y)), 1)
 		if pc == 1:
+			if M.correzioni and not ricevuto:
+				return fine()
 			B["giocatori"].append(a)
 			a.squadra = B["prossimo"] % 2
 			B["prossimo"] += 1
@@ -1497,6 +1502,8 @@ class Ordine extends SimCompito:
 	var passi: Array
 	var i := 0
 	var legati := {}          # idn → SimCompito (Portato o Accompagnato) delle persone portate o accompagnate
+	var desc_prima := ""      # finito l'ordine si rimettono testo e posa di prima
+	var anim_prima := ""
 
 	func _init(p: Array) -> void:
 		passi = p
@@ -1504,6 +1511,8 @@ class Ordine extends SimCompito:
 	func passo(M: SimMotore, a: SimPersona, b: SimLivello) -> int:
 		if pc == 0:
 			pc = 1
+			desc_prima = a.desc
+			anim_prima = a.anim
 			if a.fuori_scena:
 				a.fuori_scena = false
 				a.visibile = a.transito == null
@@ -1598,6 +1607,9 @@ class Ordine extends SimCompito:
 
 	func chiudi(_M: SimMotore, a: SimPersona) -> void:
 		_lascia(a, -1, "fermo")
+		if pc != 0:
+			a.desc = desc_prima
+			a.anim = anim_prima
 
 
 ## Aspetta finché il tempo della simulazione non arriva a un certo minuto (assoluto, dalla mezzanotte del primo giorno).
