@@ -328,6 +328,13 @@ func _ferma_thread() -> void:
 		_thread = null
 
 
+## Ferma la simulazione (fine della partita, ritorno al menu): chiude il thread e lascia `persone` com'è.
+## Per ripartire: avvia().
+func ferma() -> void:
+	_ferma_thread()
+	attiva = false
+
+
 func _physics_process(delta: float) -> void:
 	if not _sono_server():
 		return
