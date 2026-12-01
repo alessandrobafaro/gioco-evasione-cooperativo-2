@@ -10,7 +10,8 @@ extends Node
 ##
 ## Uso:  strumenti/prova.sh res://test/collaudo/prova_a_piedi.tscn        (esce con 0 se arriva alla vittoria)
 ##       strumenti/foto.sh  res://test/collaudo/prova_a_piedi.tscn        (in più qualche fotografia, foto/piedi_*.png)
-## Per mettere a punto: -- --fino <fase> (si ferma dopo quella fase). Fasi: leva, essiccatoio, tecnico, infermeria,
+## Per mettere a punto: -- --fino <fase> (si ferma dopo quella fase), -- --da <fase> (prepara lo stato con spostamenti
+## di colpo: NON è la prova a piedi, serve solo a provare un pezzo). Fasi: leva, essiccatoio, tecnico, infermeria,
 ## indizi, dose, botola, fuga.
 
 const Attrezzi := preload("res://test/via1/attrezzi.gd")
@@ -46,8 +47,12 @@ func _ready() -> void:
 	var fino := FASI.size() - 1
 	if "--fino" in args:
 		fino = FASI.find(args[args.find("--fino") + 1])
+	var da := 0
+	if "--da" in args:
+		da = FASI.find(args[args.find("--da") + 1])
+		await _prepara(FASI[da])
 	_partenza()
-	for i in range(0, fino + 1):
+	for i in range(da, fino + 1):
 		if not Gioco.giornata.in_corso():
 			att.ok(false, "la giornata è finita prima della fase «%s»: %s" % [FASI[i], Gioco.giornata.esito()])
 			break
@@ -146,6 +151,51 @@ func _stampa_registro() -> void:
 		var r: Dictionary = registro[n]
 		print("%2d | %s | %s | %s–%s | %.0f s (%.1f min) | %.0f | %s | %s | %s" % [n, r["chi"], r["da"], r["ora_da"], r["ora_a"],
 			float(r["a_piedi"]), float(r["a_piedi"]) / Regole.SECONDI_PER_MINUTO, float(r["metri"]), r["visto"], r["esito"], r["note"]])
+
+
+## SOLO PER METTERE A PUNTO (-- --da <fase>): prepara lo stato e mette i personaggi (di colpo) dove sarebbero dopo le
+## fasi prima, all'ora a cui la prova intera ci arriva. La prova vera parte dall'inizio, senza --da.
+func _prepara(fase: String) -> void:
+	var o: Node = Gioco.oggetti
+	var i := FASI.find(fase)
+	att.nota("MESSA A PUNTO: preparo lo stato per cominciare da «%s» (spostamenti di colpo)" % fase)
+	var ora: String = ["06:50", "07:35", "08:00", "08:50", "09:40", "10:20", "12:40", "13:10"][i]
+	if i > FASI.find("leva"):
+		o.sposta("piede_di_porco", {"a": "dentro", "in": "scivolo_carrello_arrivo"})
+		o.sposta("fermaporta", {"a": "dentro", "in": "scivolo_carrello_arrivo"})
+		await att.metti("C", "pt", 14.6, 37.05, 270.0)
+		await att.metti("D", "pt", 8.35, 11.3, 0.0)
+	if i > FASI.find("essiccatoio"):
+		o.sposta("piede_di_porco", {"a": "dentro", "in": "lavanderia_essiccatoio_3"})
+		o.sposta("fermaporta", {"a": "tasca", "chi": "B"})
+		await att.metti("A", "s", 6.0, 21.85, 90.0)
+		await att.metti("B", "s", 8.85, 9.55, 90.0)
+	if i > FASI.find("tecnico"):
+		o.sposta("fermaporta", {"a": "porta", "porta": "s:7"})
+		await att.metti("A", "s", 11.8, 12.0, 90.0)
+		await att.metti("B", "s", 11.9, 12.5, 90.0)
+	if i > FASI.find("infermeria"):
+		o.sposta("lassativo", {"a": "tasca", "chi": "D"})
+		await att.metti("D", "pt", 42.2, 17.2, 90.0)
+		await att.metti("C", "pt", 20.0, 6.0, 0.0)
+	if i > FASI.find("indizi"):
+		Gioco.taccuino.scopri("portiere_vegano", "D")
+		Gioco.taccuino.scopri("frigo_ristoro", "D")
+		await att.metti("D", "pt", 45.3, 35.7, 0.0)
+	if i > FASI.find("dose"):
+		o.sposta("lassativo", {"a": "nessuno"})
+		Rete.imposta_stato("via1/dose", "pranzo_tofu")
+		await att.metti("D", "pt", 30.0, 6.0, 180.0)
+	if i > FASI.find("botola"):
+		Rete.imposta_stato("via1/botola", "forzata")
+		Gioco.porte.sblocca("s:botola")
+		o.sposta("piede_di_porco", {"a": "terra", "pos": Mondo.a_mondo("s", 7.0, 35.0, 0.0), "rot": 0.0})
+		await att.metti("A", "s", 7.6, 35.2, 0.0)
+	if ora != "06:50":
+		Sim.avvia(Rete.seme if Rete.seme != 0 else 1, {"ora": ora})
+		Sim.secondi_per_minuto = Regole.SECONDI_PER_MINUTO
+		via.call("_sposta_pattuglia_sotterraneo")
+	await att.reale(1.0)
 
 
 func _partenza() -> void:

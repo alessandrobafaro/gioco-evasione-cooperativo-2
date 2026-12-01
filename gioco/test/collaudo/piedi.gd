@@ -121,7 +121,7 @@ func _dritto_per_le_porte(piano: String, punti: Array) -> Array:
 		var a: Vector2 = punti[i]
 		var b: Vector2 = punti[i + 1]
 		var attraversate := []
-		for pr in porte_sul_cammino([piano], [a, b]):
+		for pr in porte_sul_cammino([piano], [a, b], 0.8):
 			var porta: Porta = Gioco.edificio().porta(String(pr["id"]))
 			var ap: Dictionary = _apertura(String(pr["id"]))
 			var n := Vector2(0, 1) if ap["ax"] == "h" else Vector2(1, 0)
@@ -152,7 +152,7 @@ func _ingombro(id: String) -> Rect2:
 
 ## Le porte sul cammino di una spezzata (sui piani dati): [{ id, s: metri dall'inizio }], in ordine. Una porta è sul
 ## cammino se la spezzata attraversa il suo muro dentro il vano (le aperture di piante.json: asse, quota, da, a).
-func porte_sul_cammino(piani: Array, punti: Array) -> Array:
+func porte_sul_cammino(piani: Array, punti: Array, margine: float = 0.05) -> Array:
 	var out := []
 	var e := Gioco.edificio()
 	for id in e.porte():
@@ -164,8 +164,8 @@ func porte_sul_cammino(piani: Array, punti: Array) -> Array:
 			continue
 		var ap: Dictionary = Mondo.piante["piani"][porta.piano]["aperture"][int(parti[1])]
 		var c := float(ap["c"])
-		var lo := minf(float(ap["a"]), float(ap["b"])) - 0.05
-		var hi := maxf(float(ap["a"]), float(ap["b"])) + 0.05
+		var lo := minf(float(ap["a"]), float(ap["b"])) - margine
+		var hi := maxf(float(ap["a"]), float(ap["b"])) + margine
 		var s := 0.0
 		for i in range(punti.size() - 1):
 			var a: Vector2 = punti[i]
