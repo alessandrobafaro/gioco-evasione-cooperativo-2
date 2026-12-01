@@ -32,14 +32,18 @@ const PREDEFINITE := {
 ## contorni: 2 pieni, 1 leggeri (meno campioni), 0 niente; ombre: 2 sole con due fasce fino a 30 m, 1 una fascia fino
 ## a 20 m, 0 niente (nel renderer compatibility il sole non ha mai ombre); msaa: Viewport.MSAA (2 = 4×, quello che
 ## il progetto aveva già);
-## fxaa: antialiasing a schermo (economico); scala: risoluzione della scena 3D; lod: soglia dei livelli di dettaglio
-## (più alta = gli oggetti lontani si semplificano prima).
+## fxaa: antialiasing a schermo (economico; nel renderer Compatibility non c'è: lì al suo posto l'MSAA 2×, vedi
+## MSAA_INVECE_DI_FXAA); scala: risoluzione della scena 3D; lod: soglia dei livelli di dettaglio (più alta = gli oggetti
+## lontani si semplificano prima).
 const QUALITA := {
 	"alta": {"contorni": 2, "ombre": 2, "msaa": 2, "fxaa": false, "scala": 1.0, "lod": 1.0},
 	"media": {"contorni": 1, "ombre": 1, "msaa": 0, "fxaa": true, "scala": 0.85, "lod": 1.5},
 	"bassa": {"contorni": 0, "ombre": 0, "msaa": 0, "fxaa": false, "scala": 0.7, "lod": 3.0},
 }
 const NOMI_QUALITA := {"alta": "Alta", "media": "Media", "bassa": "Bassa"}
+## L'antialiasing a schermo (FXAA) c'è solo nei renderer Forward+ e Mobile: chiederlo nel Compatibility fa scrivere a
+## Godot un avviso e non fa niente. Lì una qualità con l'FXAA prende invece questo MSAA (che il Compatibility ha).
+const MSAA_INVECE_DI_FXAA := Viewport.MSAA_2X
 
 ## Il file dove si salvano (le prove ne usano un altro).
 var file := FILE
@@ -141,8 +145,13 @@ func _applica_qualita() -> void:
 	var q := qualita()
 	var vp := get_viewport() if is_inside_tree() else null
 	if vp:
-		vp.msaa_3d = int(q["msaa"]) as Viewport.MSAA
-		vp.screen_space_aa = Viewport.SCREEN_SPACE_AA_FXAA if bool(q["fxaa"]) else Viewport.SCREEN_SPACE_AA_DISABLED
+		var msaa := int(q["msaa"])
+		var fxaa := bool(q["fxaa"])
+		if fxaa and _compatibility():
+			fxaa = false
+			msaa = maxi(msaa, MSAA_INVECE_DI_FXAA)
+		vp.msaa_3d = msaa as Viewport.MSAA
+		vp.screen_space_aa = Viewport.SCREEN_SPACE_AA_FXAA if fxaa else Viewport.SCREEN_SPACE_AA_DISABLED
 		var scala := float(valore("scala_3d"))
 		vp.scaling_3d_scale = scala if scala > 0.0 else float(q["scala"])
 		# FSR (più nitido della bilineare) c'è solo nei renderer Forward+ e Mobile

@@ -37,9 +37,13 @@ func _ready() -> void:
 
 	# ---- le tre qualità
 	o.imposta("qualita", "media", false)
-	ok(vp.msaa_3d == Viewport.MSAA_DISABLED and vp.screen_space_aa == Viewport.SCREEN_SPACE_AA_FXAA and is_equal_approx(vp.scaling_3d_scale, 0.85)
+	# nel renderer Compatibility l'FXAA non c'è: lì la qualità media prende l'MSAA 2× (Opzioni.MSAA_INVECE_DI_FXAA)
+	var compat := RenderingServer.get_current_rendering_method() == "gl_compatibility"
+	var aa_media := (vp.msaa_3d == Opzioni.MSAA_INVECE_DI_FXAA and vp.screen_space_aa == Viewport.SCREEN_SPACE_AA_DISABLED) if compat \
+		else (vp.msaa_3d == Viewport.MSAA_DISABLED and vp.screen_space_aa == Viewport.SCREEN_SPACE_AA_FXAA)
+	ok(aa_media and is_equal_approx(vp.scaling_3d_scale, 0.85)
 		and Stile.livello_contorni() == 1 and Stile.livello_ombre() == 1 and is_equal_approx(vp.mesh_lod_threshold, 1.5),
-		"media: FXAA, scala 0,85, contorni leggeri, ombre a una fascia, dettaglio 1,5")
+		"media: %s, scala 0,85, contorni leggeri, ombre a una fascia, dettaglio 1,5" % ("MSAA 2× (Compatibility: l'FXAA non c'è)" if compat else "FXAA"))
 	var sole: DirectionalLight3D = Stile.sole()
 	add_child(sole)
 	ok(sole.directional_shadow_mode == DirectionalLight3D.SHADOW_ORTHOGONAL and is_equal_approx(sole.directional_shadow_max_distance, 20.0),
