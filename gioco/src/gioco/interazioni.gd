@@ -32,7 +32,7 @@ extends Node
 ##   raggio: float               (Regole.DISTANZA_INTERAZIONE)
 ##   vista: bool (true)          serve la linea di vista dagli occhi (strato «vista»: muri pieni e porte chiuse)
 ##   visibile: Callable(chi) -> bool      l'interagibile c'è solo se…      solo: ["C"]: solo per questi personaggi
-##   priorita: int (0)           a parità di posizione vince la priorità più alta (la via può coprire quelli generici)
+##   priorita: float (0)         a parità di posizione vince la priorità più alta (la via può coprire quelli generici)
 ##   evidenzia: Node3D | Callable() -> Node3D | false      che cosa si illumina (predefinito: il nodo)
 ##   leggi: { titolo, testo, azione: "Leggi" }             un'azione che mostra un testo a schermo (cartelli, targhe)
 ##   frasi: { chi: "Il portiere", frasi: [..], azione: "Parla", a_tutti: false }   una frase per volta, a turno (in ordine,
@@ -229,11 +229,11 @@ func _punto(ia: Dictionary, pid: int, da: Vector3) -> Vector3:
 	elif ia.has("giocatore"):
 		var g := Gioco.giocatore(String(ia["giocatore"]))
 		if g and g.is_inside_tree():
-			p = g.global_position + Vector3.UP * (0.7 if g.accovacciato else 1.15)
+			p = g.global_position + Vector3.UP * g.altezza_petto()
 	elif pid >= 0:
 		var c := _corpo_persona(pid)
 		if c and c.visible:
-			p = c.global_position + Vector3.UP * 1.15
+			p = c.global_position + Vector3.UP * Giocatore.PETTO      # il petto delle persone: la statura è la stessa
 	else:
 		var n := _nodo(ia)
 		if n and n.is_inside_tree():
@@ -315,7 +315,7 @@ func _si_vede(da: Vector3, a: Vector3, bersaglio: Node, porta_id: String = "") -
 
 ## Chi gioca su questo computer: il suo personaggio sceglie che cosa è a tiro.
 func _cerca(g: Giocatore, chi: String) -> Dictionary:
-	var origine := g.global_position + Vector3.UP * (0.6 if g.accovacciato else 1.0)
+	var origine := g.global_position + Vector3.UP * g.altezza_mani()
 	var occhi := g.global_position + Vector3.UP * g.altezza_occhi()
 	var avanti := g.punto_davanti(0.8) - origine
 	var av := Vector2(avanti.x, avanti.z).normalized()
@@ -524,7 +524,7 @@ func _valida(chi: String, id: String, a: int, peer: int) -> Dictionary:
 	var g := Gioco.giocatore(chi)
 	if g == null or not g.is_inside_tree():
 		return {"motivo": "Non c'è il personaggio."}
-	var origine := g.global_position + Vector3.UP * (0.6 if g.accovacciato else 1.0)
+	var origine := g.global_position + Vector3.UP * g.altezza_mani()
 	var t := _punto(ia, pid, origine)
 	if t == Vector3.INF or origine.distance_to(t) > float(ia.get("raggio", Regole.DISTANZA_INTERAZIONE)) + TOLLERANZA:
 		return {"motivo": "Sei troppo lontano."}

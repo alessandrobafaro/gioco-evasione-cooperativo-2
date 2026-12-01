@@ -8,7 +8,8 @@ extends Control
 
 const Tema := preload("res://src/ui/menu/tema_menu.gd")
 const DISTANZA_MAX := 40.0
-const SOPRA := 2.05                   # metri sopra i piedi
+const SOPRA := 2.05 * Giocatore.STATURA        # metri sopra i piedi: poco sopra la testa (Mondo.SCALA_PERSONE)
+const SPALLE := 1.5 * Giocatore.STATURA        # il punto del corpo che si guarda per i muri in mezzo
 const COLORI := {"A": Color("e05a4a"), "B": Color("e9c24a"), "C": Color("5fa8e0"), "D": Color("6cc46f")}
 
 var _grassetto: FontVariation
@@ -38,7 +39,7 @@ func _controlla_muri() -> void:
 		return
 	var spazio := cam.get_world_3d().direct_space_state
 	for g in Gioco.giocatori():
-		var q := PhysicsRayQueryParameters3D.create(cam.global_position, g.global_position + Vector3.UP * 1.5, Mondo.STRATO_VISTA)
+		var q := PhysicsRayQueryParameters3D.create(cam.global_position, g.global_position + Vector3.UP * SPALLE, Mondo.STRATO_VISTA)
 		_vista[g.personaggio] = not spazio.intersect_ray(q).is_empty()
 
 

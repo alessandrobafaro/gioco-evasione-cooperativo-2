@@ -12,6 +12,12 @@ const ALTEZZA_MURO := 3.2       # altezza netta delle stanze; i 30 cm che restan
 const SPESSORE_SOLAIO := 0.3
 const LARGHEZZA := 54.0
 const PROFONDITA := 44.0
+## La statura delle persone rispetto ai modelli: TUTTI i corpi (detenuti, agenti, personale e i quattro giocatori)
+## sono disegnati e misurati per SCALA_PERSONE volte la misura dei loro modelli; edificio, arredi e oggetti restano
+## 1:1. È l'unico numero da ritoccare: ne derivano l'aspetto (Personaggio), la capsula, gli occhi, le mani e la
+## telecamera del giocatore, la quota di chi siede o è sdraiato (Popolazione), i nomi sopra la testa e le misure delle
+## prove (vedi ARCHITETTURA.md, «La statura delle persone»). Le velocità e le regole non cambiano.
+const SCALA_PERSONE := 0.82
 
 # strati di collisione 3D (i nomi sono anche in project.godot)
 const STRATO_MONDO := 1         # muri, pavimenti, arredi fissi

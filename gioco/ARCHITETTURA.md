@@ -23,9 +23,11 @@ modifica a piante, routine o modelli. `node strumenti/routine/prova.js` deve con
   delle routine, e sono quelle che si usano nei dati e nella simulazione.
 - **In Godot**: `X = x`, `Z = y`, `Y` = quota. Pavimenti a −3,5 / 0 / +3,5 / +7,0 m. Il tetto basso dell'Ala B
   (zona `roof-lo` della pianta `p1`) è all'aperto alla quota del primo piano. Scala **1:1**: niente ingrandimenti.
+  Fanno eccezione le **persone**, tutte rimpicciolite dello stesso fattore `Mondo.SCALA_PERSONE` (vedi «La statura
+  delle persone»).
 - Le conversioni stanno nell'autoload **`Mondo`** (`src/nucleo/mondo.gd`): `a_mondo(piano, x, y)`, `a_pianta(v3)`,
   `piano_di(quota)`, `rot_y(gradi)`, `stanza(piano, x, y)`, `pianta(piano)`, e le costanti (`QUOTA`, `ALTEZZA_MURO`,
-  gli strati di collisione `STRATO_*`).
+  `SCALA_PERSONE`, gli strati di collisione `STRATO_*`).
 - **Modelli**: fatti in Blender con il davanti verso −Y e Z in alto; nel `.glb` importato da Godot il davanti è
   **+Z** e l'alto è +Y. L'origine è a terra al centro dell'ingombro (oggetti a muro: sul muro). Vedi `asset/blender/STILE.md`.
   Un nodo di gioco ha invece il davanti verso **−Z** (convenzione di Godot): chi istanzia un modello lo gira di conseguenza.
@@ -170,6 +172,8 @@ aggiunto un modello: `godot --headless -s ../strumenti/arredi/misura-modelli.gd`
   le parti mobili (ante, cassetti, leve, volantini) restano nodi figli con il nome che hanno nel modello.
 - `trova(id)`, `con_etichetta(etichetta)`, `mostra_piano(piano, si)`. I **punti segnati** (`Arredi/Punti`, `Marker3D`,
   gruppo `"arredi_punti"`) si trovano allo stesso modo.
+- `quota_appoggio(piano, x, y, da, a)`: la superficie di arredo più alta sotto un punto (sui triangoli dei modelli),
+  fra `da` e `a` metri sopra il pavimento; NAN se non c'è niente. La usa Popolazione per sedili e materassi.
 - Gli arredi della via 1 hanno l'etichetta `via1`: `officina_pannello_attrezzi`, `officina_sagoma_piede_di_porco`,
   `biancheria_carrello_1`, `scivolo_carrello_arrivo`, `lavanderia_essiccatoio_1..3`, `lavanderia_carrello_1..3`,
   `lavanderia_bacheca`, `lavanderia_foglio_guasti`, `contatori_saracinesca`, `centrale_caldaia_1..2`,
@@ -207,6 +211,10 @@ andatura: 0|1|2, posa (un nome di Personaggio.ANIMAZIONI), visibile, attivita }`
 `imposta_scorta`, `aggiungi_ostacoli(piano, rettangoli)`.
 
 `Popolazione` (su ogni computer) tiene un `Personaggio` per ogni persona visibile e lo muove fra un'istantanea e l'altra.
+La simulazione dà solo il punto a terra: Popolazione alza chi è seduto fino al sedile vero e chi è sdraiato fino al
+materasso (`Arredi.quota_appoggio`, `Personaggio.alzata_per`); dei due punti `letti` di una cella, quello verso i piedi
+del letto è il letto di sopra del letto a castello; chi «lavora» dove c'è uno sgabello alto (i banchi dell'officina) ci
+lavora seduto sopra (`scrivi_seduto`). È solo l'aspetto: posizioni e pose della simulazione non cambiano.
 
 ### `personaggi` — `scene/personaggio.tscn`, `src/personaggi/personaggio.gd` (`class_name Personaggio`)
 
@@ -214,12 +222,19 @@ andatura: 0|1|2, posa (un nome di Personaggio.ANIMAZIONI), visibile, attivita }`
 Si rifà con `python3 asset/blender/esporta_personaggi.py`.
 
 ```gdscript
-const ASPETTI, ANIMAZIONI, AZIONI, VELOCITA_A_TERRA
+const ASPETTI, ANIMAZIONI, AZIONI, VELOCITA_A_TERRA, SCALA_PERSONE, SEDILE, POSE_SEDUTE, POSE_SDRAIATE
 signal animazione_finita(nome)
 func imposta_aspetto(nome);  func imposta_animazione(nome, velocita := 1.0);  func imposta_andatura(nome, m_al_s)
-func mano() -> Node3D        # +Y verso il pollice, −Z verso la punta delle dita
-func punto_portato() -> Node3D;  func altezza() -> float;  func scala() -> float
+func mano() -> Node3D        # +Y verso il pollice, −Z verso la punta delle dita; scala 1 nel mondo
+func punto_portato() -> Node3D;  func altezza() -> float   # altezza nel mondo (misura del modello × SCALA_PERSONE)
+func scala() -> float        # scala delle animazioni (motion_scale);  scala_mondo() = scala() × SCALA_PERSONE
+func alzata_per(posa, quota) -> float   # di quanto alzare il nodo per stare su un sedile / un materasso a `quota`
 ```
+
+Il figlio «Modello» ha la scala `SCALA_PERSONE` (il nodo resta a 1: chi lo mette a posto con `global_transform` non
+tocca la statura). Il modificatore dello scheletro `src/personaggi/mani.gd` porta i polsi delle pose che toccano il
+mondo (`lavora_in_piedi`, `spingi`, `spingi_fermo`) dove li mette il personaggio di riferimento da 1,75 m: sul banco,
+sul manico del carrello.
 
 Aspetti: `M1_<Rosso|Giallo|Azzurro|Verde>_<Propri|Lavorante|Cuoco|Agente|Medico>` (i quattro giocabili), `M2_Agente`,
 `M3_<CapoDArte|Direttore|Impiegato|Medico|Tecnico|Tecnico_SenzaBorsa|Visitatrice>`, `M4_Detenuto_01..12`,
@@ -299,6 +314,9 @@ Le persone della simulazione aprono da sole le porte davanti a cui camminano (so
   `foto.sh` salva anche le fotografie dei momenti chiave, `foto/via1_*.png`), `test/via1/prova_fallimenti.tscn` (che
   cosa può andare storto, un giorno per prova), `bash test/via1/prova_rete.sh` (un client gioca un tratto della via,
   un altro entra a metà e trova tutto com'è).
+- La statura delle persone: `test/personaggi/prova_statura.tscn` (altezze, capsula, occhi, telecamera, passaggio
+  sotto 1,1 m, seduti, sdraiati, al banco), foto `test/personaggi/foto_statura.tscn` e il copione
+  `test/collaudo/copioni/foto_statura.gd`.
 - Il collaudo (`test/collaudo/`): `prova_a_piedi.tscn` fa la via intera SENZA spostamenti di colpo (i personaggi
   partono dalla sala comune e camminano con i tasti, `piedi.gd`; il tempo si accelera solo nelle attese), stampa la
   tabella dei passi con i tempi a piedi e fallisce se c'è anche un solo richiamo o allarme;
@@ -317,6 +335,39 @@ Le persone della simulazione aprono da sole le porte davanti a cui camminano (so
 ## Lingua
 
 Commenti, nomi dei file, testi del gioco: italiano. Il codice è tipizzato dove costa poco.
+
+## La statura delle persone
+
+Edificio e arredi sono a misura vera (porte alte 2,18 m, sedili a 45 cm, tavoli a 75 cm, banchi a 88–90 cm); i modelli
+delle persone, fatti per 1,67–1,88 m con teste grandi e corpi larghi da cartone, ci stavano stretti. Tutte le persone
+(detenuti, agenti, personale, i quattro giocatori, uguali in rete) sono quindi rimpicciolite di un fattore unico:
+**`Mondo.SCALA_PERSONE`** (`src/nucleo/mondo.gd`, 0,82: le persone sono alte 1,36–1,54 m, cappelli esclusi). Per ritoccarlo basta cambiare
+quel numero (fra 0,75 e 0,90) e guardare `strumenti/foto.sh res://test/personaggi/foto_statura.tscn [-- --prefisso x_]`
+e il copione `test/collaudo/copioni/foto_statura.gd`; `test/personaggi/prova_statura.tscn` controlla che tutto torni.
+Ne derivano:
+
+- **Aspetto** (`Personaggio`): la scala del modello; `altezza()`, `scala_mondo()`; la presa della mano e il punto del
+  «portato» a scala 1 (gli oggetti in mano restano della misura vera; la borsa del tecnico, che fa parte del modello,
+  si rimpicciolisce con lui). Le andature tengono la loro velocità a terra (`VELOCITA_A_TERRA`) con i passi più fitti:
+  il giocatore suona camminata, corsa e passo accovacciato alla sua velocità vera. Le mani sul banco e sul manico del
+  carrello: `mani.gd`.
+- **Appoggi** (`Popolazione`): seduti sul sedile, sdraiati sul materasso, al lavoro seduti sugli sgabelli alti.
+- **Giocatore**: `RAGGIO`, `ALTEZZA`, `ALTEZZA_ACCOVACCIATO`, `OCCHI`, `OCCHI_ACCOVACCIATO`, `MANI` (da dove arriva alle
+  cose), `PETTO` (dove lo si tocca) sono quelli di una persona di 1,75 m per il fattore (`Giocatore.STATURA`); il
+  controllo «posso rialzarmi?» e il posto dove si esce dai pioli usano l'altezza nuova. Velocità e gradino non cambiano.
+- **Telecamera** (`TelecameraGiocatore`): distanze (iniziale, minima, massima, passo della rotella), spalla e
+  sfumatura del corpo per il fattore: il personaggio è inquadrato come prima. Le sonde e la distanza dai soffitti sono
+  misure dell'edificio e restano quelle.
+- **Interazioni**: le mani del giocatore (`altezza_mani()`) e il petto di giocatori e persone (`Giocatore.PETTO`). La
+  distanza delle interazioni (`Regole.DISTANZA_INTERAZIONE`) non cambia, ma si misura da mani più basse: le cose a
+  terra sono un poco più vicine, quelle in alto un poco più lontane. «Buttati nello scivolo» (`via1:scivolo`) ha
+  priorità −0,5 invece di −1: lo sportello dello scivolo, che ha il punto a terra, gli passava avanti (una cosa posata
+  a terra lì davanti viene ancora prima di «Buttati», come prima).
+- **Movimenti**: in cima ai pioli sotto una botola chiusa ci si ferma `1,85 × fattore` m sotto (la testa ci sta sotto).
+- **Nomi** sopra la testa (`nomi.gd`, `SOPRA`), **coni di debug** dello sguardo (`sguardo_coni.gd`).
+- **Sguardo e regole**: chi vede chi lo decide la griglia di pianta della simulazione (muri e porte chiuse, niente
+  quote): la statura non cambia niente; distanze, coni e tempi restano quelli di `Regole`. Anche «più di 90 cm sotto il
+  pavimento non si è visti» (`Sguardo.SOTTO_IL_PAVIMENTO`) resta com'era: è una quota dei piedi.
 
 ## Prestazioni, visibilità e opzioni (rifinitura)
 

@@ -43,7 +43,7 @@ const VELOCITA_SCALA := 0.6          # m/s sui pioli
 const ANIM_SCALA := 1.4              # velocità dell'animazione mentre sale (0,43 m/s a 1)
 const VELOCITA_SPINTA := 1.0         # m/s spingendo un carrello
 const GIRO_SPINTA := 1.4             # rad/s
-const SOTTO_BOTOLA := 1.85           # m fra i piedi e la botola chiusa, in cima ai pioli
+const SOTTO_BOTOLA := 1.85 * Giocatore.STATURA   # m fra i piedi e la botola chiusa, in cima ai pioli: la testa ci sta sotto
 const SPINGIBILI := ["lavanderia_carrello_1", "lavanderia_carrello_2", "lavanderia_carrello_3", "scivolo_carrello_arrivo",
 	"scivolo_carrello_2", "biancheria_carrello_1", "biancheria_carrello_2"]
 
@@ -541,12 +541,13 @@ func _posto_libero(g: Giocatore, q: Vector3) -> Vector3:
 	if r.is_empty():
 		return Vector3.INF
 	var piede := r["position"] as Vector3
+	# il corpo in piedi, da 20 cm sopra i piedi (i gradini e le soglie non contano) fino a 5 cm sotto la cima
 	var forma := CylinderShape3D.new()
 	forma.radius = Giocatore.RAGGIO
-	forma.height = 1.5
+	forma.height = Giocatore.ALTEZZA - 0.25
 	var par := PhysicsShapeQueryParameters3D.new()
 	par.shape = forma
-	par.transform = Transform3D(Basis.IDENTITY, piede + Vector3.UP * 0.95)
+	par.transform = Transform3D(Basis.IDENTITY, piede + Vector3.UP * (0.2 + forma.height * 0.5))
 	par.collision_mask = Mondo.STRATO_MONDO
 	par.exclude = [g.get_rid()]
 	if not spazio.intersect_shape(par, 1).is_empty():

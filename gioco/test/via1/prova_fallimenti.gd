@@ -208,7 +208,8 @@ func _medico() -> void:
 	await att.controlla("C")
 	await att.metti("C", "s", basso.x - 0.6, basso.z, 0.0, basso.y + 0.02)
 	att.ok(await att.usa("scala:botola_portineria:basso", "Sali", 2.0), "C sale la scala sotto la portineria")
-	await att.pioli("C", true, 15.0, func() -> bool: return att.g("C").global_position.y > -2.2)
+	# fin dove le mani (Giocatore.MANI: dipende dalla statura delle persone) arrivano alla botola chiusa
+	await att.pioli("C", true, 15.0, func() -> bool: return att.g("C").global_position.y + Giocatore.MANI > -1.2)
 	att.ok(not via.in_portineria().is_empty(), "in portineria c'è %s" % via.in_portineria().get("nome", "nessuno"))
 	att.ok(await att.usa("porta:pt:botola", "Apri", 3.0), "C apre la botola della portineria")
 	await _allarme("La botola della portineria si alza sotto gli occhi di")

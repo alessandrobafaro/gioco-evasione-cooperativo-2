@@ -20,20 +20,28 @@ extends Node3D
 ##   tocca comunque, e passandoci sotto la telecamera non fa su e giù.
 
 const GRUPPO := "telecamera_giocatore"
-const DISTANZA_MIN := 0.9
-const DISTANZA_MAX := 4.5
-const DISTANZA_INIZIALE := 2.6
+# Le misure legate al corpo (distanze, spalla, sfumatura) vanno con la statura delle persone (Mondo.SCALA_PERSONE):
+# il personaggio resta inquadrato come prima. Sonde e soffitti sono misure dell'edificio e restano quelle.
+const STATURA := Giocatore.STATURA
+const DISTANZA_MIN := 0.9 * STATURA
+const DISTANZA_MAX := 4.5 * STATURA
+const DISTANZA_INIZIALE := 2.6 * STATURA
+const PASSO_ROTELLA := 0.3 * STATURA
 const BECCHEGGIO_MIN := -1.2           # rad: guardare in giù (≈ −69°)
 const BECCHEGGIO_MAX := 0.5            # rad: guardare in su (≈ +29°)
-const SPALLA := 0.35                   # m a destra del personaggio
+const SPALLA := 0.35 * STATURA         # m a destra del personaggio
 const SPAZIO_SPALLA := 0.5             # m liberi che la spalla lascia a destra del braccio (vedi aggiorna)
 const SONDA := 0.16                    # raggio della sfera che la telecamera tiene lontana dai muri
 const SONDA_MINIMA := 0.09             # e quella che non entra mai nei muri (il piano vicino della camera ci sta)
 const SOTTO_SOFFITTO := 0.32           # distanza dal soffitto (con la SONDA passa sotto i neon, che pendono 14,5 cm)
 const SENSIBILITA := 0.0025            # rad per pixel di mouse (per la sensibilità scelta nelle opzioni)
 const SENSIBILITA_LEVETTA := 2.6       # rad/s con la levetta destra del gamepad tutta piegata
-const SFUMA_DA := 0.85                 # m fra telecamera e corpo: da qui il personaggio comincia a sfumare
-const SFUMA_A := 0.4                   # m: qui è quasi invisibile
+const SFUMA_DA := 0.85 * STATURA      # m fra telecamera e corpo: da qui il personaggio comincia a sfumare
+const SFUMA_A := 0.4 * STATURA         # m: qui è quasi invisibile
+const PIEDI_CORPO := 0.3 * STATURA     # l'asse del corpo per la sfumatura: da qui sopra i piedi…
+const SOPRA_OCCHI := 0.15 * STATURA    # …fino a tanto sopra gli occhi
+const PETTO := 1.5 * STATURA           # all'altezza delle spalle: due giocatori si vedono? (passaggio morbido)
+const VITA := 0.9 * STATURA            # e della vita: gli arredi che coprono il corpo si sfumano
 const ANTICIPO := 0.25                 # s: la sonda guarda anche dove sarà il braccio girato dal mouse fra questo tempo
 const ANTICIPO_MOTO := 0.45            # s: ... e dove sarà portato dal personaggio che cammina
 const OSTACOLI := 1 | 64               # quello che le sonde evitano: Mondo.STRATO_MONDO | Mondo.STRATO_TELECAMERA
@@ -323,8 +331,8 @@ func _sotto_il_soffitto(occhio: Vector3, voluta: Vector3, sopra: float) -> Vecto
 
 ## La distanza fra la telecamera e l'asse del corpo (dai piedi alla testa).
 func _distanza_dal_corpo(p: Vector3, g: Giocatore) -> float:
-	var a := g.global_position + Vector3.UP * 0.3
-	var b := g.global_position + Vector3.UP * (g.altezza_occhi() + 0.15)
+	var a := g.global_position + Vector3.UP * PIEDI_CORPO
+	var b := g.global_position + Vector3.UP * (g.altezza_occhi() + SOPRA_OCCHI)
 	return p.distance_to(Geometry3D.get_closest_point_to_segment(p, a, b))
 
 
@@ -376,7 +384,7 @@ func _soffitto(da: Vector3) -> float:
 
 
 func _si_vedono(a: Node3D, b: Node3D) -> bool:
-	var q := PhysicsRayQueryParameters3D.create(a.global_position + Vector3.UP * 1.5, b.global_position + Vector3.UP * 1.5,
+	var q := PhysicsRayQueryParameters3D.create(a.global_position + Vector3.UP * PETTO, b.global_position + Vector3.UP * PETTO,
 			Mondo.STRATO_MONDO)
 	return get_world_3d().direct_space_state.intersect_ray(q).is_empty()
 
@@ -387,7 +395,7 @@ func _sfuma_ostacoli(g: Giocatore, testa: Vector3) -> void:
 		return
 	var trovati: Dictionary = {}
 	var spazio := get_world_3d().direct_space_state
-	for verso in [testa, g.global_position + Vector3.UP * 0.9]:
+	for verso in [testa, g.global_position + Vector3.UP * VITA]:
 		var escludi: Array[RID] = []
 		for i in 3:
 			var q := PhysicsRayQueryParameters3D.create(global_position, verso, Mondo.STRATO_MONDO, escludi)

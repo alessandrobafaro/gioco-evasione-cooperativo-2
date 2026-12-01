@@ -11,11 +11,31 @@ extends Node3D
 ## Ogni corpo ha lo strato di resa del piano dove sta (Visibilita.CONTENUTO), con quello che ha in mano: la telecamera
 ## di questo computer non disegna chi sta su un piano che da lì non si vede. Il corpo resta visibile per tutto il resto
 ## (visible, posizione, animazione): la simulazione e le regole non cambiano.
+## Chi siede o è sdraiato sta sul suo appoggio: la simulazione dà solo il punto a terra, qui si alza il corpo fino
+## al sedile o al materasso che c'è lì (Arredi.quota_appoggio; Personaggio.alzata_per tiene conto della statura,
+## Mondo.SCALA_PERSONE). Dei due letti di una cella (routine.json, «letti», due punti nello stesso letto a castello)
+## quello più vicino ai piedi del letto è quello di sopra; sdraiati, i due stanno alla stessa altezza del letto, quella
+## del punto più vicino al cuscino (così la testa è sul cuscino e i piedi non escono). Lo spostamento cambia piano
+## piano, come la posa.
+## Chi lavora in piedi dove c'è uno sgabello alto (i banchi dell'officina: in pianta gli sgabelli stanno proprio nei
+## posti di lavoro) ci lavora seduto sopra («scrivi_seduto»): in piedi lo sgabello gli passerebbe attraverso.
 
 const Visibilita := preload("res://src/edificio/visibilita.gd")
 const RITARDO_SERVER := 0.15
 const RITARDO_CLIENT := 0.25
 const STORIA := 30            # campioni per persona (3 s a 10 al secondo)
+## Dove si cerca l'appoggio (metri sopra il pavimento, scendendo): un sedile fra SEDILE_DA e SEDILE_A (più in alto è
+## un tavolo o un bancone, non ci si siede), un materasso fra LETTO_DA e LETTO_A (sotto le doghe del letto di sopra) o,
+## per il letto di sopra, da LETTO_SOPRA_DA.
+const SEDILE_DA := 0.9
+const SEDILE_A := 0.2
+const SEDILE_MASSIMO := 0.8
+const SEDILE_SENZA := 0.45    # seduto dove non c'è niente: un sedile di quaranticinque centimetri, come le pose
+const LETTO_DA := 1.2
+const LETTO_SOPRA_DA := 2.0
+const LETTO_A := 0.05
+const RAPIDITA_ALZATA := 7.0  # 1/s: quanto in fretta il corpo va alla quota della posa nuova
+const SGABELLO_ALTO := 0.55   # un sedile da qui a SEDILE_MASSIMO sotto chi lavora in piedi: ci si siede
 
 var _scena: PackedScene
 var _corpi := {}             # id → Personaggio
@@ -29,6 +49,10 @@ var solo_piano := ""          # se non è vuoto mostra solo chi sta su quel pian
 var _sim: Node
 var _mondo: Node
 var _attesa_strati := 0.0
+var _arredi: Node = null
+var _alzate := {}             # id → [spostamento attuale, chiave della posa e del punto, spostamento voluto]
+var _quote := {}              # "posa|piano|x|y" → quota dell'appoggio (o NAN), già cercata
+var _letti := {}              # "piano|x|y" (cm) → { sopra: bool, punto: Vector2 dove sdraiarsi } (letti delle celle)
 
 
 func _ready() -> void:
@@ -37,6 +61,8 @@ func _ready() -> void:
 	_mondo = get_node("/root/Mondo")
 	_sim.aggiornato.connect(_su_aggiornato)
 	_sim.anagrafe_cambiata.connect(_ricostruisci)
+	for c in _mondo.routine.get("celle", []):
+		_aggiungi_letti(String(c["piano"]), c.get("letti", []))
 	_ricostruisci()
 	_su_aggiornato()
 
@@ -45,6 +71,12 @@ func _edificio_nodo() -> Node:
 	if _edificio == null and get_parent():
 		_edificio = get_parent().get_node_or_null("Edificio")
 	return _edificio
+
+
+func _arredi_nodo() -> Node:
+	if _arredi == null and get_parent():
+		_arredi = get_parent().get_node_or_null("Arredi")
+	return _arredi
 
 
 ## Crea i corpi che mancano e toglie quelli di chi non c'è più.
@@ -68,6 +100,7 @@ func _ricostruisci() -> void:
 			_corpi[id].queue_free()
 			_corpi.erase(id)
 			_storia.erase(id)
+			_alzate.erase(id)
 
 
 func _su_aggiornato() -> void:
@@ -98,7 +131,7 @@ static func _campione(t: float, p: Dictionary) -> Array:
 ## Mette subito tutti all'ultimo stato (dopo un salto di tempo, o per le fotografie).
 func salta() -> void:
 	_orologio = _ultimo_t
-	_disegna(_orologio)
+	_disegna(_orologio, -1.0)
 
 
 func _process(delta: float) -> void:
@@ -113,11 +146,12 @@ func _process(delta: float) -> void:
 		_orologio += delta * _tasso
 		_orologio += (meta - _orologio) * minf(1.0, delta * 1.5)
 		_orologio = minf(_orologio, _ultimo_t)
-	_disegna(_orologio)
+	_disegna(_orologio, delta)
 	_process_strati(delta)
 
 
-func _disegna(t: float) -> void:
+## Mette ogni corpo dove sta all'istante t; dt < 0: l'alzata della posa (sedile, materasso) arriva subito.
+func _disegna(t: float, dt: float) -> void:
 	for id in _corpi:
 		var c: Node3D = _corpi[id]
 		var s: Array = _storia[id]
@@ -135,6 +169,7 @@ func _disegna(t: float) -> void:
 		var vis: bool = a[7] if u < 0.5 else b[7]
 		if solo_piano != "" and (a[1] if u < 0.5 else b[1]) != solo_piano and a[8] == "":
 			vis = false
+		var prima_vis := c.visible
 		c.visible = vis
 		if not vis:
 			continue
@@ -144,8 +179,86 @@ func _disegna(t: float) -> void:
 		c.rotation.y = _mondo.rot_y(rad_to_deg(dir))
 		var posa: String = a[6] if u < 0.5 else b[6]
 		var andatura: int = a[5] if u < 0.5 else b[5]
+		var piano: String = a[1] if u < 0.5 else b[1]
+		if posa == "lavora_in_piedi":
+			var q := _quota_appoggio("seduto", piano, c.position.x, c.position.z)
+			if q >= SGABELLO_ALTO and q <= SEDILE_MASSIMO:
+				posa = "scrivi_seduto"
 		if c.has_method("imposta_animazione") and (c.get("animazione") != posa):
 			c.imposta_animazione(posa, 1.0 if andatura < 2 else 1.3)
+		c.position += _spostamento(id, c, posa, piano, dt if prima_vis else -1.0)
+
+
+## Di quanto è spostato il corpo `c` nella posa `posa`: in su fino al sedile o al materasso che c'è sotto di lui (e,
+## nei letti delle celle, lungo il letto); niente per chi sta in piedi o a terra, o sulle scale. Si avvicina allo
+## spostamento voluto con RAPIDITA_ALZATA; dt < 0: subito.
+func _spostamento(id: int, c: Node3D, posa: String, piano: String, dt: float) -> Vector3:
+	var voce: Array = _alzate.get(id, [Vector3.ZERO, "", Vector3.ZERO])
+	var chiave := "%s|%s|%d|%d" % [posa, piano, roundi(c.position.x * 100.0), roundi(c.position.z * 100.0)]
+	if chiave != voce[1]:
+		voce[1] = chiave
+		voce[2] = Vector3.ZERO
+		if c.has_method("alzata_per") and (posa in Personaggio.POSE_SEDUTE or posa in Personaggio.POSE_SDRAIATE):
+			var q := _quota_appoggio(posa, piano, c.position.x, c.position.z)
+			if not is_nan(q):
+				voce[2] = Vector3(0.0, float(c.call("alzata_per", posa, q)), 0.0)
+			var letto: Dictionary = _letti.get(_chiave_punto(piano, c.position.x, c.position.z), {})
+			if posa in Personaggio.POSE_SDRAIATE and not letto.is_empty():
+				var dove: Vector2 = letto["punto"]
+				voce[2] += Vector3(dove.x - c.position.x, 0.0, dove.y - c.position.z)
+	if dt < 0.0:
+		voce[0] = voce[2]
+	else:
+		voce[0] = (voce[0] as Vector3).lerp(voce[2], 1.0 - exp(-RAPIDITA_ALZATA * dt))
+		if (voce[0] as Vector3).distance_to(voce[2]) < 0.002:
+			voce[0] = voce[2]
+	_alzate[id] = voce
+	return voce[0]
+
+
+## I due punti dei letti di una cella (della simulazione: [x, y, direzione]) sono nello stesso letto a castello: chi è
+## più verso i piedi del letto (davanti a chi è sdraiato, nella sua direzione) va nel letto di sopra, e tutti e due si
+## sdraiano all'altezza del letto dell'altro, quello più verso il cuscino.
+func _aggiungi_letti(piano: String, letti: Array) -> void:
+	if letti.size() < 2:
+		for l in letti:
+			_letti[_chiave_punto(piano, float(l[0]), float(l[1]))] = {"sopra": false, "punto": Vector2(float(l[0]), float(l[1]))}
+		return
+	var p0 := Vector2(float(letti[0][0]), float(letti[0][1]))
+	var p1 := Vector2(float(letti[1][0]), float(letti[1][1]))
+	var avanti := Vector2.from_angle(deg_to_rad(float(letti[0][2]) if letti[0].size() > 2 else 0.0))
+	var cuscino := p0 if p0.dot(avanti) <= p1.dot(avanti) else p1
+	for p: Vector2 in [p0, p1]:
+		var lungo := avanti * (cuscino - p).dot(avanti)
+		_letti[_chiave_punto(piano, p.x, p.y)] = {"sopra": p != cuscino, "punto": p + lungo}
+
+
+## Il piano del sedile (pose sedute) o del materasso (pose sdraiate) nel punto, sopra il pavimento; NAN per le altre
+## pose o dove non c'è un materasso. Seduti dove non c'è un sedile: SEDILE_SENZA, come facevano le pose da sempre.
+func _quota_appoggio(posa: String, piano: String, x: float, y: float) -> float:
+	var seduta: bool = posa in Personaggio.POSE_SEDUTE
+	if not seduta and not posa in Personaggio.POSE_SDRAIATE:
+		return NAN
+	var chiave := "%s|%s" % ["s" if seduta else "l", _chiave_punto(piano, x, y)]
+	if _quote.has(chiave):
+		return _quote[chiave]
+	var ar := _arredi_nodo()
+	var q := NAN
+	if seduta:
+		q = ar.call("quota_appoggio", piano, x, y, SEDILE_DA, SEDILE_A) if ar and ar.has_method("quota_appoggio") else NAN
+		if is_nan(q) or q > SEDILE_MASSIMO:
+			q = SEDILE_SENZA
+	elif ar and ar.has_method("quota_appoggio"):
+		var letto: Dictionary = _letti.get(_chiave_punto(piano, x, y), {})
+		var da := LETTO_SOPRA_DA if letto.get("sopra", false) else LETTO_DA
+		var dove: Vector2 = letto.get("punto", Vector2(x, y))
+		q = ar.call("quota_appoggio", piano, dove.x, dove.y, da, LETTO_A)
+	_quote[chiave] = q
+	return q
+
+
+static func _chiave_punto(piano: String, x: float, y: float) -> String:
+	return "%s|%d|%d" % [piano, roundi(x * 100.0), roundi(y * 100.0)]
 
 
 func _posizione(a: Array, b: Array, u: float) -> Vector3:
