@@ -54,6 +54,12 @@ Avere in mano un oggetto rubato, da solo, **non** è un'infrazione (nella via D 
 leva in mano, A e B la portano in fondo al corridoio sotto la telecamera): gli oggetti si scoprono solo con una
 perquisizione.
 
+**Richiamati, non si scappa.** L'agente che insegue corre più svelto di un giocatore che corre (3,6 m/s contro 3,2) e
+va dove il giocatore è stato visto l'ultima volta (da lui, da una telecamera o dal personale). Chi si ferma viene
+perquisito; chi corre via viene raggiunto e perquisito lo stesso; chi gli sparisce alla vista (l'agente arriva dove
+l'aveva visto e per 8 secondi non lo vede più) è **scappato → allarme**. Se l'agente non riesce nemmeno ad arrivare
+(strada sbarrata) lascia perdere dopo un minuto.
+
 **Perquisizioni** (dalle 12:00, se in officina manca il piede di porco): gli agenti di ronda fermano e perquisiscono
 ogni giocatore che vedono entro 3 m. Gli oggetti rubati sequestrati sono persi per la giornata.
 

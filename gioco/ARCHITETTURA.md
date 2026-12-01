@@ -272,7 +272,8 @@ Le persone della simulazione aprono da sole le porte davanti a cui camminano (so
 - `bash test/rete/prova_multi.sh` — un server e più client in processi separati. Lo stesso per le regole:
   `bash test/gioco_base/prova_rete.sh`, `bash test/gioco_sguardo/prova_rete.sh`.
 - Regole in un processo solo: `test/gioco_base/prova_base.tscn`, `test/gioco_sguardo/prova_sguardo.tscn`,
-  `test/gioco_sguardo/prova_zone.tscn`, `test/integrazione/prova_partita.tscn`.
+  `test/gioco_sguardo/prova_zone.tscn`, `test/integrazione/prova_partita.tscn`;
+  `test/gioco_sguardo/prova_inseguimento.tscn` (un richiamato che scappa di corsa viene raggiunto e perquisito).
 - `strumenti/foto.sh res://test/integrazione/foto_partita.tscn [-- --ora 12:20 --vista mensa --buio]` — la partita
   intera, fotografata in quattordici ambienti più la vista del giocatore.
 - `strumenti/foto.sh res://test/<modulo>/<scena>.tscn` — con lo schermo finto, per salvare immagini in `foto/` e guardarle.

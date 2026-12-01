@@ -12,6 +12,9 @@ const VISTA_AL_BUIO_METRI := 2.0
 const SECONDI_PER_ESSERE_NOTATI := 1.2    # sguardo continuo prima che l'indicatore sia pieno
 const PERQUISIZIONE_METRI := 3.0
 const PERQUISIZIONE_SECONDI := 3.0
+## m/s: l'agente che insegue un richiamato corre più svelto di un giocatore che corre (Giocatore.VELOCITA_CORSA, 3,2;
+## la corsa della simulazione, 2,1, non bastava: un richiamo si evitava correndo).
+const VELOCITA_INSEGUIMENTO := 3.6
 
 const DISTANZA_INTERAZIONE := 1.6         # metri fra il giocatore e ciò con cui interagisce
 const TASCHE := 3                         # oggetti piccoli in tasca

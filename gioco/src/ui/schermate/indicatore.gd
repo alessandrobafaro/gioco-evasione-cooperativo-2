@@ -118,7 +118,7 @@ func _testo_sotto() -> String:
 	if info.get("fase", "") == "perquisizione":
 		return "Resta fermo: ti stanno perquisendo."
 	if info.get("fase", "") == "richiamo":
-		return m if m != "" else "Fermati, o allontanati senza farti vedere."
+		return "Fermati e lasciati perquisire: corre più di te, e se scappi è allarme."
 	if livello > 0.01 and m != "":
 		return m
 	return ""
