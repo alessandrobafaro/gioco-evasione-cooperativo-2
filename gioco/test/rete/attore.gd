@@ -58,7 +58,10 @@ func _initialize() -> void:
 	rete.usa_upnp = arg.has("upnp")
 	rete.stato_cambiato.connect(func(k: String, v: Variant) -> void: stati_cambiati.append([k, v]))
 	rete.richiesta.connect(func(p: int, az: StringName, ar: Dictionary) -> void: richieste.append([p, az, ar]))
-	rete.evento.connect(func(n: StringName, ar: Dictionary) -> void: eventi.append([n, ar]))
+	# solo gli eventi di queste prove («prova/…»): il gioco ne annuncia di suoi (il messaggio con l'obiettivo, la mattina)
+	rete.evento.connect(func(n: StringName, ar: Dictionary) -> void:
+		if String(n).begins_with("prova/"):
+			eventi.append([n, ar]))
 	rete.giocatore_entrato.connect(func(id: int) -> void: entrati.append(id))
 	rete.giocatore_uscito.connect(func(id: int) -> void: usciti.append(id))
 	rete.connessione_fallita.connect(func(m: String) -> void:
