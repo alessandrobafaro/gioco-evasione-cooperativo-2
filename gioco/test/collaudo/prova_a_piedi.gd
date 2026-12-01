@@ -210,6 +210,21 @@ func _chi_vedrebbe(piano: String, punti: Array, allarga: float = 40.0) -> Array:
 	return out
 
 
+## Usa un interagibile come att.usa, ma se non è ancora a tiro fa prima un piccolo passo avanti (fino a tre), come
+## chi gioca e si ferma un po' troppo lontano.
+func _usa(id: String, testo: String = "", secondi: float = 2.0) -> bool:
+	for passo in 3:
+		if await att.finche(func() -> bool:
+				var t: String = att.a_tiro()
+				return t == id or (id.ends_with("@") and t.begins_with(id)), 0.8):
+			break
+		Input.action_press("muovi_avanti")
+		await att.reale(0.12)
+		Input.action_release("muovi_avanti")
+		await att.reale(0.2)
+	return await att.usa(id, testo, secondi)
+
+
 func _indice_opzione(nome: String) -> int:
 	var opzioni: Array = Gioco.interfaccia.contenuto()["scelta"].get("opzioni", [])
 	return maxi(opzioni.find(nome), 0)
@@ -238,7 +253,7 @@ func _fase_leva() -> void:
 	att.ok(await _vai("C", "pt", 25.4, 42.95, 25.4, 44.0), "C entra nella gabbia, davanti al pannello")
 	att.nota("in officina adesso: %s" % [_agenti_in("pt", [Rect2(13, 34, 13, 10)])])
 	await att.finche(func() -> bool: return att.nessuno_vede("C"), 60.0)
-	att.ok(await att.usa("cont:officina_pannello", "Prendi"), "C: E «Prendi il piede di porco» dal pannello")
+	att.ok(await _usa("cont:officina_pannello", "Prendi"), "C: E «Prendi il piede di porco» dal pannello")
 	att.ok(att.inv("C")["mano"] == "piede_di_porco", "C ha in mano il piede di porco")
 	await att.foto("pannello_vuoto")
 	# C aspetta nella gabbia (dal corridoio, dove le ronde si fermano a guardare dentro l'officina, non si vede) finché
@@ -255,7 +270,7 @@ func _fase_leva() -> void:
 		att.ok(await piedi.apri_porta("C", "pt:91"), "C riapre la porta della gabbia")
 	att.ok(await _vai("C", "pt", 24.95, 40.0), "C esce dalla gabbia")
 	att.ok(await _vai("C", "pt", 14.6, 37.05, 14.6, 36.0), "C porta la leva alla porta a sbarre")
-	att.ok(await att.usa("gioc:D", "Dai"), "C: E «Dai il piede di porco a D» fra le sbarre")
+	att.ok(await _usa("gioc:D", "Dai"), "C: E «Dai il piede di porco a D» fra le sbarre")
 	att.ok(att.inv("D")["mano"] == "piede_di_porco", "D ha il piede di porco")
 	att.ok(await att.finche(func() -> bool: return via.fatto(1), 3.0), "passo 1")
 	# 2 · D porta la leva su per il corridoio dell'Ala B e prende il fermaporta della porta del cortile
@@ -263,7 +278,7 @@ func _fase_leva() -> void:
 	await att.controlla("D")
 	att.ok(await _vai("D", "pt", 12.25, 14.2, 13.0, 14.2), "D va alla porta del cortile con la leva in mano")
 	att.ok(Gioco.porte.aperta("pt:33") and o.su_porta("pt:33") == "fermaporta", "la porta del cortile è tenuta aperta dal fermaporta")
-	att.ok(await att.usa("porta:pt:33", "Prendi il fermaporta"), "D: F «Prendi il fermaporta»")
+	att.ok(await _usa("porta:pt:33", "Prendi il fermaporta"), "D: F «Prendi il fermaporta»")
 	att.ok("fermaporta" in att.inv("D")["tasche"], "il fermaporta è in tasca a D (in mano ha la leva)")
 	att.ok(via.fatto(2), "passo 2")
 	# 3 · nello scivolo: prima le lenzuola, poi leva e fermaporta
@@ -272,25 +287,25 @@ func _fase_leva() -> void:
 	await att.premi("lascia")
 	att.ok(o.posto("piede_di_porco").get("a") == "terra", "G: D posa la leva vicino allo scivolo")
 	att.ok(await _vai("D", "pt", 5.87, 9.75, 5.87, 11.0), "D va al carrello della biancheria sporca")
-	att.ok(await att.usa("carrello:biancheria_carrello_1", "Prendi"), "D: E sul carrello della biancheria sporca")
+	att.ok(await _usa("carrello:biancheria_carrello_1", "Prendi"), "D: E sul carrello della biancheria sporca")
 	if not Gioco.interfaccia.contenuto()["scelta"].is_empty():
 		await att.rispondi(0)
 	att.ok(att.inv("D")["mano"] == "lenzuola_sporche", "D ha in mano le lenzuola sporche")
 	att.ok(await _vai("D", "pt", 8.35, 11.3, 9.35, 11.3), "D torna allo scivolo")
 	await att.foto("scivolo")
-	att.ok(await att.usa("cont:scivolo_pt", "Butta"), "D: E «Butta le lenzuola sporche nello scivolo»")
+	att.ok(await _usa("cont:scivolo_pt", "Butta"), "D: E «Butta le lenzuola sporche nello scivolo»")
 	att.ok(await att.finche(func() -> bool: return o.contenuto("scivolo_carrello_arrivo").size() >= 1, 3.0), "le lenzuola arrivano nel carrello di sotto")
 	var leva: Vector3 = (o.nodo("piede_di_porco") as Node3D).global_position if o.has_method("nodo") and o.nodo("piede_di_porco") else Vector3.INF
 	if leva != Vector3.INF:
 		await att.guarda("D", leva.x, leva.z)
 	else:
 		await att.guarda("D", 8.75, 11.3)
-	att.ok(await att.usa("ogg:piede_di_porco", "Prendi"), "D riprende la leva")
+	att.ok(await _usa("ogg:piede_di_porco", "Prendi"), "D riprende la leva")
 	await att.guarda("D", 9.35, 11.3)
-	att.ok(await att.usa("cont:scivolo_pt", "Butta"), "D: E «Butta il piede di porco nello scivolo»")
+	att.ok(await _usa("cont:scivolo_pt", "Butta"), "D: E «Butta il piede di porco nello scivolo»")
 	await att.premi("oggetto_successivo")
 	att.ok(att.inv("D")["mano"] == "fermaporta", "Q: il fermaporta dalla tasca alla mano")
-	att.ok(await att.usa("cont:scivolo_pt", "Butta"), "D: E «Butta il fermaporta nello scivolo»")
+	att.ok(await _usa("cont:scivolo_pt", "Butta"), "D: E «Butta il fermaporta nello scivolo»")
 	att.ok(await att.finche(func() -> bool: return o.contenuto("scivolo_carrello_arrivo").size() >= 3, 3.0), "leva e fermaporta arrivano nel carrello")
 	att.ok(via.fatto(3), "passo 3: sul morbido, senza rumore")
 
@@ -303,16 +318,16 @@ func _fase_essiccatoio() -> void:
 	var o: Node = Gioco.oggetti
 	_passo(4, "AB")
 	att.ok(await _vai("A", "s", 8.85, 9.55, 8.85, 11.15), "A scende nel sotterraneo, al carrello sotto lo scivolo")
-	att.ok(await att.usa("carrello:scivolo_carrello_arrivo", "Prendi"), "A: E sul carrello sotto lo scivolo")
+	att.ok(await _usa("carrello:scivolo_carrello_arrivo", "Prendi"), "A: E sul carrello sotto lo scivolo")
 	await att.rispondi(_indice_opzione(o.nome("piede_di_porco")))
 	att.ok(att.inv("A")["mano"] == "piede_di_porco", "A ha la leva")
 	att.ok(await _vai("A", "s", 6.0, 21.85, 6.0, 23.0), "A porta la leva all'essiccatoio, in lavanderia")
-	att.ok(await att.usa("cont:lavanderia_essiccatoio_3", "Apri"), "A apre l'essiccatoio")
-	att.ok(await att.usa("cont:lavanderia_essiccatoio_3", "Nascondi"), "A: E «Nascondi il piede di porco nell'essiccatoio»")
-	att.ok(await att.usa("cont:lavanderia_essiccatoio_3", "Chiudi"), "e lo richiude")
+	att.ok(await _usa("cont:lavanderia_essiccatoio_3", "Apri"), "A apre l'essiccatoio")
+	att.ok(await _usa("cont:lavanderia_essiccatoio_3", "Nascondi"), "A: E «Nascondi il piede di porco nell'essiccatoio»")
+	att.ok(await _usa("cont:lavanderia_essiccatoio_3", "Chiudi"), "e lo richiude")
 	att.ok(via.fatto(4), "passo 4")
 	att.ok(await _vai("B", "s", 8.85, 9.55, 8.85, 11.15), "B scende nel sotterraneo, al carrello sotto lo scivolo")
-	att.ok(await att.usa("carrello:scivolo_carrello_arrivo", "Prendi"), "B: E sul carrello sotto lo scivolo")
+	att.ok(await _usa("carrello:scivolo_carrello_arrivo", "Prendi"), "B: E sul carrello sotto lo scivolo")
 	if not Gioco.interfaccia.contenuto()["scelta"].is_empty():
 		await att.rispondi(_indice_opzione(o.nome("fermaporta")))
 	att.ok(att.inv("B")["mano"] == "fermaporta", "B ha il fermaporta")
@@ -333,7 +348,7 @@ func _fase_tecnico() -> void:
 	# 5 · A chiude la saracinesca ed esce subito dal locale contatori (vietato: il tecnico che arriva non deve vederlo)
 	_passo(5, "A")
 	att.ok(await _vai("A", "s", 11.8, 1.35, 11.8, 0.3), "A va alla saracinesca, nel locale contatori")
-	att.ok(await att.usa("via1:saracinesca", "Chiudi"), "A: E (tenuto) «Chiudi la saracinesca»")
+	att.ok(await _usa("via1:saracinesca", "Chiudi"), "A: E (tenuto) «Chiudi la saracinesca»")
 	att.ok(via.acqua_chiusa(), "l'acqua è chiusa")
 	att.ok(await _vai("A", "s", 11.8, 9.0), "A esce nel corridoio di servizio")
 	# B aspetta nel corridoio, accanto alla porta della centrale termica
@@ -347,7 +362,7 @@ func _fase_tecnico() -> void:
 	await att.controlla("B")
 	var t_b := Time.get_ticks_msec()
 	att.ok(await _vai("B", "s", 9.3, 3.0, 9.3, 2.05), "B entra in centrale, alla borsa")
-	att.ok(await att.usa("cont:borsa_tecnico", "Prendi"), "B: E «Prendi le chiavi del tecnico» dalla borsa")
+	att.ok(await _usa("cont:borsa_tecnico", "Prendi"), "B: E «Prendi le chiavi del tecnico» dalla borsa")
 	att.ok(att.inv("B")["mano"] == "chiavi_tecnico", "B ha le chiavi")
 	att.ok(await _vai("B", "s", 11.9, 7.5), "B esce dalla centrale")
 	_nota_passo("B dentro la centrale per %.1f s veri; il tecnico intanto: %s" % [(Time.get_ticks_msec() - t_b) / 1000.0, via.stato("tecnico", "")])
@@ -359,11 +374,11 @@ func _fase_tecnico() -> void:
 	var in_centrale := func() -> bool: return String(via.stato("tecnico", "")) in ["caldaie", "borsa"] and _tecnico_in("centrale")
 	att.ok(await _aspetta(in_centrale, "11:30", 2.0), "il tecnico ha riaperto l'acqua ed è tornato in centrale (%s)" % via.stato("tecnico", ""))
 	att.ok(await _vai("A", "s", 11.8, 1.35, 11.8, 0.3), "A torna alla saracinesca")
-	att.ok(await att.usa("via1:saracinesca", "Chiudi"), "A richiude la saracinesca: il tecnico deve tornare ai contatori")
+	att.ok(await _usa("via1:saracinesca", "Chiudi"), "A richiude la saracinesca: il tecnico deve tornare ai contatori")
 	att.ok(await _vai("A", "s", 11.8, 12.0), "A esce di nuovo nel corridoio")
 	att.ok(await _vai("B", "s", 9.45, 35.2, 8.4, 35.2), "B va alla porta del gruppo elettrogeno, in fondo al corridoio")
-	att.ok(await att.usa("porta:s:7", "Apri"), "B: E apre la porta del gruppo elettrogeno con le chiavi")
-	att.ok(await att.usa("porta:s:7", "Blocca"), "B: F «Blocca con il fermaporta»")
+	att.ok(await _usa("porta:s:7", "Apri"), "B: E apre la porta del gruppo elettrogeno con le chiavi")
+	att.ok(await _usa("porta:s:7", "Blocca"), "B: F «Blocca con il fermaporta»")
 	att.ok(Gioco.porte.fermaporta("s:7") == "fermaporta" and via.fatto(7), "passo 7: il fermaporta tiene aperta la porta")
 	# 8 · B torna e rimette le chiavi quando il tecnico è ai contatori (se è di nuovo in centrale, A richiude l'acqua)
 	_passo(8, "AB")
@@ -373,13 +388,13 @@ func _fase_tecnico() -> void:
 		if String(via.stato("tecnico", "")) in ["caldaie", "borsa"]:
 			await att.controlla("A")
 			att.ok(await _vai("A", "s", 11.8, 1.35, 11.8, 0.3), "A torna ancora alla saracinesca")
-			att.ok(await att.usa("via1:saracinesca", "Chiudi"), "A richiude la saracinesca un'altra volta")
+			att.ok(await _usa("via1:saracinesca", "Chiudi"), "A richiude la saracinesca un'altra volta")
 			att.ok(await _vai("A", "s", 11.8, 12.0), "A esce nel corridoio")
 		await att.controlla("B")
 		att.ok(await _aspetta(ai_contatori, "12:00", 2.0), "il tecnico è di nuovo ai contatori")
 	await att.controlla("B")
 	att.ok(await _vai("B", "s", 9.3, 3.0, 9.3, 2.05), "B rientra in centrale")
-	att.ok(await att.usa("cont:borsa_tecnico", "Rimetti"), "B: E «Rimetti le chiavi del tecnico nella borsa»")
+	att.ok(await _usa("cont:borsa_tecnico", "Rimetti"), "B: E «Rimetti le chiavi del tecnico nella borsa»")
 	att.ok(await _vai("B", "s", 11.9, 12.0), "B esce dalla centrale")
 	att.ok(await _aspetta(func() -> bool: return via.fatto(8), "12:30"), "passo 8: il tecnico riprende la borsa e se ne va")
 	att.ok(Gioco.giornata.in_corso(), "nessun allarme")
@@ -395,7 +410,7 @@ func _fase_infermeria() -> void:
 	att.ok(await _vai("C", "pt", 3.3, 4.1, 4.4, 4.1), "C va alle docce, davanti a D")
 	att.ok(await _aspetta(func() -> bool: return att.nessuno_vede("C") and att.nessuno_vede("D") and _agenti_in("pt", [Rect2(0, 0, 13, 12)]).is_empty(), "11:00", 3.0),
 		"nessuno guarda nelle docce")
-	att.ok(await att.usa("via1:pugno:D", "Stendi"), "C: F «Stendi D con un pugno», alle docce")
+	att.ok(await _usa("via1:pugno:D", "Stendi"), "C: F «Stendi D con un pugno», alle docce")
 	att.ok(via.ferito() == "D" and via.steso("D"), "D è steso a terra")
 	# C si allontana dal ferito e va a dirlo al primo agente che trova in sezione
 	att.ok(await _vai("C", "pt", 12.0, 6.0), "C esce dalle docce")
@@ -426,12 +441,12 @@ func _fase_infermeria() -> void:
 	_passo(10, "D")
 	att.ok(await _aspetta(func() -> bool: return att.dove("M1").x > 50.2, "13:00", 3.0), "il medico va in degenza")
 	var t_d := Time.get_ticks_msec()
-	att.ok(await att.usa("via1:se:D", "Alzati"), "D: E «Alzati»")
+	att.ok(await _usa("via1:se:D", "Alzati"), "D: E «Alzati»")
 	att.ok(await _vai("D", "pt", 47.35, 21.08, 48.15, 21.08), "D corre al carrello dei farmaci")
-	att.ok(await att.usa("cont:infermeria_carrello_farmaci", "Prendi"), "D: E «Prendi il lassativo»")
+	att.ok(await _usa("cont:infermeria_carrello_farmaci", "Prendi"), "D: E «Prendi il lassativo»")
 	att.ok(att.inv("D")["mano"] == "lassativo", "D ha il lassativo")
 	att.ok(await _vai("D", "pt", 45.35, 13.6, 44.55, 13.45), "D torna al lettino")
-	att.ok(await att.usa("via1:lettino", "Stenditi"), "D: E «Stenditi sul lettino»")
+	att.ok(await _usa("via1:lettino", "Stenditi"), "D: E «Stenditi sul lettino»")
 	_nota_passo("D in piedi per %.1f s veri (il medico in degenza)" % [(Time.get_ticks_msec() - t_d) / 1000.0])
 	att.ok(via.steso("D"), "D è di nuovo steso")
 	att.ok(await _aspetta(func() -> bool: return via.ferito_fase() != "lettino", "13:30", 3.0), "il medico torna e lo rimanda in sezione")
@@ -449,11 +464,11 @@ func _fase_indizi() -> void:
 	_passo(11, "D")
 	await att.controlla("D")
 	att.ok(await _vai("D", "pt", 45.3, 35.2, 46.2, 35.7), "D va all'inferriata della portineria")
-	att.ok(await att.usa("via1:cartello_pausa", "Leggi"), "D legge il cartello della pausa")
+	att.ok(await _usa("via1:cartello_pausa", "Leggi"), "D legge il cartello della pausa")
 	await att.chiudi_lettura()
 	await att.guarda("D", 46.5, 35.2)
 	if not via.in_portineria().is_empty():
-		att.ok(await att.usa("via1:portineria", "Parla"), "D parla con %s all'inferriata" % via.in_portineria().get("nome", ""))
+		att.ok(await _usa("via1:portineria", "Parla"), "D parla con %s all'inferriata" % via.in_portineria().get("nome", ""))
 	att.ok(t.e_scoperto("portiere_vegano"), "taccuino: il portiere è vegano e pranza alle 13")
 	# un agente si lamenta del frigorifero (la pattuglia delle Ali C e D passa di qui)
 	var agente := -1
@@ -509,12 +524,12 @@ func _fase_dose() -> void:
 	var t_d := Time.get_ticks_msec()
 	att.ok(await piedi.vai("D", "p1", 52.4, 24.9, true, Callable(), ["agente"]), "D entra nella sala ristoro")
 	att.ok(await _vai("D", "p1", 53.1, 25.05, 53.1, 23.9), "D va al frigorifero")
-	att.ok(await att.usa("via1:frigo", "Apri"), "D apre il frigorifero")
-	att.ok(await att.usa("via1:frigo", "Metti la dose"), "D: E «Metti la dose in un pranzo»")
+	att.ok(await _usa("via1:frigo", "Apri"), "D apre il frigorifero")
+	att.ok(await _usa("via1:frigo", "Metti la dose"), "D: E «Metti la dose in un pranzo»")
 	var opzioni: Array = Gioco.interfaccia.contenuto()["scelta"].get("opzioni", [])
 	await att.rispondi(maxi(opzioni.find(o.nome("pranzo_tofu")), 0))
 	att.ok(String(via.stato("dose", "")) == "pranzo_tofu" and via.fatto(12), "passo 12: la dose è nel tofu")
-	att.ok(await att.usa("via1:frigo", "Chiudi"), "D richiude il frigorifero")
+	att.ok(await _usa("via1:frigo", "Chiudi"), "D richiude il frigorifero")
 	att.ok(await piedi.vai("D", "p1", 42.2, 26.0, true, Callable(), ["agente"]), "D esce dalla sala ristoro")
 	_nota_passo("D nella sala ristoro per %.1f s veri" % [(Time.get_ticks_msec() - t_d) / 1000.0])
 	att.ok(Gioco.giornata.in_corso(), "nessuno l'ha visto")
@@ -530,15 +545,15 @@ func _fase_botola() -> void:
 	_passo(13, "A")
 	await att.controlla("A")
 	att.ok(await _vai("A", "s", 6.0, 21.85, 6.0, 23.0), "A va all'essiccatoio")
-	att.ok(await att.usa("cont:lavanderia_essiccatoio_3", "Apri"), "A riapre l'essiccatoio")
-	att.ok(await att.usa("cont:lavanderia_essiccatoio_3", "Prendi"), "A riprende la leva")
-	await att.usa("cont:lavanderia_essiccatoio_3", "Chiudi")
+	att.ok(await _usa("cont:lavanderia_essiccatoio_3", "Apri"), "A riapre l'essiccatoio")
+	att.ok(await _usa("cont:lavanderia_essiccatoio_3", "Prendi"), "A riprende la leva")
+	await _usa("cont:lavanderia_essiccatoio_3", "Chiudi")
 	# lungo il corridoio la telecamera in fondo guarda verso nord (cono di 8°): A esce dalla lavanderia e tiene il muro
 	# ovest
 	att.ok(await _vai("A", "s", 10.95, 17.3), "A esce dalla lavanderia")
 	att.ok(await _vai("A", "s", 10.9, 33.0), "A scende lungo il muro ovest del corridoio")
 	att.ok(await _vai("A", "s", 11.75, 34.05, 11.75, 35.0), "A va al chiusino")
-	att.ok(await att.usa("via1:botola", "Fai leva"), "A: E (tenuto) «Fai leva con il piede di porco»")
+	att.ok(await _usa("via1:botola", "Fai leva"), "A: E (tenuto) «Fai leva con il piede di porco»")
 	att.ok(String(via.stato("botola", "")) == "smossa", "il chiusino stride")
 	var a5 := Sim.persona_da_codice("A5")
 	att.ok(await att.finche(func() -> bool: return via.call("_in_ordine", a5, via.ET_ISOLAMENTO), 3.0), "l'agente dell'isolamento esce a vedere")
@@ -546,7 +561,7 @@ func _fase_botola() -> void:
 	att.ok(await _aspetta(func() -> bool: return not via.call("_in_ordine", a5, via.ET_ISOLAMENTO), "14:00", 3.0), "l'agente torna al suo posto")
 	att.ok(Gioco.giornata.in_corso() and Gioco.oggetti.ha("A", "piede_di_porco") != "", "non ha visto A (che ha ancora la leva)")
 	att.ok(await _vai("A", "s", 11.75, 34.05, 11.75, 35.0), "A torna al chiusino")
-	att.ok(await att.usa("via1:botola", "Fai leva"), "A fa leva di nuovo")
+	att.ok(await _usa("via1:botola", "Fai leva"), "A fa leva di nuovo")
 	att.ok(via.fatto(13), "passo 13: il chiusino cede")
 	# la leva resta nel locale del generatore, per dopo
 	att.ok(await _vai("A", "s", 7.0, 35.0), "A entra nel locale del generatore")
@@ -564,15 +579,15 @@ func _fase_fuga() -> void:
 	# C e D allo scivolo: prima qualche lenzuolo, poi si buttano
 	for p in ["C", "D"]:
 		att.ok(await _vai(p, "pt", 7.65, 9.75, 7.65, 10.8), "%s va al carrello della biancheria" % p)
-		att.ok(await att.usa("carrello:biancheria_carrello_2", "Prendi"), "%s prende le lenzuola sporche dal carrello" % p)
+		att.ok(await _usa("carrello:biancheria_carrello_2", "Prendi"), "%s prende le lenzuola sporche dal carrello" % p)
 		if not Gioco.interfaccia.contenuto()["scelta"].is_empty():
 			await att.rispondi(0)
 		att.ok(await _vai(p, "pt", 8.35, 11.3, 9.35, 11.3), "%s va allo scivolo" % p)
-		att.ok(await att.usa("cont:scivolo_pt", "Butta"), "%s butta le lenzuola nello scivolo" % p)
+		att.ok(await _usa("cont:scivolo_pt", "Butta"), "%s butta le lenzuola nello scivolo" % p)
 	for p in ["C", "D"]:
 		await att.controlla(p)
 		await att.guarda(p, 9.35, 11.3)
-		att.ok(await att.usa("via1:scivolo", "Buttati"), "%s: E «Buttati nello scivolo»" % p)
+		att.ok(await _usa("via1:scivolo", "Buttati"), "%s: E «Buttati nello scivolo»" % p)
 		att.ok(await att.finche(func() -> bool: return mv.nascosto(p), 6.0), "%s cade nel carrello sotto lo scivolo, nascosto" % p)
 		if p == "C":
 			att.ok(await _vai("D", "pt", 8.35, 11.3), "D va alla bocca dello scivolo")
@@ -582,11 +597,11 @@ func _fase_fuga() -> void:
 	var accosti := {"C": [7.0, 21.75], "D": [9.9, 21.75]}
 	for p in ["C", "D"]:
 		await att.controlla(p)
-		att.ok(await att.usa("carrello:scivolo_carrello_arrivo", "Esci"), "%s esce dal carrello" % p)
+		att.ok(await _usa("carrello:scivolo_carrello_arrivo", "Esci"), "%s esce dal carrello" % p)
 		att.ok(await _vai(p, "s", float(accosti[p][0]), float(accosti[p][1])), "%s cammina fino al carrello della lavanderia" % p)
 		var ar: Node3D = Gioco.arredi().trova(nascondigli[p])
 		await att.guarda(p, ar.global_position.x, ar.global_position.z)
-		att.ok(await att.usa("carrello:" + nascondigli[p], "Nasconditi"), "%s: F «Nasconditi nel carrello»" % p)
+		att.ok(await _usa("carrello:" + nascondigli[p], "Nasconditi"), "%s: F «Nasconditi nel carrello»" % p)
 		att.ok(mv.nascosto(p), "%s è nascosto" % p)
 	# A e B spingono i carrelli fino in fondo al corridoio
 	var spinte := {
@@ -599,23 +614,23 @@ func _fase_fuga() -> void:
 		att.ok(await _vai(p, "s", float(s["presa"][0]), float(s["presa"][1])), "%s va al carrello" % p)
 		var ar: Node3D = Gioco.arredi().trova(s["carrello"])
 		await att.guarda(p, ar.global_position.x, ar.global_position.z)
-		att.ok(await att.usa("carrello:" + s["carrello"], "Spingi"), "%s: E «Spingi il carrello»" % p)
+		att.ok(await _usa("carrello:" + s["carrello"], "Spingi"), "%s: E «Spingi il carrello»" % p)
 		var t_s := Time.get_ticks_msec()
 		att.ok(await att.spingi(p, s["via"]), "%s spinge il carrello lungo il corridoio" % p)
 		_nota_passo("%s spinge il carrello per %.0f s veri" % [p, (Time.get_ticks_msec() - t_s) / 1000.0])
-		att.ok(await att.usa("carrello:" + s["carrello"], "Lascia"), "%s lascia il carrello" % p)
+		att.ok(await _usa("carrello:" + s["carrello"], "Lascia"), "%s lascia il carrello" % p)
 	await att.foto("carrelli")
 	for p in ["C", "D"]:
 		await att.controlla(p)
-		att.ok(await att.usa("carrello:" + nascondigli[p], "Esci", 2.0), "%s esce dal carrello" % p)
+		att.ok(await _usa("carrello:" + nascondigli[p], "Esci", 2.0), "%s esce dal carrello" % p)
 		att.ok(await _vai(p, "s", 6.0, 39.5), "%s entra nel locale del generatore" % p)
 	att.ok(via.fatto(14), "passo 14: C e D in fondo al corridoio senza farsi vedere")
 	# 15 · prima la valvola (B), poi il quadro (A)
 	_passo(15, "AB")
 	att.ok(await _vai("B", "s", 4.15, 41.6, 3.0, 41.6), "B va alla valvola del gasolio")
-	att.ok(await att.usa("via1:valvola", "Chiudi"), "B: E (tenuto) «Chiudi la valvola»")
+	att.ok(await _usa("via1:valvola", "Chiudi"), "B: E (tenuto) «Chiudi la valvola»")
 	att.ok(await _vai("A", "s", 1.35, 35.9, 0.3, 35.9), "A va al quadro di scambio")
-	att.ok(await att.usa("via1:quadro", "Sposta"), "A: E (tenuto) «Sposta il quadro sul generatore»")
+	att.ok(await _usa("via1:quadro", "Sposta"), "A: E (tenuto) «Sposta il quadro sul generatore»")
 	att.ok(Rete.leggi_stato("buio", false) == true and via.fatto(15), "passo 15: buio")
 	await att.foto("buio")
 	# 16 (prima parte) · A riprende la leva e si mette accanto alla porta, dentro
@@ -623,13 +638,13 @@ func _fase_fuga() -> void:
 	var leva: Dictionary = Gioco.oggetti.posto("piede_di_porco")
 	var pl := Mondo.a_pianta(leva.get("pos", Mondo.a_mondo("s", 7.0, 35.0, 0.0)))
 	att.ok(await _vai("A", "s", pl.x - 0.7, pl.y, pl.x, pl.y), "A va a riprendere la leva")
-	att.ok(await att.usa("ogg:piede_di_porco", "Prendi"), "A riprende la leva")
+	att.ok(await _usa("ogg:piede_di_porco", "Prendi"), "A riprende la leva")
 	att.ok(await _vai("A", "s", 7.2, 34.6, 9.0, 35.2), "A si mette accanto alla porta, dentro")
 	# 17 (prima parte) · C e D sollevano la botola (C tiene premuto, D accanto) e scendono nel pozzo
 	_passo(17, "CD")
 	att.ok(await _vai("D", "s", 11.2, 34.35), "D va accanto al chiusino")
 	att.ok(await _vai("C", "s", 11.75, 34.1, 11.75, 35.0), "C va al chiusino")
-	att.ok(await att.usa("via1:botola_forzata", "Solleva"), "C tiene premuto «Solleva il chiusino (in due)», D (libero) accanto fa da secondo")
+	att.ok(await _usa("via1:botola_forzata", "Solleva"), "C tiene premuto «Solleva il chiusino (in due)», D (libero) accanto fa da secondo")
 	att.ok(Gioco.porte.aperta("s:botola"), "la botola è aperta")
 	for p in ["C", "D"]:
 		await _giu(p)
@@ -640,7 +655,7 @@ func _fase_fuga() -> void:
 	att.ok(await att.fino_alle("14:45", 1.0, func() -> bool:
 		return att.persona("T1").get("piano") == "s" and att.dove("T1").distance_to(att.g("A").pianta()) < 1.9), "il tecnico entra dalla porta")
 	await att.guarda("A", att.dove("T1").x, att.dove("T1").y)
-	att.ok(await att.usa("via1:colpisci@", "Colpisci", 1.0), "A: E «Colpisci con il piede di porco»")
+	att.ok(await _usa("via1:colpisci@", "Colpisci", 1.0), "A: E «Colpisci con il piede di porco»")
 	att.ok(via.fatto(16) and Gioco.giornata.in_corso(), "passo 16: il tecnico è steso, nessun allarme")
 	# 17 · tutti in fondo al cunicolo
 	_passo(17, "ABCD")
@@ -662,21 +677,21 @@ func _fase_fuga() -> void:
 		await att.controlla(p)
 		att.ok(await att.cammina(p, [[48.1, 35.0]], true), "%s va sotto la botola della portineria" % p)
 		await att.guarda(p, 48.7, 35.0)
-		att.ok(await att.usa("scala:botola_portineria:basso", "Sali", 2.0), "%s: E «Sali la scala a pioli»" % p)
+		att.ok(await _usa("scala:botola_portineria:basso", "Sali", 2.0), "%s: E «Sali la scala a pioli»" % p)
 		if not Gioco.porte.aperta("pt:botola"):
 			await att.pioli(p, true, 15.0, func() -> bool: return att.g(p).global_position.y > -2.2)
-			att.ok(await att.usa("porta:pt:botola", "Apri", 3.0), "%s apre la botola della portineria da sotto" % p)
+			att.ok(await _usa("porta:pt:botola", "Apri", 3.0), "%s apre la botola della portineria da sotto" % p)
 			att.ok(via.fatto(17) and Gioco.giornata.in_corso(), "passo 17: nessuno in portineria")
 		att.ok(await att.pioli(p, true, 20.0), "%s sale in portineria" % p)
 		att.ok(att.g(p).piano() == "pt", "%s è al piano terra" % p)
 		att.ok(await att.cammina(p, [[48.6, 37.6]], true), "%s va alla porta dell'atrio" % p)
 		await att.guarda(p, 48.65, 38.6)
 		if not Gioco.porte.aperta("pt:95"):
-			att.ok(await att.usa("porta:pt:95", "Apri"), "%s apre a mano la porta dell'atrio" % p)
+			att.ok(await _usa("porta:pt:95", "Apri"), "%s apre a mano la porta dell'atrio" % p)
 		att.ok(await att.cammina(p, [[48.65, 39.4], [50.0, 43.0]], true), "%s attraversa l'atrio" % p)
 		await att.guarda(p, 50.0, 44.0)
 		if not Gioco.porte.aperta("pt:17"):
-			att.ok(await att.usa("porta:pt:17", "Apri"), "%s apre a mano il portone" % p)
+			att.ok(await _usa("porta:pt:17", "Apri"), "%s apre a mano il portone" % p)
 		att.ok(await att.cammina(p, [[50.0, 45.6]], true, 0.3, func() -> bool: return Gioco.giornata.e_fuori(p) or Gioco.giornata.fase() == Gioco.giornata.FASE_VITTORIA),
 			"%s esce sulla strada" % p)
 		att.nota("%s è fuori alle %s" % [p, Sim.ora()])
@@ -690,7 +705,7 @@ func _fase_fuga() -> void:
 func _giu(p: String) -> void:
 	await att.controlla(p)
 	await att.guarda(p, 11.75, 35.0)
-	att.ok(await att.usa("scala:botola_cunicolo:alto", "Scendi", 2.0), "%s: E «Scendi la scala a pioli»" % p)
+	att.ok(await _usa("scala:botola_cunicolo:alto", "Scendi", 2.0), "%s: E «Scendi la scala a pioli»" % p)
 	att.ok(await att.pioli(p, false, 15.0), "%s scende nel cunicolo" % p)
 	att.ok(att.g(p).global_position.y < -5.0, "%s è nel cunicolo (quota %.2f)" % [p, att.g(p).global_position.y])
 	att.ok(await att.cammina(p, [[12.3, 35.0], [13.6 + ["C", "D", "B", "A"].find(p) * 0.9, 35.0]]), "%s si sposta dal fondo del pozzo" % p)

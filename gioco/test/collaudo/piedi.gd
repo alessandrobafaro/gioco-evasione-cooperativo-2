@@ -10,7 +10,7 @@ extends Node
 ## tratto, per il rapporto della prova.
 
 const AVANTI := 0.9            # metri: il punto del percorso verso cui si guarda, davanti a dove si è
-const ARRIVO := 0.35           # metri dalla meta per dire arrivato
+const ARRIVO := 0.2            # metri dalla meta per dire arrivato
 const PORTA_A := 1.25          # metri dalla porta (lungo il percorso) a cui ci si ferma ad aprirla
 const SUL_CAMMINO := 0.6       # una porta il cui centro è così vicino al percorso è sul cammino
 const FERMO := 1.6             # secondi senza avanzare: incastrato
@@ -84,7 +84,39 @@ func _tratti(r: Array, piano0: String, q0: Vector2) -> Array:
 			if (cur["punti"] as Array).is_empty() or (cur["punti"].back() as Vector2).distance_to(v) > 0.05:
 				cur["punti"].append(v)
 	out.append(cur)
+	for tr in out:
+		if tr["tipo"] == "c":
+			tr["punti"] = _dritto_per_le_porte(String(tr["piano"]), tr["punti"])
 	return out
+
+
+## Dove la spezzata passa per una porta, la si fa passare dritta per il centro del vano: un punto 0,6 m prima e uno
+## 0,6 m dopo, sulla perpendicolare al muro (la griglia taglia gli angoli dei vani, e il corpo si incastra negli
+## stipiti).
+func _dritto_per_le_porte(piano: String, punti: Array) -> Array:
+	var out := [punti[0]]
+	for i in range(punti.size() - 1):
+		var a: Vector2 = punti[i]
+		var b: Vector2 = punti[i + 1]
+		var attraversate := []
+		for pr in porte_sul_cammino([piano], [a, b]):
+			var porta: Porta = Gioco.edificio().porta(String(pr["id"]))
+			var ap: Dictionary = _apertura(String(pr["id"]))
+			var n := Vector2(0, 1) if ap["ax"] == "h" else Vector2(1, 0)
+			if (b - a).dot(n) < 0.0:
+				n = -n
+			attraversate.append([float(pr["s"]), porta.centro - n * 0.6, porta.centro + n * 0.6])
+		attraversate.sort_custom(func(x: Array, y: Array) -> bool: return float(x[0]) < float(y[0]))
+		for t in attraversate:
+			out.append(t[1])
+			out.append(t[2])
+		out.append(b)
+	return out
+
+
+func _apertura(id: String) -> Dictionary:
+	var parti := id.split(":")
+	return Mondo.piante["piani"][parti[0]]["aperture"][int(parti[1])]
 
 
 ## L'ingombro di un collegamento (scale, montacarichi) in pianta, un po' allargato.
