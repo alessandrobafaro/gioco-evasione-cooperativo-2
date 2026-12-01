@@ -14,7 +14,7 @@ extends Node
 ##   Gioco.giorno_iniziato si emette anche quando la partita si apre su un computer (il giorno 1 su tutti; il giorno
 ##   in corso per chi entra a partita iniziata): sui client i sistemi rimettono a posto solo ciò che non è nello stato.
 ##   Vittoria: tutti e quattro sulla strada fuori dal portone. Un personaggio già fuori resta fuori (fuori()) e non
-##   conta più per gli sguardi.
+##   conta più per gli sguardi. La prima mattina (giorno 1) un messaggio lo dice (Taccuino.OBIETTIVO).
 ##
 ## INTERFACCIA
 ##   signal fase_cambiata(fase: String)    su tutti: FASE_GIOCO, FASE_FINE (schermata dell'esito), FASE_NOTTE
@@ -48,6 +48,8 @@ extends Node
 signal fase_cambiata(fase: String)
 signal ora_passata(ora: String)
 signal fuori_cambiati(fuori: Array)
+
+const Taccuino := preload("res://src/gioco/taccuino.gd")
 
 const FASE_GIOCO := "gioco"
 const FASE_FINE := "fine"
@@ -89,6 +91,10 @@ func _comincia() -> void:
 			Sim.set("secondi_per_minuto", Regole.SECONDI_PER_MINUTO)
 		# lo stato del giorno 1 è quello che c'è senza chiavi (giorno 1, niente allarme, si gioca): non si scrive niente
 		_rifai_orari()
+		# la prima mattina, lo scopo della partita (resta scritto in cima al taccuino)
+		if giorno() == 1 and in_corso():
+			_dopo(2.0, func() -> void:
+				Gioco.messaggio("Obiettivo: %s Quello che scoprite finisce nel taccuino (J)." % Taccuino.OBIETTIVO, "", "avviso"))
 	_applica_fase(true)
 	Gioco.giorno_iniziato.emit(giorno())
 

@@ -83,21 +83,28 @@ func _davanti_a(codice: String, metri: float) -> Vector3:
 
 # =====================================================================================================================
 
-## Passo 1: il capo d'arte vede C con la leva → richiamo. Alle 12:00 il controllo degli attrezzi: perquisizioni.
+## Passo 1: il capo d'arte vede C staccare il piede di porco dal pannello → richiamo: un agente arriva, perquisisce C e
+## gli sequestra la leva. (Averla in mano, da sola, non è un'infrazione: è il gesto di staccarla che si vede.) Alle
+## 12:00 il controllo degli attrezzi: perquisizioni. (Regia della prova: il capo d'arte si gira a guardare il pannello.)
 func _capo() -> void:
 	att.ok(await att.fino_alle("08:25", 10.0), "si aspetta il capo d'arte (08:15)")
 	await att.fino_alle("09:30", 6.0, func() -> bool: return att.persona("K1").get("visibile", false) and att.stanza("C") != "" and String(Mondo.stanza("pt", att.dove("K1").x, att.dove("K1").y).get("id", "")) == "officina" and int(att.persona("K1").get("andatura", 1)) == 0)
 	await att.controlla("C")
 	await att.metti("C", "pt", 25.4, 42.95, 90.0)
+	var k1 := Sim.persona_da_codice("K1")
+	Sim.ordina(k1, [{"vai": "officina.capo"}, {"guarda": [25.4, 42.95]}, {"posa": "guarda", "secondi": 30}], 6, "prova")
+	var lo_vede := func() -> bool: return Gioco.sguardo.chi_vede("C").any(func(o: Dictionary) -> bool: return int(o["id"]) == k1) \
+		and att.dove("K1").distance_to(Vector2(23.5, 42.1)) < 0.8 and int(att.persona("K1").get("andatura", 1)) == 0
+	att.ok(await att.finche(lo_vede, 20.0), "il capo d'arte, fermo nella gabbia, guarda C davanti al pannello (da %.1f, %.1f)" % [att.dove("K1").x, att.dove("K1").y])
+	att.ok(richiami.is_empty(), "a mani vuote, C davanti al pannello non è un'infrazione")
 	att.ok(await att.usa("cont:officina_pannello", "Prendi"), "C stacca il piede di porco")
-	var q: Vector3 = _davanti_a("K1", 1.6)
-	await att.metti("C", "pt", q.x, q.y, q.z)
-	att.ok(await att.finche(func() -> bool: return richiami.any(func(r: Array) -> bool: return r[0] == "C"), 8.0),
-		"il capo d'arte vede C con la leva: richiamo (%s)" % [richiami])
-	await att.finche(func() -> bool: return not perquisiti.is_empty() or not Gioco.sguardo.richiamo_in_corso("C"), 30.0)
-	att.nota("perquisizioni: %s; la leva è %s" % [perquisiti, Gioco.oggetti.posto("piede_di_porco")])
-	if Gioco.oggetti.chi_ha("piede_di_porco") == "C":
-		await att.premi("lascia")           # (se l'agente l'ha perso di vista, la leva resta a C: la si posa)
+	att.ok(await att.finche(func() -> bool: return richiami.any(func(r: Array) -> bool: return r[0] == "C"), 4.0),
+		"il capo d'arte vede C staccarlo: richiamo (%s)" % [richiami])
+	att.ok(await att.finche(func() -> bool: return not perquisiti.is_empty(), 60.0), "un agente arriva e perquisisce C (%s)" % [perquisiti])
+	att.ok(perquisiti.any(func(r: Array) -> bool: return r[0] == "C" and "piede_di_porco" in r[1]) and Gioco.oggetti.chi_ha("piede_di_porco") == "",
+		"gli sequestra la leva (la leva è %s)" % [Gioco.oggetti.posto("piede_di_porco")])
+	await att.reale(0.5)
+	att.ok(att.stanza("C") == "sala_comune", "C è riaccompagnato in sala comune (%s)" % att.stanza("C"))
 	att.ok(await att.fino_alle("12:01", 10.0), "si aspetta il controllo delle 12:00")
 	att.ok(Gioco.sguardo.perquisizioni_attive and bool(via.stato("controllo", false)), "manca la leva: perquisizioni attive")
 	att.ok(Gioco.giornata.in_corso(), "(nessun allarme)")

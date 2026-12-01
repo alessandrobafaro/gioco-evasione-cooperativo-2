@@ -6,7 +6,9 @@ extends Node
 ##  2. C in un luogo vietato davanti a un agente → indicatore pieno in circa 1,2 s → allarme → giornata che ricomincia:
 ##     giorno 2, tutti al punto di partenza, ora alla mattina, luci accese, giocatori fermi e poi liberi; il taccuino resta
 ##  3. lo stesso dietro un muro, alle spalle dell'agente, dietro una porta chiusa → niente (aperta la porta, lo vede)
-##  4. fuori posto → richiamo, perquisizione, oggetto rubato tolto, giocatore in sala comune, agente al suo posto
+##  4. la leva in mano in un luogo permesso, davanti a un agente → niente; fuori posto → richiamo, perquisizione,
+##     oggetto rubato tolto, giocatore in sala comune, agente al suo posto; chi sparisce alla vista dell'agente che l'ha
+##     fermato è scappato → allarme (giorno nuovo)
 ##  5. telecamera del corridoio di servizio: B con la divisa niente, senza divisa richiamo, C allarme
 ##  6. buio: a 5 m niente, a 1,5 m sì; telecamere spente
 ##  7. perquisizioni accese: la ronda vera (A8) ferma e perquisisce A al suo posto
@@ -227,8 +229,21 @@ func svuota_tasche() -> void:
 
 
 func prova_richiamo() -> void:
-	print("\n4. fuori posto → richiamo, perquisizione, sequestro, sala comune, l'agente torna al suo posto")
+	print("\n4. fuori posto → richiamo, perquisizione, sequestro, sala comune, l'agente torna al suo posto; chi scappa → allarme")
 	var n := allarmi.size()
+	# il piede di porco in mano, in un luogo permesso, sotto gli occhi di un agente: non è un'infrazione (la via 1: D
+	# risale il corridoio dell'Ala B con la leva in mano; prima delle 12:00 nessuno perquisisce)
+	if Gioco.oggetti.has_method("crea"):
+		var leva: String = Gioco.oggetti.crea("piede_di_porco", {"a": "mano", "chi": "A"})
+		metti("A", "pt", 11.8, 23.0, 270)
+		var ag0: int = await agente("pt", 11.8, 19.5, 90)
+		solo([ag0])
+		await aspetta(2.5)
+		ok(S.chi_vede("A").size() == 1 and richiami.is_empty() and S.indicatore("A")["livello"] == 0.0,
+			"la leva in mano davanti a un agente, nel corridoio dell'Ala B: niente (lo vede: %s, richiami %s)" % [S.chi_vede("A"), richiami])
+		Gioco.oggetti.togli(leva)
+		Sim.togli_persona(ag0)
+		lontano("A")
 	in_tasca("B", ["lassativo", "fermaporta"])
 	metti("B", "pt", 4.0, 26.0, 0)                           # in cucina: fuori posto per tutti
 	var ag: int = await agente("pt", 7.5, 26.0, 180, {"tipo": "posto", "punto": ["pt", 7.5, 26.0, 180], "fai": "sorveglia la cucina"})
@@ -255,16 +270,20 @@ func prova_richiamo() -> void:
 	var qa := Sim.persona_id(ag)
 	ok(tornato, "l'agente è tornato al suo posto (routine): %.1f, %.1f, «%s»" % [qa["x"], qa["y"], qa["attivita"]])
 	ok(allarmi.size() == n, "nessun allarme")
-	# scappare: l'agente perde di vista il giocatore e rinuncia
+	# scappare: l'agente va dove l'ha visto, non lo trova più e dà l'allarme
 	richiami.clear()
 	metti("D", "pt", 4.0, 26.0, 0)
 	await aspetta_che(func() -> bool: return not richiami.is_empty(), 4.0)
 	ok(not richiami.is_empty() and richiami[0][0] == "D", "richiamo per D")
+	var g0: int = G.giorno()
 	lontano("D")                                              # sparito: in sala comune, lontano dall'agente
-	var rinuncia := await aspetta_che(func() -> bool: return S.indicatore("D")["fase"] == "", S.RINUNCIA_SECONDI + 3.0)
-	ok(rinuncia, "D scappa: l'agente rinuncia")
-	Sim.togli_persona(ag)
+	var t_sparito := t()
+	var fuga := await aspetta_che(func() -> bool: return allarmi.size() > n, S.PERSO_SECONDI + 6.0)
+	ok(fuga and allarmi[-1][1] == "D" and "scappato" in allarmi[-1][0], "D scappa: l'agente non lo trova più e dà l'allarme dopo %.1f s (%s)" % [t() - t_sparito, allarmi[-1][0] if fuga else "nessun allarme"])
+	ok(not fuga or t() - t_sparito >= S.PERSO_SECONDI, "non prima di %.0f s dopo essere sparito" % S.PERSO_SECONDI)
 	svuota_tasche()
+	await aspetta_che(func() -> bool: return G.in_corso() and G.giorno() == g0 + 1, 6.0)
+	ok(G.giorno() == g0 + 1 and G.in_corso(), "giorno %d" % G.giorno())
 
 
 func prova_telecamera() -> void:
@@ -283,10 +302,11 @@ func prova_telecamera() -> void:
 	Gioco.giocatore("B").imposta_aspetto("M1_Giallo_Lavorante")
 	lontano("B")
 	metti("C", "s", 11.8, 25.0, 90)
+	var g0: int = G.giorno()
 	var a := await aspetta_che(func() -> bool: return allarmi.size() > n, 3.0)
 	ok(a and allarmi[-1][1] == "C" and "telecamera" in allarmi[-1][0], "C visto dalla telecamera: allarme «%s»" % (allarmi[-1][0] if a else ""))
-	await aspetta_che(func() -> bool: return G.in_corso() and G.giorno() == 3, 6.0)
-	ok(G.giorno() == 3 and G.in_corso(), "giorno 3")
+	await aspetta_che(func() -> bool: return G.in_corso() and G.giorno() == g0 + 1, 6.0)
+	ok(G.giorno() == g0 + 1 and G.in_corso(), "giorno %d" % G.giorno())
 
 
 func prova_buio() -> void:

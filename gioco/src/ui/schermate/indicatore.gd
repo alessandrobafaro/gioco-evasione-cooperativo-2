@@ -1,9 +1,9 @@
 extends Control
 ## L'indicatore dello sguardo, in alto a destra: un occhio e una barra. Vuoto: l'occhio è chiuso e tenue. Si riempie:
 ## l'occhio si apre, giallo, e la barra cresce. Pieno: rosso (allarme) o arancio (richiamo), con il perché scritto
-## sotto («Sei in un luogo vietato: …», «Hai in mano il piede di porco»). Durante un richiamo o una perquisizione lo
-## dice. Legge Gioco.sguardo.indicatore(personaggio) (lo stato "sguardo/<P>" che manda il server) del personaggio
-## che controllo.
+## sotto («Sei in un luogo vietato: …», «Hai staccato il piede di porco dal pannello»). Durante un richiamo o una
+## perquisizione lo dice. Legge Gioco.sguardo.indicatore(personaggio) (lo stato "sguardo/<P>" che manda il server) del
+## personaggio che controllo.
 
 const Tema := preload("res://src/ui/menu/tema_menu.gd")
 const LARGHEZZA := 360.0
@@ -118,7 +118,7 @@ func _testo_sotto() -> String:
 	if info.get("fase", "") == "perquisizione":
 		return "Resta fermo: ti stanno perquisendo."
 	if info.get("fase", "") == "richiamo":
-		return m if m != "" else "Fermati, o allontanati senza farti vedere."
+		return "Fermati e lasciati perquisire: corre più di te, e se scappi è allarme."
 	if livello > 0.01 and m != "":
 		return m
 	return ""

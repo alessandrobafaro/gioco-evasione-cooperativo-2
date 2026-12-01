@@ -7,8 +7,10 @@ extends Node
 ## a rampa si salgono camminando, quelle a pioli con W/S. Il tempo si accelera SOLO mentre si aspetta (un'ora, una
 ## persona della simulazione, che nessuno guardi): mentre si cammina e si fanno le azioni va a velocità 1.
 ## Alla fine stampa la tabella dei passi: chi, da dove, a che ora, quanti secondi veri a piedi, chi l'ha visto.
+## La via si deve giocare PULITA: un solo richiamo (anche una perquisizione di controllo) o un solo allarme in tutta la
+## corsa e la prova fallisce.
 ##
-## Uso:  strumenti/prova.sh res://test/collaudo/prova_a_piedi.tscn        (esce con 0 se arriva alla vittoria)
+## Uso:  strumenti/prova.sh res://test/collaudo/prova_a_piedi.tscn        (esce con 0 se arriva alla vittoria pulita)
 ##       strumenti/foto.sh  res://test/collaudo/prova_a_piedi.tscn        (in più qualche fotografia, foto/piedi_*.png)
 ## Per mettere a punto: -- --fino <fase> (si ferma dopo quella fase), -- --da <fase> (prepara lo stato con spostamenti
 ## di colpo: NON è la prova a piedi, serve solo a provare un pezzo). Fasi: leva, essiccatoio, tecnico, infermeria,
@@ -27,6 +29,8 @@ var _passo_aperto := 0
 var _visto: Dictionary = {}           # personaggio → { l: massimo, chi, motivo }
 var _segnalati: Array = []
 var _ora_passo: Dictionary = {}       # passo → ora in cui è stato fatto
+var _richiami: Array = []             # [ora, personaggio, motivo] di ogni richiamo o perquisizione di controllo
+var _allarmi: Array = []              # [ora, personaggio, motivo]
 
 
 func _ready() -> void:
@@ -40,6 +44,10 @@ func _ready() -> void:
 	await att.apri()
 	via = Gioco.via1
 	Gioco.sguardo.indicatore_cambiato.connect(_su_indicatore)
+	Gioco.richiamo.connect(func(p: String, _a: int, m: String) -> void:
+		_richiami.append([Sim.ora(), p, m])
+		_nota_passo("RICHIAMO di %s: %s" % [p, m]))
+	Gioco.allarme_scattato.connect(func(m: String, p: String) -> void: _allarmi.append([Sim.ora(), p, m]))
 	via.passo_fatto.connect(func(n: int) -> void:
 		if not n in _segnalati:
 			_segnalati.append(n)
@@ -63,6 +71,8 @@ func _ready() -> void:
 	_chiudi_passo()
 	_stampa_registro()
 	print("\npassi riusciti: ", via.passi())
+	att.ok(_richiami.is_empty(), "nessun richiamo in tutta la corsa (%s)" % [_richiami])
+	att.ok(_allarmi.is_empty(), "nessun allarme in tutta la corsa (%s)" % [_allarmi])
 	get_tree().quit(att.chiudi())
 
 
@@ -258,24 +268,6 @@ func _agenti_in(piano: String, rettangoli: Array, escludi: Array = []) -> Array:
 	return out
 
 
-## Chi (codici) vedrebbe adesso uno dei punti di pianta, con il cono di agenti e personale allargato di `allarga`
-## gradi e la portata di 3 m (le ronde si girano mentre camminano). Come fa chi gioca: guarda dove sono gli agenti e
-## da che parte guardano prima di muoversi con qualcosa che non deve avere.
-func _chi_vedrebbe(piano: String, punti: Array, allarga: float = 40.0) -> Array:
-	var out := []
-	for o in Gioco.sguardo.osservatori():
-		var oo: Dictionary = o.duplicate()
-		if oo["tipo"] != "telecamera":
-			oo["apertura"] = minf(360.0, float(oo["apertura"]) + allarga)
-			oo["portata"] = float(oo["portata"]) + 3.0
-		for q in punti:
-			if Gioco.sguardo.vede(oo, piano, float(q[0]), float(q[1])):
-				var pe: Dictionary = Sim.persona_id(int(oo["id"])) if int(oo["id"]) >= 0 else {}
-				out.append(String(pe.get("codice", oo.get("nome", "?"))))
-				break
-	return out
-
-
 ## Usa un interagibile come att.usa, ma se non è ancora a tiro fa prima un piccolo passo avanti (fino a tre), come
 ## chi gioca e si ferma un po' troppo lontano.
 func _usa(id: String, testo: String = "", secondi: float = 2.0) -> bool:
@@ -320,13 +312,6 @@ func _indice_opzione(nome: String) -> int:
 # Passi 1–3: la leva, il fermaporta, lo scivolo (C e D)
 # =====================================================================================================================
 
-## Le strade con la leva in mano: C dalla gabbia alle sbarre, D dalle sbarre al locale biancheria (corridoio dell'Ala
-## B, la porta del cortile, il nodo ovest, il disimpegno delle docce).
-const STRADA_C := [[24.95, 40.3], [22.0, 38.5], [18.0, 37.6], [14.6, 37.05]]
-const STRADA_D := [[14.6, 35.75], [12.4, 34.6], [12.0, 31.0], [12.0, 27.0], [12.0, 23.0], [12.0, 19.0], [12.0, 15.0],
-	[12.2, 14.2], [12.0, 11.0], [11.5, 8.5], [10.0, 7.5], [7.5, 7.4], [6.5, 7.9]]
-
-
 func _fase_leva() -> void:
 	var o: Node = Gioco.oggetti
 	# D va davanti alla porta a sbarre dell'officina (dal corridoio dell'Ala D)
@@ -342,14 +327,10 @@ func _fase_leva() -> void:
 	att.ok(await _usa("cont:officina_pannello", "Prendi"), "C: E «Prendi il piede di porco» dal pannello")
 	att.ok(att.inv("C")["mano"] == "piede_di_porco", "C ha in mano il piede di porco")
 	await att.foto("pannello_vuoto")
-	# C aspetta nella gabbia (dal corridoio, dove le ronde si fermano a guardare dentro l'officina, non si vede) finché
-	# la strada di C fino alle sbarre e quella di D fino al locale biancheria non sono libere: nessuno le vede adesso,
-	# nemmeno girandosi un poco. Il capo d'arte arriva alle 08:15: si aspetta al più fino alle 08:10.
-	var t_attesa := Sim.ora()
-	var libero := await _aspetta(func() -> bool:
-		return _chi_vedrebbe("pt", STRADA_C).is_empty() and _chi_vedrebbe("pt", STRADA_D).is_empty(), "08:10", 3.0)
-	_nota_passo("C aspetta nella gabbia con la leva dalle %s alle %s (%s)" % [t_attesa, Sim.ora(),
-		"strada libera" if libero else "strada NON libera: %s, %s" % [_chi_vedrebbe("pt", STRADA_C), _chi_vedrebbe("pt", STRADA_D)]])
+	# Staccare la leva si vede per un attimo (due secondi «segnato»): C li lascia passare dentro la gabbia, dove dal
+	# corridoio non lo si vede. Poi, con la leva in mano, C e D vanno per la loro strada senza aspettare nessuno: averla
+	# in mano, da sola, non è un'infrazione.
+	await att.aspetta(2.5)
 	# fuori dalla gabbia (dritto per la sua porta, che intanto si è richiusa), poi alla porta a sbarre
 	att.ok(await _vai("C", "pt", 24.95, 41.5, 24.95, 40.8), "C torna alla porta della gabbia")
 	if not Gioco.porte.aperta_qui("pt:91"):
@@ -621,12 +602,9 @@ func _fase_botola() -> void:
 	att.ok(await _usa("cont:lavanderia_essiccatoio_3", "Apri"), "A riapre l'essiccatoio")
 	att.ok(await _usa("cont:lavanderia_essiccatoio_3", "Prendi"), "A riprende la leva")
 	await _usa("cont:lavanderia_essiccatoio_3", "Chiudi")
-	# lungo il corridoio la telecamera in fondo guarda verso nord (cono di 8°): A esce dalla lavanderia e tiene il muro
-	# ovest
-	att.ok(await _vai("A", "s", 10.95, 17.3), "A esce dalla lavanderia")
-	att.ok(await _vai("A", "s", 10.98, 17.6), "A si mette contro il muro ovest del corridoio")
-	att.ok(await _vai("A", "s", 10.98, 33.0), "A scende lungo il muro ovest del corridoio (il cono della telecamera in fondo è largo 8°)")
-	att.ok(await _vai("A", "s", 11.75, 34.05, 11.75, 35.0), "A va al chiusino")
+	# per il corridoio, sotto la telecamera, con la leva in mano: A ha la divisa della lavanderia, e la leva in mano, da
+	# sola, non è un'infrazione
+	att.ok(await _vai("A", "s", 11.75, 34.05, 11.75, 35.0), "A porta la leva in fondo al corridoio, al chiusino")
 	att.ok(await _usa("via1:botola", "Fai leva"), "A: E (tenuto) «Fai leva con il piede di porco»")
 	att.ok(String(via.stato("botola", "")) == "smossa", "il chiusino stride")
 	var a5 := Sim.persona_da_codice("A5")
@@ -682,7 +660,13 @@ func _fase_fuga() -> void:
 	}
 	for p in ["A", "B"]:
 		var s: Dictionary = spinte[p]
-		att.ok(await _vai(p, "s", float(s["presa"][0]), float(s["presa"][1])), "%s va al carrello" % p)
+		if p == "A":
+			# Fra il carrello 3 e il carrello 2 c'è mezzo metro: la griglia della simulazione ci passa, un giocatore no (in
+			# una corsa A ci è rimasto incastrato e la via si è guastata). A gira dietro i carrelli, dal lato est.
+			att.ok(await _vai(p, "s", 10.05, 19.0), "A entra in lavanderia, dal lato della porta")
+			att.ok(await _cammina(p, [[10.05, 22.95], [7.8, 22.95]]), "A va al carrello passando dietro i carrelli")
+		else:
+			att.ok(await _vai(p, "s", float(s["presa"][0]), float(s["presa"][1])), "%s va al carrello" % p)
 		var ar: Node3D = Gioco.arredi().trova(s["carrello"])
 		await att.guarda(p, ar.global_position.x, ar.global_position.z)
 		att.ok(await _usa("carrello:" + s["carrello"], "Spingi"), "%s: E «Spingi il carrello»" % p)
@@ -751,13 +735,10 @@ func _fase_fuga() -> void:
 	att.ok(await att.fino_alle("14:31", 4.0), "si aspettano le 14:30 sotto la botola")
 	att.ok(String(via.stato("portiere", "")) == "bagno", "il lassativo fa effetto: il portiere corre in bagno")
 	att.ok(await att.fino_alle("14:45", 2.0, func() -> bool: return via.in_portineria().is_empty()), "la portineria è vuota (alle %s)" % Sim.ora())
-	# La portineria è anche un passaggio degli agenti (dalla scala S3 e dall'atrio alla matricola e all'Ala C): verso le
-	# 14:30 ci passa la ronda A13 che torna dalla pausa (14:00–14:20). In una corsa C è uscito alle 14:32 a due metri da
-	# lei: perquisizione, poi allarme. Da sotto la botola non si vede niente (e il gioco non ha suoni): chi gioca può
-	# solo aspettare qualche minuto. Qui si aspetta che nessun agente sia a meno di 10 m dalla botola, dalle 14:36.
-	att.ok(await att.fino_alle("14:50", 2.0, func() -> bool:
-		return fmod(Sim.minuto(), 1440.0) >= 14 * 60 + 36 and via.in_portineria().is_empty() \
-			and _agenti_in("pt", [Rect2(38.7, 25.0, 20.0, 20.0)], ["A4", "T1"]).is_empty()), "nessun agente vicino alla portineria (alle %s, %s)" % [Sim.ora(), _agenti_in("pt", [Rect2(38.7, 25.0, 20.0, 20.0)], ["A4", "T1"])])
+	# Da sotto la botola non si vede niente: si esce subito. Dalle 14:15 alle 15:00 il personale non passa più per la
+	# portineria e l'atrio (Via1.PASSAGGI_PORTINERIA); prima ci passava, verso le 14:30, la ronda A13 di ritorno dalla
+	# pausa, e chi usciva poteva trovarsela a due metri.
+	att.nota("agenti vicino alla portineria all'uscita (%s): %s" % [Sim.ora(), _agenti_in("pt", [Rect2(38.7, 25.0, 20.0, 20.0)], ["A4", "T1"])])
 	_passo(18, "ABCD")
 	var t_fuori := Time.get_ticks_msec()
 	var ora_fuori := Sim.ora()

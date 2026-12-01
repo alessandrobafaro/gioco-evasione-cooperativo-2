@@ -14,7 +14,7 @@ const PASSI := {
 # ------------------------------------------------------------------------------------------------ cartelli e targhe
 
 const FOGLIO_GUASTI := {"titolo": "Foglio dei guasti · lavanderia",
-	"testo": "GUASTI E CHIAMATE\n\n• Lavatrice 3: perde dal portello. Segnalato.\n• Caldaie in blocco: chiamare il tecnico della manutenzione.\n\nATTENZIONE: non chiudere mai la saracinesca dell'acqua, le caldaie si bloccano."}
+	"testo": "GUASTI E CHIAMATE\n\n• Lavatrice 3: perde dal portello. Segnalato.\n• Caldaie in blocco: chiamare il tecnico della manutenzione.\n• Martedì: acqua richiusa mentre il tecnico era alle caldaie. È dovuto tornare ai contatori a riaprirla, e ha lasciato la borsa in centrale. Chi è stato?\n\nATTENZIONE: non chiudere mai la saracinesca dell'acqua, le caldaie si bloccano."}
 const TARGA_GENERATORE := {"titolo": "Targa sulla porta blindata",
 	"testo": "LOCALE GRUPPO ELETTROGENO\n\nAccesso riservato.\nLa chiave è del tecnico della manutenzione.\nPorta a chiusura automatica."}
 const CARTELLO_LAVORANTI := {"titolo": "Cartello sotto la telecamera",
@@ -36,6 +36,8 @@ const PORTIERE := [
 	["portiere_3", "«Mangiare animali è sbagliato. Pensaci, la prossima volta che sei in mensa.»"],
 	["portiere_4", "«Il pranzo me lo porto da casa. Di quello che cucinano qui non mi fido: c'è il burro dappertutto.»"],
 	["portiere_5", "«All'una stacco e salgo a mangiare. Un'ora, non un minuto di meno.»"],
+	# (aggiunta del gioco: che il portiere, quando sta male, resta in bagno mezz'ora, nella via lo dice solo il testo)
+	["portiere_bagno", "«Però ho lo stomaco delicato. Quando mi prende corro nel bagno qui dell'atrio, e per mezz'ora non ci sono per nessuno.»"],
 ]
 const SOSTITUTO := ["«Il portiere è a pranzo. Torna alle due: che cosa vuoi?»", "«Circolare. Qui non c'è niente da vedere.»"]
 const CUOCO := [["cuoco", "«Hai visto il frigo della sala ristoro degli agenti, di sopra? Roba scaduta da settimane. Io piuttosto mangio quello che cucino per voi.»"]]
@@ -43,17 +45,19 @@ const AGENTI := [
 	["agenti_frigo_1", "«Qualcuno ha lasciato di nuovo lo yogurt scaduto nel nostro frigo. La sala ristoro puzza.»"],
 	["agenti_frigo_2", "«Chi dimentica il pranzo in frigo per una settimana? La prossima volta butto tutto, senza guardare di chi è.»"],
 ]
+## Il detenuto anziano: [id dell'indizio, frase]. L'ultima (le docce) è un'aggiunta del gioco.
 const ANZIANO := [
-	"«Vent'anni che sto qui dentro. Lo sai che quando salta la luce si aprono tutte le porte elettriche? Pure il portone.»",
-	"«Ma il buio dura poco: giù in fondo al sotterraneo c'è un generatore che riparte da solo.»",
-	"«E se il generatore non riparte, scende il tecnico a rimetterlo in moto. Sempre lui, il signor Rota.»",
+	["anziano_buio", "«Vent'anni che sto qui dentro. Lo sai che quando salta la luce si aprono tutte le porte elettriche? Pure il portone.»"],
+	["anziano_buio", "«Ma il buio dura poco: giù in fondo al sotterraneo c'è un generatore che riparte da solo.»"],
+	["anziano_buio", "«E se il generatore non riparte, scende il tecnico a rimetterlo in moto. Sempre lui, il signor Rota.»"],
+	["docce_conti", "«Hai un conto da regolare con qualcuno? Fallo alle docce: lì non ci sono telecamere e gli agenti non guardano dentro. Da qualunque altra parte ti vedono.»"],
 ]
 const FRASE_DOCCIA := "Un detenuto è scivolato in doccia e ha battuto la testa."
 
 # ------------------------------------------------------------------------------------------------ messaggi dei passi
 
 const M_LEVA_FUORI := "Il piede di porco è uscito dall'officina."
-const M_LEVA_IN_MANO := "In mano il piede di porco si vede: agenti e personale non devono vederlo."
+const M_LEVA_IN_MANO := "Hai il piede di porco. A mezzogiorno il capo d'arte controlla gli attrezzi: se manca, da lì in poi gli agenti di ronda perquisiscono chi incontrano."
 const M_FERMAPORTA := "Hai il fermaporta. La porta del cortile si richiude."
 const M_SCIVOLO_MORBIDO := "Qualcosa è caduto nel carrello sotto lo scivolo, sul morbido: nessun rumore."
 const M_SCIVOLO_RUMORE := "CLANG! Il ferro sbatte sul fondo del carrello sotto lo scivolo: un rumore che si sente da lontano."
@@ -80,7 +84,7 @@ const M_GENERATORE_SPENTO := "Il gruppo elettrogeno si ferma."
 const M_TECNICO_SCENDE := "Il generatore non riparte: il tecnico scende a controllarlo."
 const M_TECNICO_STESO := "Il tecnico è a terra. Al buio nessuno ha visto niente."
 const M_BOTOLA_PORTINERIA := "La botola della portineria si alza: in portineria non c'è nessuno."
-const M_LASSATIVO_EFFETTO := "Il portiere si alza di corsa e si chiude nel bagno dell'atrio."
+const M_LASSATIVO_EFFETTO := "Il portiere si alza di corsa e si chiude nel bagno dell'atrio: ne ha per mezz'ora, fino alle 15:00. La portineria è vuota."
 const M_PRANZO_SBAGLIATO := "In sala ristoro un agente sta male: ha mangiato il pranzo con la dose. Il portiere resta al suo posto. Per oggi la via è chiusa."
 const M_CONTROLLO_ATTREZZI := "Controllo degli attrezzi in officina: manca un piede di porco! Da adesso gli agenti di ronda perquisiscono chi incontrano."
 

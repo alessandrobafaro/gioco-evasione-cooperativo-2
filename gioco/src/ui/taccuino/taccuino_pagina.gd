@@ -5,6 +5,7 @@ extends "res://src/ui/schermate/pagina.gd"
 ##
 ## INTERFACCIA: apri(), chiudi(), alterna(), aperta() -> bool
 
+const Taccuino := preload("res://src/gioco/taccuino.gd")
 const CARTA := Color("f3eedd")
 const RIGHE_CARTA := Color("d9d0b6")
 const INCHIOSTRO := Color("23262b")
@@ -61,6 +62,7 @@ func _ready() -> void:
 	_conto.autowrap_mode = TextServer.AUTOWRAP_OFF
 	_conto.size_flags_vertical = Control.SIZE_SHRINK_END
 	testa.add_child(_conto)
+	colonna.add_child(_etichetta("Obiettivo: " + Taccuino.OBIETTIVO, 22, INCHIOSTRO_BLU, _grassetto))
 	colonna.add_child(_etichetta("Quello che avete scoperto, tutti insieme: resta da un giorno all'altro.", 18, INCHIOSTRO_TENUE, null))
 	_scorri = ScrollContainer.new()
 	_scorri.size_flags_vertical = Control.SIZE_EXPAND_FILL

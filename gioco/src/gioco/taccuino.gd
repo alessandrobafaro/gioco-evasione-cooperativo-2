@@ -14,12 +14,15 @@ extends Node
 ##   voce(id) -> Dictionary     { id, tipo: "indizio"|"frase"|"oggetto", titolo, dove, testo, significato, chi, quando,
 ##                                indizio } — la voce di indizi.json in una forma sola ({} se non c'è)
 ##   tutte() -> Array           tutte le voci di indizi.json, nella forma di voce()
+##   OBIETTIVO                  lo scopo della partita, in una riga: la pagina lo tiene in cima, sempre; la mattina
+##                              del giorno 1 arriva anche come messaggio (Giornata)
 ## STATO: "taccuino" [{ id, giorno, ora, chi }]
 
 signal scoperto(id: String)
 
 const DATI := "res://dati/indizi.json"
 const CHIAVE := "taccuino"
+const OBIETTIVO := "Portate A, B, C e D fuori dal portone, sulla strada: tutti e quattro."
 
 var _voci := {}               # id → voce
 var _ordine: Array = []       # gli id nell'ordine del file

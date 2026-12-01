@@ -17,16 +17,19 @@ extends Node
 ##   Si riempie in Regole.SECONDI_PER_ESSERE_NOTATI di sguardo continuo mentre il personaggio fa qualcosa che non va,
 ##   e si svuota in SVUOTA_SECONDI quando lo sguardo cessa. «Qualcosa che non va» (infrazione()):
 ##     - un luogo vietato (Gioco.zone) → allarme;  fuori posto → richiamo;
-##     - in mano un oggetto di `oggetti_vietati` (dallo stato "inv/<P>") → richiamo;
-##     - un segno messo da un altro sistema (segna) → la sua gravità;
+##     - un segno messo da un altro sistema (segna) → la sua gravità (la via 1: chi stacca il piede di porco dal
+##       pannello è segnato per un attimo; avere la leva in mano, da solo, non è un'infrazione);
 ##     - vicino a un luogo sospetto (aggiungi_luogo: una persona stesa, una botola forzata) → la sua gravità.
 ##   Pieno: gravità ALLARME → Gioco.giornata.allarme(motivo, personaggio); gravità RICHIAMO → l'agente che l'ha visto
 ##   (o il più vicino, se l'ha visto una telecamera o il personale, che non insegue) riceve un ordine della regia:
-##   corre dal giocatore, lo perquisisce (Regole.PERQUISIZIONE_SECONDI, giocatore fermo, animazioni perquisisce e
-##   perquisito), gli oggetti rubati spariscono (Gioco.oggetti.sequestra), poi il giocatore è riportato in sala comune
-##   (al suo punto di partenza) e l'agente torna alla sua routine. Gioco.richiamo e Gioco.perquisito sul server.
-##   Se l'agente perde di vista il giocatore per RINUNCIA_SECONDI rinuncia; se lo rivede in fallo si ricomincia.
-##   Durante un richiamo l'indicatore continua a contare solo le infrazioni da allarme.
+##   corre dal giocatore (a Regole.VELOCITA_INSEGUIMENTO, più svelto di un giocatore che corre), lo perquisisce
+##   (Regole.PERQUISIZIONE_SECONDI, giocatore fermo, animazioni perquisisce e perquisito), gli oggetti rubati spariscono
+##   (Gioco.oggetti.sequestra), poi il giocatore è riportato in sala comune (al suo punto di partenza) e l'agente torna
+##   alla sua routine. Gioco.richiamo e Gioco.perquisito sul server.
+##   L'agente va dove il giocatore è stato visto l'ultima volta (da lui, da una telecamera o dal personale, che glielo
+##   dicono). Se ci arriva e per PERSO_SECONDI non lo vede più, il giocatore è scappato → allarme. Se in
+##   RICHIAMO_MASSIMO_SECONDI l'agente non riesce nemmeno ad arrivare (strada sbarrata) lascia perdere. Chi è già fuori
+##   sulla strada non si insegue. Durante un richiamo l'indicatore continua a contare solo le infrazioni da allarme.
 ##   Perquisizioni (perquisizioni_attive, la via le accende alle 12:00 se manca la leva): gli agenti di ronda che vedono
 ##   un giocatore entro Regole.PERQUISIZIONE_METRI lo fermano e lo perquisiscono subito, anche se è al suo posto (non lo
 ##   riaccompagnano); lo stesso giocatore non viene riperquisito prima di CONTROLLO_RIPETUTO_SECONDI.
@@ -42,7 +45,6 @@ extends Node
 ##   aggiungi_luogo(id, piano, x, y, raggio, gravita, motivo) / togli_luogo(id)    luoghi sospetti
 ##   nascondi(personaggio, si)               nessuno lo vede (dentro un carrello, sotto le lenzuola…)
 ##   perquisizioni_attive: bool              (stato "sguardo/perquisizioni", su tutti)
-##   oggetti_vietati: Array                  i tipi che non si devono avere in mano (per ora il piede di porco)
 ##   chi_vede(personaggio) -> Array          [{ tipo, id, nome }] chi lo vedeva all'ultimo controllo (anche senza infrazione)
 ##   vede(osservatore: Dictionary, piano, x, y) -> bool, osservatori() -> Array   (per la via e per le prove)
 ##   richiamo_in_corso(personaggio) -> bool;  annulla_richiamo(personaggio)
@@ -62,11 +64,13 @@ const INTERVALLO := 0.1               # secondi fra un controllo e l'altro (diec
 const SVUOTA_SECONDI := 2.4           # da pieno a vuoto senza nessuno che guarda
 const VICINO_METRI := 1.0             # così vicino ci si accorge di qualcuno anche fuori dal cono (ma non attraverso i muri)
 const SOTTO_IL_PAVIMENTO := 0.9       # metri sotto il pavimento del piano: cunicolo, pozzi
-const RINUNCIA_SECONDI := 8.0         # l'agente che non vede più il giocatore da tanto rinuncia al richiamo
+const PERSO_SECONDI := 8.0            # l'agente arrivato dove l'ha visto non lo vede da tanto: è scappato (allarme)
+const AL_PUNTO_METRI := 2.0           # così vicino al punto dove l'ha visto, l'agente ci è arrivato
+const RICHIAMO_MASSIMO_SECONDI := 60.0  # l'agente che in tanto tempo non riesce ad arrivare lascia perdere
 const RAGGIUNTO_METRI := 1.5          # da qui l'agente comincia la perquisizione
 const TREGUA_SECONDI := 5.0           # dopo un richiamo o una perquisizione l'indicatore resta fermo per tanto
 const CONTROLLO_RIPETUTO_SECONDI := 90.0
-const RIORDINA_SECONDI := 0.8         # ogni quanto l'agente che insegue ricalcola dove andare
+const RIORDINA_SECONDI := 0.3         # ogni quanto l'agente che insegue ricalcola dove andare
 const PRIORITA_ORDINE := 7            # sopra routine, curiosità, rumori e visite; sotto «steso» (9)
 const POSE_CIECHE := ["a_terra", "portato", "sdraiato", "dorme", "cade"]
 ## Porte di tipo «d» con il vetro: chiuse non fermano lo sguardo (la porta a vetri della sala ristoro agenti).
@@ -74,7 +78,6 @@ const PORTE_TRASPARENTI := ["p1:72"]
 const NOMI_OGGETTI := {"piede_di_porco": "il piede di porco", "chiavi_tecnico": "le chiavi del tecnico",
 	"lassativo": "il lassativo", "fermaporta": "il fermaporta", "lenzuola_sporche": "le lenzuola sporche"}
 
-var oggetti_vietati: Array = ["piede_di_porco"]
 ## Per le prove e per mettere a punto: se valida, degli osservatori restano solo quelli per cui restituisce true.
 var filtro_osservatori := Callable()
 var perquisizioni_attive: bool:
@@ -115,7 +118,7 @@ func _ready() -> void:
 
 func _vuoto() -> Dictionary:
 	return {"livello": 0.0, "motivo": "", "gravita": "", "racconto": "", "chi": "", "chi_id": -1, "tregua": 0.0,
-		"fase": "", "agente": -1, "visto_t": 0.0, "pos": Vector2.ZERO, "piano": "", "ordinato": Vector2.INF,
+		"fase": "", "agente": -1, "visto_t": 0.0, "inizio": 0.0, "cerca_t": 0.0, "pos": Vector2.ZERO, "piano": "", "ordinato": Vector2.INF,
 		"ordinato_t": -100.0, "fine_perq": 0.0, "controllo": false, "ultimo_controllo": -1000.0, "motivo_richiamo": ""}
 
 
@@ -210,10 +213,6 @@ func infrazione(personaggio: String) -> Dictionary:
 			migliore = {"gravita": ALLARME, "motivo": d["perche"], "racconto": "%s è in un luogo vietato%s" % [personaggio, dove]}
 		elif d["classe"] == Gioco.zone.FUORI_POSTO:
 			migliore = {"gravita": RICHIAMO, "motivo": d["perche"], "racconto": "%s è fuori posto%s" % [personaggio, dove]}
-	var mano := String(Gioco.inventario(personaggio).get("mano", ""))
-	if mano != "" and mano in oggetti_vietati:
-		var nome: String = NOMI_OGGETTI.get(mano, mano.replace("_", " "))
-		migliore = _peggiore(migliore, {"gravita": RICHIAMO, "motivo": "Hai in mano " + nome, "racconto": "%s ha in mano %s" % [personaggio, nome]})
 	for motivo in _segni.get(personaggio, {}):
 		var s: Dictionary = _segni[personaggio][motivo]
 		migliore = _peggiore(migliore, {"gravita": s["gravita"], "motivo": motivo, "racconto": "%s: %s" % [personaggio, motivo]})
@@ -400,6 +399,8 @@ func _pieno(p: String, s: Dictionary, b: Dictionary, o: Dictionary, inf: Diction
 	s["controllo"] = false
 	s["motivo_richiamo"] = inf["motivo"]
 	s["visto_t"] = _t
+	s["inizio"] = _t
+	s["cerca_t"] = _t
 	s["pos"] = b["q"]
 	s["piano"] = b["piano"]
 	s["ordinato_t"] = -100.0
@@ -435,18 +436,17 @@ func _occupati() -> Dictionary:
 	return out
 
 
-## L'agente corre verso dove ha visto il giocatore l'ultima volta, fermandosi un metro prima (sullo stesso piano).
+## L'agente corre (più svelto di un giocatore che corre) dritto a dove il giocatore è stato visto l'ultima volta, e lì
+## si guarda attorno. La meta si aggiorna ogni RIORDINA_SECONDI: con una meta vecchia (o fermandosi un metro prima,
+## com'era) l'agente ci arrivava, si fermava, e chi correva gli restava davanti di tre metri per sempre. La
+## perquisizione comincia prima di arrivargli addosso (RAGGIUNTO_METRI).
 func _ordina_inseguimento(_p: String, s: Dictionary) -> void:
 	var a: int = s["agente"]
 	var meta: Vector2 = s["pos"]
-	var ag := Sim.persona_id(a)
-	if not ag.is_empty() and ag["piano"] == s["piano"]:
-		var da := Vector2(ag["x"], ag["y"])
-		if da.distance_to(meta) > 1.2:
-			meta -= (meta - da).normalized() * 0.9
 	Sim.annulla_ordine(a, "richiamo")
-	Sim.ordina(a, [{"vai": [s["piano"], meta.x, meta.y], "velocita": "corsa", "desc": "insegue un detenuto"},
-		{"guarda": [s["pos"].x, s["pos"].y]}, {"posa": "guarda", "secondi": RINUNCIA_SECONDI}], PRIORITA_ORDINE, "richiamo")
+	Sim.ordina(a, [{"vai": [s["piano"], meta.x, meta.y], "velocita": Regole.VELOCITA_INSEGUIMENTO, "anim": "corre",
+		"desc": "insegue un detenuto"}, {"guarda": [s["pos"].x, s["pos"].y]}, {"posa": "guarda", "secondi": PERSO_SECONDI + 2.0}],
+		PRIORITA_ORDINE, "richiamo")
 	s["ordinato"] = s["pos"]
 	s["ordinato_t"] = _t
 
@@ -461,23 +461,45 @@ func _segui_richiamo(p: String, s: Dictionary, b: Dictionary, visti: Array) -> v
 		if _t >= s["fine_perq"]:
 			_fine_perquisizione(p, s)
 		return
+	if Gioco.giornata and Gioco.giornata.e_fuori(p):
+		_finisci_richiamo(p, s, false)          # è già sulla strada: fuori non lo si insegue
+		return
 	var mi_vede := false
 	for o in visti:
 		if int(o["id"]) == a:
 			mi_vede = true
-	if mi_vede:
+	# chi lo vede (l'agente, una telecamera, il personale) dice all'agente dov'è
+	if not visti.is_empty():
 		s["visto_t"] = _t
 		s["pos"] = b["q"]
 		s["piano"] = b["piano"]
-	if _t - s["visto_t"] > RINUNCIA_SECONDI or (b.is_empty() and _t - s["visto_t"] > 1.0):
-		Gioco.messaggio("L'agente ti ha perso di vista.", p, "info")
-		_finisci_richiamo(p, s, true)
-		return
 	if mi_vede and ag["piano"] == b["piano"] and b["q"].distance_to(Vector2(ag["x"], ag["y"])) <= RAGGIUNTO_METRI:
 		_comincia_perquisizione(p, s, b, a, false, s["motivo_richiamo"])
 		return
-	if _t - s["ordinato_t"] > RIORDINA_SECONDI and (s["ordinato"] as Vector2).distance_to(s["pos"]) > 0.8:
+	# finché qualcuno lo vede, o l'agente non è ancora arrivato dove l'hanno visto, non l'ha perso
+	var al_punto: bool = ag["piano"] == s["piano"] and Vector2(float(ag["x"]), float(ag["y"])).distance_to(s["pos"]) <= AL_PUNTO_METRI
+	if not visti.is_empty() or not al_punto:
+		s["cerca_t"] = _t
+	if _t - s["cerca_t"] > PERSO_SECONDI:
+		_scappato(p, s)
+		return
+	if _t - s["inizio"] > RICHIAMO_MASSIMO_SECONDI:
+		Gioco.messaggio("L'agente non riesce ad arrivare fin lì e lascia perdere.", p, "info")
+		_finisci_richiamo(p, s, true)
+		return
+	if _t - s["ordinato_t"] > RIORDINA_SECONDI and (s["ordinato"] as Vector2).distance_to(s["pos"]) > 0.3:
 		_ordina_inseguimento(p, s)
+
+
+## Il giocatore richiamato è sparito alla vista dell'agente che lo cercava: è scappato, allarme.
+func _scappato(p: String, s: Dictionary) -> void:
+	var nome: String = Sim.persona_id(int(s["agente"])).get("nome", "")
+	var motivo := "%s è scappato a %s, che l'aveva fermato." % [p, nome if nome != "" else "un agente"]
+	_finisci_richiamo(p, s, false)
+	if Gioco.giornata:
+		Gioco.giornata.allarme(motivo, p)
+	else:
+		Gioco.allarme_scattato.emit(motivo, p)
 
 
 func _comincia_perquisizione(p: String, s: Dictionary, b: Dictionary, agente: int, controllo: bool, motivo: String) -> void:
