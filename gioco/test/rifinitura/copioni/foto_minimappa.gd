@@ -39,10 +39,14 @@ func esegui(attore: Object) -> void:
 	if campo:
 		campo.text = "Collaudo"
 	var campo_porta: Range = menu.get("_campo_porta")
+	var porta_di_prima: int = int(campo_porta.value) if campo_porta else 0
 	if campo_porta and int(a.porta) > 0:
 		campo_porta.value = int(a.porta)      # (non quella di sempre: altre prove possono girare insieme)
 	menu.call("_su_ospita")
 	await a.aspetta(func() -> bool: return a.rete.in_sessione(), 20.0, "ospito")
+	if campo_porta and porta_di_prima > 0:
+		campo_porta.value = porta_di_prima    # nelle impostazioni salvate resta la porta di prima
+		menu.call("_salva_impostazioni")
 	menu.call("_su_inizia")
 	await a.aspetta(func() -> bool: return a.in_partita(), 40.0, "la partita comincia")
 	await a.pausa(4.0)
