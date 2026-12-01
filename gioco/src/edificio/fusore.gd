@@ -126,12 +126,13 @@ func nodo(n: Node, xf: Transform3D, salta: Array = [], sostituti: Dictionary = {
 	if n is MeshInstance3D:
 		var mi: MeshInstance3D = n
 		if mi.mesh and mi.visible:
-			# rispetta i materiali sostituiti sull'istanza (se Stile li mette lì)
+			# rispetta i materiali sostituiti sull'istanza (se Stile li mette lì), ma non al posto di quelli chiesti da
+			# chi fonde: le luci che il buio spegne (costruttore.luminoso) devono restare loro
 			var me: Mesh = mi.mesh
 			var sost := sostituti.duplicate()
 			for i in me.get_surface_count():
 				var o := mi.get_surface_override_material(i)
-				if o and me.surface_get_material(i):
+				if o and me.surface_get_material(i) and not sostituti.has(me.surface_get_material(i).resource_name):
 					sost[me.surface_get_material(i).resource_name] = o
 			mesh(me, xf, sost)
 	for c in n.get_children():

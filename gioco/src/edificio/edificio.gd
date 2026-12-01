@@ -161,9 +161,12 @@ func imposta_buio(si: bool) -> void:
 	_aggiorna_luci(true)
 	if _ventole:
 		_ventole.set("ferme", si)
+	# i materiali luminosi (costruttore.luminoso): accesi con la luce, spenti al buio; quelli «inversi» (le lampade
+	# d'emergenza) al contrario
 	for m in _materiali_luce:
-		var mat: StandardMaterial3D = m[0]
-		mat.emission_energy_multiplier = (0.0 if si else float(m[1])) if not m[2] else (float(m[1]) if si else 0.0)
+		var mat: ShaderMaterial = m[0]
+		var acceso: bool = (not si) if not m[2] else si
+		mat.set_shader_parameter("luce_propria", m[1] if acceso else Vector3.ZERO)
 	for t in get_tree().get_nodes_in_group("telecamere"):
 		if is_ancestor_of(t):
 			t.set("accesa", not si)

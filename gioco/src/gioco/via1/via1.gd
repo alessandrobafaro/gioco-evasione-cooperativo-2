@@ -90,7 +90,7 @@ var _azioni: RefCounted
 var _vista: Node
 var _attese: Array = []                # (server) [{ m: minuto di gioco, fai: Callable }]
 var _attesa := 0.0
-var _cadute: Dictionary = {}           # (server) personaggio → true se è caduto nello scivolo senza niente di morbido
+var _cadute: Dictionary = {}           # (server) personaggio → true mentre cade nello scivolo (il rumore si decide all'arrivo)
 var _cuochi: Array = []
 var _regia := false                    # la simulazione ha la regia (in certe prove della rete c'è una simulazione finta)
 
@@ -863,7 +863,7 @@ func buttati(chi: String) -> void:
 	var e := Gioco.edificio()
 	if e == null or not Gioco.movimenti.movimento(chi).is_empty() or Gioco.inventario(chi).get("mano", "") != "":
 		return
-	_cadute[chi] = not _morbido_nel_carrello()
+	_cadute[chi] = true            # se fa rumore si decide all'arrivo (_su_movimento_finito)
 	var carrello: Node3D = Gioco.arredi().trova("scivolo_carrello_arrivo")
 	var giu: Vector3 = carrello.global_position + Vector3.UP * 0.45 if carrello else e.punto("carrello_scivolo")
 	Gioco.movimenti.porta_lungo(chi, [e.punto("scivolo_bocca_pt"), e.punto("scivolo_dentro_pt"), e.punto("scivolo_arrivo") + Vector3.UP * 0.6, giu],
@@ -872,7 +872,9 @@ func buttati(chi: String) -> void:
 
 func _su_movimento_finito(p: String, tipo: String) -> void:
 	if tipo == "linea" and _cadute.has(p):
-		var rumore: bool = _cadute[p]
+		# conta quello che c'è nel carrello quando ci si arriva, non quando ci si butta: le lenzuola buttate un attimo
+		# prima (cadono in 1,2 s, una persona in 1,6 s) sono già lì
+		var rumore := not _morbido_nel_carrello()
 		_cadute.erase(p)
 		Gioco.movimenti.aggancia(p, {"arredo": "scivolo_carrello_arrivo", "alza": [0.0, 0.35, 0.0]}, "accovacciato", true)
 		if rumore:

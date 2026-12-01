@@ -181,11 +181,21 @@ func luminoso(file: String, nodo: String, nome: String, inverso: bool = false) -
 		if trovato == null or not (trovato is StandardMaterial3D):
 			_luminosi[k] = {}
 		else:
-			var copia: StandardMaterial3D = trovato.duplicate()
-			var energia := copia.emission_energy_multiplier if copia.emission_enabled else 1.0
-			if inverso:
-				copia.emission_energy_multiplier = 0.0
-			materiali_luce.append([copia, energia, inverso])
+			# Un materiale di Stile (lo shader cartone, come gli altri) ma TUTTO SUO: Stile.applica lascia stare i
+			# ShaderMaterial che non ha fatto lui, e Stile.unisci_superfici non lo fonde con i colori pieni. Così il buio
+			# ne cambia la «luce_propria». (Prima qui c'era una copia dello StandardMaterial3D: Stile.applica la
+			# sostituiva con un suo materiale condiviso, e il buio cambiava una copia che nessuno disegnava più: i neon
+			# restavano accesi e le lampade d'emergenza spente.)
+			var sm: StandardMaterial3D = trovato
+			var colore := sm.albedo_color
+			colore.a = 1.0
+			var e := sm.emission.srgb_to_linear() * (sm.emission_energy_multiplier if sm.emission_enabled else 1.0)
+			var luce := Vector3(e.r, e.g, e.b)
+			var copia: ShaderMaterial = Stile.materiale(colore).duplicate()
+			copia.resource_name = "Luce_" + nome + ("_inversa" if inverso else "")
+			copia.set_shader_parameter("colore", colore)
+			copia.set_shader_parameter("luce_propria", Vector3.ZERO if inverso else luce)
+			materiali_luce.append([copia, luce, inverso])
 			_luminosi[k] = {nome: copia}
 	return _luminosi[k]
 
