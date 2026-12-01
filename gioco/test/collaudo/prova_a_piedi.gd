@@ -660,7 +660,13 @@ func _fase_fuga() -> void:
 	}
 	for p in ["A", "B"]:
 		var s: Dictionary = spinte[p]
-		att.ok(await _vai(p, "s", float(s["presa"][0]), float(s["presa"][1])), "%s va al carrello" % p)
+		if p == "A":
+			# Fra il carrello 3 e il carrello 2 c'è mezzo metro: la griglia della simulazione ci passa, un giocatore no (in
+			# una corsa A ci è rimasto incastrato e la via si è guastata). A gira dietro i carrelli, dal lato est.
+			att.ok(await _vai(p, "s", 10.05, 19.0), "A entra in lavanderia, dal lato della porta")
+			att.ok(await _cammina(p, [[10.05, 22.95], [7.8, 22.95]]), "A va al carrello passando dietro i carrelli")
+		else:
+			att.ok(await _vai(p, "s", float(s["presa"][0]), float(s["presa"][1])), "%s va al carrello" % p)
 		var ar: Node3D = Gioco.arredi().trova(s["carrello"])
 		await att.guarda(p, ar.global_position.x, ar.global_position.z)
 		att.ok(await _usa("carrello:" + s["carrello"], "Spingi"), "%s: E «Spingi il carrello»" % p)
