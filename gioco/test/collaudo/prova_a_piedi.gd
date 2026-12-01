@@ -751,6 +751,13 @@ func _fase_fuga() -> void:
 	att.ok(await att.fino_alle("14:31", 4.0), "si aspettano le 14:30 sotto la botola")
 	att.ok(String(via.stato("portiere", "")) == "bagno", "il lassativo fa effetto: il portiere corre in bagno")
 	att.ok(await att.fino_alle("14:45", 2.0, func() -> bool: return via.in_portineria().is_empty()), "la portineria è vuota (alle %s)" % Sim.ora())
+	# La portineria è anche un passaggio degli agenti (dalla scala S3 e dall'atrio alla matricola e all'Ala C): verso le
+	# 14:30 ci passa la ronda A13 che torna dalla pausa (14:00–14:20). In una corsa C è uscito alle 14:32 a due metri da
+	# lei: perquisizione, poi allarme. Da sotto la botola non si vede niente (e il gioco non ha suoni): chi gioca può
+	# solo aspettare qualche minuto. Qui si aspetta che nessun agente sia a meno di 10 m dalla botola, dalle 14:36.
+	att.ok(await att.fino_alle("14:50", 2.0, func() -> bool:
+		return fmod(Sim.minuto(), 1440.0) >= 14 * 60 + 36 and via.in_portineria().is_empty() \
+			and _agenti_in("pt", [Rect2(38.7, 25.0, 20.0, 20.0)], ["A4", "T1"]).is_empty()), "nessun agente vicino alla portineria (alle %s, %s)" % [Sim.ora(), _agenti_in("pt", [Rect2(38.7, 25.0, 20.0, 20.0)], ["A4", "T1"])])
 	_passo(18, "ABCD")
 	var t_fuori := Time.get_ticks_msec()
 	var ora_fuori := Sim.ora()
