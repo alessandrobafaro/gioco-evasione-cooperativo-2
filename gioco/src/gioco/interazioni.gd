@@ -32,7 +32,7 @@ extends Node
 ##   raggio: float               (Regole.DISTANZA_INTERAZIONE)
 ##   vista: bool (true)          serve la linea di vista dagli occhi (strato «vista»: muri pieni e porte chiuse)
 ##   visibile: Callable(chi) -> bool      l'interagibile c'è solo se…      solo: ["C"]: solo per questi personaggi
-##   priorita: int (0)           a parità di posizione vince la priorità più alta (la via può coprire quelli generici)
+##   priorita: float (0)         a parità di posizione vince la priorità più alta (la via può coprire quelli generici)
 ##   evidenzia: Node3D | Callable() -> Node3D | false      che cosa si illumina (predefinito: il nodo)
 ##   leggi: { titolo, testo, azione: "Leggi" }             un'azione che mostra un testo a schermo (cartelli, targhe)
 ##   frasi: { chi: "Il portiere", frasi: [..], azione: "Parla", a_tutti: false }   una frase per volta, a turno (in ordine,

@@ -58,7 +58,7 @@ const RISTORO := [
 	["M5_Agente_01", "p1", 47.0, 25.65, 90, "seduto"],
 	["M5_Agente_03", "p1", 48.1, 27.55, 270, "seduto"],
 	["M5_Agente_04", "p1", 48.0, 31.5, 270, "seduto"],
-	["M3_Direttore", "p1", 46.3, 28.6, 0, "fermo"],
+	["M3_Direttore", "p1", 45.2, 26.4, 0, "fermo"],
 ]
 
 ## I quattro giocatori in fila davanti alla porta della cella C4, come nella foto di inizio partita.

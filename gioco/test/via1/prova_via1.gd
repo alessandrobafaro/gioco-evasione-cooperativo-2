@@ -609,7 +609,8 @@ func _fase_fuga() -> void:
 		await att.guarda(p, 48.7, 35.0)
 		att.ok(await att.usa("scala:botola_portineria:basso", "Sali", 2.0), "%s: E «Sali la scala a pioli»" % p)
 		if p == "C":
-			await att.pioli(p, true, 15.0, func() -> bool: return att.g(p).global_position.y > -2.2)
+			# fin dove le mani (Giocatore.MANI: dipende dalla statura delle persone) arrivano alla botola chiusa
+			await att.pioli(p, true, 15.0, func() -> bool: return att.g(p).global_position.y + Giocatore.MANI > -1.2)
 			att.ok(await att.usa("porta:pt:botola", "Apri", 3.0), "C apre la botola della portineria da sotto")
 			att.ok(via.fatto(17) and Gioco.giornata.in_corso(), "passo 17: nessuno in portineria")
 		att.ok(await att.pioli(p, true, 20.0), "%s sale in portineria" % p)

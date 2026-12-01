@@ -107,8 +107,11 @@ func _botola_e_scivolo() -> void:
 	})
 	var e := Gioco.edificio()
 	if e:
+		# priorità −0,5 (era −1): davanti alla bocca, a mani vuote, una cosa posata a terra lì vicino viene prima di
+		# «Buttati nello scivolo», e «Buttati» prima dello sportello (che ha il punto a terra). Con le mani più in basso
+		# (la statura delle persone, Mondo.SCALA_PERSONE) le cose a terra sono più vicine: con −1 vinceva lo sportello
 		_ia().aggiungi("via1:scivolo", {
-			"punto": e.punto("scivolo_bocca_pt"), "nome": "Scivolo della biancheria", "raggio": 1.5, "vista": false, "priorita": -1,
+			"punto": e.punto("scivolo_bocca_pt"), "nome": "Scivolo della biancheria", "raggio": 1.5, "vista": false, "priorita": -0.5,
 			"visibile": func(chi: String) -> bool: return _mano(chi) == "" and _libero(chi),
 			"azioni": [{"testo": "Buttati nello scivolo", "anim": "", "fai": func(chi: String) -> void: via.buttati(chi)}],
 		})

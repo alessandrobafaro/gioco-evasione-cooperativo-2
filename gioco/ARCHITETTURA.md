@@ -344,7 +344,10 @@ Ne derivano:
   sfumatura del corpo per il fattore: il personaggio è inquadrato come prima. Le sonde e la distanza dai soffitti sono
   misure dell'edificio e restano quelle.
 - **Interazioni**: le mani del giocatore (`altezza_mani()`) e il petto di giocatori e persone (`Giocatore.PETTO`). La
-  distanza delle interazioni (`Regole.DISTANZA_INTERAZIONE`) non cambia.
+  distanza delle interazioni (`Regole.DISTANZA_INTERAZIONE`) non cambia, ma si misura da mani più basse: le cose a
+  terra sono un poco più vicine, quelle in alto un poco più lontane. «Buttati nello scivolo» (`via1:scivolo`) ha
+  priorità −0,5 invece di −1: lo sportello dello scivolo, che ha il punto a terra, gli passava avanti (una cosa posata
+  a terra lì davanti viene ancora prima di «Buttati», come prima).
 - **Movimenti**: in cima ai pioli sotto una botola chiusa ci si ferma `1,85 × fattore` m sotto (la testa ci sta sotto).
 - **Nomi** sopra la testa (`nomi.gd`, `SOPRA`), **coni di debug** dello sguardo (`sguardo_coni.gd`).
 - **Sguardo e regole**: chi vede chi lo decide la griglia di pianta della simulazione (muri e porte chiuse, niente
