@@ -274,6 +274,8 @@ Le persone della simulazione aprono da sole le porte davanti a cui camminano (so
 - Regole in un processo solo: `test/gioco_base/prova_base.tscn`, `test/gioco_sguardo/prova_sguardo.tscn`,
   `test/gioco_sguardo/prova_zone.tscn`, `test/integrazione/prova_partita.tscn`;
   `test/gioco_sguardo/prova_inseguimento.tscn` (un richiamato che scappa di corsa viene raggiunto e perquisito).
+- `test/sim/prova_portineria.gd` (solo simulazione, con più semi): dalle 14:30 alle 15:00 nessuno del personale passa
+  dalla portineria o dall'atrio (la via 1 chiude quei passaggi dalle 14:15, `Via1.PASSAGGI_PORTINERIA`).
 - `strumenti/foto.sh res://test/integrazione/foto_partita.tscn [-- --ora 12:20 --vista mensa --buio]` — la partita
   intera, fotografata in quattordici ambienti più la vista del giocatore.
 - `strumenti/foto.sh res://test/<modulo>/<scena>.tscn` — con lo schermo finto, per salvare immagini in `foto/` e guardarle.

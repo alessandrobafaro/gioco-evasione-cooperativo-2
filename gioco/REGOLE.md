@@ -127,7 +127,8 @@ via. Leggere o ascoltare un indizio lo scrive nel **taccuino** (`J`), che è di 
 
 Orari che contano: 12:00 controllo degli attrezzi · 13:00 il portiere sale a pranzare (lo sostituisce un agente)
 · 14:00 torna in portineria · 14:30 il lassativo fa effetto (90 minuti dopo il pranzo): il portiere corre nel bagno
-dell'atrio e ci resta fino alle 15:00, lasciando una traccia sul pavimento.
+dell'atrio e ci resta fino alle 15:00, lasciando una traccia sul pavimento. Dalle 14:15 alle 15:00 il personale non
+passa da portineria e atrio (vedi sotto, «La portineria vuota»).
 
 ## Precisazioni della via 1 nel gioco
 
@@ -164,5 +165,13 @@ Come la tabella diventa gioco (`src/gioco/via1/`). Dove questo elenco aggiunge q
   l'ordine sbagliato: si può riprovare nell'ordine giusto. Il tecnico scende un minuto dopo il buio; lo si può colpire
   (`E`, con il piede di porco in mano) solo quando scende al generatore.
 - **Carrelli**: chi spinge un carrello apre da sé le porte che potrebbe aprire a mano (la porta della lavanderia).
+- **La portineria vuota** (passo 17). Nelle routine portineria e atrio sono un passaggio del personale: dalla scala S3
+  e dall'atrio alla matricola e al corridoio dell'Ala D (la simulazione passava anche dalla grata dell'inferriata).
+  Verso le 14:30 ci passava la ronda dell'Ala D che tornava dalla pausa, verso le 14:45 l'agente che scendeva dalla S3
+  per le visite: da sotto la botola non si vede né si sente niente, e chi usciva poteva trovarselo a due metri.
+  Dalle 14:15 alle 15:00 il personale non passa più di lì: chi deve andare di là fa il giro dalla sala visite o dalla
+  scala S2; il portiere va e viene dal suo posto e dal bagno come sempre (aggiunta). Così dalle 14:30, con il portiere
+  in bagno, in portineria e nell'atrio non passa nessuno: non sono più sulla strada di nessuno, qualunque sia il seme
+  (`test/sim/prova_portineria.gd` lo controlla con sei semi, e con le ronde trattenute dai giocatori).
 - **Indizi**: il detenuto anziano è uno qualunque dei detenuti in sala comune; il cuoco è uno dei due detenuti cuochi;
   le frasi del portiere si sentono all'inferriata quando lui è al suo posto (dalle 13 alle 14:20 risponde il sostituto).

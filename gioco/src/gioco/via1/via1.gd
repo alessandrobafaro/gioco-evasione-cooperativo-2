@@ -38,7 +38,8 @@ extends Node
 ## sbagliato, un agente sta male e la giornata si chiude.
 ##
 ## Cambi alle routine fatti qui (vedi il rapporto): la pattuglia del sotterraneo (A12) sta alla baia di carico al
-## piano terra (la sua ronda entrava ogni mezz'ora nel locale del generatore e rendeva la via impossibile).
+## piano terra (la sua ronda entrava ogni mezz'ora nel locale del generatore e rendeva la via impossibile); dalle 14:15
+## alle 15:00 portineria e atrio non sono un passaggio per il personale (PASSAGGI_PORTINERIA: la portineria vuota).
 ##
 ## INTERFACCIA
 ##   signal passo_fatto(n: int)               su tutti, quando un passo entra in "via1/passi"
@@ -93,6 +94,7 @@ var _attesa := 0.0
 var _cadute: Dictionary = {}           # (server) personaggio → true mentre cade nello scivolo (il rumore si decide all'arrivo)
 var _cuochi: Array = []
 var _regia := false                    # la simulazione ha la regia (in certe prove della rete c'è una simulazione finta)
+var _passaggi_chiusi := false          # (server) portineria e atrio chiusi ai cammini del personale (14:15–15:00)
 
 
 func _ready() -> void:
@@ -152,6 +154,8 @@ func _collega() -> void:
 		Gioco.giornata.a_che_ora("14:00", _pranzo_finito)
 		Gioco.giornata.a_che_ora("14:30", _effetto_lassativo)
 		Gioco.giornata.a_che_ora("15:00", func() -> void: _metti("portiere", null))
+		Gioco.giornata.a_che_ora(ORA_PASSAGGI_CHIUSI, _passaggi_portineria.bind(true))
+		Gioco.giornata.a_che_ora(ORA_PASSAGGI_APERTI, _passaggi_portineria.bind(false))
 		Gioco.giornata.fuori_cambiati.connect(func(f: Array) -> void:
 			if not f.is_empty():
 				_passo(18))
@@ -293,6 +297,7 @@ func _su_giorno(_g: int) -> void:
 		return
 	_attese.clear()
 	_cadute.clear()
+	_passaggi_chiusi = false               # la simulazione è ripartita da capo: le griglie sono quelle della mattina
 	for k in Rete.stato.keys():
 		if String(k).begins_with("via1/"):
 			Rete.imposta_stato(k, null)
@@ -303,14 +308,42 @@ func _su_giorno(_g: int) -> void:
 ## La pattuglia del sotterraneo (A12) nelle routine fa il giro del corridoio di servizio ed entra ogni mezz'ora nel
 ## locale del generatore: la via 1 di gen4.js non la prevede (lì sotto ci sono solo la telecamera e l'agente
 ## dell'isolamento) e con lei la via non si può fare. Qui la si manda di guardia alla baia di carico, al piano terra.
+const ORARIO_PATTUGLIA_SOTTERRANEO := [
+	{"da": "10:00", "a": "10:20", "compito": {"tipo": "pausa"}},
+	{"da": "00:00", "a": "23:59", "compito": {"tipo": "posto", "punto": ["pt", 5.0, 36.0, 90], "fai": "sorveglia la baia di carico", "reagisce": true}},
+]
+
+
 func _sposta_pattuglia_sotterraneo() -> void:
 	var id := _id("A12")
 	if id < 0:
 		return
-	Sim.imposta_orario(id, [
-		{"da": "10:00", "a": "10:20", "compito": {"tipo": "pausa"}},
-		{"da": "00:00", "a": "23:59", "compito": {"tipo": "posto", "punto": ["pt", 5.0, 36.0, 90], "fai": "sorveglia la baia di carico", "reagisce": true}},
-	])
+	Sim.imposta_orario(id, ORARIO_PATTUGLIA_SOTTERRANEO)
+
+
+## La portineria vuota (passo 17). Nelle routine la portineria è un passaggio del personale: dalla scala S3 e
+## dall'atrio alla matricola e al corridoio dell'Ala D (la simulazione passa anche dalla grata fissa dell'inferriata).
+## Ci passava, verso le 14:30, la ronda dell'Ala D (A13) che torna dalla pausa, e verso le 14:40 l'agente che va al
+## controllo visitatori; dalla S3 all'atrio scendeva chi va alle visite. Dalle 14:15 fino alle 15:00 (il portiere
+## torna) nella simulazione la porta fra portineria e matricola, la grata e la porta fra atrio e scala S3 sono chiuse
+## al personale (solo ai suoi cammini: le porte del gioco non cambiano): la portineria diventa un vicolo cieco, l'atrio
+## non porta più alla S3, e chi deve andare di là fa il giro dalla sala visite o dalla scala S2. Il portiere va e
+## viene dal suo posto e dal bagno per l'atrio come sempre. Prova: test/sim/prova_portineria.gd.
+const PASSAGGI_PORTINERIA := ["pt:98", "pt:92", "pt:96"]
+const ORA_PASSAGGI_CHIUSI := "14:15"
+const ORA_PASSAGGI_APERTI := "15:00"
+
+
+static func chiudi_passaggi_portineria(sim: Node, chiusi: bool) -> void:
+	for id in PASSAGGI_PORTINERIA:
+		sim.chiudi_porta(id, chiusi, ["agente"])
+
+
+func _passaggi_portineria(chiusi: bool) -> void:
+	if chiusi == _passaggi_chiusi:
+		return
+	_passaggi_chiusi = chiusi
+	chiudi_passaggi_portineria(Sim, chiusi)
 
 
 func _process(dt: float) -> void:
