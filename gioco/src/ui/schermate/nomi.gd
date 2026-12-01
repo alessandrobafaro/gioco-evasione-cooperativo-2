@@ -2,6 +2,9 @@ extends Control
 ## I nomi sopra la testa dei compagni: la lettera del personaggio con il suo colore e il nome di chi lo gioca («libero»
 ## se non lo controlla nessuno). Più piccoli e più tenui da lontano; sbiaditi se un muro è in mezzo; niente oltre
 ## DISTANZA_MAX, alle spalle della telecamera o per chi è già fuori sulla strada.
+## Un compagno su un altro piano (Giocatore.piano(), rispetto al mio personaggio) ha il nome solo se lo si vede davvero
+## (dal vuoto della sala comune, dal cortile, lungo una scala): attraverso un solaio, o un muro di un altro piano, no.
+## I nomi si disegnano sopra la scena, quindi gli strati dei piani (Visibilita) non li nascondono: lo si fa qui.
 
 const Tema := preload("res://src/ui/menu/tema_menu.gd")
 const DISTANZA_MAX := 40.0
@@ -39,22 +42,36 @@ func _controlla_muri() -> void:
 		_vista[g.personaggio] = not spazio.intersect_ray(q).is_empty()
 
 
+## Si disegna il nome di `g`? Non è il mio personaggio né è già fuori, sta davanti alla telecamera entro DISTANZA_MAX,
+## e se è su un altro piano l'ultimo controllo (ogni 0,2 s) l'ha visto senza niente in mezzo, né solai né muri.
+func si_vede(g: Giocatore, cam: Camera3D) -> bool:
+	var mio := Gioco.mio()
+	var p := g.personaggio
+	if p == mio or (Gioco.giornata and p in Gioco.giornata.fuori()):
+		return false
+	var io: Giocatore = Gioco.giocatore(mio) if mio != "" else null
+	var mio_piano: String = io.piano() if io else Mondo.piano_di(cam.global_position.y - 1.0)
+	if g.piano() != mio_piano and (not _vista.has(p) or _vista[p]):
+		return false
+	var punto := g.global_position + Vector3.UP * SOPRA
+	return not cam.is_position_behind(punto) and cam.global_position.distance_to(punto) <= DISTANZA_MAX
+
+
+## Rifà subito il controllo dei muri (per le prove).
+func controlla_subito() -> void:
+	_controlla_muri()
+
+
 func _draw() -> void:
 	var cam := get_viewport().get_camera_3d()
 	if cam == null:
 		return
-	var mio := Gioco.mio()
-	var fuori: Array = Gioco.giornata.fuori() if Gioco.giornata else []
 	for g in Gioco.giocatori():
 		var p := g.personaggio
-		if p == mio or p in fuori:
+		if not si_vede(g, cam):
 			continue
 		var punto := g.global_position + Vector3.UP * SOPRA
-		if cam.is_position_behind(punto):
-			continue
 		var d := cam.global_position.distance_to(punto)
-		if d > DISTANZA_MAX:
-			continue
 		var s := cam.unproject_position(punto)
 		var vicino := clampf(1.0 - (d - 4.0) / (DISTANZA_MAX - 4.0), 0.0, 1.0)
 		var alfa := lerpf(0.55, 1.0, vicino) * (0.55 if _vista.get(p, false) else 1.0)
