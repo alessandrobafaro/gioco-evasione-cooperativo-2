@@ -172,10 +172,24 @@ static func _ringhiera_inclinata(ctx: C, piano: String, a: Vector3, b: Vector3, 
 	for k in n + 1:
 		var p := a + d * (float(k) / n)
 		f.scatola_girata(p + Vector3(0, alto * 0.5, 0), Vector3(0.02, alto * 0.5, 0.02), bv, T.mat("ferro_scuro"))
-	# collisione: una lastra inclinata alta quanto la ringhiera più 30 cm sotto la rampa
-	var cos_t := Vector2(d.x, d.z).length() / l
-	var h := (alto + 0.3) * cos_t
-	ctx.solido(piano, "ringhiera", (a + b) * 0.5 + Vector3(0, (alto - 0.3) * 0.5, 0), Vector3(0.06, h, l), base, C.STRATI_RADI)
+	# collisione: una lastra inclinata alta quanto la ringhiera più 30 cm sotto la rampa, con le teste verticali sui
+	# due capi. (Era una scatola inclinata, con le teste perpendicolari alla rampa: sporgeva di 30 cm oltre i capi, e in
+	# fondo alla S4, nel sotterraneo, fra il pianerottolo e la porta restavano 3 cm per il centro del corpo.)
+	var sp := lato_orizzontale(d) * 0.03
+	var giu := Vector3(0, -0.3, 0)
+	var sopra := Vector3(0, alto, 0)
+	var lastra := ConvexPolygonShape3D.new()
+	lastra.points = PackedVector3Array([a + giu - sp, a + giu + sp, a + sopra - sp, a + sopra + sp,
+		b + giu - sp, b + giu + sp, b + sopra - sp, b + sopra + sp])
+	var forma := CollisionShape3D.new()
+	forma.shape = lastra
+	ctx.corpo(piano, "ringhiera", C.STRATI_RADI).add_child(forma)
+	ctx.forme += 1
+
+
+## Il verso orizzontale perpendicolare a d (in pianta), lungo 1.
+static func lato_orizzontale(d: Vector3) -> Vector3:
+	return Vector3(d.x, 0.0, d.z).normalized().cross(Vector3.UP).normalized()
 
 
 ## La scala aperta del blocco celle (A14): dalla sala comune (35,2; 6,0) al ballatoio di testata est (40,2; 6,0).
