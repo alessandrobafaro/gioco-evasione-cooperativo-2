@@ -128,6 +128,10 @@ attrezzati, finestre, porte, scale a rampa percorribili, montacarichi, scivolo, 
   in docce, bagni e cucina; cemento nei locali tecnici. **Ogni ambiente ha il soffitto**, con luci (`I3_Neon`,
   `I7_Plafoniera`), condotti d'aerazione (`A19`), ventole ed estrattori (`I7_VentolaPale`, `I7_Estrattore`), rilevatori.
 - Collisioni: muri e pavimenti su `STRATO_MONDO | STRATO_VISTA`; vetri, finestre e sbarre solo su `STRATO_MONDO`.
+  Quello che pende dai soffitti (controsoffitti, dorsali dei condotti, ventole, estrattori, plafoniere, rilevatori,
+  bocchette con il loro tronco di condotto, lampade d'emergenza, telecamere a muro) ha una scatola solo su
+  `STRATO_TELECAMERA` (64, corpo «soffitto» fra le `Collisioni` del piano): la guarda **solo** la telecamera del
+  giocatore. Le scatole si fanno dove si mette il pezzo (`soffitti.gd`, `telecamere.gd`), prima che le mesh si fondano.
 - **Porte**: 127 nodi `Porta` (`src/edificio/porta.gd`, gruppo `"porte"`), chiusi alla partenza: `id`
   (`"<piano>:<indice in aperture>"`, più `s:botola`, `pt:botola`, `pt:tombino`, `pt:scivolo`, `p1:scivolo`), `piano`,
   `tipo` (`d`, `bd`, `g`, `r`, `botola`, `sportello`), `centro: Vector2`, `larghezza`, `sicura`, `fissa`, `aperta`
@@ -214,7 +218,9 @@ Aspetti: `M1_<Rosso|Giallo|Azzurro|Verde>_<Propri|Lavorante|Cuoco|Agente|Medico>
 ### `giocatore` e `stile` — `scene/giocatore.tscn`, `src/giocatore/`, `src/stile/`
 
 `class_name Giocatore` (CharacterBody3D, strato `STRATO_GIOCATORI`): cammina, corre, si accovaccia, sale gradini e
-rampe. La telecamera (`TelecameraGiocatore`, una sola, gruppo `"telecamera_giocatore"`) segue il personaggio che controllo.
+rampe. La telecamera (`TelecameraGiocatore`, una sola, gruppo `"telecamera_giocatore"`) segue il personaggio che controllo;
+le sue sonde guardano `STRATO_MONDO | STRATO_TELECAMERA` (`TelecameraGiocatore.OSTACOLI`), il corpo del giocatore solo
+`STRATO_MONDO`.
 
 ```gdscript
 var personaggio, comandi_attivi, aspetto, accovacciato, bloccato, animazione
@@ -312,6 +318,19 @@ Commenti, nomi dei file, testi del gioco: italiano. Il codice è tipizzato dove 
 - **Opzioni** (`Stile.opzioni()`, `src/stile/opzioni.gd`, salvate in `user://opzioni.cfg`, applicate all'avvio):
   qualità Alta/Media/Bassa, scala 3D, occlusione, schermo intero, sincronia verticale, sensibilità del mouse,
   contatore dei fotogrammi (F2, azione `contatore_fps`). Il pannello è `src/ui/menu/pannello_opzioni.gd`, nei due menu.
+  Nel renderer Compatibility l'FXAA non c'è: la qualità Media lì prende l'MSAA 2× (`MSAA_INVECE_DI_FXAA`), negli altri
+  renderer resta l'FXAA.
+- **Telecamera e soffitti**: la telecamera del giocatore non deve mai avere davanti qualcosa del soffitto. Le cose che
+  pendono hanno le scatole di `STRATO_TELECAMERA` (vedi `edificio`), dal fondo del pezzo fino al solaio per dorsali e
+  controsoffitti: sotto un condotto la telecamera scende come sotto un solaio basso, contro una ventola si avvicina.
+  Una plafoniera attaccata al soffitto (pende meno di `SOTTO_SOFFITTO − SONDA`, 16 cm) non conta come soffitto più
+  basso, così passandoci sotto la telecamera non fa su e giù. Prova: `test/rifinitura/prova_telecamera_soffitti.tscn`
+  (il giudice sono i triangoli disegnati, non le scatole); foto: `strumenti/foto.sh
+  res://test/rifinitura/foto_soffitti.tscn [-- --prefisso prima_]`.
+- **Nomi dei compagni** (`src/ui/schermate/nomi.gd`, disegnati sopra la scena, quindi fuori dagli strati dei piani):
+  un compagno su un altro piano ha il nome solo se fra la telecamera e lui non c'è niente sullo strato della vista
+  (dal vuoto della sala comune sì, attraverso un solaio no); sullo stesso piano dietro un muro il nome resta, sbiadito.
+  La regola è `si_vede(g, cam)`; prova: `test/rifinitura/prova_nomi.tscn`.
 - **Porta della gabbia degli attrezzi** (`pt:91`): non ha un modello suo, anima `D3_Porta` della gabbia (arredo
   `officina_pannello_attrezzi`); si apre come le altre, con `Rete.imposta_stato("porta/pt:91", true)`.
 - **`Giocatore.applica_stato_rete`** sul proprio personaggio vale solo per 3 s dopo averne preso il controllo (chi entra
