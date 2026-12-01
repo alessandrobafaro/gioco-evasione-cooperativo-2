@@ -18,6 +18,11 @@ tutto il carcere, con detenuti e agenti che seguono le loro routine, e una via d
 4. Quando ci sono tutti, chi ospita fa partire la partita. I personaggi sono quattro, A B C D: con meno di quattro
    giocatori quelli liberi restano fermi, e con `Tab` si passa da uno all'altro.
 
+Per avere un eseguibile da avviare con un doppio clic (e da passare a chi non ha Godot): in Godot, **Progetto →
+Esporta**, scegli **Windows** (o Linux) e **Esporta progetto**; la prima volta Godot chiede di scaricare i modelli di
+esportazione. Le impostazioni sono già in `gioco/export_presets.cfg`: un file solo, senza le prove. Da riga di comando:
+`godot --headless --path gioco --export-release "Windows" export/Evasione.exe`.
+
 Per una partita sempre accesa c'è anche il server senza schermo:
 `godot --headless --path gioco -- --server [--porta 24565] [--senza-upnp]`.
 
