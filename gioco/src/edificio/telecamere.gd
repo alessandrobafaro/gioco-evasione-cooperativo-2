@@ -68,3 +68,6 @@ static func _telecamera(ctx: C, piano: String, i: int, d: Array) -> void:
 				testa.rotation.x = deg_to_rad(-25.0)
 	t.add_to_group("telecamere")
 	ctx.gruppo(piano, "Telecamere").add_child(t)
+	# appesa al muro sotto il soffitto: una scatola che vede solo la telecamera del giocatore (vedi soffitti.gd)
+	if piano != "t" and t.get_node_or_null("Modello"):
+		ctx.ingombro_telecamera(piano, t.global_transform * C.ingombro_nodo(t))

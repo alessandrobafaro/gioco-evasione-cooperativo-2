@@ -41,6 +41,7 @@ contatore_fps={
 3d_physics/layer_4="interagibili"
 3d_physics/layer_5="oggetti"
 3d_physics/layer_6="vista"
+3d_physics/layer_7="telecamera"
 3d_render/layer_11="struttura_s"
 3d_render/layer_12="struttura_pt"
 3d_render/layer_13="struttura_p1"

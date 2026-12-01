@@ -11,7 +11,12 @@ extends RefCounted
 ##     in cucina e nei locali tecnici, rilevatori di fumo nei corridoi; pale e giranti girano (ventole.gd);
 ##   - lampade d'emergenza I3_LampadaEmergenza sopra le porte delle vie di fuga, con le sole luci che restano accese
 ##     al buio.
-## Niente pende sotto i 2,40 m nei passaggi (i condotti hanno il fondo a 2,45), e niente di quassù ha collisione.
+## Niente pende sotto i 2,40 m nei passaggi (i condotti hanno il fondo a 2,45), e niente di quassù ferma i corpi, la
+## simulazione o lo sguardo. Ogni pezzo però (controsoffitti, dorsali, ventole, estrattori, plafoniere, rilevatori,
+## bocchette con il loro tronco di condotto, lampade d'emergenza) ha una scatola di collisione che vede solo la
+## telecamera del giocatore (STRATO_TELECAMERA, corpo «soffitto» fra le Collisioni del piano; dorsali e controsoffitti
+## fino al solaio, una scatola sola per dorsale): la telecamera ci passa sotto come sotto un solaio basso e non se li
+## trova davanti. La scatola si fa qui, dove si mette il pezzo: dopo, le mesh fuse e unite non sanno più che cosa c'era.
 
 const C = preload("res://src/edificio/costruttore.gd")
 const R = preload("res://src/edificio/rettangoli.gd")
@@ -119,18 +124,20 @@ static func _stanza(ctx: C, piano: String, id: String, stanza: Rect2, soffitto: 
 			for j in nz:
 				var c := r2.position + Vector2(r2.size.x * (i + 0.5) / nx, r2.size.y * (j + 0.5) / nz)
 				ctx.fondi(piano, "A2-pavimenti", "A2_Soffitto_200", Transform3D(b, Vector3(c.x, hc, c.y)))
+		# per la telecamera il soffitto è il controsoffitto: una lastra sola fino al solaio
+		ctx.ingombro_telecamera(piano, AABB(Vector3(r2.position.x, hc, r2.position.y), Vector3(r2.size.x, q + C.H_MURO - hc, r2.size.y)))
 		_conta(stato, "controsoffitto", id)
 	# dorsale dell'aria
 	var dorsale := Rect2()
 	if id in CORRIDOI_CON_DORSALE:
 		var lat := (rect.position.y if lungo_x else rect.position.x) + 0.42
-		dorsale = _dorsale(ctx, piano, lungo_x, lat, (rect.position.x if lungo_x else rect.position.y) - 0.1, (rect.end.x if lungo_x else rect.end.y) + 0.1, q + H_DORSALE)
+		dorsale = _dorsale(ctx, piano, lungo_x, lat, (rect.position.x if lungo_x else rect.position.y) - 0.1, (rect.end.x if lungo_x else rect.end.y) + 0.1, q + H_DORSALE, hc)
 	elif DORSALI_STANZE.has(id):
 		var d: Array = DORSALI_STANZE[id]
 		var lx: bool = d[0]
-		dorsale = _dorsale(ctx, piano, lx, d[1], (rect.position.x if lx else rect.position.y) - 0.1, (rect.end.x if lx else rect.end.y) + 0.1, q + H_DORSALE)
+		dorsale = _dorsale(ctx, piano, lx, d[1], (rect.position.x if lx else rect.position.y) - 0.1, (rect.end.x if lx else rect.end.y) + 0.1, q + H_DORSALE, hc)
 	elif id == "ballatoi":
-		dorsale = _dorsale(ctx, piano, true, 4.33, 13.05, 40.95, q + H_DORSALE)
+		dorsale = _dorsale(ctx, piano, true, 4.33, 13.05, 40.95, q + H_DORSALE, hc)
 	if dorsale.size != Vector2.ZERO:
 		ingombri.append(dorsale)
 		_conta(stato, "dorsale", id)
@@ -214,12 +221,12 @@ static func _stanza(ctx: C, piano: String, id: String, stanza: Rect2, soffitto: 
 			continue
 		var y := hc
 		if tonda:
-			ctx.fondi(piano, I7, "I7_Plafoniera", Transform3D(Basis.IDENTITY, Vector3(q2.x, y, q2.y)), [], _luminosi_i7(ctx))
+			_appendi(ctx, piano, I7, "I7_Plafoniera", Transform3D(Basis.IDENTITY, Vector3(q2.x, y, q2.y)), _luminosi_i7(ctx))
 			_conta(stato, "plafoniera tonda", id)
 		else:
 			# lungo la stanza; nella sala comune di traverso, fra le mensole dei ballatoi
 			var b := Basis(Vector3.UP, PI / 2.0) if di_traverso else Basis.IDENTITY
-			ctx.fondi(piano, "I3-luci-sirena", "I3_Neon", Transform3D(b, Vector3(q2.x, y, q2.y)), [], stato["neon"])
+			_appendi(ctx, piano, "I3-luci-sirena", "I3_Neon", Transform3D(b, Vector3(q2.x, y, q2.y)), stato["neon"])
 			_conta(stato, "neon", id)
 		plafoniere.append(Vector3(q2.x, y, q2.y))
 	# luci vere: una sotto la plafoniera più vicina a ogni nodo di una griglia da ~6,5 m
@@ -255,7 +262,7 @@ static func _stanza(ctx: C, piano: String, id: String, stanza: Rect2, soffitto: 
 			var lat := (rect.end.y - 0.4) if lungo_x else (rect.end.x - 0.4)
 			var p := Vector2(s, lat) if lungo_x else Vector2(lat, s)
 			if _coperto(soffitto, p.x, p.y):
-				ctx.fondi(piano, I7, "I7_RilevatoreFumo", Transform3D(Basis.IDENTITY, Vector3(p.x, hc, p.y)))
+				_appendi(ctx, piano, I7, "I7_RilevatoreFumo", Transform3D(Basis.IDENTITY, Vector3(p.x, hc, p.y)))
 				_conta(stato, "rilevatore", id)
 	# bocchetta dell'aria sul muro
 	if not (id in CORRIDOI or id in SCALE or id in SENZA_BOCCHETTA or _e_cella(id) or id == "bagno_atrio") and rect.get_area() >= 8.0:
@@ -263,8 +270,9 @@ static func _stanza(ctx: C, piano: String, id: String, stanza: Rect2, soffitto: 
 			_conta(stato, "bocchetta", id)
 
 
-## Una dorsale di condotti A19 (moduli da 2 m) lungo x o lungo z, con il fondo alla quota `y`.
-static func _dorsale(ctx: C, piano: String, lungo_x: bool, lat: float, da: float, a: float, y: float) -> Rect2:
+## Una dorsale di condotti A19 (moduli da 2 m) lungo x o lungo z, con il fondo alla quota `y`; `cima` è la quota del
+## soffitto, fin dove arriva la scatola della telecamera (una sola per tutta la dorsale).
+static func _dorsale(ctx: C, piano: String, lungo_x: bool, lat: float, da: float, a: float, y: float, cima: float) -> Rect2:
 	var l := a - da
 	if l < 0.5:
 		return Rect2()
@@ -273,11 +281,31 @@ static func _dorsale(ctx: C, piano: String, lungo_x: bool, lat: float, da: float
 	var xl := Vector3(1, 0, 0) if lungo_x else Vector3(0, 0, 1)
 	var zl := xl.cross(Vector3.UP)
 	var b := Basis(xl * (passo / 2.04), Vector3.UP, zl)
+	var modulo := ctx.ingombro_pezzo("A19-condotti-aria", "A19_Dritto")
+	var tutta := AABB()
 	for k in n:
 		var s := da + passo * (k + 0.5)
 		var p := Vector3(s, y, lat) if lungo_x else Vector3(lat, y, s)
 		ctx.fondi(piano, "A19-condotti-aria", "A19_Dritto", Transform3D(b, p))
+		var pezzo := Transform3D(b, p) * modulo
+		tutta = pezzo if k == 0 else tutta.merge(pezzo)
+	ctx.ingombro_telecamera(piano, _fino_a(tutta, cima))
 	return Rect2(da, lat - 0.4, l, 0.8) if lungo_x else Rect2(lat - 0.4, da, 0.8, l)
+
+
+## Fonde un pezzo appeso (plafoniera, rilevatore, bocchetta, lampada) e gli dà la sua scatola della telecamera.
+static func _appendi(ctx: C, piano: String, file: String, nodo: String, xf: Transform3D, sostituti: Dictionary = {}) -> void:
+	ctx.fondi(piano, file, nodo, xf, [], sostituti)
+	ctx.ingombro_telecamera(piano, xf * ctx.ingombro_pezzo(file, nodo))
+
+
+## L'ingombro allungato in su fino alla quota `cima` (il soffitto): fra il pezzo e il solaio la telecamera non passa.
+static func _fino_a(a: AABB, cima: float) -> AABB:
+	if a.size == Vector3.ZERO:
+		return a
+	if a.end.y < cima:
+		a.size.y = cima - a.position.y
+	return a
 
 
 ## Un pezzo di I7 con una parte che gira (pale, girante): resta un nodo a sé, la parte va in Ventole.
@@ -292,6 +320,10 @@ static func _girevole(ctx: C, piano: String, nodo: String, parte: String, p: Vec
 	var g := m.find_child(parte, true, false) as Node3D
 	if g:
 		(stato["ventole"] as Node).call("aggiungi", g, velocita)
+	# la scatola della telecamera: quadrata quanto il giro delle pale, dal fondo al soffitto
+	var a := ctx.ingombro_pezzo(I7, nodo)
+	var r := maxf(maxf(absf(a.position.x), absf(a.end.x)), maxf(absf(a.position.z), absf(a.end.z)))
+	ctx.ingombro_telecamera(piano, AABB(p + Vector3(-r, a.position.y, -r), Vector3(2.0 * r, a.size.y, 2.0 * r)))
 	return true
 
 
@@ -372,7 +404,9 @@ static func _bocchetta(ctx: C, piano: String, stanza: Rect2, hc: float) -> bool:
 			continue
 		var zl := Vector3(-dir.x, 0, -dir.y)
 		var xl := Vector3(zl.z, 0, -zl.x)
-		ctx.fondi(piano, "A19-condotti-aria", "A19_Bocchetta", Transform3D(Basis(xl, Vector3.UP, zl), Vector3(faccia.x, hc - 0.47, faccia.y)))
+		# (il tronco di condotto dietro la griglia passa il muro ed esce di ~40 cm nel locale accanto: anche quello è
+		# nella scatola della telecamera)
+		_appendi(ctx, piano, "A19-condotti-aria", "A19_Bocchetta", Transform3D(Basis(xl, Vector3.UP, zl), Vector3(faccia.x, hc - 0.47, faccia.y)))
 		return true
 	return false
 
@@ -391,7 +425,7 @@ static func _torrini(ctx: C, stato: Dictionary) -> void:
 	var y := ctx.quota("t") + 2.7
 	for r: Rect2 in ctx.torrini():
 		var c := r.get_center()
-		ctx.fondi("t", "I3-luci-sirena", "I3_Neon", Transform3D(Basis.IDENTITY, Vector3(c.x, y, c.y - 1.8)), [], stato["neon"])
+		_appendi(ctx, "t", "I3-luci-sirena", "I3_Neon", Transform3D(Basis.IDENTITY, Vector3(c.x, y, c.y - 1.8)), stato["neon"])
 		_luce(ctx, "t", "torrino", Vector3(c.x, y - 0.35, c.y - 1.8), 4.5)
 		_conta(stato, "neon", "torrino")
 
@@ -428,7 +462,7 @@ static func _emergenza(ctx: C) -> void:
 		var cima: float = p.get_meta("cima", 2.18)
 		var muro := Vector3(c.x, q + cima + 0.22, c.y) + verso * (float(tf["t"]) * 0.5)
 		var xl := Vector3(verso.z, 0, -verso.x)
-		ctx.fondi(p.piano, "I3-luci-sirena", "I3_LampadaEmergenza", Transform3D(Basis(xl, Vector3.UP, verso), muro), [], gialla)
+		_appendi(ctx, p.piano, "I3-luci-sirena", "I3_LampadaEmergenza", Transform3D(Basis(xl, Vector3.UP, verso), muro), gialla)
 		var e := OmniLight3D.new()
 		e.name = "Emergenza_" + p.id.replace(":", "_")
 		e.position = muro + verso * 0.3 - Vector3(0, 0.15, 0)
