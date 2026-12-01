@@ -322,6 +322,10 @@ Commenti, nomi dei file, testi del gioco: italiano. Il codice è tipizzato dove 
 - **Opzioni** (`Stile.opzioni()`, `src/stile/opzioni.gd`, salvate in `user://opzioni.cfg`, applicate all'avvio):
   qualità Alta/Media/Bassa, scala 3D, occlusione, schermo intero, sincronia verticale, sensibilità del mouse,
   contatore dei fotogrammi (F2, azione `contatore_fps`). Il pannello è `src/ui/menu/pannello_opzioni.gd`, nei due menu.
+  Il gioco usa il renderer **Compatibility** (OpenGL; `rendering/renderer/rendering_method` in `project.godot`): è
+  quello con cui sono fatte tutte le foto, e in Forward+ su Vulkan il driver di una Radeon integrata (Vulkan 1.2.196,
+  Windows) rifiuta di creare altri buffer mentre si caricano gli arredi (`VK_ERROR_TOO_MANY_OBJECTS`: troppe mesh
+  distinte, ognuna con i suoi buffer) e il gioco va in crash. Per provare Forward+: `--rendering-method forward_plus`.
   Nel renderer Compatibility l'FXAA non c'è: la qualità Media lì prende l'MSAA 2× (`MSAA_INVECE_DI_FXAA`), negli altri
   renderer resta l'FXAA.
 - **Telecamera e soffitti**: la telecamera del giocatore non deve mai avere davanti qualcosa del soffitto. Le cose che

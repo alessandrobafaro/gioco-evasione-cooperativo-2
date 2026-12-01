@@ -45,7 +45,8 @@ perquisire: corre più di te, e chi scappa fa scattare l'allarme.
 
 Se il gioco va a scatti, nel menu **Opzioni** (dal menu iniziale o dalla pausa) si sceglie la qualità grafica
 **Alta / Media / Bassa**, la risoluzione della scena, schermo intero, sincronia verticale e sensibilità del mouse;
-le scelte restano salvate. Il gioco per ora non ha suoni.
+le scelte restano salvate. Il gioco per ora non ha suoni. La grafica usa OpenGL (il renderer «Compatibility» di
+Godot), che va anche sulle schede integrate e sui portatili non recenti.
 
 Le regole stanno in [`gioco/REGOLE.md`](gioco/REGOLE.md) (con la via di fuga passo per passo: non leggerla se vuoi
 scoprirla giocando), l'organizzazione del codice in [`gioco/ARCHITETTURA.md`](gioco/ARCHITETTURA.md).
