@@ -144,7 +144,7 @@ func _misure() -> void:
 		var bacino := (sk.global_transform * sk.get_bone_global_pose(sk.find_bone("Hips"))).origin
 		var testa := (sk.global_transform * sk.get_bone_global_pose(sk.find_bone("Head"))).origin
 		var gomito := (sk.global_transform * sk.get_bone_global_pose(sk.find_bone("LeftLowerArm"))).origin
-		var polso := (sk.global_transform * sk.get_bone_global_pose(sk.find_bone("RightHand"))).origin
+		var polso := p.osso_mano().global_position          # dopo il modificatore delle mani (le ossa sono prima)
 		print("  %-22s %-16s nodo %+.3f  bacino %.3f  gomito %.3f  polso %.3f  testa %.3f  cima %.2f  (x %.2f, y %.2f)" % [
 			p.aspetto, p.animazione, p.global_position.y - q0, bacino.y - q0, gomito.y - q0, polso.y - q0, testa.y - q0,
 			p.altezza(), p.global_position.x, p.global_position.z])

@@ -427,7 +427,11 @@ func _scala_a_pioli() -> void:
 	ok(mv.movimento("A").get("tipo") == "scala" and g.bloccato, "E aggancia A ai pioli")
 	await premi("muovi_avanti", 9.0)
 	var h := g.global_position.y - basso.y
-	ok(h > 3.0 and h < 4.1 and mv.movimento("A").get("tipo") == "scala", "con la botola chiusa si ferma sotto (%.2f m)" % h)
+	# si ferma con la testa sotto la botola: Movimenti.SOTTO_BOTOLA sotto la cima, che va con la statura delle persone
+	# (1,85 m × Mondo.SCALA_PERSONE; prima era 1,85 m e il limite di questa prova 4,1 m)
+	var sotto := float((mv.get_script() as GDScript).get_script_constant_map()["SOTTO_BOTOLA"])
+	var cima := (scala["alto"] as Vector3).y - basso.y - sotto
+	ok(h > 3.0 and h < cima + 0.15 and mv.movimento("A").get("tipo") == "scala", "con la botola chiusa si ferma sotto (%.2f m, al più %.2f)" % [h, cima])
 	ok(g.animazione == "sali_scala_a_pioli", "con l'animazione della scala (%s)" % g.animazione)
 	ok(await finche(func() -> bool: return a_tiro() == "porta:pt:botola", 1.0), "dai pioli la botola è a tiro (%s)" % a_tiro())
 	await premi("interagisci")
