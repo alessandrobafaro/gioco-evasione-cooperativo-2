@@ -101,6 +101,8 @@ e scatta l'allarme. Nell'ordine sbagliato il generatore parte e non succede nien
 
 Cartelli, targhe e frasi dei personaggi (portiere, cuoco, agenti, il detenuto anziano) sono quelli elencati nella
 via. Leggere o ascoltare un indizio lo scrive nel **taccuino** (`J`), che è di tutti i giocatori e resta di giorno in giorno.
+In cima al taccuino c'è sempre l'obiettivo («Portate A, B, C e D fuori dal portone, sulla strada»), che la prima
+mattina arriva anche come messaggio.
 
 ## La via, passo per passo
 
@@ -175,3 +177,9 @@ Come la tabella diventa gioco (`src/gioco/via1/`). Dove questo elenco aggiunge q
   (`test/sim/prova_portineria.gd` lo controlla con sei semi, e con le ronde trattenute dai giocatori).
 - **Indizi**: il detenuto anziano è uno qualunque dei detenuti in sala comune; il cuoco è uno dei due detenuti cuochi;
   le frasi del portiere si sentono all'inferriata quando lui è al suo posto (dalle 13 alle 14:20 risponde il sostituto).
+  Per chi non conosce la via ce ne sono alcuni in più (aggiunta; in `dati/indizi.json` hanno la voce «aggiunto»): la
+  quarta frase del detenuto anziano (i conti fra detenuti si regolano alle docce, dove non ci sono telecamere e gli
+  agenti non guardano dentro: il pugno), una riga del foglio dei guasti (l'acqua richiusa mentre il tecnico era alle
+  caldaie lo ha fatto tornare ai contatori, con la borsa lasciata in centrale), la sesta frase del portiere (quando
+  sta male resta mezz'ora nel bagno dell'atrio); alle 14:30 il messaggio dice che il portiere torna alle 15:00. Le
+  frasi si dicono una alla volta, a turno, e il turno riparte ogni mattina.

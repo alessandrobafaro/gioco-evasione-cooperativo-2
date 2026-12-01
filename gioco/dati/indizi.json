@@ -1,5 +1,5 @@
 {
-	"fonte": "strumenti/gen4.js, via 1 «Il cunicolo»: clues (indizi), lines (frasi), objects (oggetti). Testi trascritti così come sono.",
+	"fonte": "strumenti/gen4.js, via 1 «Il cunicolo»: clues (indizi), lines (frasi), objects (oggetti). Testi trascritti così come sono; le voci con «aggiunto» le ha aggiunte il gioco, per chi non conosce la via.",
 	"come_si_usa": "Gioco.taccuino.scopri(id) sul server, con l'id di un indizio, di una frase o di un oggetto. Le frasi hanno in `indizio` l'indizio a cui si riferiscono (il taccuino ne mostra il significato).",
 	"indizi": [
 		{
@@ -55,6 +55,27 @@
 			"dove": "Infermeria",
 			"testo": "Sul carrello dei farmaci c’è una scatola di lassativo: la descrizione dice una dose, effetto dopo 90 minuti. In sala comune, il regolamento: chi si fa male viene portato in infermeria.",
 			"significato": "Come togliere di mezzo il portiere, a che ora succede, e come entrare in infermeria."
+		},
+		{
+			"id": "docce_conti",
+			"aggiunto": "dal gioco (non è in gen4.js): il detenuto anziano, quarta frase",
+			"dove": "Sala comune",
+			"testo": "Il detenuto anziano: i conti fra detenuti si regolano alle docce, dove non ci sono telecamere e gli agenti non guardano dentro.",
+			"significato": "Un pugno a un compagno (F) si può dare solo alle docce, quando nessuno guarda."
+		},
+		{
+			"id": "tecnico_contatori",
+			"aggiunto": "dal gioco (non è in gen4.js): una riga in più sul foglio dei guasti",
+			"dove": "Lavanderia, bacheca",
+			"testo": "Sul foglio dei guasti: «Martedì: acqua richiusa mentre il tecnico era alle caldaie. È dovuto tornare ai contatori a riaprirla, e ha lasciato la borsa in centrale.»",
+			"significato": "Richiudere l’acqua mentre il tecnico è in centrale lo rimanda ai contatori, e la borsa resta lì: è il momento di rimetterci le chiavi."
+		},
+		{
+			"id": "portiere_bagno",
+			"aggiunto": "dal gioco (non è in gen4.js): il portiere, sesta frase",
+			"dove": "Inferriata della portineria",
+			"testo": "Il portiere ha lo stomaco delicato: quando gli prende si chiude nel bagno dell’atrio, e per mezz’ora non c’è per nessuno.",
+			"significato": "Con il lassativo nel pranzo dell’una, alle 14:30 il portiere corre in bagno: la portineria resta vuota fino alle 15:00, quando torna."
 		}
 	],
 	"frasi": [

@@ -748,7 +748,7 @@ func parla_cuoco(chi: String) -> void:
 
 
 func parla_anziano(chi: String) -> void:
-	_frase(chi, "anziano", "Un detenuto anziano", T.ANZIANO, ["anziano_buio"])
+	_frase(chi, "anziano", "Un detenuto anziano", T.ANZIANO)
 
 
 func leggi(chi: String, id_testo: String) -> void:
@@ -759,14 +759,15 @@ func leggi(chi: String, id_testo: String) -> void:
 	Gioco.interazioni.mostra_testo(chi, String(t["titolo"]), String(t["testo"]), "via1:" + id_testo)
 
 
-const INDIZI_DEI_TESTI := {"via1:FOGLIO_GUASTI": "foglio_guasti", "via1:TARGA_GENERATORE": "targa_generatore",
-	"via1:CARTELLO_LAVORANTI": "cartello_lavoranti", "via1:CARTELLO_PAUSA": "portiere_vegano",
-	"via1:REGOLAMENTO": "lassativo_infermeria", "via1:SCRITTA_BOTOLA": "botola_cunicolo"}
+const INDIZI_DEI_TESTI := {"via1:FOGLIO_GUASTI": ["foglio_guasti", "tecnico_contatori"],
+	"via1:TARGA_GENERATORE": ["targa_generatore"], "via1:CARTELLO_LAVORANTI": ["cartello_lavoranti"],
+	"via1:CARTELLO_PAUSA": ["portiere_vegano"], "via1:REGOLAMENTO": ["lassativo_infermeria"],
+	"via1:SCRITTA_BOTOLA": ["botola_cunicolo"]}
 
 
 func _su_letto(chi: String, id: String, _titolo: String, _testo: String) -> void:
-	if INDIZI_DEI_TESTI.has(id):
-		_scopri(String(INDIZI_DEI_TESTI[id]), chi)
+	for i in INDIZI_DEI_TESTI.get(id, []):
+		_scopri(String(i), chi)
 
 
 func _controlla_indizi() -> void:
