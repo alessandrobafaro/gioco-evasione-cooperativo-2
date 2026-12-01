@@ -284,9 +284,10 @@ Le persone della simulazione aprono da sole le porte davanti a cui camminano (so
   cosa può andare storto, un giorno per prova), `bash test/via1/prova_rete.sh` (un client gioca un tratto della via,
   un altro entra a metà e trova tutto com'è).
 - Il collaudo (`test/collaudo/`): `prova_a_piedi.tscn` fa la via intera SENZA spostamenti di colpo (i personaggi
-  partono dalla sala comune e camminano con i tasti, `piedi.gd`; il tempo si accelera solo nelle attese) e stampa la
-  tabella dei passi con i tempi a piedi; `bash test/collaudo/prova_rete_intera.sh` la via intera in rete (Anna ospita
-  con A e B, Bruno C, Carla D; il chiusino in due da due computer); `prova_scale.tscn` (dai pianerottoli delle scale si
+  partono dalla sala comune e camminano con i tasti, `piedi.gd`; il tempo si accelera solo nelle attese), stampa la
+  tabella dei passi con i tempi a piedi e fallisce se c'è anche un solo richiamo o allarme;
+  `bash test/collaudo/prova_rete_intera.sh` la via intera in rete (Anna ospita con A e B, Bruno C, Carla D; il chiusino
+  in due da due computer); `prova_scale.tscn` (dai pianerottoli delle scale si
   esce), `prova_buio.tscn` (al buio le luci si spengono); `sonda_ostacoli.tscn` disegna a caratteri dove un giocatore
   urta; le foto: `strumenti/foto.sh -s res://test/gioco_base/attore_gioco.gd -- --copione
   res://test/collaudo/copioni/foto.gd --nome Foto --dir /tmp/f --porta 24800 --limite 1500`.
