@@ -151,7 +151,7 @@ func esegui(attore: Object) -> void:
 	a.controlla(String(via.stato("portiere", "")) == "bagno", "il lassativo fa effetto: il portiere è in bagno")
 	await a.aspetta(func() -> bool: return via.in_portineria().is_empty(), 60.0, "la portineria è vuota (alle %s)" % Sim.ora())
 	a.scrivi("via_su", "")
-	await a.aspetta(func() -> bool: return a.esiste("D_fuori"), 300.0, "C e D sono fuori")
+	await h.segnale("botola_aperta", 300.0)
 	for p in ["B", "A"]:
 		await h.prendi(p)
 		await _fuori(p)

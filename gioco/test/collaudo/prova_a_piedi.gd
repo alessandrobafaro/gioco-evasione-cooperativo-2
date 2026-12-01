@@ -26,6 +26,7 @@ var registro: Dictionary = {}
 var _passo_aperto := 0
 var _visto: Dictionary = {}           # personaggio → { l: massimo, chi, motivo }
 var _segnalati: Array = []
+var _ora_passo: Dictionary = {}       # passo → ora in cui è stato fatto
 
 
 func _ready() -> void:
@@ -42,6 +43,7 @@ func _ready() -> void:
 	via.passo_fatto.connect(func(n: int) -> void:
 		if not n in _segnalati:
 			_segnalati.append(n)
+			_ora_passo[n] = Sim.ora()
 			att.nota("*** passo %d fatto" % n))
 	var args := OS.get_cmdline_user_args()
 	var fino := FASI.size() - 1
@@ -128,8 +130,6 @@ func _chiudi_passo() -> void:
 		if float(_visto[p]["l"]) > 0.05:
 			v.append("%s %.0f%% (%s)" % [p, float(_visto[p]["l"]) * 100.0, _visto[p]["chi"]])
 	r["visto"] = ", ".join(v)
-	if r["esito"] == "":
-		r["esito"] = "fatto" if via.fatto(_passo_aperto) else "NON fatto"
 	piedi.totali.clear()
 	_passo_aperto = 0
 
@@ -149,8 +149,9 @@ func _stampa_registro() -> void:
 			print("%2d | - | - | - | - | - | - | non provato |" % n)
 			continue
 		var r: Dictionary = registro[n]
+		var esito := ("fatto alle %s" % _ora_passo.get(n, "?")) if via.fatto(n) else "NON fatto"
 		print("%2d | %s | %s | %s–%s | %.0f s (%.1f min) | %.0f | %s | %s | %s" % [n, r["chi"], r["da"], r["ora_da"], r["ora_a"],
-			float(r["a_piedi"]), float(r["a_piedi"]) / Regole.SECONDI_PER_MINUTO, float(r["metri"]), r["visto"], r["esito"], r["note"]])
+			float(r["a_piedi"]), float(r["a_piedi"]) / Regole.SECONDI_PER_MINUTO, float(r["metri"]), r["visto"], esito, r["note"]])
 
 
 ## SOLO PER METTERE A PUNTO (-- --da <fase>): prepara lo stato e mette i personaggi (di colpo) dove sarebbero dopo le
@@ -218,6 +219,21 @@ func _vai(p: String, piano: String, x: float, y: float, gx: float = NAN, gy: flo
 		(", porte " + ", ".join(piedi.ultimo["porte"])) if not (piedi.ultimo.get("porte", []) as Array).is_empty() else ""])
 	if ok and not is_nan(gx):
 		await att.guarda(p, gx, gy)
+	return ok
+
+
+## Cammina in linea retta per i punti (att.cammina: W e la telecamera; nei tratti stretti, nel cunicolo, in portineria),
+## e conta il tempo e i metri come piedi.vai.
+func _cammina(p: String, punti: Array, corsa: bool = false, tolleranza: float = 0.3, arrivato: Callable = Callable()) -> bool:
+	if Gioco.mio() != p:
+		await att.controlla(p)
+	var t0 := Time.get_ticks_msec()
+	var q0: Vector2 = att.g(p).pianta()
+	var ok: bool = await att.cammina(p, punti, corsa, tolleranza, arrivato)
+	var tot: Dictionary = piedi.totali.get(p, {"secondi": 0.0, "metri": 0.0})
+	tot["secondi"] = float(tot["secondi"]) + (Time.get_ticks_msec() - t0) / 1000.0
+	tot["metri"] = float(tot["metri"]) + q0.distance_to(att.g(p).pianta())
+	piedi.totali[p] = tot
 	return ok
 
 
@@ -570,7 +586,8 @@ func _fase_dose() -> void:
 	if att.g("D").pianta().y > 33.5:
 		att.ok(await _vai("D", "pt", 42.2, 32.0), "D torna nel corridoio dell'Ala C")
 	# la scala del blocco celle sale verso est: ci si arriva da ovest (da est si va a sbattere sotto la rampa)
-	att.ok(await _vai("D", "pt", 34.2, 7.2), "D va ai piedi della scala del blocco celle, passando sotto il ballatoio sud")
+	att.ok(await _vai("D", "pt", 40.2, 7.7), "D entra in sala comune dal nodo est")
+	att.ok(await _cammina("D", [[34.2, 7.7]], true), "D va ai piedi della scala del blocco celle, a sud della rampa")
 	att.ok(await _vai("D", "p1", 40.5, 4.4), "D sale con la scala del blocco celle, sul ballatoio")
 	var ok: bool = await piedi.vai("D", "p1", 42.2, 24.0, true, Callable(), ["agente"])
 	att.ok(ok, "D va per la bussola e il corridoio degli agenti fino alla sala ristoro (porte %s)" % [piedi.ultimo.get("porte", [])])
@@ -715,18 +732,18 @@ func _fase_fuga() -> void:
 	_passo(17, "ABCD")
 	for p in ["C", "D"]:
 		await att.controlla(p)
-		att.ok(await att.cammina(p, [[47.6 - ["C", "D", "B", "A"].find(p) * 0.8, 35.0]], true), "%s percorre il cunicolo" % p)
+		att.ok(await _cammina(p, [[47.6 - ["C", "D", "B", "A"].find(p) * 0.8, 35.0]], true), "%s percorre il cunicolo" % p)
 	for p in ["B", "A"]:
 		att.ok(await _al_chiusino(p, 11.75, 34.05), "%s va al chiusino" % p)
 		await _giu(p)
-		att.ok(await att.cammina(p, [[47.6 - ["C", "D", "B", "A"].find(p) * 0.8, 35.0]], true), "%s percorre il cunicolo" % p)
+		att.ok(await _cammina(p, [[47.6 - ["C", "D", "B", "A"].find(p) * 0.8, 35.0]], true), "%s percorre il cunicolo" % p)
 	att.nota("tutti in fondo al cunicolo alle %s" % Sim.ora())
 	# Chi gioca da solo ha mezz'ora di gioco (90 s veri) per far uscire quattro personaggi: li porta tutti in cima alla
 	# scala a pioli della portineria prima delle 14:30, sotto la botola chiusa (sulla scala ci stanno anche in quattro,
 	# e chi nessuno controlla resta lì). Così dopo ognuno deve solo uscire.
 	for p in ["C", "D", "B", "A"]:
 		await att.controlla(p)
-		att.ok(await att.cammina(p, [[48.1, 35.0]], true), "%s va sotto la botola della portineria" % p)
+		att.ok(await _cammina(p, [[48.1, 35.0]], true), "%s va sotto la botola della portineria" % p)
 		await att.guarda(p, 48.7, 35.0)
 		att.ok(await _usa("scala:botola_portineria:basso", "Sali", 2.0), "%s: E «Sali la scala a pioli»" % p)
 		await att.pioli(p, true, 15.0, func() -> bool: return att.g(p).global_position.y > -2.2)
@@ -744,15 +761,15 @@ func _fase_fuga() -> void:
 			att.ok(via.fatto(17) and Gioco.giornata.in_corso(), "passo 17: nessuno in portineria")
 		att.ok(await att.pioli(p, true, 20.0), "%s sale in portineria" % p)
 		att.ok(att.g(p).piano() == "pt", "%s è al piano terra" % p)
-		att.ok(await att.cammina(p, [[48.6, 37.6]], true), "%s va alla porta dell'atrio" % p)
+		att.ok(await _cammina(p, [[48.6, 37.6]], true), "%s va alla porta dell'atrio" % p)
 		await att.guarda(p, 48.65, 38.6)
 		if not Gioco.porte.aperta("pt:95"):
 			att.ok(await _usa("porta:pt:95", "Apri"), "%s apre a mano la porta dell'atrio" % p)
-		att.ok(await att.cammina(p, [[48.65, 39.4], [50.0, 43.0]], true), "%s attraversa l'atrio" % p)
+		att.ok(await _cammina(p, [[48.65, 39.4], [50.0, 43.0]], true), "%s attraversa l'atrio" % p)
 		await att.guarda(p, 50.0, 44.0)
 		if not Gioco.porte.aperta("pt:17"):
 			att.ok(await _usa("porta:pt:17", "Apri"), "%s apre a mano il portone" % p)
-		att.ok(await att.cammina(p, [[50.0, 45.6]], true, 0.3, func() -> bool: return Gioco.giornata.e_fuori(p) or Gioco.giornata.fase() == Gioco.giornata.FASE_VITTORIA),
+		att.ok(await _cammina(p, [[50.0, 45.6]], true, 0.3, func() -> bool: return Gioco.giornata.e_fuori(p) or Gioco.giornata.fase() == Gioco.giornata.FASE_VITTORIA),
 			"%s esce sulla strada" % p)
 		att.nota("%s è fuori alle %s" % [p, Sim.ora()])
 	att.ok(await att.finche(func() -> bool: return Gioco.giornata.fase() == Gioco.giornata.FASE_VITTORIA, 3.0), "VITTORIA: tutti e quattro sulla strada")
@@ -773,7 +790,7 @@ func _al_generatore(p: String, x: float, y: float, gx: float = NAN, gy: float = 
 		punti += [[12.35, q.y], [12.35, 35.9]]
 	if q.x > 8.4:
 		punti += [[10.85, 35.9], [9.6, 35.3], [7.6, 35.2]]
-	if not punti.is_empty() and not await att.cammina(p, punti, true):
+	if not punti.is_empty() and not await _cammina(p, punti, true):
 		return false
 	return await _vai(p, "s", x, y, gx, gy)
 
@@ -786,7 +803,7 @@ func _al_chiusino(p: String, x: float, y: float) -> bool:
 	if att.g(p).pianta().x < 8.4:
 		punti += [[7.6, 35.2], [9.6, 35.2]]
 	punti += [[10.6, 34.2], [x, y]]
-	var ok: bool = await att.cammina(p, punti, true)
+	var ok: bool = await _cammina(p, punti, true)
 	await att.guarda(p, 11.75, 35.0)
 	return ok
 
@@ -801,4 +818,4 @@ func _giu(p: String) -> void:
 		att.ok(await _usa("scala:botola_cunicolo:alto", "Scendi", 2.0), "%s: E «Scendi la scala a pioli»" % p)
 		att.ok(await att.pioli(p, false, 15.0), "%s scende nel cunicolo" % p)
 	att.ok(att.g(p).global_position.y < -5.0, "%s è nel cunicolo (quota %.2f)" % [p, att.g(p).global_position.y])
-	att.ok(await att.cammina(p, [[12.3, 35.0], [13.6 + ["C", "D", "B", "A"].find(p) * 0.9, 35.0]]), "%s si sposta dal fondo del pozzo" % p)
+	att.ok(await _cammina(p, [[12.3, 35.0], [13.6 + ["C", "D", "B", "A"].find(p) * 0.9, 35.0]]), "%s si sposta dal fondo del pozzo" % p)

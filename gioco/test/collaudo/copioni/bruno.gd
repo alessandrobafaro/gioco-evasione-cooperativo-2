@@ -101,6 +101,7 @@ func esegui(attore: Object) -> void:
 	await h.pioli("C", true, 25.0, func() -> bool: return Gioco.giocatore("C").global_position.y > -2.2)
 	await h.usa("porta:pt:botola", "Apri")
 	await a.aspetta(func() -> bool: return via.fatto(17) and Gioco.giornata.in_corso(), 5.0, "passo 17: la botola della portineria aperta da sotto, nessun allarme")
+	a.scrivi("botola_aperta", "")
 	await h.pioli("C", true)
 	await h.cammina("C", [[48.6, 37.6]])
 	await h.guarda("C", 48.65, 38.6)

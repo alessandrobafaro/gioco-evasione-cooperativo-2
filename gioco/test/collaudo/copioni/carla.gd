@@ -148,7 +148,7 @@ func esegui(attore: Object) -> void:
 	a.scrivi("D_cunicolo", "")
 
 	# --- 17–18 ----------------------------------------------------------------------------------------------------------
-	await h.segnale("C_fuori", 900.0)
+	await h.segnale("botola_aperta", 900.0)
 	await h.cammina("D", [[48.1, 35.0]])
 	await h.guarda("D", 48.7, 35.0)
 	await h.usa("scala:botola_portineria:basso", "Sali")
