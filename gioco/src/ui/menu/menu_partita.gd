@@ -135,7 +135,8 @@ func _aggiorna() -> void:
 	if Rete.sono_server() and Rete.in_sessione():
 		var voci := Rete.indirizzi_partita()
 		if not voci.is_empty():
-			_codice.text = "Per far entrare qualcuno: codice %s (%s)." % [voci[0].codice, voci[0].titolo.to_lower()]
+			# (il titolo può avere già le sue parentesi: «Da internet (indirizzo di questo computer)»)
+			_codice.text = "Per far entrare qualcuno: codice %s, %s." % [voci[0].codice, voci[0].titolo.to_lower()]
 	if Rete.sono_server() and Rete.giocatori.size() > 1:
 		_bottone_menu.text = "Sicuro? Premi ancora: la partita si chiude per tutti" if _conferma else "Chiudi la partita e torna al menu"
 	else:
