@@ -12,6 +12,7 @@ const SOLAIO := 0.3
 const ZOCCOLO := 1.2
 const STRATI_PIENI := 1 | 32      # Mondo.STRATO_MONDO | Mondo.STRATO_VISTA
 const STRATI_RADI := 1            # vetri, sbarre, ringhiere: fermano i corpi, non lo sguardo
+const STRATO_TELECAMERA := 64     # Mondo.STRATO_TELECAMERA: quello che pende dai soffitti, solo per la telecamera
 const QUOTA := {"s": -3.5, "pt": 0.0, "p1": 3.5, "t": 7.0}
 const PIANI := ["s", "pt", "p1", "t"]
 
@@ -260,6 +261,45 @@ func misura_pezzo(file: String, nodo: String) -> AABB:
 	if p is MeshInstance3D and (p as MeshInstance3D).mesh:
 		return (p as MeshInstance3D).mesh.get_aabb()
 	return AABB()
+
+
+var _ingombri: Dictionary = {}
+
+## L'ingombro (AABB) di tutte le mesh di un pezzo di modello, figli compresi, nel riferimento del pezzo.
+## Vuoto (size zero) se il pezzo non c'è.
+func ingombro_pezzo(file: String, nodo: String) -> AABB:
+	var k := file + "/" + nodo
+	if not _ingombri.has(k):
+		var p := pezzo(file, nodo)
+		_ingombri[k] = ingombro_nodo(p) if p else AABB()
+	return _ingombri[k]
+
+
+## L'ingombro (AABB) di tutte le mesh sotto `radice` (lei compresa), nel riferimento di `radice`.
+static func ingombro_nodo(radice: Node3D) -> AABB:
+	var tot := AABB()
+	var primo := true
+	var pila: Array = [[radice, Transform3D.IDENTITY]]
+	while not pila.is_empty():
+		var v: Array = pila.pop_back()
+		var n: Node3D = v[0]
+		var xf: Transform3D = v[1]
+		if n is MeshInstance3D and (n as MeshInstance3D).mesh:
+			var a: AABB = xf * (n as MeshInstance3D).mesh.get_aabb()
+			tot = a if primo else tot.merge(a)
+			primo = false
+		for c in n.get_children():
+			if c is Node3D:
+				pila.append([c, xf * (c as Node3D).transform])
+	return tot
+
+
+## Una scatola di collisione che vede SOLO la telecamera del giocatore (STRATO_TELECAMERA, categoria «soffitto»): per
+## le cose appese ai soffitti, che non fermano né i corpi né lo sguardo ma non devono finire davanti alla telecamera.
+func ingombro_telecamera(piano: String, a: AABB) -> void:
+	if a.size.x <= 0.0 or a.size.y <= 0.0 or a.size.z <= 0.0:
+		return
+	solido_da(piano, "soffitto", a.position, a.end, STRATO_TELECAMERA)
 
 
 ## La stanza (id) che contiene il punto di pianta, o "" se fuori da tutte (vince la più piccola).

@@ -12,7 +12,12 @@ extends Node3D
 ##   passando accanto a uno stipite non fa su e giù;
 ## - sotto un soffitto basso la telecamera scende invece di avvicinarsi (guarda più orizzontale);
 ## - la spalla (la telecamera sta un po' a destra) si stringe contro un muro;
-## - quando è addosso al personaggio lo sfuma, e sfuma anche gli arredi che stanno fra lei e il personaggio.
+## - quando è addosso al personaggio lo sfuma, e sfuma anche gli arredi che stanno fra lei e il personaggio;
+## - le sonde vedono anche quello che pende dai soffitti (condotti, ventole, controsoffitti, plafoniere, bocchette …:
+##   Mondo.STRATO_TELECAMERA, scatole che nient'altro vede): sotto un condotto la telecamera scende come sotto un
+##   solaio basso, e niente del soffitto resta fra lei e il personaggio. Una plafoniera attaccata al soffitto (pende
+##   meno di SOTTO_SOFFITTO − SONDA) non conta come soffitto più basso: la sfera, tenuta sotto il soffitto, non la
+##   tocca comunque, e passandoci sotto la telecamera non fa su e giù.
 
 const GRUPPO := "telecamera_giocatore"
 const DISTANZA_MIN := 0.9
@@ -24,13 +29,14 @@ const SPALLA := 0.35                   # m a destra del personaggio
 const SPAZIO_SPALLA := 0.5             # m liberi che la spalla lascia a destra del braccio (vedi aggiorna)
 const SONDA := 0.16                    # raggio della sfera che la telecamera tiene lontana dai muri
 const SONDA_MINIMA := 0.09             # e quella che non entra mai nei muri (il piano vicino della camera ci sta)
-const SOTTO_SOFFITTO := 0.3            # distanza che la telecamera tiene dal soffitto
+const SOTTO_SOFFITTO := 0.32           # distanza dal soffitto (con la SONDA passa sotto i neon, che pendono 14,5 cm)
 const SENSIBILITA := 0.0025            # rad per pixel di mouse (per la sensibilità scelta nelle opzioni)
 const SENSIBILITA_LEVETTA := 2.6       # rad/s con la levetta destra del gamepad tutta piegata
 const SFUMA_DA := 0.85                 # m fra telecamera e corpo: da qui il personaggio comincia a sfumare
 const SFUMA_A := 0.4                   # m: qui è quasi invisibile
 const ANTICIPO := 0.25                 # s: la sonda guarda anche dove sarà il braccio girato dal mouse fra questo tempo
 const ANTICIPO_MOTO := 0.45            # s: ... e dove sarà portato dal personaggio che cammina
+const OSTACOLI := 1 | 64               # quello che le sonde evitano: Mondo.STRATO_MONDO | Mondo.STRATO_TELECAMERA
 
 static var _unica: TelecameraGiocatore
 
@@ -274,7 +280,7 @@ func aggiorna(dt: float) -> void:
 	# il personaggio si deve vedere dalla telecamera: niente spigoli fra lei e la testa
 	var pos := occhio + dir * _dist
 	for i in 8:
-		var q := PhysicsRayQueryParameters3D.create(testa_vera, pos, Mondo.STRATO_MONDO)
+		var q := PhysicsRayQueryParameters3D.create(testa_vera, pos, OSTACOLI)
 		if get_world_3d().direct_space_state.intersect_ray(q).is_empty():
 			break
 		_dist = 0.0 if i == 7 else _dist * 0.6
@@ -332,7 +338,7 @@ func _frazione_libera(da: Vector3, a: Vector3, forma: Shape3D) -> float:
 	q.shape = forma
 	q.transform = Transform3D(Basis.IDENTITY, da)
 	q.motion = moto
-	q.collision_mask = Mondo.STRATO_MONDO
+	q.collision_mask = OSTACOLI
 	var spazio := get_world_3d().direct_space_state
 	var r := spazio.cast_motion(q)
 	if r.is_empty():
@@ -344,11 +350,29 @@ func _frazione_libera(da: Vector3, a: Vector3, forma: Shape3D) -> float:
 	return clampf(r[0], 0.0, 1.0)
 
 
-## La quota del soffitto sopra `da` (INF se non c'è entro 4 m).
+## La quota del soffitto sopra `da` (INF se non c'è entro 4 m): anche il fondo di un condotto o di un controsoffitto,
+## ma non una plafoniera attaccata al soffitto (vedi in testa): se sopra una scatola della telecamera c'è un'altra
+## superficie a meno di SOTTO_SOFFITTO − SONDA, conta quella.
 func _soffitto(da: Vector3) -> float:
-	var q := PhysicsRayQueryParameters3D.create(da, da + Vector3.UP * 4.0, Mondo.STRATO_MONDO)
-	var hit := get_world_3d().direct_space_state.intersect_ray(q)
-	return INF if hit.is_empty() else float(hit.position.y)
+	var spazio := get_world_3d().direct_space_state
+	var cima := da + Vector3.UP * 4.0
+	var q := PhysicsRayQueryParameters3D.create(da, cima, OSTACOLI)
+	var hit := spazio.intersect_ray(q)
+	if hit.is_empty():
+		return INF
+	var h := float(hit.position.y)
+	for i in 3:
+		var corpo := hit.collider as CollisionObject3D
+		if corpo == null or corpo.collision_layer & Mondo.STRATO_MONDO:
+			break
+		# il raggio riparte da dentro la scatola, che così non si vede più (hit_from_inside è spento)
+		q.from = Vector3(da.x, h + 0.005, da.z)
+		var sopra := spazio.intersect_ray(q)
+		if sopra.is_empty() or float(sopra.position.y) - h >= SOTTO_SOFFITTO - SONDA:
+			break
+		hit = sopra
+		h = float(sopra.position.y)
+	return h
 
 
 func _si_vedono(a: Node3D, b: Node3D) -> bool:

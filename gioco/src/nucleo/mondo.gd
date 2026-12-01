@@ -20,6 +20,9 @@ const STRATO_PNG := 4
 const STRATO_INTERAGIBILI := 8
 const STRATO_OGGETTI := 16
 const STRATO_VISTA := 32        # quello che blocca lo sguardo (muri pieni, porte chiuse); non vetri né sbarre
+# quello che pende dai soffitti (condotti, ventole, controsoffitti…): lo vede SOLO la telecamera del giocatore, che
+# così ci si tiene sotto come con i solai; niente corpi, niente simulazione, niente sguardo
+const STRATO_TELECAMERA := 64
 
 var piante: Dictionary = {}     # contenuto di res://dati/piante.json
 var routine: Dictionary = {}    # contenuto di res://dati/routine.json
