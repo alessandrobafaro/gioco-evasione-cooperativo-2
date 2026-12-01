@@ -225,6 +225,26 @@ func _usa(id: String, testo: String = "", secondi: float = 2.0) -> bool:
 	return await att.usa(id, testo, secondi)
 
 
+## Aspetta (con il tempo accelerato) un agente a piedi al piano terra dentro `zona` e fuori da `tranne` (le ronde,
+## non quelli di posto). L'id della Sim, o -1.
+func _trova_agente(zona: Rect2, tranne: Rect2, secondi: float) -> int:
+	var trovato := {"id": -1}          # (le lambda hanno una copia delle variabili: si cambia il dizionario)
+	att.veloce(3.0)
+	await att.finche(func() -> bool:
+		for pe in Sim.persone:
+			var q := Vector2(float(pe.get("x", 0.0)), float(pe.get("y", 0.0)))
+			if pe.get("tipo") != "agente" or not pe.get("visibile", false) or pe.get("piano") != "pt":
+				continue
+			if pe.get("codice") in ["A1", "A2", "A3", "A4", "A6", "A7"] or pe.get("collegamento", "") != "":
+				continue
+			if zona.has_point(q) and not tranne.has_point(q):
+				trovato["id"] = int(pe["id"])
+				return true
+		return false, secondi)
+	att.veloce(1.0)
+	return int(trovato["id"])
+
+
 func _indice_opzione(nome: String) -> int:
 	var opzioni: Array = Gioco.interfaccia.contenuto()["scelta"].get("opzioni", [])
 	return maxi(opzioni.find(nome), 0)
@@ -414,16 +434,7 @@ func _fase_infermeria() -> void:
 	att.ok(via.ferito() == "D" and via.steso("D"), "D è steso a terra")
 	# C si allontana dal ferito e va a dirlo al primo agente che trova in sezione
 	att.ok(await _vai("C", "pt", 12.0, 6.0), "C esce dalle docce")
-	var agente := -1
-	att.veloce(3.0)
-	await att.finche(func() -> bool:
-		for pe in Sim.persone:
-			if pe.get("tipo") == "agente" and pe.get("visibile", false) and pe.get("piano") == "pt" and not pe.get("codice") in ["A1", "A2", "A3", "A4", "A6", "A7"] \
-					and Rect2(10.6, 3.8, 32.0, 8.4).has_point(Vector2(float(pe["x"]), float(pe["y"]))) and pe.get("collegamento", "") == "":
-				agente = int(pe["id"])
-				return true
-		return false, 300.0)
-	att.veloce(1.0)
+	var agente := await _trova_agente(Rect2(10.6, 3.8, 32.0, 8.4), Rect2(), 300.0)
 	att.ok(agente >= 0, "in sezione c'è un agente (%s)" % Sim.persona_id(agente).get("codice", ""))
 	var detto := false
 	for tentativo in 4:
@@ -463,7 +474,8 @@ func _fase_indizi() -> void:
 	var t: Node = Gioco.taccuino
 	_passo(11, "D")
 	await att.controlla("D")
-	att.ok(await _vai("D", "pt", 45.3, 35.2, 46.2, 35.7), "D va all'inferriata della portineria")
+	att.ok(await _vai("D", "pt", 42.2, 33.0), "D scende per il corridoio dell'Ala C")
+	att.ok(await _vai("D", "pt", 45.3, 35.7, 46.3, 35.7), "D va all'inferriata della portineria, davanti al cartello")
 	att.ok(await _usa("via1:cartello_pausa", "Leggi"), "D legge il cartello della pausa")
 	await att.chiudi_lettura()
 	await att.guarda("D", 46.5, 35.2)
@@ -471,17 +483,7 @@ func _fase_indizi() -> void:
 		att.ok(await _usa("via1:portineria", "Parla"), "D parla con %s all'inferriata" % via.in_portineria().get("nome", ""))
 	att.ok(t.e_scoperto("portiere_vegano"), "taccuino: il portiere è vegano e pranza alle 13")
 	# un agente si lamenta del frigorifero (la pattuglia delle Ali C e D passa di qui)
-	var agente := -1
-	att.veloce(3.0)
-	await att.finche(func() -> bool:
-		for pe in Sim.persone:
-			if pe.get("tipo") == "agente" and pe.get("visibile", false) and pe.get("piano") == "pt" and not pe.get("codice") in ["A1", "A2", "A3", "A4", "A6", "A7"] \
-					and Rect2(13.0, 12.0, 33.0, 24.4).has_point(Vector2(float(pe["x"]), float(pe["y"]))) and pe.get("collegamento", "") == "" \
-					and not Rect2(13.0, 12.0, 28.0, 22.0).has_point(Vector2(float(pe["x"]), float(pe["y"]))):
-				agente = int(pe["id"])
-				return true
-		return false, 400.0)
-	att.veloce(1.0)
+	var agente := await _trova_agente(Rect2(13.0, 12.0, 33.0, 24.4), Rect2(13.0, 12.0, 28.0, 22.0), 400.0)
 	var parlato := false
 	if agente >= 0:
 		for tentativo in 3:
@@ -515,6 +517,8 @@ func _fase_dose() -> void:
 	_passo(12, "D")
 	await att.controlla("D")
 	att.ok(o.ha("D", "lassativo") != "", "D ha il lassativo")
+	if att.g("D").pianta().y > 33.5:
+		att.ok(await _vai("D", "pt", 42.2, 32.0), "D torna nel corridoio dell'Ala C")
 	att.ok(await _vai("D", "p1", 39.6, 6.0), "D sale con la scala del blocco celle, sul ballatoio")
 	var ok: bool = await piedi.vai("D", "p1", 42.2, 24.0, true, Callable(), ["agente"])
 	att.ok(ok, "D va per la bussola e il corridoio degli agenti fino alla sala ristoro (porte %s)" % [piedi.ultimo.get("porte", [])])
@@ -576,7 +580,8 @@ func _fase_botola() -> void:
 func _fase_fuga() -> void:
 	var mv: Node = Gioco.movimenti
 	_passo(14, "ABCD")
-	# C e D allo scivolo: prima qualche lenzuolo, poi si buttano
+	# C e D allo scivolo, uno alla volta (chi aspetta fermo davanti alla bocca la coprirebbe all'altro): prima le
+	# lenzuola, poi ci si butta
 	for p in ["C", "D"]:
 		att.ok(await _vai(p, "pt", 7.65, 9.75, 7.65, 10.8), "%s va al carrello della biancheria" % p)
 		att.ok(await _usa("carrello:biancheria_carrello_2", "Prendi"), "%s prende le lenzuola sporche dal carrello" % p)
@@ -584,13 +589,9 @@ func _fase_fuga() -> void:
 			await att.rispondi(0)
 		att.ok(await _vai(p, "pt", 8.35, 11.3, 9.35, 11.3), "%s va allo scivolo" % p)
 		att.ok(await _usa("cont:scivolo_pt", "Butta"), "%s butta le lenzuola nello scivolo" % p)
-	for p in ["C", "D"]:
-		await att.controlla(p)
-		await att.guarda(p, 9.35, 11.3)
+		await att.reale(0.5)
 		att.ok(await _usa("via1:scivolo", "Buttati"), "%s: E «Buttati nello scivolo»" % p)
 		att.ok(await att.finche(func() -> bool: return mv.nascosto(p), 6.0), "%s cade nel carrello sotto lo scivolo, nascosto" % p)
-		if p == "C":
-			att.ok(await _vai("D", "pt", 8.35, 11.3), "D va alla bocca dello scivolo")
 	att.ok(not via.call("_in_ordine", Sim.persona_da_codice("A5"), via.ET_ISOLAMENTO), "sul morbido: nessun rumore")
 	# dal carrello d'arrivo ai carrelli della lavanderia, a piedi
 	var nascondigli := {"C": "lavanderia_carrello_3", "D": "lavanderia_carrello_2"}

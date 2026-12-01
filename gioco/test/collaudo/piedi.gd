@@ -9,7 +9,7 @@ extends Node
 ## Tiene i conti: secondi veri camminati, metri, porte aperte, chi l'ha visto (il massimo dell'indicatore) per ogni
 ## tratto, per il rapporto della prova.
 
-const AVANTI := 0.9            # metri: il punto del percorso verso cui si guarda, davanti a dove si è
+const AVANTI := 0.6            # metri: il punto del percorso verso cui si guarda, davanti a dove si è
 const ARRIVO := 0.2            # metri dalla meta per dire arrivato
 const PORTA_A := 1.25          # metri dalla porta (lungo il percorso) a cui ci si ferma ad aprirla
 const SUL_CAMMINO := 0.6       # una porta il cui centro è così vicino al percorso è sul cammino
@@ -36,6 +36,7 @@ func tratti(p: String, piano: String, x: float, y: float, profili: Array = ["det
 	var g: Giocatore = att.g(p)
 	var q := g.pianta()
 	var pi := g.piano()
+	var primo := []
 	for prof in profili:
 		var r: Array = Sim.percorso(pi, q.x, q.y, piano, x, y, prof)
 		if r.is_empty():
@@ -44,10 +45,31 @@ func tratti(p: String, piano: String, x: float, y: float, profili: Array = ["det
 				r = Sim.percorso(pi, q.x + d.x, q.y + d.y, piano, x, y, prof)
 				if not r.is_empty():
 					break
-		if not r.is_empty():
-			ultimo["profilo"] = prof
-			return _tratti(r, pi, q)
-	return []
+		if r.is_empty():
+			continue
+		var t := _tratti(r, pi, q)
+		ultimo["profilo"] = prof
+		# il profilo «agente» passa da porte che il personaggio non apre (chiuse a chiave, grate fisse): si scarta
+		var chiuse := _porte_che_non_apre(p, t)
+		if chiuse.is_empty():
+			return t
+		ultimo["profilo"] = "%s (scartato: %s)" % [prof, ", ".join(chiuse)]
+		if primo.is_empty():
+			primo = t
+	return primo
+
+
+## Le porte sul cammino dei tratti che il personaggio non può aprire (e non sono già aperte).
+func _porte_che_non_apre(p: String, t: Array) -> Array:
+	var out := []
+	for tr in t:
+		var piani: Array = [tr["piano"]] if tr["tipo"] == "c" else [tr["da"], tr["a"]]
+		var punti: Array = tr["punti"] if tr["tipo"] == "c" else (tr["punti"] as Array).map(func(v: Vector3) -> Vector2: return Vector2(v.x, v.z))
+		for pr in porte_sul_cammino(piani, punti):
+			var id := String(pr["id"])
+			if not Gioco.porte.aperta(id) and Gioco.porte.motivo(p, id) != "":
+				out.append(id)
+	return out
 
 
 func _tratti(r: Array, piano0: String, q0: Vector2) -> Array:
@@ -135,7 +157,7 @@ func porte_sul_cammino(piani: Array, punti: Array) -> Array:
 	var e := Gioco.edificio()
 	for id in e.porte():
 		var porta: Porta = e.porte()[id]
-		if not porta.piano in piani or not porta.tipo in ["d", "bd", "g", "r"]:
+		if not porta.piano in piani or not porta.tipo in ["d", "bd", "g", "r"] or Gioco.porte.tipo(id) == "fissa":
 			continue
 		var parti := String(id).split(":")
 		if parti.size() != 2 or not parti[1].is_valid_int():
@@ -198,6 +220,7 @@ func _schiva(g: Giocatore, d: Vector2) -> Vector2:
 
 
 var _lato := 1.0
+var _incastrato := ""
 
 
 # ================================================================================================ camminare
@@ -208,26 +231,36 @@ func vai(p: String, piano: String, x: float, y: float, corsa: bool = true, smett
 	ultimo = {"metri": 0.0, "secondi": 0.0, "porte": [], "problemi": [], "profilo": ""}
 	if Gioco.mio() != p:
 		return att.ok(false, "vai: non controllo %s" % p)
-	var t := tratti(p, piano, x, y, profili)
-	if t.is_empty():
-		var q: Vector2 = att.g(p).pianta()
-		return att.ok(false, "%s: nessuna strada da %s %.1f,%.1f a %s %.1f,%.1f" % [p, att.g(p).piano(), q.x, q.y, piano, x, y])
-	if traccia:
-		for tr in t:
-			att.nota("   tratto %s %s: %s" % [tr["tipo"], tr.get("piano", "%s %s>%s" % [tr.get("id"), tr.get("da"), tr.get("a")]),
-				" ".join((tr["punti"] as Array).map(func(v: Variant) -> String:
-					return "(%.2f,%.2f)" % [v.x, v.y] if v is Vector2 else "(%.2f,%.2f,%.2f)" % [v.x, v.z, v.y]))])
 	var t0 := Time.get_ticks_msec()
 	var ok := true
-	for tr in t:
-		if smetti.is_valid() and smetti.call():
+	# incastrato (un tavolo, uno stipite): un passo indietro e si rifà la strada da dove si è, fino a tre volte
+	for rifai in 4:
+		_incastrato = ""
+		var t := tratti(p, piano, x, y, profili)
+		if t.is_empty():
+			var q: Vector2 = att.g(p).pianta()
+			return att.ok(false, "%s: nessuna strada da %s %.1f,%.1f a %s %.1f,%.1f" % [p, att.g(p).piano(), q.x, q.y, piano, x, y])
+		if traccia:
+			for tr in t:
+				att.nota("   tratto %s %s: %s" % [tr["tipo"], tr.get("piano", "%s %s>%s" % [tr.get("id"), tr.get("da"), tr.get("a")]),
+					" ".join((tr["punti"] as Array).map(func(v: Variant) -> String:
+						return "(%.2f,%.2f)" % [v.x, v.y] if v is Vector2 else "(%.2f,%.2f,%.2f)" % [v.x, v.z, v.y]))])
+		ok = true
+		for tr in t:
+			if smetti.is_valid() and smetti.call():
+				break
+			if tr["tipo"] == "c":
+				ok = await _segui(p, [String(tr["piano"])], tr["punti"], corsa, smetti)
+			else:
+				ok = await _scala(p, tr, corsa)
+			if not ok:
+				break
+		if ok or _incastrato == "":
 			break
-		if tr["tipo"] == "c":
-			ok = await _segui(p, [String(tr["piano"])], tr["punti"], corsa, smetti)
-		else:
-			ok = await _scala(p, tr, corsa)
-		if not ok:
-			break
+		att.nota("%s: rifà la strada (%s)" % [p, _incastrato])
+		await _di_lato(rifai + 2)
+	if not ok and _incastrato != "":
+		att.ok(false, _incastrato)
 	Input.action_release("muovi_avanti")
 	Input.action_release("corri")
 	var sec := (Time.get_ticks_msec() - t0) / 1000.0
@@ -305,9 +338,11 @@ func _segui(p: String, piani: Array, punti: Array, corsa: bool, smetti: Callable
 		if fermo_da > FERMO:
 			Input.action_release("muovi_avanti")
 			tentativi += 1
-			if tentativi > 5:
-				return att.ok(false, "%s resta incastrato in %s a %.2f, %.2f (stanza %s) andando a %.2f, %.2f" % [p, piano, q.x, q.y,
-					Mondo.stanza(piano, q.x, q.y).get("id", "?"), meta.x, meta.y])
+			if tentativi > 3:
+				# vai() rifà la strada da qui
+				_incastrato = "%s resta incastrato in %s a %.2f, %.2f (stanza %s) andando a %.2f, %.2f" % [p, piano, q.x, q.y,
+					Mondo.stanza(piano, q.x, q.y).get("id", "?"), meta.x, meta.y]
+				return false
 			ultimo["problemi"].append("incastrato a %.1f,%.1f" % [q.x, q.y])
 			att.nota("%s si incastra a %.2f, %.2f (%s): si sposta di lato (tentativo %d)" % [p, q.x, q.y, Mondo.stanza(piano, q.x, q.y).get("id", "?"), tentativi])
 			# una porta chiusa a tiro? la si apre
