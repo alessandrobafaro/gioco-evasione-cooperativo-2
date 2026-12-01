@@ -92,9 +92,10 @@ func _capo() -> void:
 	await att.controlla("C")
 	await att.metti("C", "pt", 25.4, 42.95, 90.0)
 	var k1 := Sim.persona_da_codice("K1")
-	Sim.ordina(k1, [{"guarda": [25.4, 42.95]}, {"posa": "guarda", "secondi": 30}], 6, "prova")
-	var lo_vede := func() -> bool: return Gioco.sguardo.chi_vede("C").any(func(o: Dictionary) -> bool: return int(o["id"]) == k1)
-	att.ok(await att.finche(lo_vede, 5.0), "il capo d'arte guarda C, davanti al pannello (da %.1f, %.1f)" % [att.dove("K1").x, att.dove("K1").y])
+	Sim.ordina(k1, [{"vai": "officina.capo"}, {"guarda": [25.4, 42.95]}, {"posa": "guarda", "secondi": 30}], 6, "prova")
+	var lo_vede := func() -> bool: return Gioco.sguardo.chi_vede("C").any(func(o: Dictionary) -> bool: return int(o["id"]) == k1) \
+		and att.dove("K1").distance_to(Vector2(23.5, 42.1)) < 0.8 and int(att.persona("K1").get("andatura", 1)) == 0
+	att.ok(await att.finche(lo_vede, 20.0), "il capo d'arte, fermo nella gabbia, guarda C davanti al pannello (da %.1f, %.1f)" % [att.dove("K1").x, att.dove("K1").y])
 	att.ok(richiami.is_empty(), "a mani vuote, C davanti al pannello non è un'infrazione")
 	att.ok(await att.usa("cont:officina_pannello", "Prendi"), "C stacca il piede di porco")
 	att.ok(await att.finche(func() -> bool: return richiami.any(func(r: Array) -> bool: return r[0] == "C"), 4.0),

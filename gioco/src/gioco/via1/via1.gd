@@ -50,6 +50,8 @@ extends Node
 ##   saracinesca(chi), valvola(chi), quadro(chi), leva_botola(chi), buttati(chi), pugno(chi, bersaglio), alzati(chi),
 ##   stenditi(chi), parla_agente(chi, id), parla_portineria(chi), parla_cuoco(chi), parla_anziano(chi),
 ##   colpisci_tecnico(chi), frigo(chi, indice), leggi(chi, id_testo)
+## Per le prove della simulazione: ORARIO_PATTUGLIA_SOTTERRANEO, PASSAGGI_PORTINERIA, ORA_PASSAGGI_CHIUSI/APERTI,
+##   static chiudi_passaggi_portineria(sim, chiusi)
 ##
 ## STATO ("via1/…"; una chiave che manca vale il valore della mattina)
 ##   passi [n] · acqua true (saracinesca chiusa) · tecnico fase ("" fuori scena, "scende", "caldaie", "contatori",
