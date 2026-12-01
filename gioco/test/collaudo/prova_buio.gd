@@ -17,7 +17,7 @@ func _ready() -> void:
 	var e := Gioco.edificio()
 	var prima := _accese(e)
 	att.nota("con la luce: %s" % prima)
-	att.ok(int(prima["neon"]) > 50, "con la luce i neon sono accesi (%d superfici)" % int(prima["neon"]))
+	att.ok(int(prima["neon"]) > 20, "con la luce i neon sono accesi (%d superfici)" % int(prima["neon"]))
 	Rete.imposta_stato("buio", true)
 	await att.reale(0.5)
 	att.ok(e.buio and Stile.buio(), "è buio (Edificio e Stile)")
@@ -37,7 +37,8 @@ func _ready() -> void:
 func _accese(e: Node) -> Dictionary:
 	var out := {"neon": 0, "emergenza": 0}
 	for mi: MeshInstance3D in e.find_children("*", "MeshInstance3D", true, false):
-		if mi.mesh == null:
+		# fuori (lampioni della strada, altane) la luce non è quella del gruppo elettrogeno
+		if mi.mesh == null or "/Esterno/" in String(mi.get_path()):
 			continue
 		for i in mi.mesh.get_surface_count():
 			var m := mi.get_surface_override_material(i)
@@ -49,8 +50,12 @@ func _accese(e: Node) -> Dictionary:
 				l = Vector3(em.r, em.g, em.b)
 			if l is Vector3 and (l as Vector3).length() > 0.05:
 				var v: Vector3 = l
-				if v.z > v.x * 0.6:
+				if "--dettagli" in OS.get_cmdline_user_args() and Rete.leggi_stato("buio", false) and minf(v.x, minf(v.y, v.z)) > 2.0:
+					att.nota("   %s %s %s" % [mi.get_path(), m.resource_name, v])
+				# bianca (neon, plafoniere) o gialla (emergenza, cunicolo); le spie colorate (lettori, telecamere,
+				# uscite) non contano
+				if minf(v.x, minf(v.y, v.z)) > 2.0:
 					out["neon"] += 1
-				else:
+				elif v.x > 2.0 and v.y > 1.5 and v.z < 1.5:
 					out["emergenza"] += 1
 	return out
