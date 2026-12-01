@@ -1,5 +1,6 @@
 extends Node
-## Fotografie delle targhe delle celle (ognuna con il suo numero: A 1–A 32, I 1–I 4 all'isolamento), della gabbia
+## Fotografie delle targhe delle celle (ognuna con il suo numero: A 1–A 32, I 1–I 4 all'isolamento, sul muro sopra il
+## vano: il nodo A3_Numero della Porta, con il meta «targa»), della gabbia
 ## degli attrezzi dell'officina (la scritta ATTREZZI si deve leggere dritta; la sua porta è la Porta pt:91, chiusa e
 ## aperta) e del chiudiporta A31 (porta del gruppo elettrogeno chiusa, a metà, aperta). Controlla i testi delle
 ## targhe e che la porta della gabbia sia collegata.
@@ -7,12 +8,12 @@ extends Node
 
 const VISTE := [
 	# nome, piano, occhio x, y, altezza, guarda x, y, altezza
-	["targhe_sala_comune_nord", "pt", 15.6, 6.4, 1.75, 15.6, 3.6, 1.85],
-	["targhe_sala_comune_sud", "pt", 25.0, 5.4, 1.75, 25.0, 8.4, 1.85],
-	["targhe_sala_comune_fila", "pt", 13.6, 5.6, 1.85, 22.0, 3.8, 1.8],
-	["targhe_ballatoio", "p1", 30.6, 5.2, 1.75, 31.4, 3.6, 1.85],
-	["targhe_isolamento", "s", 15.0, 6.4, 1.75, 17.5, 4.4, 1.7],
-	["targa_porta_aperta", "pt", 36.0, 5.2, 1.7, 34.8, 3.5, 1.7],
+	["targhe_sala_comune_nord", "pt", 15.6, 6.4, 1.75, 15.6, 3.6, 2.1],
+	["targhe_sala_comune_sud", "pt", 25.0, 5.4, 1.75, 25.0, 8.4, 2.1],
+	["targhe_sala_comune_fila", "pt", 13.6, 5.6, 1.85, 22.0, 3.8, 2.0],
+	["targhe_ballatoio", "p1", 30.6, 5.2, 1.75, 31.4, 3.6, 2.1],
+	["targhe_isolamento", "s", 15.0, 6.4, 1.75, 17.5, 4.4, 2.0],
+	["targa_porta_aperta", "pt", 36.0, 5.2, 1.7, 34.8, 3.5, 1.9],
 	["gabbia_attrezzi", "pt", 22.0, 38.2, 1.7, 23.5, 41.5, 2.3],
 	["gabbia_attrezzi_vicino", "pt", 23.6, 39.4, 1.75, 23.9, 40.8, 2.75],
 	["gabbia_attrezzi_porta", "pt", 25.0, 38.3, 1.6, 25.0, 40.8, 1.3],
@@ -30,7 +31,7 @@ func _ready() -> void:
 		var n := (p as Node).find_child("A3_Numero", true, false) as MeshInstance3D
 		if n == null:
 			continue
-		var t := String(n.mesh.resource_name).trim_prefix("Targa ") if n.mesh and String(n.mesh.resource_name).begins_with("Targa ") else "(modello)"
+		var t := String(n.get_meta("targa", "(modello)"))
 		testi[t] = int(testi.get(t, 0)) + 1
 	var nomi := testi.keys()
 	nomi.sort_custom(func(a: String, b: String) -> bool: return a.naturalnocasecmp_to(b) < 0)
@@ -42,7 +43,7 @@ func _ready() -> void:
 	if nomi.size() != 36:
 		print("  NO  attese 36 targhe (32 celle e 4 dell'isolamento), sono %d" % nomi.size())
 		errori += 1
-	# una porta di cella aperta: il numero gira con il blindo
+	# una porta di cella aperta: la targhetta resta sopra il vano, l'inferriata si apre verso la sala comune
 	var aperta: Node = null
 	for p in edificio.porte().values():
 		if p.piano == "pt" and absf(p.centro.x - 34.85) < 0.3 and absf(p.centro.y - 3.8) < 0.2:

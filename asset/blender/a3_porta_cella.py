@@ -2,6 +2,9 @@
 # Vano 0,90 × 2,10 m in un muro da 20 cm. Il blindo sta sul lato della sala comune (+Y) e si apre verso fuori;
 # il cancello sta sul lato della cella (-Y) e si apre verso dentro. Lo sportello è incernierato in basso:
 # aperto fa da mensola, ed è da lì che passano i vassoi (e gli oggetti).
+# Nel gioco (gioco/src/edificio/muri.gd, _solo_inferriata) il blindo e le sue cerniere sul telaio si tolgono e il
+# modello si gira: il cancello sta dalla parte del corridoio e si apre verso il corridoio; il numero della cella sta su
+# una targhetta sul muro sopra il vano.
 #
 # Oggetti per il gioco, tutti figli del telaio:
 #   A3_Telaio     origine a terra al centro del vano
