@@ -3,12 +3,18 @@ extends Node
 ## ne fa una fotografia. Va lanciata con lo schermo finto, perché senza schermo il disegno è finto e i contatori valgono 0:
 ##   strumenti/foto.sh res://test/rifinitura/misura_viste.tscn -- [--etichetta prima] [--senza-visibilita]
 ##        [--senza-occlusione] [--senza-unione] [--ferma] [--vista nome] [--qualita alta|media|bassa] [--ora 12:20]
+##        [--celle-aperte]
 ## --senza-visibilita spegne la regia della visibilità (Visibilita.attiva = false), --senza-occlusione l'occlusione di
 ## Godot, --senza-unione l'unione delle superfici (Stile): con tutti e tre le viste sono come prima del lavoro.
 ## --ferma: niente simulazione, persone, giocatori, interfaccia e ventole, così due versioni si confrontano pixel per
 ## pixel (le porte restano chiuse come alla partenza).
+## --celle-aperte: tutte le porte delle celle aperte (come di giorno quando passa qualcuno), dallo stato condiviso.
+## Per ogni vista misura anche il tempo medio di un fotogramma (ms, su FOTOGRAMMI fotogrammi: con il disegno via
+## software vale solo per confrontare due versioni sulla stessa macchina).
 ## Le foto vanno in foto/viste_<etichetta>_<vista>.png; in fondo stampa la tabella dei conteggi (anche in
 ## foto/viste_<etichetta>.txt). Esce con 0 se ha potuto misurare tutte le viste.
+
+const FOTOGRAMMI := 12
 
 const VISTE := [
 	# nome, piano, occhio x, y, altezza, guarda x, y, altezza (altezze dal pavimento del piano)
@@ -16,6 +22,9 @@ const VISTE := [
 	["sala_comune_ballatoi", "pt", 20.0, 6.5, 1.7, 30.0, 6.0, 4.6],
 	["ballatoio_giu", "p1", 16.0, 6.4, 1.8, 30.0, 6.4, -1.8],
 	["cella_giocatori", "pt", 26.6, 3.4, 1.7, 24.0, 0.6, 1.0],
+	["ala_celle_nord", "pt", 19.0, 7.6, 1.7, 32.0, 3.0, 1.2],
+	["ala_celle_sud", "pt", 36.0, 4.4, 1.7, 22.0, 9.0, 1.2],
+	["ballatoio_celle", "p1", 14.8, 4.5, 1.7, 34.0, 3.4, 1.2],
 	["cortile", "pt", 15.0, 32.0, 2.2, 30.0, 20.0, 1.0],
 	["cortile_tetti", "pt", 27.0, 30.0, 1.8, 27.0, 8.0, 8.0],
 	["mensa", "pt", 9.9, 12.9, 1.9, 3.5, 19.0, 0.9],
@@ -86,6 +95,16 @@ func _ready() -> void:
 				(parte[0] as Node3D).rotation.y = 0.0
 		for k in 5:
 			await get_tree().process_frame
+	if a.has("--celle-aperte"):
+		var n_celle := 0
+		for p in partita.get_node("Edificio").porte().values():
+			if p.tipo == "bd" and p.modello == "A3-porta-cella":
+				Rete.imposta_stato("porta/" + p.id, true)
+				n_celle += 1
+		print("porte delle celle aperte: %d" % n_celle)
+		var t2 := Time.get_ticks_msec()
+		while Time.get_ticks_msec() - t2 < 1500:          # il tempo di finire di aprirsi
+			await get_tree().process_frame
 	cam.make_current()
 	var pop: Node = partita.get_node_or_null("Popolazione")
 	for v in VISTE:
@@ -114,12 +133,17 @@ func _ready() -> void:
 				if c is Node3D and (c as Node3D).is_visible_in_tree() and _disegnato(c, cam):
 					persone += 1
 		get_viewport().get_texture().get_image().save_png("res://foto/viste_%s_%s.png" % [etichetta, v[0]])
-		_righe.append([v[0], chiamate, primitive, oggetti, persone])
+		# tempo medio di un fotogramma da qui
+		var tf := Time.get_ticks_usec()
+		for k in FOTOGRAMMI:
+			await RenderingServer.frame_post_draw
+		var ms := (Time.get_ticks_usec() - tf) / 1000.0 / FOTOGRAMMI
+		_righe.append([v[0], chiamate, primitive, oggetti, persone, ms])
 	var testo := "viste (%s), qualità %s, renderer %s, argomenti %s\n" % [etichetta, qualita if qualita != "" else "predefinita",
 		RenderingServer.get_current_rendering_method(), " ".join(a)]
-	testo += "%-24s %9s %11s %9s %8s\n" % ["vista", "chiamate", "primitive", "oggetti", "persone"]
+	testo += "%-24s %9s %11s %9s %8s %9s\n" % ["vista", "chiamate", "primitive", "oggetti", "persone", "ms/fotog"]
 	for r in _righe:
-		testo += "%-24s %9d %11d %9d %8d\n" % r
+		testo += "%-24s %9d %11d %9d %8d %9.1f\n" % r
 	print(testo)
 	var f := FileAccess.open("res://foto/viste_%s.txt" % etichetta, FileAccess.WRITE)
 	if f:

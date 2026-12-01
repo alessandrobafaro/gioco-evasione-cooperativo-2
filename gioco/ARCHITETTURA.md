@@ -139,6 +139,16 @@ attrezzati, finestre, porte, scale a rampa percorribili, montacarichi, scivolo, 
   `progresso()`, segnale `cambiata`. **Edificio ascolta `Rete.stato_cambiato` sulle chiavi `"porta/<id>"`** (valore
   `bool`, oppure `{aperta, sicura}`): per aprire una porta su tutti i computer il server fa
   `Rete.imposta_stato("porta/pt:17", true)`. La porta non decide chi può aprirla.
+- **Porte delle celle** (le 36 `bd` di C1–C32 e dell'isolamento, `modello == "A3-porta-cella"`): solo l'inferriata
+  `A3_Cancello` del modello A3. Il blindo (`A3_Blindo`, con sportello e vecchia targhetta) e le sue cerniere sul telaio
+  si tolgono in `muri.gd` (`_solo_inferriata`, a tempo di esecuzione: il .glb resta com'è). Il +Z del modello guarda
+  il corridoio, così il cancello sta sul filo del muro dalla parte del corridoio (della sala comune, del ballatoio) e
+  si apre di `GRADI_INFERRIATA` (100°) verso di lui, con il cardine della pianta (il modello si specchia). Sono «rade»
+  (`STRATI_RADI`): fermano i corpi, non lo sguardo (come prima nella griglia della vista della simulazione, dove le
+  `bd` non sono mai state chiuse). Il numero (`A 1`…`A 32`, `I 1`…`I 4`) sta su una targhetta sul muro sopra il vano,
+  dalla parte del corridoio: nodo `A3_Numero` figlio della Porta (non del modello), meta `targa` = il testo.
+  Prova: `test/edificio/prova_celle.tscn` (anche gli ingombri dell'anta che si apre, contro collisioni, mesh, arredi e
+  altre porte; elenca le altre porte a battente che aperte entrano in qualcosa).
 - `porta(id)`, `porte()`, `porta_vicina(piano, x, y, raggio)`; `punto(nome) -> Vector3` e `punti()` (i punti notevoli:
   `scivolo_dentro_pt`, `scivolo_arrivo`, `carrello_scivolo`, `botola_cunicolo`, `cunicolo_ovest`, `cunicolo_bivio`,
   `cunicolo_est`, `botola_portineria`, `portineria`, `porta_atrio`, `portone`, `strada`, `fuori`…);
@@ -296,7 +306,12 @@ Le persone della simulazione aprono da sole le porte davanti a cui camminano (so
   in due da due computer); `prova_scale.tscn` (dai pianerottoli delle scale si
   esce), `prova_buio.tscn` (al buio le luci si spengono); `sonda_ostacoli.tscn` disegna a caratteri dove un giocatore
   urta; le foto: `strumenti/foto.sh -s res://test/gioco_base/attore_gioco.gd -- --copione
-  res://test/collaudo/copioni/foto.gd --nome Foto --dir /tmp/f --porta 24800 --limite 1500`.
+  res://test/collaudo/copioni/foto.gd --nome Foto --dir /tmp/f --porta 24800 --limite 1500`; le porte delle celle
+  in partita (chiuse alle 06:50, aperte di giorno, sala comune, ballatoi, isolamento, numero): lo stesso con
+  `--copione res://test/collaudo/copioni/foto_celle.gd` (foto `foto/celle_*.png`).
+- Quanto si disegna: `strumenti/foto.sh res://test/rifinitura/misura_viste.tscn -- --ferma [--celle-aperte]
+  --etichetta <nome>` (chiamate di disegno, primitive, oggetti e ms per fotogramma da 21 punti di vista, fra cui le
+  file di celle della sala comune e del ballatoio; tabella in `foto/viste_<nome>.txt`).
 - La documentazione delle classi di Godot 4.7 è in `/opt/godot/doc` (XML), se in questa macchina c'è.
 
 ## Lingua

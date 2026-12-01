@@ -22,6 +22,18 @@ const FINESTRE := {              # davanzale, cima, luce nominale
 	"Grata": [1.0, 2.1, 1.8],
 }
 const VETRO := [1.0, 2.1, 1.4]
+# l'inferriata delle celle (A3 senza il blindo)
+const GRADI_INFERRIATA := 100.0     # di quanto si apre, verso il corridoio
+const OLTRE_CORNICE := 0.1305       # nel telaio A3, i pezzi del blindo sono quelli più in là di così sul −Z del modello
+const TARGA := Vector3(0.30, 0.16, 0.012)   # la targhetta col numero sopra il vano: larga, alta, spessa
+const TARGA_SOPRA := 0.06           # quanto sopra la cima del vano comincia
+const TARGA_LETTERE := 0.10         # altezza delle lettere
+## Porte a battente che a 100° entrano in un arredo: si aprono di meno (gradi). Le trova l'elenco in fondo a
+## test/edificio/prova_celle.tscn, con l'angolo fino a cui l'anta è libera.
+const GRADI_PORTE := {
+	"p1:72": 90.0,      # sala ristoro agenti: oltre, l'anta a vetri entra nel cestino accanto al cardine
+	"pt:95": 85.0,      # portineria: oltre, l'anta entra nella bacheca delle chiavi (e a 100° nel muro)
+}
 
 
 static func costruisci(ctx: C) -> void:
@@ -235,18 +247,24 @@ static func _porta(ctx: C, piano: String, i: int, o: Dictionary, tf: Dictionary)
 	var pieno := true                  # ferma anche lo sguardo
 	var scala_y := 1.0
 	var parti: Array = []              # [nome nodo, proprietà, chiusa, aperta, da, a]
-	var cardine_a_meno_x := true       # il battente principale del modello ha il cardine a -X
+	var inferriata := false            # la porta di una cella: solo il cancello a sbarre del modello A3
 	if k == "bd":
 		var cella := _e_cella(lati[0]) or _e_cella(lati[1]) or piano == "s"
 		if cella:
+			# La porta di una cella è la sola inferriata (A3_Cancello): il blindo del modello si toglie (_solo_inferriata).
+			# Nel modello il cancello sta sul filo del muro dalla parte del +Z e si apre verso il +Z: il +Z guarda il
+			# corridoio (il ballatoio, la sala comune), così l'inferriata aperta sta fuori dalla cella e non entra negli
+			# armadietti. Il cardine è quello della pianta (il modello si specchia: sul cancello non ci sono scritte).
+			# Una grata non ferma lo sguardo.
 			file = "A3-porta-cella"
 			telaio_n = "A3_Telaio"
-			# il cancello sta dal lato della cella, il blindo dal lato del corridoio
+			inferriata = true
+			pieno = false
 			if piano == "s":
-				zl = Vector3(0, 0, -1)          # le celle d'isolamento stanno a nord del corridoio
+				zl = Vector3(0, 0, 1)           # le celle d'isolamento stanno a nord del corridoio
 			else:
-				zl = n if _e_cella(lati[0]) else -n
-			parti = [["A3_Blindo", "rotation:y", 0.0, deg_to_rad(100.0)], ["A3_Cancello", "rotation:y", 0.0, deg_to_rad(-100.0)]]
+				zl = -n if _e_cella(lati[0]) else n
+			parti = [["A3_Cancello", "rotation:y", 0.0, deg_to_rad(-GRADI_INFERRIATA)]]
 		else:
 			file = "A5-porta-sbarre"
 			telaio_n = "A5_Telaio"
@@ -355,11 +373,16 @@ static func _porta(ctx: C, piano: String, i: int, o: Dictionary, tf: Dictionary)
 			zl = -n if (lati[0] == "mc") else n
 			parti = [["A22_AntaSx", "position:x", -0.45, -1.35], ["A22_AntaDx", "position:x", 0.45, 1.35]]
 			p.durata = 1.5
+	if GRADI_PORTE.has(p.id):
+		for pp in parti:
+			if pp[1] == "rotation:y":
+				pp[3] = signf(pp[3]) * deg_to_rad(GRADI_PORTE[p.id])
 	# specchio: il cardine del modello (a -X) deve cadere dal lato del cardine della pianta
 	var xl := Vector3(zl.z, 0, -zl.x)
-	# solo il cancello scorrevole si specchia (deve scorrere verso il muro); gli altri hanno scritte e targhe:
-	# meglio il cardine dal lato opposto della pianta che una targa al contrario
-	var specchio := telaio_n == "A4_Cancello_Telaio" and (-xl).dot(cardine) < 0.0
+	# si specchiano solo il cancello scorrevole (deve scorrere verso il muro) e l'inferriata delle celle (il cardine
+	# della pianta); gli altri hanno scritte e targhe: meglio il cardine dal lato opposto della pianta che una targa
+	# al contrario
+	var specchio := (telaio_n == "A4_Cancello_Telaio" or inferriata) and (-xl).dot(cardine) < 0.0
 	p.modello = file
 	var mod: Node3D = null
 	if file == "":
@@ -383,8 +406,9 @@ static func _porta(ctx: C, piano: String, i: int, o: Dictionary, tf: Dictionary)
 				p.aggiungi_parte(nodo, pp[1], pp[2], pp[3])
 	if file == "A6-porta-blindata" and "generatore" in lati and mod:
 		_chiudiporta(ctx, p, mod)
-	if file == "A3-porta-cella" and mod:
-		_numero_cella(mod, _targa_cella(ctx, piano, lati, centro))
+	if inferriata and mod:
+		_solo_inferriata(mod)
+		_targa_sopra(p, _targa_cella(ctx, piano, lati, centro), zl, t, cima)
 	# collisione a porta chiusa e presa per le interazioni
 	var corpo := StaticBody3D.new()
 	corpo.name = "Battente"
@@ -539,36 +563,110 @@ static func _targa_cella(ctx: C, piano: String, lati: Array, centro: Vector2) ->
 	return "I %d" % (i + 1)
 
 
-## La targhetta della porta di una cella: al posto della scritta del modello (A3_Numero, «A 12» su tutte) il numero
-## vero, in rilievo come lei (dal TextMesh di Godot, 6 mm, inchiostro) e nello stesso posto: il nodo resta A3_Numero, figlio del
-## blindo, e gira con lui.
-static func _numero_cella(mod: Node3D, testo: String) -> void:
-	var vecchio := mod.find_child("A3_Numero", true, false) as MeshInstance3D
-	var blindo := mod.find_child("A3_Blindo", true, false) as MeshInstance3D
-	if vecchio == null or vecchio.mesh == null or blindo == null or blindo.mesh == null:
+## La porta della cella senza il blindo: via il battente A3_Blindo (con lo sportello e la vecchia targhetta, figli suoi)
+## e, dal telaio, le cerniere, le alette e i riscontri dei catenacci del blindo, cioè i triangoli che sporgono oltre la
+## cornice dalla parte del −Z del modello (la cella). Il telaio alleggerito si fa una volta e lo usano tutte le celle.
+static var _telai_alleggeriti: Dictionary = {}     # mesh del telaio → mesh senza i pezzi del blindo
+
+static func _solo_inferriata(mod: Node3D) -> void:
+	var blindo := mod.find_child("A3_Blindo", true, false)
+	if blindo:
+		blindo.get_parent().remove_child(blindo)
+		blindo.free()
+	var telaio := mod as MeshInstance3D
+	if telaio == null or telaio.mesh == null:
 		return
-	# dove sta e dove guarda la scritta, nel riferimento del blindo: il centro della sua scatola e, come verso, l'asse
-	# sottile della scatola orientato dal centro del blindo verso la scritta (la targhetta sta sul lato di fuori)
-	var aabb := vecchio.transform * vecchio.mesh.get_aabb()
-	var c := aabb.get_center()
-	var s := aabb.size
-	var asse := Vector3.RIGHT if s.x < s.y and s.x < s.z else (Vector3.UP if s.y < s.z else Vector3.BACK)
-	var fuori := asse * signf(asse.dot(c - blindo.mesh.get_aabb().get_center()))
-	var su := Vector3.UP if absf(fuori.y) < 0.9 else Vector3.BACK
-	var x := su.cross(fuori).normalized()
+	var me := telaio.mesh
+	if not _telai_alleggeriti.has(me):
+		_telai_alleggeriti[me] = _senza_oltre(me, -OLTRE_CORNICE)
+	telaio.mesh = _telai_alleggeriti[me]
+	Stile.applica(telaio)
+
+
+## Una copia della mesh senza i triangoli che hanno un vertice con z < `z_min` (riferimento della mesh).
+static func _senza_oltre(me: Mesh, z_min: float) -> ArrayMesh:
+	var nuova := ArrayMesh.new()
+	nuova.resource_name = me.resource_name
+	for s in me.get_surface_count():
+		var arr := me.surface_get_arrays(s)
+		var v: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
+		var ind: PackedInt32Array = arr[Mesh.ARRAY_INDEX] if arr[Mesh.ARRAY_INDEX] != null else PackedInt32Array(range(v.size()))
+		var nuovo_di := PackedInt32Array()
+		nuovo_di.resize(v.size())
+		nuovo_di.fill(-1)
+		var vecchi := PackedInt32Array()       # i vertici che restano, nell'ordine nuovo
+		var tenuti := PackedInt32Array()
+		for i in range(0, ind.size() - 2, 3):
+			if v[ind[i]].z < z_min or v[ind[i + 1]].z < z_min or v[ind[i + 2]].z < z_min:
+				continue
+			for k in 3:
+				var q := ind[i + k]
+				if nuovo_di[q] < 0:
+					nuovo_di[q] = vecchi.size()
+					vecchi.append(q)
+				tenuti.append(nuovo_di[q])
+		if tenuti.is_empty():
+			continue
+		var out := []
+		out.resize(Mesh.ARRAY_MAX)
+		out[Mesh.ARRAY_VERTEX] = _scegli(arr[Mesh.ARRAY_VERTEX], vecchi, 1)
+		for tipo in [[Mesh.ARRAY_NORMAL, 1], [Mesh.ARRAY_TANGENT, 4], [Mesh.ARRAY_COLOR, 1], [Mesh.ARRAY_TEX_UV, 1], [Mesh.ARRAY_TEX_UV2, 1]]:
+			if arr[tipo[0]] != null:
+				out[tipo[0]] = _scegli(arr[tipo[0]], vecchi, tipo[1])
+		out[Mesh.ARRAY_INDEX] = tenuti
+		nuova.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, out)
+		nuova.surface_set_material(nuova.get_surface_count() - 1, me.surface_get_material(s))
+		nuova.surface_set_name(nuova.get_surface_count() - 1, me.surface_get_name(s))
+	return nuova
+
+
+## Gli elementi `quali` (indici di vertice) di un array di vertici, `passo` valori per vertice.
+static func _scegli(a: Variant, quali: PackedInt32Array, passo: int) -> Variant:
+	var out: Variant = a.duplicate()
+	out.resize(quali.size() * passo)
+	for i in quali.size():
+		for k in passo:
+			out[i * passo + k] = a[quali[i] * passo + k]
+	return out
+
+
+## La targhetta con il numero della cella (prima stava sul blindo): sul muro sopra il vano, dalla parte del corridoio,
+## una lastrina color targhetta con il numero in rilievo (TextMesh di Godot, 6 mm, inchiostro), in una mesh sola. Il
+## nodo si chiama A3_Numero, ha il meta "targa" (il testo) ed è figlio della Porta, non del modello (che può essere
+## specchiato): così il numero si legge sempre dritto e non si muove con l'inferriata.
+static func _targa_sopra(p: Porta, testo: String, zl: Vector3, t: float, cima: float) -> void:
+	var lastra := BoxMesh.new()
+	lastra.size = TARGA
 	var tm := TextMesh.new()
 	tm.text = testo
 	tm.font = _font_targa()
 	tm.font_size = 32
-	tm.pixel_size = 0.09 / 32.0             # alta come la scritta del modello (0,09 m)
+	tm.pixel_size = TARGA_LETTERE / 32.0
 	tm.depth = 0.006
-	# un'ArrayMesh come tutte le altre (chi conta i triangoli o unisce le superfici la tratta come le altre)
+	# un'ArrayMesh come tutte le altre (chi conta i triangoli o unisce le superfici la tratta come le altre): la lastra
+	# appoggiata al muro (z da 0 allo spessore), le lettere sopra
 	var am := ArrayMesh.new()
-	am.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, tm.get_mesh_arrays())
-	am.surface_set_material(0, Stile.materiale_palette("inchiostro"))
+	am.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, _spostata(lastra.get_mesh_arrays(), Vector3(0, 0, TARGA.z * 0.5)))
+	am.surface_set_material(0, Stile.materiale_palette("targhetta"))
+	am.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, _spostata(tm.get_mesh_arrays(), Vector3(0, -0.004, TARGA.z + tm.depth * 0.5)))
+	am.surface_set_material(1, Stile.materiale_palette("inchiostro"))
 	am.resource_name = "Targa " + testo
-	vecchio.mesh = am
-	vecchio.transform = Transform3D(Basis(x, su, fuori), c)
+	var mi := MeshInstance3D.new()
+	mi.name = "A3_Numero"
+	mi.mesh = am
+	mi.set_meta("targa", testo)
+	mi.visibility_range_end = 90.0
+	var xl := Vector3(zl.z, 0, -zl.x)
+	mi.transform = Transform3D(Basis(xl, Vector3.UP, zl), zl * (t * 0.5 + 0.001) + Vector3.UP * (cima + TARGA_SOPRA + TARGA.y * 0.5))
+	p.add_child(mi)
+
+
+static func _spostata(arr: Array, d: Vector3) -> Array:
+	var v: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
+	for i in v.size():
+		v[i] += d
+	arr[Mesh.ARRAY_VERTEX] = v
+	return arr
 
 
 ## Il carattere delle targhe: quello di Godot, senza ingrassarlo (con variation_embolden i contorni delle lettere si

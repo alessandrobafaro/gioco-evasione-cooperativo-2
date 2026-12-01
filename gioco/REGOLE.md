@@ -77,7 +77,8 @@ ogni giocatore che vedono entro 3 m. Gli oggetti rubati sequestrati sono persi p
 ## Porte
 
 - Le porte fra luoghi permessi ai detenuti si aprono a mano (`E`) e si richiudono da sole. Le celle sono aperte dalle
-  07:00 alle 21:00.
+  07:00 alle 21:00. Le porte delle celle sono inferriate: si aprono verso la sala comune (o il ballatoio) e, anche
+  chiuse, non fermano lo sguardo (chi è in cella si vede da fuori, e da dentro si vede fuori).
 - Le porte verso i luoghi vietati sono chiuse a chiave per i detenuti, salvo quelle che la via lascia aperte
   (locale contatori, sala ristoro, corridoi degli agenti per chi fa le pulizie). Agenti e personale passano ovunque.
 - Porta del **gruppo elettrogeno**: si apre con le chiavi del tecnico e si richiude da sola; il fermaporta la tiene aperta.
