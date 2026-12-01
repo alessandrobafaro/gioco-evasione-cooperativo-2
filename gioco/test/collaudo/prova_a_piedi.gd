@@ -569,7 +569,9 @@ func _fase_dose() -> void:
 	att.ok(o.ha("D", "lassativo") != "", "D ha il lassativo")
 	if att.g("D").pianta().y > 33.5:
 		att.ok(await _vai("D", "pt", 42.2, 32.0), "D torna nel corridoio dell'Ala C")
-	att.ok(await _vai("D", "p1", 39.6, 6.0), "D sale con la scala del blocco celle, sul ballatoio")
+	# la scala del blocco celle sale verso est: ci si arriva da ovest (da est si va a sbattere sotto la rampa)
+	att.ok(await _vai("D", "pt", 34.2, 7.2), "D va ai piedi della scala del blocco celle, passando sotto il ballatoio sud")
+	att.ok(await _vai("D", "p1", 40.5, 4.4), "D sale con la scala del blocco celle, sul ballatoio")
 	var ok: bool = await piedi.vai("D", "p1", 42.2, 24.0, true, Callable(), ["agente"])
 	att.ok(ok, "D va per la bussola e il corridoio degli agenti fino alla sala ristoro (porte %s)" % [piedi.ultimo.get("porte", [])])
 	await att.guarda("D", 43.4, 25.95)
@@ -587,7 +589,7 @@ func _fase_dose() -> void:
 	att.ok(await piedi.vai("D", "p1", 42.2, 26.0, true, Callable(), ["agente"]), "D esce dalla sala ristoro")
 	_nota_passo("D nella sala ristoro per %.1f s veri" % [(Time.get_ticks_msec() - t_d) / 1000.0])
 	att.ok(Gioco.giornata.in_corso(), "nessuno l'ha visto")
-	att.ok(await piedi.vai("D", "p1", 39.6, 6.0, true, Callable(), ["agente"]), "D torna al ballatoio")
+	att.ok(await piedi.vai("D", "p1", 40.5, 4.4, true, Callable(), ["agente"]), "D torna al ballatoio")
 	att.ok(await _vai("D", "pt", 30.0, 6.0), "e scende in sala comune")
 
 
@@ -605,7 +607,8 @@ func _fase_botola() -> void:
 	# lungo il corridoio la telecamera in fondo guarda verso nord (cono di 8°): A esce dalla lavanderia e tiene il muro
 	# ovest
 	att.ok(await _vai("A", "s", 10.95, 17.3), "A esce dalla lavanderia")
-	att.ok(await _vai("A", "s", 10.9, 33.0), "A scende lungo il muro ovest del corridoio")
+	att.ok(await _vai("A", "s", 10.98, 17.6), "A si mette contro il muro ovest del corridoio")
+	att.ok(await _vai("A", "s", 10.98, 33.0), "A scende lungo il muro ovest del corridoio (il cono della telecamera in fondo è largo 8°)")
 	att.ok(await _vai("A", "s", 11.75, 34.05, 11.75, 35.0), "A va al chiusino")
 	att.ok(await _usa("via1:botola", "Fai leva"), "A: E (tenuto) «Fai leva con il piede di porco»")
 	att.ok(String(via.stato("botola", "")) == "smossa", "il chiusino stride")

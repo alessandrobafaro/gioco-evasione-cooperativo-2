@@ -177,12 +177,21 @@ func porte_sul_cammino(piani: Array, punti: Array, margine: float = 0.05) -> Arr
 				var k := (c - na) / (nb - na)
 				var x := a.lerp(b, k)
 				var t := x.x if ap["ax"] == "h" else x.y
-				if t >= lo and t <= hi:
+				var dentro := t >= lo + margine - 0.05 and t <= hi - margine + 0.05
+				# fuori dal vano (la griglia taglia l'angolo) vale solo se i due capi stanno nelle due stanze della porta
+				if t >= lo and t <= hi and (dentro or _fra_le_stanze(id, porta.piano, a, b)):
 					out.append({"id": id, "s": s + a.distance_to(x)})
 					break
 			s += a.distance_to(b)
 	out.sort_custom(func(x: Dictionary, y: Dictionary) -> bool: return float(x["s"]) < float(y["s"]))
 	return out
+
+
+func _fra_le_stanze(id: String, piano: String, a: Vector2, b: Vector2) -> bool:
+	var stanze: Array = Gioco.porte.voce(id).get("stanze", [])
+	var sa := String(Mondo.stanza(piano, a.x, a.y).get("id", ""))
+	var sb := String(Mondo.stanza(piano, b.x, b.y).get("id", ""))
+	return sa != sb and sa in stanze and sb in stanze
 
 
 ## Si può fare un passo in quella direzione (pianta) senza urtare? Si prova con un cilindro grande come il giocatore
