@@ -305,24 +305,29 @@ func _scatola(padre: Node3D, dim: Vector3, centro: Vector3, colore: Color) -> vo
 ## Nel riferimento del personaggio (davanti -Z), quindi girano con lui.
 func _attrezzi_scena(p: Personaggio, nome: String, t: float) -> void:
 	var u := p.scala()
+	# le misure delle pose sono quelle del personaggio a scala 1: nel mondo valgono per la statura delle persone
+	var statura := Personaggio.SCALA_PERSONE
+	var attrezzi := Node3D.new()
+	attrezzi.scale = Vector3.ONE * statura
+	p.add_child(attrezzi)
 	var legno := Color(0.62, 0.46, 0.3)
 	var grigio := Color(0.55, 0.58, 0.6)
 	if nome in ["seduto", "mangia_seduto", "scrivi_seduto"]:
-		_scatola(p, Vector3(0.42, 0.45, 0.4), Vector3(0, 0.225, 0.04), grigio)
+		_scatola(attrezzi, Vector3(0.42, 0.45, 0.4), Vector3(0, 0.225, 0.04), grigio)
 	if nome in ["mangia_seduto", "scrivi_seduto"]:
-		_scatola(p, Vector3(0.9, 0.04, 0.5), Vector3(0, 0.76, -0.55), legno)
+		_scatola(attrezzi, Vector3(0.9, 0.04, 0.5), Vector3(0, 0.76, -0.55), legno)
 	if nome == "lavora_in_piedi":
-		_scatola(p, Vector3(1.0, 0.06, 0.5), Vector3(0, 0.88, -0.58), legno)
+		_scatola(attrezzi, Vector3(1.0, 0.06, 0.5), Vector3(0, 0.88, -0.58), legno)
 	if nome in ["sdraiato", "dorme"]:
-		p.position.y = 0.45
-		_scatola(p, Vector3(0.85, 0.45, 1.95), Vector3(0, -0.225, 0.12), Color(0.85, 0.85, 0.8))
+		p.position.y = 0.45 * statura
+		_scatola(attrezzi, Vector3(0.85, 0.45, 1.95), Vector3(0, -0.225, 0.12), Color(0.85, 0.85, 0.8))
 	if nome == "sali_scala_a_pioli":
 		for lato in [-1, 1]:
-			_scatola(p, Vector3(0.05, 3.2, 0.05), Vector3(0.24 * lato, 1.2, -0.30), legno)
+			_scatola(attrezzi, Vector3(0.05, 3.2, 0.05), Vector3(0.24 * lato, 1.2, -0.30), legno)
 		var v := 0.43
 		for k in range(-2, 9):
 			var y := fposmod(1.69 - v * t, 0.29) + 0.29 * (k - 1)
-			_scatola(p, Vector3(0.48, 0.035, 0.035), Vector3(0, y * u, -0.30), legno)
+			_scatola(attrezzi, Vector3(0.48, 0.035, 0.035), Vector3(0, y * u, -0.30), legno)
 
 
 func _attrezzo() -> Node3D:
