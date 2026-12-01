@@ -35,6 +35,8 @@ Per una partita sempre accesa c'è anche il server senza schermo:
 **La via di fuga si gioca dall'inizio alla fine**: diciotto passi, dal piede di porco dell'officina al portone, con i
 modi di fallire (allarme, richiamo, perquisizione) e la schermata di vittoria quando tutti e quattro sono sulla strada.
 In meno di quattro si gioca lo stesso: dove servono due persone (la botola) basta un personaggio libero fermo accanto.
+L'obiettivo compare la prima mattina e resta in cima al taccuino (`J`). Se un agente ti richiama, fermati e lasciati
+perquisire: corre più di te, e chi scappa fa scattare l'allarme.
 
 Se il gioco va a scatti, nel menu **Opzioni** (dal menu iniziale o dalla pausa) si sceglie la qualità grafica
 **Alta / Media / Bassa**, la risoluzione della scena, schermo intero, sincronia verticale e sensibilità del mouse;
