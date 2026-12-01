@@ -46,9 +46,13 @@ continuo e si svuota quando lo sguardo cessa). Quando è pieno:
 
 - in un luogo **vietato**, o mentre si colpisce qualcuno, o accanto a una persona stesa a terra, o davanti a una
   botola forzata → **allarme**;
-- in un luogo **fuori posto**, o con in mano un oggetto che non si deve avere (il piede di porco) → **richiamo**:
+- in un luogo **fuori posto**, o mentre si stacca il piede di porco dal pannello dell'officina → **richiamo**:
   l'agente raggiunge il giocatore, lo perquisisce, sequestra gli oggetti rubati e lo riaccompagna in sala comune.
   Il personale non insegue: chiama un agente.
+
+Avere in mano un oggetto rubato, da solo, **non** è un'infrazione (nella via D risale il corridoio dell'Ala B con la
+leva in mano, A e B la portano in fondo al corridoio sotto la telecamera): gli oggetti si scoprono solo con una
+perquisizione.
 
 **Perquisizioni** (dalle 12:00, se in officina manca il piede di porco): gli agenti di ronda fermano e perquisiscono
 ogni giocatore che vedono entro 3 m. Gli oggetti rubati sequestrati sono persi per la giornata.
@@ -127,6 +131,11 @@ Come la tabella diventa gioco (`src/gioco/via1/`). Dove questo elenco aggiunge q
   pattuglia del sotterraneo delle routine (A12) faceva il giro del corridoio ed entrava ogni mezz'ora nel locale del
   generatore: la via originale non la prevede e con lei la via non si può fare. Nel gioco sta di guardia alla baia di
   carico, al piano terra (aggiunta).
+- **La leva** (passi 1, 2, 13). Si vede il gesto di staccarla dal pannello: chi la stacca resta «segnato» per due
+  secondi, e se in quel momento lo vede il capo d'arte (o un agente, o una telecamera) è richiamato. Poi averla in
+  mano non è un'infrazione, prima e dopo le 12:00, come vuole la via (D in corridoio con la leva in mano, A e B sotto
+  la telecamera). Dalle 12:00, se manca dal pannello, la trova solo una perquisizione: gli agenti di ronda che
+  incrociano un giocatore entro 3 m.
 - **Azioni in due** (la botola): il secondo può essere anche un personaggio libero (che nessuno controlla) fermo entro
   1,5 m da chi tiene premuto. Così la via si fa anche in meno di quattro (aggiunta).
 - **Ferro nello scivolo**: fanno rumore il piede di porco, il fermaporta e le chiavi del tecnico, se nel carrello di

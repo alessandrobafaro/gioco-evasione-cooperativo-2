@@ -6,7 +6,8 @@ extends Node
 ##  2. C in un luogo vietato davanti a un agente → indicatore pieno in circa 1,2 s → allarme → giornata che ricomincia:
 ##     giorno 2, tutti al punto di partenza, ora alla mattina, luci accese, giocatori fermi e poi liberi; il taccuino resta
 ##  3. lo stesso dietro un muro, alle spalle dell'agente, dietro una porta chiusa → niente (aperta la porta, lo vede)
-##  4. fuori posto → richiamo, perquisizione, oggetto rubato tolto, giocatore in sala comune, agente al suo posto
+##  4. la leva in mano in un luogo permesso, davanti a un agente → niente; fuori posto → richiamo, perquisizione,
+##     oggetto rubato tolto, giocatore in sala comune, agente al suo posto
 ##  5. telecamera del corridoio di servizio: B con la divisa niente, senza divisa richiamo, C allarme
 ##  6. buio: a 5 m niente, a 1,5 m sì; telecamere spente
 ##  7. perquisizioni accese: la ronda vera (A8) ferma e perquisisce A al suo posto
@@ -229,6 +230,19 @@ func svuota_tasche() -> void:
 func prova_richiamo() -> void:
 	print("\n4. fuori posto → richiamo, perquisizione, sequestro, sala comune, l'agente torna al suo posto")
 	var n := allarmi.size()
+	# il piede di porco in mano, in un luogo permesso, sotto gli occhi di un agente: non è un'infrazione (la via 1: D
+	# risale il corridoio dell'Ala B con la leva in mano; prima delle 12:00 nessuno perquisisce)
+	if Gioco.oggetti.has_method("crea"):
+		var leva: String = Gioco.oggetti.crea("piede_di_porco", {"a": "mano", "chi": "A"})
+		metti("A", "pt", 11.8, 23.0, 270)
+		var ag0: int = await agente("pt", 11.8, 19.5, 90)
+		solo([ag0])
+		await aspetta(2.5)
+		ok(S.chi_vede("A").size() == 1 and richiami.is_empty() and S.indicatore("A")["livello"] == 0.0,
+			"la leva in mano davanti a un agente, nel corridoio dell'Ala B: niente (lo vede: %s, richiami %s)" % [S.chi_vede("A"), richiami])
+		Gioco.oggetti.togli(leva)
+		Sim.togli_persona(ag0)
+		lontano("A")
 	in_tasca("B", ["lassativo", "fermaporta"])
 	metti("B", "pt", 4.0, 26.0, 0)                           # in cucina: fuori posto per tutti
 	var ag: int = await agente("pt", 7.5, 26.0, 180, {"tipo": "posto", "punto": ["pt", 7.5, 26.0, 180], "fai": "sorveglia la cucina"})

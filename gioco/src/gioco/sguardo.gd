@@ -17,8 +17,8 @@ extends Node
 ##   Si riempie in Regole.SECONDI_PER_ESSERE_NOTATI di sguardo continuo mentre il personaggio fa qualcosa che non va,
 ##   e si svuota in SVUOTA_SECONDI quando lo sguardo cessa. «Qualcosa che non va» (infrazione()):
 ##     - un luogo vietato (Gioco.zone) → allarme;  fuori posto → richiamo;
-##     - in mano un oggetto di `oggetti_vietati` (dallo stato "inv/<P>") → richiamo;
-##     - un segno messo da un altro sistema (segna) → la sua gravità;
+##     - un segno messo da un altro sistema (segna) → la sua gravità (la via 1: chi stacca il piede di porco dal
+##       pannello è segnato per un attimo; avere la leva in mano, da solo, non è un'infrazione);
 ##     - vicino a un luogo sospetto (aggiungi_luogo: una persona stesa, una botola forzata) → la sua gravità.
 ##   Pieno: gravità ALLARME → Gioco.giornata.allarme(motivo, personaggio); gravità RICHIAMO → l'agente che l'ha visto
 ##   (o il più vicino, se l'ha visto una telecamera o il personale, che non insegue) riceve un ordine della regia:
@@ -42,7 +42,6 @@ extends Node
 ##   aggiungi_luogo(id, piano, x, y, raggio, gravita, motivo) / togli_luogo(id)    luoghi sospetti
 ##   nascondi(personaggio, si)               nessuno lo vede (dentro un carrello, sotto le lenzuola…)
 ##   perquisizioni_attive: bool              (stato "sguardo/perquisizioni", su tutti)
-##   oggetti_vietati: Array                  i tipi che non si devono avere in mano (per ora il piede di porco)
 ##   chi_vede(personaggio) -> Array          [{ tipo, id, nome }] chi lo vedeva all'ultimo controllo (anche senza infrazione)
 ##   vede(osservatore: Dictionary, piano, x, y) -> bool, osservatori() -> Array   (per la via e per le prove)
 ##   richiamo_in_corso(personaggio) -> bool;  annulla_richiamo(personaggio)
@@ -74,7 +73,6 @@ const PORTE_TRASPARENTI := ["p1:72"]
 const NOMI_OGGETTI := {"piede_di_porco": "il piede di porco", "chiavi_tecnico": "le chiavi del tecnico",
 	"lassativo": "il lassativo", "fermaporta": "il fermaporta", "lenzuola_sporche": "le lenzuola sporche"}
 
-var oggetti_vietati: Array = ["piede_di_porco"]
 ## Per le prove e per mettere a punto: se valida, degli osservatori restano solo quelli per cui restituisce true.
 var filtro_osservatori := Callable()
 var perquisizioni_attive: bool:
@@ -210,10 +208,6 @@ func infrazione(personaggio: String) -> Dictionary:
 			migliore = {"gravita": ALLARME, "motivo": d["perche"], "racconto": "%s è in un luogo vietato%s" % [personaggio, dove]}
 		elif d["classe"] == Gioco.zone.FUORI_POSTO:
 			migliore = {"gravita": RICHIAMO, "motivo": d["perche"], "racconto": "%s è fuori posto%s" % [personaggio, dove]}
-	var mano := String(Gioco.inventario(personaggio).get("mano", ""))
-	if mano != "" and mano in oggetti_vietati:
-		var nome: String = NOMI_OGGETTI.get(mano, mano.replace("_", " "))
-		migliore = _peggiore(migliore, {"gravita": RICHIAMO, "motivo": "Hai in mano " + nome, "racconto": "%s ha in mano %s" % [personaggio, nome]})
 	for motivo in _segni.get(personaggio, {}):
 		var s: Dictionary = _segni[personaggio][motivo]
 		migliore = _peggiore(migliore, {"gravita": s["gravita"], "motivo": motivo, "racconto": "%s: %s" % [personaggio, motivo]})
