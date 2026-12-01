@@ -26,6 +26,9 @@ func usa(id: String, testo: String = "", entro: float = 6.0) -> bool:
 		if testo == "" or testo in String(x["testo"]):
 			az = x
 			break
+	if az.is_empty() and testo == "Apri" and id.begins_with("porta:") and Gioco.porte.aperta(id.trim_prefix("porta:")):
+		a.nota("  %s l'ha già aperta un altro" % id)
+		return true
 	if az.is_empty() or not az.get("attiva", false):
 		return a.controlla(false, "su «%s» l'azione «%s» non c'è o non si può (%s)" % [id, testo, Gioco.interazioni.a_tiro().get("azioni", [])])
 	var tasto := "interagisci" if az["tasto"] == "E" else "azione_alternativa"

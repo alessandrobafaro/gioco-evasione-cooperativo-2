@@ -135,14 +135,15 @@ func esegui(attore: Object) -> void:
 	await h.guarda("A", float(t1["x"]), float(t1["y"]))
 	await h.usa("via1:colpisci@", "Colpisci", 2.0)
 	a.controlla(via.fatto(16) and Gioco.giornata.in_corso(), "passo 16: il tecnico è steso, nessun allarme")
-	# A e B giù nel cunicolo
+	# A e B giù nel cunicolo, quando C e D si sono tolti dal chiusino
+	await a.aspetta(func() -> bool: return a.esiste("C_cunicolo") and a.esiste("D_cunicolo"), 120.0, "C e D sono nel cunicolo")
 	for p in ["A", "B"]:
 		await h.prendi(p)
 		await h.metti(p, "s", 11.75, 34.05, 11.75, 35.0)
 		await h.usa("scala:botola_cunicolo:alto", "Scendi")
 		await h.pioli(p, false)
+		a.controlla(Gioco.giocatore(p).global_position.y < -5.0, "%s è nel cunicolo" % p)
 		await h.cammina(p, [[12.3, 35.0], [45.6 + (0.0 if p == "A" else 0.8), 35.0]])
-	await a.aspetta(func() -> bool: return a.esiste("C_cunicolo") and a.esiste("D_cunicolo"), 120.0, "C e D sono nel cunicolo")
 
 	# --- 17–18: dalle 14:30 la portineria è vuota: su, atrio, portone -------------------------------------------------
 	_veloce(6.0)
