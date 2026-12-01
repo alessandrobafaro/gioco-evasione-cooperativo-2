@@ -37,6 +37,8 @@ func esegui(attore: Object) -> void:
 	await a.aspetta(func() -> bool: return a.in_partita(), 40.0, "la partita comincia")
 	await a.pausa(4.0)
 	a.nota("in partita con %s, alle %s" % [a.mio(), Sim.ora()])
+	# le foto mettono i personaggi di colpo anche in luoghi vietati: nessuno li vede (lo sguardo non c'entra qui)
+	Gioco.sguardo.filtro_osservatori = func(_o: Dictionary) -> bool: return false
 	await foto("inizio")
 	var g: Giocatore = Gioco.giocatore(a.mio())
 	if _fa("menu"):
@@ -91,6 +93,16 @@ func esegui(attore: Object) -> void:
 			Stile.opzioni().imposta("qualita", q, false)
 			await a.pausa(1.5)
 			await foto("qualita_" + q)
+	if _fa("corridoio"):
+		# la telecamera del giocatore nel corridoio di servizio (stretto, con i condotti sotto il soffitto)
+		await h.prendi("A")
+		for y in [10.0, 20.0, 28.0]:
+			await h.metti("A", "s", 11.8, y, 11.8, y + 10.0)
+			await a.pausa(1.0)
+			await foto("corridoio_%d" % int(y))
+		await h.metti("A", "s", 11.8, 30.0, 11.8, 18.0)
+		await a.pausa(1.0)
+		await foto("corridoio_verso_nord")
 	if _fa("buio"):
 		await h.prendi("A")
 		await h.metti("A", "s", 11.8, 8.0, 11.8, 30.0)
@@ -165,10 +177,10 @@ func esegui(attore: Object) -> void:
 		Rete.imposta_stato("buio", true)
 		for p in ["B", "C", "D", "A"]:
 			await h.prendi(p)
-			await h.metti(p, "pt", 49.4 + ["A", "B", "C", "D"].find(p) * 0.6, 43.2, 50.0, 46.0)
+			await h.metti(p, "pt", 50.0, 43.2, 50.0, 46.0)
 			if not Gioco.porte.aperta("pt:17"):
 				await h.usa("porta:pt:17", "Apri")
-			await h.cammina(p, [[49.4 + ["A", "B", "C", "D"].find(p) * 0.6, 45.8]], func() -> bool: return Gioco.giornata.e_fuori(p))
+			await h.cammina(p, [[50.0, 45.8]], func() -> bool: return Gioco.giornata.e_fuori(p))
 		await a.aspetta(func() -> bool: return Gioco.giornata.fase() == Gioco.giornata.FASE_VITTORIA, 10.0, "la vittoria")
 		await a.pausa(1.0)
 		await foto("vittoria")
@@ -180,16 +192,26 @@ func esegui(attore: Object) -> void:
 
 
 func _fa(gruppo: String) -> bool:
-	return solo == "" or solo == gruppo
+	return solo == "" or gruppo in solo.split(",")
 
 
 ## Apre una pagina (taccuino, mappa) con il suo tasto, la fotografa, la richiude.
 func _pagina(azione: String, nome: String) -> void:
-	await a.premi(azione)
+	# (il tasto lo leggono le pagine in _unhandled_input, da un evento: Input.action_press non basta)
+	var ev := InputEventAction.new()
+	ev.action = azione
+	ev.pressed = true
+	Input.parse_input_event(ev)
 	await a.pausa(0.8)
 	await foto(nome)
-	await a.premi(azione)
+	var ev2 := InputEventAction.new()
+	ev2.action = azione
+	ev2.pressed = true
+	Input.parse_input_event(ev2)
 	await a.pausa(0.3)
+	for p in a.get_nodes_in_group("pagine_regole"):
+		if p.call("aperta"):
+			p.call("chiudi")
 
 
 func foto(nome: String) -> void:
