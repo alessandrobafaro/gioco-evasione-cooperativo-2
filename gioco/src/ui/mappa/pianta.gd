@@ -1,7 +1,11 @@
 extends Control
 ## La pianta di un piano disegnata da piante.json: stanze (colorate secondo la classe per il personaggio che controllo:
 ## al suo posto, fuori posto, vietato), muri, porte, sbarre e finestre, scale, nomi delle stanze, e i quattro
-## personaggi (il mio con un anello e la freccia della direzione). Niente agenti né telecamere.
+## personaggi (il mio con un anello e la freccia di dove guardo). Niente agenti né telecamere.
+## La usano la mappa (mappa.gd, tutto il piano nel suo riquadro) e la minimappa (hud/minimappa.gd): lì è un foglio
+## grande quanto il piano alla scala della minimappa (size = piano × scala), senza personaggi (con_personaggi =
+## false), disegnato in una texture solo quando cambiano piano o classi; i segnalini li disegna la minimappa con
+## segnalino(), scrivi_lettera() e verso().
 
 const LARGHEZZA := 54.0
 const PROFONDITA := 44.0
@@ -23,6 +27,8 @@ var piano := "pt":
 		piano = v
 		queue_redraw()
 var personaggio := ""                  # per i colori delle classi ("" = tutte uguali)
+var con_personaggi := true             # false: solo il piano (la minimappa disegna i segnalini da sé)
+var misure_nomi := Vector2i(9, 15)     # la scritta più piccola e la più grande per i nomi delle stanze
 
 var _font: Font
 var _grassetto: FontVariation
@@ -75,12 +81,16 @@ func _draw() -> void:
 	for st in stanze:
 		_nome(st)
 	# i personaggi
+	if not con_personaggi:
+		return
 	var fuori: Array = Gioco.giornata.fuori() if Gioco.giornata else []
 	var mio := Gioco.mio()
 	for g in Gioco.giocatori():
 		if g.piano() != piano or g.personaggio in fuori:
 			continue
-		_personaggio(g, g.personaggio == mio)
+		var q := g.pianta()
+		var m := g.personaggio == mio
+		segnalino(self, a_schermo(q.x, q.y), maxf(10.0, 0.5 * _scala), g.personaggio, _grassetto, m, verso(g) if m else Vector2.ZERO)
 
 
 static func _area(st: Dictionary) -> float:
@@ -158,7 +168,7 @@ func _nome(st: Dictionary) -> void:
 		for verticale in ([prima_verticale, not prima_verticale]):
 			var lungo := rect.size.y if verticale else rect.size.x
 			var corto := rect.size.x if verticale else rect.size.y
-			for misura in range(15, 8, -1):
+			for misura in range(misure_nomi.y, misure_nomi.x - 1, -1):
 				if _ci_sta(testo, lungo, corto, misura):
 					scelta = [testo, verticale, lungo, corto, misura]
 					break
@@ -192,22 +202,45 @@ func _ci_sta(testo: String, lungo: float, corto: float, misura: int) -> bool:
 	return dim.y <= corto + 1.0 and _font.get_multiline_string_size(testo, HORIZONTAL_ALIGNMENT_CENTER, lungo, misura).y <= corto + 1.0
 
 
-func _personaggio(g: Giocatore, mio: bool) -> void:
-	var q := g.pianta()
-	var c := a_schermo(q.x, q.y)
-	var raggio := maxf(10.0, 0.5 * _scala)
-	var colore: Color = COLORI_PERSONAGGI.get(g.personaggio, Color.WHITE)
+## Il segnalino di un personaggio, disegnato su `ci` (nel suo _draw): il cerchio del suo colore con la lettera; il mio
+## con l'anello bianco e, se `direzione` non è zero, la freccia verso quella direzione (a schermo: col nord in alto è la
+## direzione di pianta, vedi verso()). `alfa` < 1: attenuato. Con `con_lettera` false solo le forme: chi ne disegna
+## tanti mette poi tutte le lettere insieme (lettera()), che si disegnano con meno chiamate. Lo usano la mappa e la
+## minimappa.
+static func segnalino(ci: CanvasItem, c: Vector2, raggio: float, lettera: String, font: Font, mio: bool,
+		direzione: Vector2 = Vector2.ZERO, alfa: float = 1.0, con_lettera: bool = true) -> void:
+	var colore: Color = COLORI_PERSONAGGI.get(lettera, Color.WHITE)
+	var scuro := Color(COLORE_MURO, alfa)
 	if mio:
-		var gradi := deg_to_rad(Mondo.gradi_da_rot_y(g.rotation.y))
-		var u := Vector2(cos(gradi), sin(gradi))
-		var v := Vector2(-u.y, u.x)
-		var punta := c + u * raggio * 2.6
-		var freccia := PackedVector2Array([punta, c + u * raggio * 0.8 + v * raggio * 0.95, c + u * raggio * 0.8 - v * raggio * 0.95])
-		draw_colored_polygon(freccia, COLORE_MURO)
-		draw_circle(c, raggio + 6.0, COLORE_MURO)
-		draw_circle(c, raggio + 3.5, Color.WHITE)
-	draw_circle(c, raggio, colore)
-	draw_circle(c, raggio, COLORE_MURO, false, 2.0, true)
+		if direzione != Vector2.ZERO:
+			var u := direzione.normalized()
+			var v := Vector2(-u.y, u.x)
+			var punta := c + u * raggio * 2.6
+			ci.draw_colored_polygon(PackedVector2Array([punta, c + u * raggio * 0.8 + v * raggio * 0.95,
+				c + u * raggio * 0.8 - v * raggio * 0.95]), scuro)
+		ci.draw_circle(c, raggio + 6.0, scuro)
+		ci.draw_circle(c, raggio + 3.5, Color(1, 1, 1, alfa))
+	ci.draw_circle(c, raggio, Color(colore, alfa))
+	ci.draw_circle(c, raggio, scuro, false, 2.0, true)
+	if con_lettera:
+		scrivi_lettera(ci, c, raggio, lettera, font, alfa)
+
+
+## La lettera nel cerchio di un segnalino.
+static func scrivi_lettera(ci: CanvasItem, c: Vector2, raggio: float, lettera: String, font: Font, alfa: float = 1.0) -> void:
 	var misura := int(raggio * 1.25)
-	var larg := _grassetto.get_string_size(g.personaggio, HORIZONTAL_ALIGNMENT_LEFT, -1, misura).x
-	draw_string(_grassetto, c + Vector2(-larg * 0.5, misura * 0.36), g.personaggio, HORIZONTAL_ALIGNMENT_LEFT, -1, misura, COLORE_MURO)
+	var larg := font.get_string_size(lettera, HORIZONTAL_ALIGNMENT_LEFT, -1, misura).x
+	ci.draw_string(font, c + Vector2(-larg * 0.5, misura * 0.36), lettera, HORIZONTAL_ALIGNMENT_LEFT, -1, misura, Color(COLORE_MURO, alfa))
+
+
+## Dove guarda un personaggio, come direzione di pianta (x verso est, y verso sud: a schermo, col nord in alto, è la
+## stessa): per quello che controllo la direzione della telecamera (Giocatore.direzione_sguardo), cioè quello che si
+## vede sullo schermo; per gli altri il davanti del corpo.
+static func verso(g: Giocatore) -> Vector2:
+	var cam := g.telecamera()
+	var d := g.direzione_sguardo() if cam == null or cam.is_inside_tree() else g.davanti()
+	var v := Vector2(d.x, d.z)
+	if v.length() < 0.05:              # la telecamera guarda dritto in giù
+		var f := g.davanti()
+		v = Vector2(f.x, f.z)
+	return v.normalized() if v.length() > 0.0001 else Vector2.UP

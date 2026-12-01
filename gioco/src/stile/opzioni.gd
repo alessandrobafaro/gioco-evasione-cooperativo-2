@@ -12,6 +12,7 @@ extends Node
 ##                    raramente un oggetto piccolo e lontano visto da una fessura sparisce per un attimo)
 ##   sensibilita      moltiplica la sensibilità del mouse (0,25–3); la legge TelecameraGiocatore
 ##   contatore_fps    il contatore dei fotogrammi in basso a destra (anche con F2, azione "contatore_fps")
+##   minimappa        la minimappa in basso a destra durante la partita (src/ui/hud/minimappa.gd, che la legge da sé)
 ##
 ## valore(chiave), imposta(chiave, valore, salva := true), salva(), carica(), applica_tutto(); segnale cambiate(chiave).
 ## Il volume non c'è: il gioco per ora non ha suoni.
@@ -28,6 +29,7 @@ const PREDEFINITE := {
 	"occlusione": true,
 	"sensibilita": 1.0,
 	"contatore_fps": false,
+	"minimappa": true,
 }
 ## contorni: 2 pieni, 1 leggeri (meno campioni), 0 niente; ombre: 2 sole con due fasce fino a 30 m, 1 una fascia fino
 ## a 20 m, 0 niente (nel renderer compatibility il sole non ha mai ombre); msaa: Viewport.MSAA (2 = 4×, quello che

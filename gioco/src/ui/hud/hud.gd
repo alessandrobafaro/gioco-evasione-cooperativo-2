@@ -2,10 +2,12 @@ extends CanvasLayer
 ## HUD — l'interfaccia di base a schermo (Gioco.interfaccia): ora e giorno, i quattro personaggi (quale controllo, quali
 ## sono liberi), mano e tasche con le icone, le azioni su ciò che è a tiro (con la barra delle azioni tenute), i
 ## messaggi (informazioni e avvisi), le frasi dei personaggi con il nome di chi parla, il riquadro per leggere un testo
-## e quello per scegliere una risposta. In alto a destra e in alto al centro non c'è niente: sono per lo sguardo e le
-## schermate. Disegnato per 1600×900 (lo stiramento canvas_items lo scala a 1280×720).
+## e quello per scegliere una risposta; in basso a destra la minimappa (minimappa.gd, uno strato suo). In alto a destra
+## e in alto al centro non c'è niente: sono per lo sguardo e le schermate. Disegnato per 1600×900 (lo stiramento
+## canvas_items lo scala a 1280×720 e a 1920×1080).
 ##
 ## INTERFACCIA
+##   var minimappa                            la minimappa (src/ui/hud/minimappa.gd)
 ##   func modale_aperto() -> bool            un riquadro (lettura o scelta) prende i tasti: E e F non agiscono nel mondo
 ##   func avviso_locale(testo)               un avviso solo su questo computer (un'azione che non si può fare)
 ##   func mostra_messaggio(testo, tipo := "info", chi := "")      tipo: info | avviso | frase
@@ -15,12 +17,14 @@ extends CanvasLayer
 
 const Tema := preload("res://src/ui/menu/tema_menu.gd")
 const Pezzi := preload("res://src/ui/hud/pezzi_hud.gd")
+const Minimappa := preload("res://src/ui/hud/minimappa.gd")
 
 const DURATA_MESSAGGIO := 6.0
 const LARGHEZZA_RIQUADRO := 660          # testo dei riquadri di lettura e di scelta
 const MAX_MESSAGGI := 5
 const COLORI_PERSONAGGI := {"A": Color("d65a4a"), "B": Color("e6bf3c"), "C": Color("5ea8d8"), "D": Color("6db56d")}
 
+var minimappa: CanvasLayer
 var _radice: Control
 var _ora: Label
 var _giorno: Label
@@ -232,6 +236,10 @@ func _costruisci() -> void:
 	_scelta_righe.add_theme_constant_override("separation", 6)
 	col_s.add_child(_scelta_righe)
 	col_s.add_child(Pezzi.etichetta("1–9 o W/S per scegliere · E conferma · Esc lascia stare", "Piccolo"))
+
+	# in basso a destra: la minimappa, in uno strato suo (sopra i nomi dei compagni, sotto mappa e taccuino)
+	minimappa = Minimappa.new()
+	add_child(minimappa)
 
 
 func _riquadro_centrale() -> PanelContainer:

@@ -23,6 +23,7 @@ var _vsync: CheckButton
 var _sensibilita: HSlider
 var _valore_sensibilita: Label
 var _contatore: CheckButton
+var _minimappa: CheckButton
 var _aggiorno := false
 
 
@@ -78,6 +79,9 @@ func _ready() -> void:
 	riga_sens.add_child(_valore_sensibilita)
 	_riga(griglia, "Sensibilità del mouse", riga_sens)
 
+	_minimappa = _interruttore("La pianta attorno a te, in basso a destra", "minimappa")
+	_riga(griglia, "Minimappa", _minimappa)
+
 	_contatore = _interruttore("In basso a destra (anche con F2)", "contatore_fps")
 	_riga(griglia, "Fotogrammi al secondo", _contatore)
 
@@ -121,6 +125,7 @@ func aggiorna() -> void:
 	_sensibilita.value = float(o.valore("sensibilita"))
 	_valore_sensibilita.text = "%.2f×" % _sensibilita.value
 	_contatore.button_pressed = bool(o.valore("contatore_fps"))
+	_minimappa.button_pressed = bool(o.valore("minimappa"))
 	_aggiorno = false
 
 

@@ -1,7 +1,8 @@
 extends "res://src/ui/schermate/pagina.gd"
 ## La mappa (src/ui/mappa.tscn, Gioco.mappa), tasto M: la pianta del piano in cui sono, con i quattro personaggi
-## (il mio evidenziato, con la direzione), e i bottoni per guardare gli altri piani (anche 1–4, PagSu/PagGiù).
-## Le stanze hanno il colore della loro classe per il mio personaggio: al suo posto, fuori posto, vietato.
+## (il mio evidenziato, con la freccia di dove guarda la telecamera), e i bottoni per guardare gli altri piani (anche
+## 1–4, PagSu/PagGiù). Le stanze hanno il colore della loro classe per il mio personaggio: al suo posto, fuori posto,
+## vietato. La pianta è pianta.gd, la stessa della minimappa (src/ui/hud/minimappa.gd).
 ##
 ## INTERFACCIA: apri(), chiudi(), alterna(), aperta() -> bool, mostra_piano(piano)
 

@@ -265,7 +265,7 @@ all'autoload `Gioco` (`src/gioco/gioco.gd`), che è il perno: segnali comuni (`g
 | `porte` | `porte.gd`, `dati/porte.json` | permessi delle 127 porte (libera, chiusa, elettrica, con chiave, bloccata, fissa), fermaporta, corrente | `porta/<id>`, `porte` |
 | `movimenti` | `movimenti.gd` | scale a pioli, spostamenti guidati, agganci (portato, nel carrello), carrelli spinti | `mov/*` |
 | `via1` | `via1/via1.gd` | la via di fuga 1: i passi, i copioni dei PNG, gli indizi | `via1/*` |
-| interfaccia | `src/ui/hud.tscn`, `schermate.tscn`, `mappa.tscn`, `taccuino.tscn` | orologio e personaggi, inventario, azioni a tiro, indicatore dello sguardo, schermate di fine giornata, mappa (`M`), taccuino (`J`) | — |
+| interfaccia | `src/ui/hud.tscn`, `schermate.tscn`, `mappa.tscn`, `taccuino.tscn` | orologio e personaggi, inventario, azioni a tiro, minimappa, indicatore dello sguardo, schermate di fine giornata, mappa (`M`), taccuino (`J`) | — |
 
 Una chiave che manca dallo stato vale il suo valore della mattina (`giorno` assente = 1, `allarme` assente = "").
 Le persone della simulazione aprono da sole le porte davanti a cui camminano (solo a vista, su ogni computer).
@@ -321,7 +321,8 @@ Commenti, nomi dei file, testi del gioco: italiano. Il codice è tipizzato dove 
   progetto; si spegne dalle opzioni.
 - **Opzioni** (`Stile.opzioni()`, `src/stile/opzioni.gd`, salvate in `user://opzioni.cfg`, applicate all'avvio):
   qualità Alta/Media/Bassa, scala 3D, occlusione, schermo intero, sincronia verticale, sensibilità del mouse,
-  contatore dei fotogrammi (F2, azione `contatore_fps`). Il pannello è `src/ui/menu/pannello_opzioni.gd`, nei due menu.
+  minimappa sì/no (`minimappa`, predefinita sì), contatore dei fotogrammi (F2, azione `contatore_fps`). Il pannello
+  è `src/ui/menu/pannello_opzioni.gd`, nei due menu.
   Il gioco usa il renderer **Compatibility** (OpenGL; `rendering/renderer/rendering_method` in `project.godot`): è
   quello con cui sono fatte tutte le foto, e in Forward+ su Vulkan il driver di una Radeon integrata (Vulkan 1.2.196,
   Windows) rifiuta di creare altri buffer mentre si caricano gli arredi (`VK_ERROR_TOO_MANY_OBJECTS`: troppe mesh
@@ -339,6 +340,22 @@ Commenti, nomi dei file, testi del gioco: italiano. Il codice è tipizzato dove 
   un compagno su un altro piano ha il nome solo se fra la telecamera e lui non c'è niente sullo strato della vista
   (dal vuoto della sala comune sì, attraverso un solaio no); sullo stesso piano dietro un muro il nome resta, sbiadito.
   La regola è `si_vede(g, cam)`; prova: `test/rifinitura/prova_nomi.tscn`.
+- **Minimappa** (`src/ui/hud/minimappa.gd`, `Gioco.interfaccia.minimappa`): in basso a destra, il pezzo del piano in
+  cui sono (`Giocatore.piano()`, come la mappa) per 18 m attorno al mio personaggio, col nord in alto come la mappa
+  (`M`). Il foglio è `src/ui/mappa/pianta.gd`, lo stesso della mappa (stanze colorate per classe, muri, aperture,
+  nomi), con `con_personaggi = false`, disegnato in una texture (un `SubViewport` solo 2D in `UPDATE_ONCE`, ai pixel
+  veri dello schermo e mostrato senza filtro, così le scritte restano nitide a ogni risoluzione) una volta per piano, e
+  di nuovo per Tab, per `Gioco.zone.classi_cambiate` o se cambia la finestra; poi la texture si sposta soltanto sotto
+  un riquadro che la ritaglia (una chiamata di disegno). Sopra, 30 volte al secondo e solo se è cambiato qualcosa, i
+  segnalini (`pianta.gd` → `segnalino()`, `verso()`, gli stessi della mappa): io al centro con la freccia e il cono di
+  dove guarda la telecamera; gli altri giocatori col loro colore, attenuati e con una freccetta su/giù se sono su un
+  altro piano, sul bordo nella loro direzione se sono lontani. Come la mappa: niente agenti, detenuti,
+  telecamere, né chi è già fuori sulla strada. È uno strato suo (51: sopra nomi e indicatore, sotto le pagine) creato
+  dal HUD; si nasconde con mappa, taccuino, riquadri di lettura e scelta, menu di pausa, schermate della giornata e
+  con l'opzione spenta, e sale quando c'è il contatore dei fotogrammi. Prove: `test/rifinitura/prova_minimappa.tscn`,
+  `bash test/rifinitura/prova_minimappa_rete.sh` (chi ospita e chi entra); foto: `strumenti/foto.sh
+  res://test/rifinitura/foto_minimappa.tscn` e il copione `test/rifinitura/copioni/foto_minimappa.gd` (dal menu, come
+  un giocatore).
 - **Porta della gabbia degli attrezzi** (`pt:91`): non ha un modello suo, anima `D3_Porta` della gabbia (arredo
   `officina_pannello_attrezzi`); si apre come le altre, con `Rete.imposta_stato("porta/pt:91", true)`.
 - **`Giocatore.applica_stato_rete`** sul proprio personaggio vale solo per 3 s dopo averne preso il controllo (chi entra

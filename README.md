@@ -33,7 +33,7 @@ Per una partita sempre accesa c'è anche il server senza schermo:
 | `E` / `F` | azione sull'oggetto evidenziato / seconda azione |
 | `G` / `Q` | posare quello che si ha in mano / scorrere fra mano e tasche |
 | `Tab` | passare a un personaggio libero |
-| `M` / `J` | mappa / taccuino degli indizi |
+| `M` / `J` | mappa / taccuino degli indizi (in basso a destra c'è sempre la minimappa del piano dove sei) |
 | `Invio` / `Esc` | chat / pausa |
 | `F2` / `F3` | fotogrammi al secondo / coni di vista di agenti e telecamere (per le prove) |
 
@@ -44,9 +44,9 @@ L'obiettivo compare la prima mattina e resta in cima al taccuino (`J`). Se un ag
 perquisire: corre più di te, e chi scappa fa scattare l'allarme.
 
 Se il gioco va a scatti, nel menu **Opzioni** (dal menu iniziale o dalla pausa) si sceglie la qualità grafica
-**Alta / Media / Bassa**, la risoluzione della scena, schermo intero, sincronia verticale e sensibilità del mouse;
-le scelte restano salvate. Il gioco per ora non ha suoni. La grafica usa OpenGL (il renderer «Compatibility» di
-Godot), che va anche sulle schede integrate e sui portatili non recenti.
+**Alta / Media / Bassa**, la risoluzione della scena, schermo intero, sincronia verticale, sensibilità del mouse e
+se mostrare la minimappa; le scelte restano salvate. Il gioco per ora non ha suoni. La grafica usa OpenGL (il
+renderer «Compatibility» di Godot), che va anche sulle schede integrate e sui portatili non recenti.
 
 Le regole stanno in [`gioco/REGOLE.md`](gioco/REGOLE.md) (con la via di fuga passo per passo: non leggerla se vuoi
 scoprirla giocando), l'organizzazione del codice in [`gioco/ARCHITETTURA.md`](gioco/ARCHITETTURA.md).
