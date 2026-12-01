@@ -26,11 +26,19 @@ const ACCELERAZIONE := 8.0            # m/s²: da fermo al passo in 0,2 s, alla 
 const FRENATA := 11.0
 const RAPIDITA_GIRO := 12.0           # quanto in fretta il corpo si gira verso dove va (1/s)
 const GRAVITA := 14.0                 # un po' più della vera: i salti giù dai gradini non sembrano lunari
-const RAGGIO := 0.28
-const ALTEZZA := 1.75
-const ALTEZZA_ACCOVACCIATO := 1.0     # passa sotto 1,1 m
-const OCCHI := 1.58                   # altezza dello sguardo, in piedi
-const OCCHI_ACCOVACCIATO := 0.9
+# Le misure del corpo: quelle di una persona di 1,75 m per la statura delle persone (Mondo.SCALA_PERSONE, 0,82:
+# 1,44 m). Le velocità e il gradino restano quelli: sono del gioco e dell'edificio, non della persona.
+const _Mondo := preload("res://src/nucleo/mondo.gd")
+const STATURA: float = _Mondo.SCALA_PERSONE
+const RAGGIO := 0.28 * STATURA
+const ALTEZZA := 1.75 * STATURA
+const ALTEZZA_ACCOVACCIATO := 1.0 * STATURA   # passa sotto 1,1 m (anche sotto 0,9 m: vedi ARCHITETTURA.md)
+const OCCHI := 1.58 * STATURA         # altezza dello sguardo, in piedi
+const OCCHI_ACCOVACCIATO := 0.9 * STATURA
+const MANI := 1.0 * STATURA           # da dove arriva con le mani (interazioni), in piedi
+const MANI_ACCOVACCIATO := 0.6 * STATURA
+const PETTO := 1.15 * STATURA         # dove lo si tocca (interazioni con lui), in piedi
+const PETTO_ACCOVACCIATO := 0.7 * STATURA
 const GRADINO := 0.3                  # il gradino più alto che si sale camminando (le alzate delle scale: 17,5 cm)
 const RITARDO_RETE := 0.15            # s: chi guarda un giocatore remoto lo vede con questo ritardo, senza scatti
 const PRENDI_STATO := 3.0             # s: per tanto, dopo averne preso il controllo, si accetta lo stato del server
@@ -284,12 +292,22 @@ func punto_davanti(distanza: float = 0.8) -> Vector3:
 		var s := (-cam.global_basis.z).slide(Vector3.UP)
 		if s.length() > 0.1 and s.normalized().dot(d) > 0.0:
 			d = (d + s.normalized()).normalized()
-	return global_position + d * distanza + Vector3.UP * (0.6 if accovacciato else 1.0)
+	return global_position + d * distanza + Vector3.UP * altezza_mani()
 
 
 ## L'altezza dello sguardo sopra i piedi (in piedi o accovacciato).
 func altezza_occhi() -> float:
 	return OCCHI_ACCOVACCIATO if accovacciato else OCCHI
+
+
+## L'altezza delle mani sopra i piedi, da dove si arriva alle cose (in piedi o accovacciato).
+func altezza_mani() -> float:
+	return MANI_ACCOVACCIATO if accovacciato else MANI
+
+
+## L'altezza del petto sopra i piedi, dove gli altri lo toccano (in piedi o accovacciato).
+func altezza_petto() -> float:
+	return PETTO_ACCOVACCIATO if accovacciato else PETTO
 
 
 ## Mostra un oggetto nella mano del Personaggio (il giocatore ne diventa padrone). null toglie e libera quello che c'era.
@@ -494,16 +512,18 @@ func _aggiorna_animazione() -> void:
 		if _anim_bloccato != "":
 			_imposta_animazione(_anim_bloccato, 1.0)
 		return
+	# la velocità dell'animazione è quella vera a terra (Personaggio.VELOCITA_A_TERRA): i piedi non scivolano, con
+	# qualunque statura (Personaggio fa i passi più fitti per i corpi più piccoli)
 	var v := Vector2(velocity.x, velocity.z).length()
 	if accovacciato:
 		if v > 0.1:
-			_imposta_animazione("accovacciato_cammina", v / VELOCITA_ACCOVACCIATO)
+			_imposta_animazione("accovacciato_cammina", v / Personaggio.VELOCITA_A_TERRA["accovacciato_cammina"])
 		else:
 			_imposta_animazione("accovacciato", 1.0)
 	elif v > VELOCITA_PASSO + 0.3:
-		_imposta_animazione("corri", v / VELOCITA_CORSA)
+		_imposta_animazione("corri", v / Personaggio.VELOCITA_A_TERRA["corri"])
 	elif v > 0.1:
-		_imposta_animazione("cammina", v / VELOCITA_PASSO)
+		_imposta_animazione("cammina", v / Personaggio.VELOCITA_A_TERRA["cammina"])
 	else:
 		_imposta_animazione("fermo", 1.0)
 

@@ -9,6 +9,13 @@ const RAGGIO_INTORNO := 32.0      # metri attorno al mio personaggio (o alla tel
 const PASSO_GRADI := 5.0
 const OGNI := 0.2                 # secondi fra un ridisegno e l'altro
 const ALTEZZA := 0.05
+## Gli occhi di agenti e personale e il petto di chi è visto, per la statura delle persone (Mondo.SCALA_PERSONE). Le
+## telecamere stanno dove stanno: per loro si tiene la quota di sempre.
+const OCCHI_PERSONA := 1.5 * Giocatore.STATURA
+const PETTO_VISTO := 1.2 * Giocatore.STATURA
+const OCCHI_CONO := 1.4 * Giocatore.STATURA
+const CONO_TELECAMERA := 1.4
+const NASTRO_TELECAMERA := 1.5
 const COLORI := {"agente": Color(0.15, 0.45, 1.0, 0.25), "personale": Color(0.75, 0.3, 1.0, 0.25),
 	"telecamera": Color(1.0, 0.15, 0.3, 0.25)}
 
@@ -69,7 +76,8 @@ func _ridisegna() -> void:
 		var male: bool = not sg.infrazione(p).is_empty()
 		for o in visti[p]:
 			var q := float(Mondo.QUOTA.get(o["piano"], 0.0))
-			_nastro(Vector3(o["x"], q + 1.5, o["y"]), g.global_position + Vector3.UP * 1.2,
+			var occhi: float = NASTRO_TELECAMERA if o["tipo"] == "telecamera" else OCCHI_PERSONA
+			_nastro(Vector3(o["x"], q + occhi, o["y"]), g.global_position + Vector3.UP * PETTO_VISTO,
 				Color(1, 0.1, 0.1, 0.9) if male else Color(0.15, 0.85, 0.3, 0.9))
 			vuoto = false
 	if vuoto:
@@ -92,7 +100,7 @@ func _cono(o: Dictionary, spazio: PhysicsDirectSpaceState3D) -> void:
 	var q := float(Mondo.QUOTA.get(o["piano"], 0.0))
 	var colore: Color = COLORI.get(o["tipo"], Color(1, 1, 1, 0.2))
 	var centro := Vector3(o["x"], q + ALTEZZA, o["y"])
-	var occhio := Vector3(o["x"], q + 1.4, o["y"])
+	var occhio := Vector3(o["x"], q + (CONO_TELECAMERA if o["tipo"] == "telecamera" else OCCHI_CONO), o["y"])
 	var dir := deg_to_rad(float(o["dir"]))
 	if o["tipo"] == "telecamera":
 		occhio += Vector3(cos(dir), 0, sin(dir)) * 0.35

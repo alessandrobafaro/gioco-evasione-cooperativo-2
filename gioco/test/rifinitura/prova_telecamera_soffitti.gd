@@ -27,9 +27,12 @@ const BANDA_DA := 2.2
 const BANDA_A := 3.25
 const IMBARDATE := 8
 const BECCHEGGI := [-0.1, -0.45, -0.95]
-const DISTANZE := [2.6, 4.5]
+# le distanze della telecamera (quella iniziale e la massima della rotella) e le misure del corpo vanno con la statura
+# delle persone (Mondo.SCALA_PERSONE): si prendono dalla telecamera e dal giocatore (erano 2,6 e 4,5 m, 0,6 e 1,2 m)
+const DISTANZE := [TelecameraGiocatore.DISTANZA_INIZIALE, TelecameraGiocatore.DISTANZA_MAX]
 const DT := 1.0 / 60.0
-const ADDOSSO := 0.6               # m dalla testa: la telecamera è «schiacciata» sul personaggio
+const ADDOSSO := 0.6 * Giocatore.STATURA   # m dalla testa: la telecamera è «schiacciata» sul personaggio
+const PETTO := 1.2 * Giocatore.STATURA     # il secondo punto del corpo che la telecamera deve vedere
 
 var errori: PackedStringArray = []
 var g: Giocatore
@@ -238,12 +241,12 @@ func _strati() -> void:
 
 ## Il personaggio del collaudo nel corridoio di servizio (x 11,8, y 10, verso sud, telecamera dietro come all'inizio).
 func _punto_del_collaudo() -> void:
-	for d in [2.6, 4.5]:
+	for d in DISTANZE:
 		var r := _inquadra("s", Vector2(11.8, 10.0), atan2(0.0, -1.0), -0.35, d)
 		var cam := rig.camera.global_position
 		var testa := g.global_position + Vector3.UP * g.altezza_occhi()
 		ok(r.is_empty(), "corridoio di servizio nord, distanza voluta %.1f: niente del soffitto davanti%s" % [d, "" if r.is_empty() else " (%s)" % r["gruppo"]])
-		ok(cam.distance_to(testa) > 1.6, "e la telecamera resta lontana dal personaggio (%.2f m dalla testa, a %.2f m da terra)" % [cam.distance_to(testa), cam.y - Mondo.QUOTA["s"]])
+		ok(cam.distance_to(testa) > 1.6 * Giocatore.STATURA, "e la telecamera resta lontana dal personaggio (%.2f m dalla testa, a %.2f m da terra)" % [cam.distance_to(testa), cam.y - Mondo.QUOTA["s"]])
 
 
 ## Tutti i posti di una stanza: una griglia dentro la stanza, dove il personaggio ci sta in piedi su un pavimento.
@@ -311,7 +314,7 @@ func _inquadra(piano: String, p: Vector2, imb: float, becc: float, dist: float, 
 func _controlla(dove: String, piano: String) -> Dictionary:
 	var cam := rig.camera.global_position
 	var q := float(Mondo.QUOTA[piano])
-	for h in [g.altezza_occhi(), 1.2]:
+	for h in [g.altezza_occhi(), PETTO]:
 		_ray.from = cam
 		_ray.to = g.global_position + Vector3.UP * h
 		var hit := spazio.intersect_ray(_ray)
@@ -376,7 +379,7 @@ func _cammina(piano: String, nome: String, punti: Array) -> void:
 			g.figura().rotation.y = giro
 			rig.imbardata = wrapf(giro + 0.9 * sin(t * 0.7), -PI, PI)
 			rig.beccheggio = lerpf(-0.05, -1.0, 0.5 + 0.5 * sin(t * 0.43))
-			rig.distanza = lerpf(1.8, 4.5, 0.5 + 0.5 * sin(t * 0.29))
+			rig.distanza = lerpf(1.8 * Giocatore.STATURA, TelecameraGiocatore.DISTANZA_MAX, 0.5 + 0.5 * sin(t * 0.29))
 			var t0 := Time.get_ticks_usec()
 			rig.aggiorna(DT)
 			tempo_us += Time.get_ticks_usec() - t0

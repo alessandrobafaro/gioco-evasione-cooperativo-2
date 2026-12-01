@@ -11,6 +11,8 @@ extends Node3D
 ##   └─ Punti
 ##      └─ <id>  (Marker3D, gruppo "arredi_punti"): punti segnati per le regole (porte dell'edificio, botole, …)
 ##
+## quota_appoggio(piano, x, y, da, a): il piano di seduta o il materasso sotto un punto (vedi la funzione).
+##
 ## Le voci di arredi.json (le scrive strumenti/arredi/genera.js) hanno i campi del contratto
 ## { id, modello, nodo, piano, x, y, dir, alza, collisione, etichette } e, in più:
 ##   collisione  "scatola" (l'ingombro del modello), "nessuna", o una lista di scatole nello spazio del modello
@@ -45,6 +47,8 @@ var _ingombri := {}         # "modello|nodo" → AABB nello spazio del modello
 var _forme := {}            # "x,y,z" → BoxShape3D condivisa
 var _specchiati := {}       # "modello|nodo" → prototipo specchiato sull'asse X
 var _triangoli := {}        # Mesh → triangoli
+var _appoggi := {}          # arredo → [global_transform, ingombro nel mondo, MeshInstance3D] (per quota_appoggio)
+var _triangoli_mesh := {}   # Mesh → TriangleMesh (per quota_appoggio)
 
 
 func _ready() -> void:
@@ -59,6 +63,7 @@ func costruisci() -> void:
 		c.queue_free()
 	_per_id.clear()
 	_per_etichetta.clear()
+	_appoggi.clear()
 	var voci: Array = _leggi(FILE)
 	var piani := {}
 	for p in Mondo.PIANI:
@@ -109,6 +114,57 @@ func mostra_piano(piano: String, si: bool) -> void:
 	var n := get_node_or_null("Piano_" + piano) as Node3D
 	if n:
 		n.visible = si
+
+
+## La quota, sopra il pavimento del piano, della superficie di arredo più alta sotto il punto di pianta (x, y),
+## cercata scendendo da `da` fino ad `a` metri sopra il pavimento; NAN se lì non c'è niente. Guarda i triangoli dei
+## modelli, non le scatole di collisione (troppo grossolane): serve a mettere chi siede sul sedile e chi è sdraiato
+## sul materasso (Popolazione). Gli arredi si spostano solo se spinti (i carrelli): l'ingombro si ricalcola.
+func quota_appoggio(piano: String, x: float, y: float, da: float, a: float) -> float:
+	var n := get_node_or_null("Piano_" + piano) as Node3D
+	if n == null:
+		return NAN
+	var q0 := float(Mondo.QUOTA.get(piano, 0.0))
+	var inizio := Vector3(x, q0 + da, y)
+	var fine := Vector3(x, q0 + a, y)
+	var migliore := NAN
+	for ar: Node3D in n.get_children():
+		var voce: Array = _appoggi.get(ar, [])
+		if voce.is_empty() or not (voce[0] as Transform3D).is_equal_approx(ar.global_transform):
+			voce = [ar.global_transform, _ingombro_mondo(ar), ar.find_children("*", "MeshInstance3D", true, false)]
+			_appoggi[ar] = voce
+		var box: AABB = voce[1]
+		if x < box.position.x or x > box.end.x or y < box.position.z or y > box.end.z \
+				or box.position.y > inizio.y or box.end.y < fine.y:
+			continue
+		for mi: MeshInstance3D in voce[2]:
+			if mi.mesh == null or not mi.is_visible_in_tree():
+				continue
+			if not _triangoli_mesh.has(mi.mesh):
+				_triangoli_mesh[mi.mesh] = mi.mesh.generate_triangle_mesh()
+			var tm: TriangleMesh = _triangoli_mesh[mi.mesh]
+			if tm == null:
+				continue
+			var inv := mi.global_transform.affine_inverse()
+			var r := tm.intersect_segment(inv * inizio, inv * fine)
+			if r.is_empty():
+				continue
+			var h := (mi.global_transform * (r["position"] as Vector3)).y - q0
+			if is_nan(migliore) or h > migliore:
+				migliore = h
+	return migliore
+
+
+func _ingombro_mondo(ar: Node3D) -> AABB:
+	var out := AABB()
+	var vuoto := true
+	for mi: MeshInstance3D in ar.find_children("*", "MeshInstance3D", true, false):
+		if mi.mesh == null:
+			continue
+		var b := mi.global_transform * mi.mesh.get_aabb()
+		out = b if vuoto else out.merge(b)
+		vuoto = false
+	return out
 
 
 # ------------------------------------------------------------------------------------------------ costruzione

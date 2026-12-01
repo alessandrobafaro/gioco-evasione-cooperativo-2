@@ -72,7 +72,9 @@ func _prova() -> void:
 		controlla(is_equal_approx(sk.motion_scale, p.scala()), "%s: motion_scale sbagliata" % nome)
 		var hips_riposo := sk.get_bone_rest(0).origin.y
 		controlla(absf(hips_riposo - 0.86 * p.scala()) < 0.005, "%s: il bacino a riposo non è in scala (%.3f)" % [nome, hips_riposo])
-		controlla(p.altezza() > 1.5 and p.altezza() < 2.2, "%s: altezza strana %.2f" % [nome, p.altezza()])
+		# l'altezza nel mondo è quella del modello per la statura delle persone (Mondo.SCALA_PERSONE)
+		var k := Personaggio.SCALA_PERSONE
+		controlla(p.altezza() > 1.5 * k and p.altezza() < 2.2 * k, "%s: altezza strana %.2f" % [nome, p.altezza()])
 		p.imposta_animazione("fermo")
 		p.animatore().advance(0.0)
 		var piede := minf(osso(p, "LeftFoot").y, osso(p, "RightFoot").y)
@@ -188,15 +190,18 @@ func _posa(sk: Skeleton3D) -> Array:
 	return out
 
 
-## Fa andare il personaggio alla sua velocità a terra e misura quanto si muove (nel mondo) la pianta del piede
-## mentre è appoggiata: [scala, durata del ciclo per lui, scivolamento massimo, medio] in m/s.
+## Fa andare il personaggio alla sua velocità a terra e misura quanto si muove (nel mondo, con la statura delle
+## persone) la pianta del piede mentre è appoggiata: [scala, durata del ciclo per lui, scivolamento massimo, medio] in m/s.
 func _scivolamento(aspetto: String, nome: String) -> Array:
 	var p := nuovo(aspetto)
 	p.imposta_animazione(nome, 1.0)
 	var a := p.animatore()
 	a.play(nome, 0.0)
 	var v: float = Personaggio.VELOCITA_A_TERRA[nome]
-	var dt := 1.0 / 240.0
+	# con i corpi più piccoli il ciclo è più corto (passi più fitti): il passo di campionamento si accorcia allo stesso
+	# modo, così ogni ciclo ha gli stessi campioni del modello a scala 1 (con un passo fisso il primo campione a terra
+	# conterebbe anche un pezzo di volo del piede, più lungo quanto più il ciclo è svelto)
+	var dt := 1.0 / 240.0 * Personaggio.SCALA_PERSONE
 	var t := 0.0
 	var massimo := 0.0
 	var somma := 0.0
@@ -208,10 +213,14 @@ func _scivolamento(aspetto: String, nome: String) -> Array:
 		t += dt
 		for o in ["LeftToes", "RightToes"]:
 			# il punto a terra sotto la pianta: è il perno quando il piede rotola sulla punta
-			# la giuntura delle dita (3,5 cm da terra quando è appoggiata): da appoggiata non deve andare da nessuna parte
-			var q := osso(p, o) - Vector3(0, 0.035 * p.scala(), 0)
+			# la giuntura delle dita (3,5 cm da terra quando è appoggiata): da appoggiata non deve andare da nessuna parte.
+			# Le ossa sono nello spazio dello scheletro; nel mondo il modello è rimpicciolito di SCALA_PERSONE (e il nodo
+			# avanza di v nel mondo): si misura nel mondo, negli assi del modello
+			# (l'appoggio si giudica nello spazio dello scheletro, come per il modello a scala 1)
+			var qs := osso(p, o) - Vector3(0, 0.035 * p.scala(), 0)
+			var q := qs * Personaggio.SCALA_PERSONE
 			var mondo_z := q.z + v * t          # il modello guarda verso +Z e il nodo avanza di v
-			if q.y < 0.003 and prec.has(o):
+			if qs.y < 0.003 and prec.has(o):
 				var vel := absf(mondo_z - prec[o]) / dt
 				massimo = maxf(massimo, vel)
 				somma += vel
