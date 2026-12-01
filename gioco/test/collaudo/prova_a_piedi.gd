@@ -661,7 +661,7 @@ func _fase_fuga() -> void:
 	var spinte := {
 		"A": {"carrello": "lavanderia_carrello_3", "presa": [7.8, 22.75], "via": [[7.8, 18.6], [7.9, 17.7], [9.2, 17.7], [11.6, 17.7], [11.8, 20.0], [11.6, 31.0], [11.4, 33.2]]},
 		"B": {"carrello": "lavanderia_carrello_2", "presa": [9.1, 22.75], "via": [{"indietro": [9.1, 23.35]}, [8.0, 22.6], [7.9, 19.0], [7.9, 18.6],
-			[7.9, 17.7], [9.2, 17.7], [11.6, 17.7], [11.8, 20.0], [11.8, 28.5]]},
+			[7.9, 17.7], [9.2, 17.7], [11.6, 17.7], [11.6, 20.0], [11.35, 22.0], [11.3, 28.5]]},
 	}
 	for p in ["A", "B"]:
 		var s: Dictionary = spinte[p]
@@ -677,13 +677,13 @@ func _fase_fuga() -> void:
 	for p in ["C", "D"]:
 		await att.controlla(p)
 		att.ok(await _usa("carrello:" + nascondigli[p], "Esci", 2.0), "%s esce dal carrello" % p)
-		att.ok(await _vai(p, "s", 6.0, 39.5), "%s entra nel locale del generatore" % p)
+		att.ok(await _al_generatore(p, 6.0, 39.5 - ["C", "D"].find(p) * 1.0), "%s entra nel locale del generatore" % p)
 	att.ok(via.fatto(14), "passo 14: C e D in fondo al corridoio senza farsi vedere")
 	# 15 · prima la valvola (B), poi il quadro (A)
 	_passo(15, "AB")
-	att.ok(await _vai("B", "s", 4.15, 41.6, 3.0, 41.6), "B va alla valvola del gasolio")
+	att.ok(await _al_generatore("B", 4.15, 41.6, 3.0, 41.6), "B va alla valvola del gasolio")
 	att.ok(await _usa("via1:valvola", "Chiudi"), "B: E (tenuto) «Chiudi la valvola»")
-	att.ok(await _vai("A", "s", 1.35, 35.9, 0.3, 35.9), "A va al quadro di scambio")
+	att.ok(await _al_generatore("A", 1.35, 35.9, 0.3, 35.9), "A va al quadro di scambio")
 	att.ok(await _usa("via1:quadro", "Sposta"), "A: E (tenuto) «Sposta il quadro sul generatore»")
 	att.ok(Rete.leggi_stato("buio", false) == true and via.fatto(15), "passo 15: buio")
 	await att.foto("buio")
@@ -696,8 +696,8 @@ func _fase_fuga() -> void:
 	att.ok(await _vai("A", "s", 7.2, 34.6, 9.0, 35.2), "A si mette accanto alla porta, dentro")
 	# 17 (prima parte) · C e D sollevano la botola (C tiene premuto, D accanto) e scendono nel pozzo
 	_passo(17, "CD")
-	att.ok(await _vai("D", "s", 11.2, 34.35), "D va accanto al chiusino")
-	att.ok(await _vai("C", "s", 11.75, 34.1, 11.75, 35.0), "C va al chiusino")
+	att.ok(await _al_chiusino("D", 11.2, 34.3), "D va accanto al chiusino")
+	att.ok(await _al_chiusino("C", 11.75, 34.1), "C va al chiusino")
 	att.ok(await _usa("via1:botola_forzata", "Solleva"), "C tiene premuto «Solleva il chiusino (in due)», D (libero) accanto fa da secondo")
 	att.ok(Gioco.porte.aperta("s:botola"), "la botola è aperta")
 	for p in ["C", "D"]:
@@ -717,11 +717,21 @@ func _fase_fuga() -> void:
 		await att.controlla(p)
 		att.ok(await att.cammina(p, [[47.6 - ["C", "D", "B", "A"].find(p) * 0.8, 35.0]], true), "%s percorre il cunicolo" % p)
 	for p in ["B", "A"]:
-		att.ok(await _vai(p, "s", 11.75, 34.05, 11.75, 35.0), "%s va al chiusino" % p)
+		att.ok(await _al_chiusino(p, 11.75, 34.05), "%s va al chiusino" % p)
 		await _giu(p)
 		att.ok(await att.cammina(p, [[47.6 - ["C", "D", "B", "A"].find(p) * 0.8, 35.0]], true), "%s percorre il cunicolo" % p)
 	att.nota("tutti in fondo al cunicolo alle %s" % Sim.ora())
-	att.ok(await att.fino_alle("14:31", 4.0), "si aspettano le 14:30 in fondo al cunicolo")
+	# Chi gioca da solo ha mezz'ora di gioco (90 s veri) per far uscire quattro personaggi: li porta tutti in cima alla
+	# scala a pioli della portineria prima delle 14:30, sotto la botola chiusa (sulla scala ci stanno anche in quattro,
+	# e chi nessuno controlla resta lì). Così dopo ognuno deve solo uscire.
+	for p in ["C", "D", "B", "A"]:
+		await att.controlla(p)
+		att.ok(await att.cammina(p, [[48.1, 35.0]], true), "%s va sotto la botola della portineria" % p)
+		await att.guarda(p, 48.7, 35.0)
+		att.ok(await _usa("scala:botola_portineria:basso", "Sali", 2.0), "%s: E «Sali la scala a pioli»" % p)
+		await att.pioli(p, true, 15.0, func() -> bool: return att.g(p).global_position.y > -2.2)
+		att.nota("%s aspetta in cima alla scala, sotto la botola (quota %.2f)" % [p, att.g(p).global_position.y])
+	att.ok(await att.fino_alle("14:31", 4.0), "si aspettano le 14:30 sotto la botola")
 	att.ok(String(via.stato("portiere", "")) == "bagno", "il lassativo fa effetto: il portiere corre in bagno")
 	att.ok(await att.fino_alle("14:45", 2.0, func() -> bool: return via.in_portineria().is_empty()), "la portineria è vuota (alle %s)" % Sim.ora())
 	_passo(18, "ABCD")
@@ -729,11 +739,7 @@ func _fase_fuga() -> void:
 	var ora_fuori := Sim.ora()
 	for p in ["C", "D", "B", "A"]:
 		await att.controlla(p)
-		att.ok(await att.cammina(p, [[48.1, 35.0]], true), "%s va sotto la botola della portineria" % p)
-		await att.guarda(p, 48.7, 35.0)
-		att.ok(await _usa("scala:botola_portineria:basso", "Sali", 2.0), "%s: E «Sali la scala a pioli»" % p)
 		if not Gioco.porte.aperta("pt:botola"):
-			await att.pioli(p, true, 15.0, func() -> bool: return att.g(p).global_position.y > -2.2)
 			att.ok(await _usa("porta:pt:botola", "Apri", 3.0), "%s apre la botola della portineria da sotto" % p)
 			att.ok(via.fatto(17) and Gioco.giornata.in_corso(), "passo 17: nessuno in portineria")
 		att.ok(await att.pioli(p, true, 20.0), "%s sale in portineria" % p)
@@ -755,11 +761,44 @@ func _fase_fuga() -> void:
 	await att.foto("vittoria")
 
 
-## Il personaggio (accanto al chiusino aperto) scende la scala a pioli fino al cunicolo.
+## In fondo al corridoio di servizio stanno i carrelli lasciati da A e B (la griglia della simulazione non li conosce)
+## e il chiusino (aperto è un buco): dal corridoio al locale del generatore si passa lungo il muro est, dietro i
+## carrelli, e a sud del chiusino; poi dentro per la porta tenuta dal fermaporta, fino al punto.
+func _al_generatore(p: String, x: float, y: float, gx: float = NAN, gy: float = NAN) -> bool:
+	if Gioco.mio() != p:
+		await att.controlla(p)
+	var q: Vector2 = att.g(p).pianta()
+	var punti := []
+	if q.x > 10.6 and q.y < 34.0:
+		punti += [[12.35, q.y], [12.35, 35.9]]
+	if q.x > 8.4:
+		punti += [[10.85, 35.9], [9.6, 35.3], [7.6, 35.2]]
+	if not punti.is_empty() and not await att.cammina(p, punti, true):
+		return false
+	return await _vai(p, "s", x, y, gx, gy)
+
+
+## Dal locale del generatore (o dal pianerottolo) al chiusino, dal lato nord del buco, girati verso il chiusino.
+func _al_chiusino(p: String, x: float, y: float) -> bool:
+	if Gioco.mio() != p:
+		await att.controlla(p)
+	var punti := []
+	if att.g(p).pianta().x < 8.4:
+		punti += [[7.6, 35.2], [9.6, 35.2]]
+	punti += [[10.6, 34.2], [x, y]]
+	var ok: bool = await att.cammina(p, punti, true)
+	await att.guarda(p, 11.75, 35.0)
+	return ok
+
+
+## Il personaggio (accanto al chiusino aperto) scende la scala a pioli fino al cunicolo (se non c'è già caduto).
 func _giu(p: String) -> void:
 	await att.controlla(p)
-	await att.guarda(p, 11.75, 35.0)
-	att.ok(await _usa("scala:botola_cunicolo:alto", "Scendi", 2.0), "%s: E «Scendi la scala a pioli»" % p)
-	att.ok(await att.pioli(p, false, 15.0), "%s scende nel cunicolo" % p)
+	if att.g(p).global_position.y < -4.5:
+		att.nota("%s è già in fondo al pozzo (camminando sul chiusino aperto ci si cade dentro)" % p)
+	else:
+		await att.guarda(p, 11.75, 35.0)
+		att.ok(await _usa("scala:botola_cunicolo:alto", "Scendi", 2.0), "%s: E «Scendi la scala a pioli»" % p)
+		att.ok(await att.pioli(p, false, 15.0), "%s scende nel cunicolo" % p)
 	att.ok(att.g(p).global_position.y < -5.0, "%s è nel cunicolo (quota %.2f)" % [p, att.g(p).global_position.y])
 	att.ok(await att.cammina(p, [[12.3, 35.0], [13.6 + ["C", "D", "B", "A"].find(p) * 0.9, 35.0]]), "%s si sposta dal fondo del pozzo" % p)
