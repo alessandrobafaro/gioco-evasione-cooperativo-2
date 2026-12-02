@@ -32,12 +32,13 @@ const LIBERE := [
 	["corridoio_ala_d", "pt", 40.2, 35.4, 1.6, 14.0, 35.8, 1.2],
 	["visite_corridoio", "pt", 33.6, 35.0, 1.45, 31.6, 39.0, 0.9],
 	["controllo_matricola", "pt", 41.8, 35.4, 1.5, 45.0, 34.2, 1.3],
-	["biblioteca_corridoio", "pt", 42.0, 30.2, 1.45, 46.0, 27.3, 1.0],
+	["biblioteca_corridoio", "pt", 42.9, 31.2, 1.45, 46.0, 27.3, 1.0],
+	["biblioteca_dentro", "pt", 50.0, 26.4, 1.5, 43.4, 27.9, 1.3],
 	["infermeria_lettino", "pt", 42.0, 13.2, 1.45, 45.6, 13.4, 0.8],
 	["infermeria_corridoio", "pt", 42.1, 22.4, 1.5, 45.0, 19.0, 0.9],
 	["infermeria_dentro", "pt", 46.6, 18.0, 1.5, 43.4, 20.3, 1.4],
 	["corridoio_ala_c", "pt", 42.2, 33.4, 1.6, 42.4, 13.0, 1.2],
-	["atrio_portineria", "pt", 52.6, 43.2, 1.6, 46.5, 37.0, 1.2],
+	["atrio_portineria", "pt", 51.0, 41.4, 1.6, 46.6, 36.8, 1.2],
 	["docce_alta", "pt", 7.4, 7.2, 1.5, 7.4, 5.6, 1.9],
 	["spaccio_posta", "pt", 48.4, 6.8, 1.5, 44.8, 6.8, 1.2],
 	["sala_comune_p1", "p1", 9.6, 7.2, 1.5, 7.3, 3.0, 0.9],
@@ -56,6 +57,7 @@ const GIOCATORE := [
 	["B", "s", 12.0, 25.6, 8.0, 21.6],
 	["C", "pt", 20.2, 35.6, 23.6, 38.5],
 	["A", "p1", 44.0, 35.2, 40.8, 37.5],
+	["A", "pt", 10.98, 19.8, 13.0, 19.8],          # spalle all'inferriata della mensa: la telecamera resta di qua
 ]
 
 var a: Object
@@ -94,7 +96,7 @@ func esegui(attore: Object) -> void:
 			await h.prendi(v[0])
 		await h.metti(v[0], v[1], v[2], v[3], v[4], v[5])
 		await a.pausa(1.2)
-		await foto("giocatore_%s_%s" % [v[0], v[1]])
+		await foto("giocatore_%s_%s_%d" % [v[0], v[1], GIOCATORE.find(v)])
 	var tutte: Array = []
 	for v in LIBERE:
 		tutte.append(v[0])
