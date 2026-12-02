@@ -7,6 +7,7 @@ extends RefCounted
 ## si mette sulla porta del generatore dal server.
 
 const Aiuto := preload("res://test/collaudo/copioni/aiuto.gd")
+const Attrezzi := preload("res://test/via1/attrezzi.gd")
 
 var a: Object
 var h: RefCounted
@@ -62,9 +63,10 @@ func esegui(attore: Object) -> void:
 	await a.aspetta(func() -> bool: return via.ferito_fase() == "lettino", 300.0, "l'agente porta D sul lettino (passo 9)")
 	a.controlla(via.fatto(9), "passo 9")
 	_veloce(2.0)
-	# il medico in degenza e nessuno nel corridoio dell'Ala C (dalle inferriate dell'infermeria chi passa vede dentro)
-	await a.aspetta(func() -> bool: return float(Sim.persona_id(Sim.persona_da_codice("M1")).get("x", 0.0)) > 50.2 and _corridoio_c_libero(),
-		200.0, "il medico va in degenza, nel corridoio dell'Ala C non c'è nessuno")
+	# il medico in degenza, e nessuno che dal corridoio dell'Ala C possa vedere D in piedi (dalle inferriate
+	# dell'infermeria chi passa vede dentro): chi gioca guarda fra le sbarre prima di alzarsi
+	await a.aspetta(func() -> bool: return float(Sim.persona_id(Sim.persona_da_codice("M1")).get("x", 0.0)) > 50.2 and Attrezzi.infermeria_al_sicuro(),
+		200.0, "il medico va in degenza, e dal corridoio dell'Ala C non guarda nessuno")
 	_veloce(1.0)
 	a.scrivi("ghiaccio", "")
 	await a.aspetta(func() -> bool: return via.ferito_fase() != "lettino" or not Gioco.giornata.in_corso(), 200.0, "il medico rimanda D in sezione")
@@ -164,18 +166,6 @@ func esegui(attore: Object) -> void:
 	a.scrivi("vittoria", "")
 	await a.barriera("fine", 3, 120.0)
 	await a.pausa(1.0)
-
-
-## Nessun agente (né il personale, tranne il medico) nel nodo est e nel corridoio dell'Ala C, al piano terra.
-func _corridoio_c_libero() -> bool:
-	for pe in Sim.persone:
-		if not pe.get("visibile", false) or pe.get("piano") != "pt" or pe.get("codice") == "M1":
-			continue
-		if pe.get("tipo") != "agente" and not String(pe.get("codice", "")) in ["T1", "K1"]:
-			continue
-		if Rect2(41.0, 3.8, 2.4, 30.2).has_point(Vector2(float(pe["x"]), float(pe["y"]))):
-			return false
-	return true
 
 
 func _veloce(k: float) -> void:

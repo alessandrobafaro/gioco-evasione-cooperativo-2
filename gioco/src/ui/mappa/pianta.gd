@@ -151,16 +151,16 @@ func _apertura(a: Dictionary) -> void:
 				draw_line(p0, p1, COLORE_VETRO, maxf(2.0, spessore * 0.8))
 
 
-## Un'inferriata sul corridoio: il filo sottile del muro con le sbarre di traverso, come una grata vista dall'alto (né la
-## linea piena delle porte, né quella tratteggiata e spessa dei cancelli, né quella azzurra dei vetri). Quella alta
-## (sopra la testa: docce, spogliatoio) solo con il filo e qualche sbarra, più chiara.
+## Un'inferriata sul corridoio: il muro ridotto a un filo sottile con le sbarre di traverso, come una grata vista
+## dall'alto (né la linea piena delle porte, né quella tratteggiata grigia dei cancelli, né quella azzurra dei vetri).
+## Quella alta (sopra la testa: docce, spogliatoio) più chiara e con le sbarre più rade.
 func _inferriata(p0: Vector2, p1: Vector2, largo: float, alta: bool) -> void:
 	var lungo := p0.distance_to(p1)
 	if lungo < 1.0:
 		return
 	var u := (p1 - p0) / lungo
-	var v := Vector2(-u.y, u.x) * maxf(1.5, largo * 0.5)
-	var colore := Color(COLORE_SBARRE, 0.6) if alta else COLORE_SBARRE
+	var v := Vector2(-u.y, u.x) * maxf(1.5, largo * 0.5 + 0.5)
+	var colore := Color(COLORE_MURO, 0.45) if alta else COLORE_MURO
 	draw_line(p0, p1, colore, 1.0)
 	var passo := 6.0 if alta else 3.0
 	var n := maxi(2, int(lungo / passo))

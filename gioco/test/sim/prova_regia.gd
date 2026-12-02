@@ -179,7 +179,9 @@ func _initialize() -> void:
 
 	# ---- 7. linee di vista
 	ok(S.linea_libera("pt", 42.2, 14.0, 42.2, 30.0), "lungo il corridoio dell'Ala C la vista è libera")
-	ok(not S.linea_libera("pt", 42.2, 20.0, 46.0, 20.0), "fra il corridoio e l'infermeria c'è un muro")
+	# (a y = 20 adesso c'è un'inferriata dell'infermeria: il muro pieno è più a nord, dove c'è la bilancia)
+	ok(not S.linea_libera("pt", 42.2, 18.5, 46.0, 18.5), "fra il corridoio e l'infermeria c'è un muro")
+	ok(S.linea_libera("pt", 42.2, 20.3, 46.0, 20.3), "dall'inferriata dell'infermeria si vede dentro")
 	ok(S.linea_libera("pt", 45.0, 32.0, 45.0, 36.0) == false or true, "")
 	var a1: int = S.persona_da_codice("A1")
 	var q1 := p(a1)

@@ -7,7 +7,8 @@ extends RefCounted
 ##  - con una telecamera libera all'altezza degli occhi, dai corridoi verso le stanze e dalle stanze verso i corridoi:
 ##    mensa e cucina, lavanderia, officina, biblioteca, infermeria, sala comune del primo piano, i corridoi del primo
 ##    piano (uffici, ristoro, sala controllo, spogliatoio), il sotterraneo, l'atrio e la portineria, le docce;
-##  - le stesse di alcuni posti al buio (il blackout della via, Rete «buio»), e la mappa grande (M) del piano terra.
+##  - le stesse di alcuni posti al buio (il blackout della via, Rete «buio»); la minimappa e la mappa grande (M) del
+##    piano terra, del primo piano e del sotterraneo.
 ## Alle 06:50 (le celle chiuse, la «notte» del gioco: le luci sono quelle del giorno) e poi alle 09:30, con la gente in
 ## giro. Le foto vanno in foto/inferriate_<nome>.png.
 ## Uso (dalla cartella gioco/):
@@ -98,21 +99,23 @@ func esegui(attore: Object) -> void:
 	for v in LIBERE:
 		tutte.append(v[0])
 	await _libere(tutte, "")
-	# --- la mappa grande del piano terra (M), con il giocatore nel corridoio dell'Ala B ------------------------------
-	if a.mio() != "A":
-		await h.prendi("A")
-	await h.metti("A", "pt", 11.9, 21.4, 9.0, 18.9)
-	await a.pausa(0.8)
-	var ev := InputEventAction.new()
-	ev.action = "mappa"
-	ev.pressed = true
-	Input.parse_input_event(ev)
-	await a.pausa(1.0)
-	await foto("mappa_pt")
-	for p in a.get_nodes_in_group("pagine_regole"):
-		if p.call("aperta"):
-			p.call("chiudi")
-	await a.pausa(0.5)
+	# --- la mappa grande (M) del piano dove sono: piano terra, primo piano, sotterraneo -------------------------------
+	for m in [["A", "pt", 11.7, 22.8, 9.0, 19.6], ["A", "p1", 44.0, 35.2, 40.8, 37.5], ["B", "s", 12.0, 25.6, 8.0, 21.6]]:
+		if a.mio() != m[0]:
+			await h.prendi(m[0])
+		await h.metti(m[0], m[1], m[2], m[3], m[4], m[5])
+		await a.pausa(0.8)
+		await foto("minimappa_" + m[1])
+		var ev := InputEventAction.new()
+		ev.action = "mappa"
+		ev.pressed = true
+		Input.parse_input_event(ev)
+		await a.pausa(1.0)
+		await foto("mappa_" + m[1])
+		for p in a.get_nodes_in_group("pagine_regole"):
+			if p.call("aperta"):
+				p.call("chiudi")
+		await a.pausa(0.5)
 	# --- al buio (il blackout della via) ------------------------------------------------------------------------------
 	Rete.imposta_stato("buio", true)
 	await a.pausa(1.5)

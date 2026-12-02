@@ -394,6 +394,27 @@ func nessuno_vede(p: String) -> bool:
 	return vista_da(p).is_empty()
 
 
+## I punti del giro di D in infermeria nel passo 10 (dal lettino al carrello dei farmaci e ritorno).
+const GIRO_INFERMERIA := [Vector2(44.55, 13.5), Vector2(45.35, 13.6), Vector2(45.6, 15.5), Vector2(46.1, 17.5),
+	Vector2(46.7, 19.5), Vector2(47.35, 21.08)]
+
+## Passo 10, prima di alzarsi dal lettino, come farebbe chi gioca guardando fra le sbarre: dalle inferriate
+## dell'infermeria si vede il corridoio dell'Ala C, e dal corridoio si vede dentro. D è al sicuro se adesso nessuno
+## (agenti, personale, telecamere, con le regole dello sguardo) vede un punto del suo giro, e nessun agente sale per
+## il corridoio verso l'infermeria (chi scende verso sud guarda dall'altra parte).
+static func infermeria_al_sicuro() -> bool:
+	for o in Gioco.sguardo.osservatori():
+		for q: Vector2 in GIRO_INFERMERIA:
+			if Gioco.sguardo.vede(o, "pt", q.x, q.y):
+				return false
+	for pe in Sim.persone:
+		if pe.get("tipo") != "agente" or not pe.get("visibile", false) or pe.get("piano") != "pt":
+			continue
+		if Rect2(41.0, 17.0, 2.4, 14.0).has_point(Vector2(float(pe["x"]), float(pe["y"]))) and sin(deg_to_rad(float(pe["dir"]))) < -0.3:
+			return false
+	return true
+
+
 ## Il personaggio va a parlare con un agente fermo (al piano terra, nella zona data) e preme E «Parla». Aspetta che
 ## un agente si fermi (le ronde si fermano alle tappe), gli si mette davanti e ci riprova qualche volta.
 func parla_con_un_agente(p: String, zona: Rect2, escludi: Array = ["A1", "A2", "A3", "A4", "A6", "A7"]) -> bool:

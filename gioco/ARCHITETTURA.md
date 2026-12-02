@@ -373,6 +373,8 @@ qualcuno attraverso le sbarre ne è visto.
   conti in «Quanto si disegna» di `test/rifinitura/misura_viste.tscn` (ci sono anche sette viste dai corridoi).
 - **Fisica**: una scatola nel vano, dal davanzale alla cima, su `STRATI_RADI` (categoria `finestra`): ferma persone,
   oggetti e la telecamera del giocatore (che ci si ferma davanti come contro un cancello); sotto e sopra c'è il muro.
+  Quello che si posa (`G`, `Oggetti.lascia`) va 45 cm davanti ai piedi ma di qua da quello che c'è in mezzo (un raggio
+  sullo strato del mondo a 30 cm da terra): contro le sbarre, o contro un muro sottile, prima finiva dall'altra parte.
 - **Sguardo**: la griglia della vista della simulazione (`griglie.gd`) è fatta dei soli muri, e lì il muro è tagliato:
   lo sguardo passa, per gli agenti, il personale e le telecamere (`Sim.linea_libera`, `Sim.vede`, `Sguardo.vede`); le
   `alta` si riempiono come muro. I raggi della fisica sullo strato della vista (nomi dei compagni, interazioni, coni di

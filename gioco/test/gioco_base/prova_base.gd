@@ -167,6 +167,16 @@ func _oggetti_base() -> void:
 	o.togli(id)
 	await aspetta(0.1)
 	ok(not o.esiste(id) and Rete.leggi_stato("ogg/" + id) == null, "togli lo leva dal mondo")
+	# davanti all'inferriata del locale biancheria, dal nodo ovest: quello che si posa resta di qua dalle sbarre
+	await metti("A", "pt", 10.98, 9.4, 180.0)
+	var id2: String = o.crea("lassativo", {"a": "terra", "pos": g.global_position + Vector3(0.2, 0, 0), "rot": 0.0}, "prova_lassativo_sbarre")
+	ok(o.prendi("A", id2) == "", "A prende un oggetto davanti all'inferriata")
+	await premi("lascia")
+	var qui: Vector3 = o.posto(id2).get("pos", Vector3.INF)
+	ok(o.posto(id2).get("a") == "terra" and qui.x > 10.72 and qui.distance_to(g.global_position) < 0.8,
+		"posato contro le sbarre resta nel corridoio, non passa nella stanza (x %.2f)" % qui.x)
+	o.togli(id2)
+	await aspetta(0.1)
 
 
 func _tasche_e_grandi() -> void:
