@@ -42,6 +42,7 @@ const CONTROSOFFITTO := ["infermeria", "degenza", "matricola", "uffici", "dirett
 const VENTILATORI := ["mensa", "officina", "lavanderia", "ristoro", "uffici", "direttore", "segreteria"]
 const ESTRATTORI := ["docce", "bagni_p1", "cucina", "centrale", "contatori", "generatore", "pompe", "quadro"]
 const SENZA_BOCCHETTA := ["sala_comune", "ballatoi", "mc", "docce", "bagni_p1", "isolamento"]
+const ACCANTO_INFERRIATA := 0.52      # m dal bordo di un'inferriata al centro di una bocchetta (mezza bocchetta e 10 cm)
 const COLORE := Color(1.0, 0.95, 0.86)
 const COLORE_EMERGENZA := Color(1.0, 0.82, 0.5)
 
@@ -415,7 +416,10 @@ static func _porta_vicina(ctx: C, piano: String, p: Vector2, raggio: float) -> b
 	for o in ctx.pianta(piano).get("aperture", []):
 		var tf := Muri.telaio(o)
 		var c: Vector2 = tf["centro"]
-		if c.distance_to(p) < raggio + float(tf["w"]) * 0.5:
+		# un'inferriata sul corridoio (muri.gd) non ha telaio sporgente né lampade sopra: basta che la bocchetta, larga
+		# 83 cm, non le stia sopra
+		var r := ACCANTO_INFERRIATA if o.get("f", "") == "inferriata" else raggio
+		if c.distance_to(p) < r + float(tf["w"]) * 0.5:
 			return true
 	return false
 

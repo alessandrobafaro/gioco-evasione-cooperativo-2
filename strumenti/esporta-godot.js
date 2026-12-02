@@ -1,5 +1,6 @@
 // Porta nel progetto Godot (gioco/) quello che il gioco legge dal progetto del carcere:
-//   gioco/dati/piante.json  — muri, aperture, arredi, zone e telecamere dei quattro livelli, in metri (da gen2.js)
+//   gioco/dati/piante.json  — muri, aperture, arredi, zone e telecamere dei quattro livelli, in metri (da gen2.js),
+//                             più le inferriate sui corridoi (inferriate.js: in fondo alle aperture, muri tagliati)
 //   gioco/dati/routine.json — i dati delle routine così come sono in routine/dati.js
 //   gioco/modelli/*.glb     — copia dei modelli di asset/modelli/ (Godot legge solo dentro la cartella del progetto)
 // Si rilancia dopo ogni modifica alle piante, alle routine o ai modelli:  node strumenti/esporta-godot.js
@@ -7,6 +8,7 @@ const fs = require('fs');
 const path = require('path');
 const { floors } = require('./gen2.js');
 const R = require('./routine/dati.js');
+const Inferriate = require('./inferriate.js');
 
 const radice = path.join(__dirname, '..');
 const dati = path.join(radice, 'gioco', 'dati');
@@ -22,10 +24,11 @@ for (const [piano, lv] of Object.entries(R.livelli)) {
   const fl = floors.find(f => f.id === lv.pianta);
   if (!fl) throw new Error('manca la pianta ' + lv.pianta);
   const g = fl.p.geo;
+  const inf = Inferriate.applica(piano, g);
   piani[piano] = {
     nome: lv.nome, quota: QUOTA[piano], pianta: lv.pianta,
-    muri: g.walls,          // [x, y, w, h]
-    aperture: g.ops,        // { ax:'h'|'v', c, a, b, k, t, h, s, sec } — vedi gioco/ARCHITETTURA.md
+    muri: inf.walls,        // [x, y, w, h]
+    aperture: inf.ops,      // { ax:'h'|'v', c, a, b, k, t, h, s, sec, f, alta } — vedi gioco/ARCHITETTURA.md
     arredi: g.furn,         // [x, y, w, h, classe]
     cerchi: g.circ,         // [x, y, r, classe]
     zone: g.zones,          // [x, y, w, h, classe]

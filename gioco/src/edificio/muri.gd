@@ -153,6 +153,9 @@ static func _apertura(ctx: C, piano: String, i: int, o: Dictionary) -> void:
 	var vano := Rect2(a, c - t / 2, b - a, t) if o["ax"] == "h" else Rect2(c - t / 2, a, t, b - a)
 	match k:
 		"w":
+			if o.get("f", "") == "inferriata":
+				_inferriata(ctx, piano, tf, vano, bool(o.get("alta", false)))
+				return
 			var tipo := _tipo_finestra(ctx, piano, tf)
 			var dati: Array = FINESTRE[tipo]
 			_blocco(ctx, piano, vano, q, q + dati[0])
@@ -705,3 +708,84 @@ static func angolo_braccio(theta: float) -> float:
 	var sy := 0.10 * sin(theta) - 0.035 * cos(theta)
 	var phi := asin(clampf((-0.0425 - sy) / 0.30, -1.0, 1.0))
 	return phi - theta
+
+
+# =====================================================================================================================
+# Le inferriate sui corridoi (strumenti/inferriate.js, ARCHITETTURA.md «Le inferriate sui corridoi»): le aperture «w»
+# con f = "inferriata". Sbarre senza vetro, nello stile della grata del posto agente (A29) e dei cancelli: telaio e
+# sbarre tonde di ferro scuro, due piatti orizzontali, un davanzale d'acciaio dalle due parti. È geometria generata,
+# fusa nella mesh del piano come i muri (nessuna mesh in più); i muri sotto e sopra sono blocchi come gli altri, con il
+# loro occlusore. La collisione ferma i corpi e la telecamera del giocatore, non lo sguardo (STRATI_RADI).
+# =====================================================================================================================
+
+const _Mondo = preload("res://src/nucleo/mondo.gd")
+const DAVANZALE_INFERRIATA := 0.75      # da terra; la cima è quella delle porte (ALTO_PORTA)
+const PERSONA_PIU_ALTA := 1.88          # m, il modello di persona più alto, prima di Mondo.SCALA_PERSONE
+const INFERRIATA_PROFILO := 0.06        # larghezza di montanti e traversi del telaio
+const INFERRIATA_PASSO := 0.11          # da una sbarra all'altra (come A29)
+const INFERRIATA_RAGGIO := 0.016        # sbarre tonde (come A29 e A5)
+const INFERRIATA_LATI := 8              # lati della sezione di una sbarra
+const INFERRIATA_DAVANZALE := Vector2(0.08, 0.032)   # davanzale d'acciaio, dalle due parti: sporgenza, spessore
+
+
+## Davanzale e cima (da terra) di un'inferriata sul corridoio. Quella normale va da DAVANZALE_INFERRIATA alla cima
+## delle porte (ALTO_PORTA): chi passa vede dentro comodamente. Quella «alta» (docce, spogliatoio) comincia sopra la
+## testa della persona più alta (Mondo.SCALA_PERSONE), così non si vede dentro: entrano solo luce e aria.
+static func quote_inferriata(alta: bool) -> Vector2:
+	if not alta:
+		return Vector2(DAVANZALE_INFERRIATA, ALTO_PORTA)
+	var dav := maxf(ALTO_PORTA - 0.45, PERSONA_PIU_ALTA * _Mondo.SCALA_PERSONE + 0.15)
+	return Vector2(dav, maxf(ALTO_PORTA, dav + 0.3))
+
+
+static func _inferriata(ctx: C, piano: String, tf: Dictionary, vano: Rect2, alta: bool) -> void:
+	var q := ctx.quota(piano)
+	var hm := H_TORRINO if piano == "t" else C.H_MURO
+	var quote := quote_inferriata(alta)
+	var y0 := quote.x
+	var y1 := quote.y
+	_blocco(ctx, piano, vano, q, q + y0)
+	_blocco(ctx, piano, vano, q + y1, q + hm)
+	var centro: Vector2 = tf["centro"]
+	var u: Vector3 = tf["u"]
+	var n: Vector3 = tf["n"]
+	var w: float = tf["w"]
+	var o := Vector3(centro.x, q, centro.y)
+	var f := ctx.fusore(piano)
+	var scuro := T.mat("ferro_scuro")
+	var medio := T.mat("ferro_medio")
+	var p := INFERRIATA_PROFILO
+	var ym := float(tf["t"]) * 0.5 + 0.01      # il telaio sporge di un centimetro dalle facce del muro
+	var hw := w * 0.5
+	# una scatola nel riferimento del vano: lungo il muro (u), da terra, attraverso il muro (n)
+	var scatola := func(u0: float, z0: float, n0: float, u1: float, z1: float, n1: float, m: Material) -> void:
+		f.scatola(o + u * u0 + n * n0 + Vector3.UP * z0, o + u * u1 + n * n1 + Vector3.UP * z1, m)
+	scatola.call(-hw, y0, -ym, -hw + p, y1, ym, scuro)              # montanti
+	scatola.call(hw - p, y0, -ym, hw, y1, ym, scuro)
+	scatola.call(-hw + p, y0, -ym, hw - p, y0 + p, ym, scuro)       # traversi
+	scatola.call(-hw + p, y1 - p, -ym, hw - p, y1, ym, scuro)
+	var dz := INFERRIATA_DAVANZALE
+	for s: float in [-1.0, 1.0]:
+		scatola.call(-hw - 0.03, y0 - 0.02, s * ym, hw + 0.03, y0 - 0.02 + dz.y, s * (ym + dz.x), medio)
+	var luce := w - 2.0 * p
+	var nb := maxi(2, roundi(luce / INFERRIATA_PASSO))
+	for k in nb:
+		_sbarra(f, o + u * (-hw + p + luce * (k + 0.5) / nb), y0 + p - 0.01, y1 - p + 0.01, scuro)
+	if y1 - y0 > 0.8:
+		for z: float in [y0 + (y1 - y0) / 3.0, y0 + (y1 - y0) * 2.0 / 3.0]:
+			scatola.call(-hw + p, z - 0.022, -0.026, hw - p, z + 0.022, 0.026, scuro)    # piatti
+	ctx.solido(piano, "finestra", Vector3(centro.x, q + (y0 + y1) * 0.5, centro.y), _misure(tf, y1 - y0), Basis.IDENTITY, C.STRATI_RADI)
+
+
+## Una sbarra tonda verticale (prisma di INFERRIATA_LATI lati, senza tappi: le teste stanno nei traversi) con l'asse
+## sul punto `base` (a terra), da `y0` a `y1` sopra.
+static func _sbarra(f: RefCounted, base: Vector3, y0: float, y1: float, m: Material) -> void:
+	var r := INFERRIATA_RAGGIO
+	for i in INFERRIATA_LATI:
+		var a0 := TAU * i / INFERRIATA_LATI
+		var a1 := TAU * (i + 1) / INFERRIATA_LATI
+		var d0 := Vector3(cos(a0), 0, sin(a0)) * r
+		var d1 := Vector3(cos(a1), 0, sin(a1)) * r
+		var am := (a0 + a1) * 0.5
+		f.call("quad", base + d0 + Vector3.UP * y0, base + d1 + Vector3.UP * y0, base + d1 + Vector3.UP * y1,
+			base + d0 + Vector3.UP * y1, Vector3(cos(am), 0, sin(am)), m)
