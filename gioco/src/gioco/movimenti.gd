@@ -44,6 +44,7 @@ const ANIM_SCALA := 1.4              # velocità dell'animazione mentre sale (0,
 const VELOCITA_SPINTA := 1.0         # m/s spingendo un carrello
 const GIRO_SPINTA := 1.4             # rad/s
 const SOTTO_BOTOLA := 1.85 * Giocatore.STATURA   # m fra i piedi e la botola chiusa, in cima ai pioli: la testa ci sta sotto
+const K: float = preload("res://src/nucleo/mondo.gd").SCALA_ALTEZZE   # le altezze degli arredi (dove si prende un carrello)
 const SPINGIBILI := ["lavanderia_carrello_1", "lavanderia_carrello_2", "lavanderia_carrello_3", "scivolo_carrello_arrivo",
 	"scivolo_carrello_2", "biancheria_carrello_1", "biancheria_carrello_2"]
 
@@ -642,7 +643,7 @@ func _registra_scala(s: Dictionary) -> void:
 	var id := String(s["id"])
 	var n: Vector3 = s["normale"]
 	Gioco.interazioni.aggiungi("scala:%s:basso" % id, {
-		"punto": (s["basso"] as Vector3) + Vector3.UP * 1.0 + n * 0.05, "nome": "Scala a pioli", "vista": false,
+		"punto": (s["basso"] as Vector3) + Vector3.UP * (1.0 * K) + n * 0.05, "nome": "Scala a pioli", "vista": false,
 		"raggio": 1.3, "evidenzia": false,
 		"visibile": func(chi: String) -> bool: return movimento(chi).is_empty(),
 		"azioni": [{"testo": "Sali la scala a pioli", "anim": "", "fai": func(chi: String) -> void: _esito(chi, sali_scala(chi, id, false))}],
@@ -687,7 +688,7 @@ func spingibile(arredo: String) -> void:
 	if cont != "":
 		Gioco.interazioni.togli("cont:" + cont)      # lo sostituisce questo
 	Gioco.interazioni.aggiungi("carrello:" + arredo, {
-		"arredo": arredo, "alza": 0.75, "priorita": 0,
+		"arredo": arredo, "alza": 0.75 * K, "priorita": 0,
 		"nome": func() -> String: return Gioco.oggetti.nome_contenitore(cont) if cont != "" else "Carrello",
 		"evidenzia": func() -> Node3D: return Gioco.arredi().trova(arredo),
 		"azioni": [azione.call(0), azione.call(1)],
@@ -714,7 +715,7 @@ func _operazioni_carrello(chi: String, arredo: String, cont: String) -> Array:
 		if spinto_da(arredo) == "":
 			ops.append({"testo": "Spingi il carrello", "fai": func() -> void: _esito(chi, spingi(chi, arredo))})
 		ops.append({"testo": "Nasconditi nel carrello",
-			"fai": func() -> void: aggancia(chi, {"arredo": arredo, "alza": [0.0, 0.35, 0.0]}, "accovacciato", true)})
+			"fai": func() -> void: aggancia(chi, {"arredo": arredo, "alza": [0.0, 0.35 * K, 0.0]}, "accovacciato", true)})
 	return ops
 
 

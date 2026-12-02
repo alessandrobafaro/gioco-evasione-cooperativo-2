@@ -77,7 +77,7 @@ const FERRO := ["piede_di_porco", "fermaporta", "chiavi_tecnico"]
 const OGGETTI_TACCUINO := ["piede_di_porco", "lenzuola_sporche", "fermaporta", "chiavi_tecnico", "lassativo"]
 const PRANZI := ["pranzo_ragu", "pranzo_cotoletta", "pranzo_riso", "pranzo_tofu"]
 const PRANZO_PORTIERE := "pranzo_tofu"
-const LETTINO := Vector3(44.55, 0.66, 13.55)          # x, quota, y del ferito steso sul lettino
+const LETTINO := Vector3(44.55, 0.66 * preload("res://src/nucleo/mondo.gd").SCALA_ALTEZZE, 13.55)   # x, quota, y del ferito steso sul lettino
 const ACCANTO_LETTINO := Vector2(45.35, 13.6)
 const FUORI_INFERMERIA := Vector2(42.2, 17.2)
 const BORSA := Vector2(9.3, 2.05)
@@ -901,7 +901,7 @@ func buttati(chi: String) -> void:
 		return
 	_cadute[chi] = true            # se fa rumore si decide all'arrivo (_su_movimento_finito)
 	var carrello: Node3D = Gioco.arredi().trova("scivolo_carrello_arrivo")
-	var giu: Vector3 = carrello.global_position + Vector3.UP * 0.45 if carrello else e.punto("carrello_scivolo")
+	var giu: Vector3 = carrello.global_position + Vector3.UP * (0.45 * Mondo.SCALA_ALTEZZE) if carrello else e.punto("carrello_scivolo")
 	Gioco.movimenti.porta_lungo(chi, [e.punto("scivolo_bocca_pt"), e.punto("scivolo_dentro_pt"), e.punto("scivolo_arrivo") + Vector3.UP * 0.6, giu],
 		1.6, "cade", "accovacciato")
 
@@ -912,7 +912,7 @@ func _su_movimento_finito(p: String, tipo: String) -> void:
 		# prima (cadono in 1,2 s, una persona in 1,6 s) sono già lì
 		var rumore := not _morbido_nel_carrello()
 		_cadute.erase(p)
-		Gioco.movimenti.aggancia(p, {"arredo": "scivolo_carrello_arrivo", "alza": [0.0, 0.35, 0.0]}, "accovacciato", true)
+		Gioco.movimenti.aggancia(p, {"arredo": "scivolo_carrello_arrivo", "alza": [0.0, 0.35 * Mondo.SCALA_ALTEZZE, 0.0]}, "accovacciato", true)
 		if rumore:
 			_msg("%s cade nel carrello sotto lo scivolo con un tonfo: senza niente di morbido si è sentito." % p, "", "avviso")
 			_isolamento_al_carrello()

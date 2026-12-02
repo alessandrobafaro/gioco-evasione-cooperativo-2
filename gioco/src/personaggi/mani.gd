@@ -1,10 +1,11 @@
 extends SkeletonModifier3D
 ## Mani — le pose che toccano una cosa del mondo (il banco di «lavora_in_piedi», il manico del carrello di «spingi»)
-## sono fatte per il personaggio di riferimento, alto 1,75 m. Con la statura delle persone (Mondo.SCALA_PERSONE) i
-## corpi sono più piccoli, i banchi e i carrelli no: le mani resterebbero più in basso e più indietro, dentro il piano
-## del banco o sotto il manico. Questo modificatore dello scheletro mette i polsi dove li mette il riferimento: la
-## posizione animata (nello spazio dello scheletro, con l'origine fra i piedi) moltiplicata per 1 / scala_mondo(); le
-## braccia si piegano di conseguenza (cinematica inversa a due ossa, spalla–gomito–polso, con il gomito nel piano dove
+## sono fatte per il personaggio di riferimento, alto 1,75 m, con banchi e carrelli a misura vera. Con la statura delle
+## persone (Mondo.SCALA_PERSONE) i corpi sono più piccoli; banchi e carrelli sono alti Mondo.SCALA_ALTEZZE volte il
+## vero ma stanno dove stavano (le piante non cambiano): le mani resterebbero un poco più in basso e più indietro,
+## dentro il piano del banco o sotto il manico. Questo modificatore dello scheletro mette i polsi dove li mette il
+## riferimento: la posizione animata (nello spazio dello scheletro, con l'origine fra i piedi) moltiplicata per
+## 1 / scala_mondo() in orizzontale e per SCALA_ALTEZZE / scala_mondo() in altezza; le braccia si piegano di conseguenza (cinematica inversa a due ossa, spalla–gomito–polso, con il gomito nel piano dove
 ## l'animazione lo teneva). La mano resta girata come sull'avambraccio; quello che c'è in mano la segue.
 ## Lo accende Personaggio nelle pose di POSE; si accende e si spegne in SFUMATURA secondi (influence).
 
@@ -12,8 +13,10 @@ const POSE: Array[String] = ["lavora_in_piedi", "spingi", "spingi_fermo"]
 const BRACCIA := [["RightUpperArm", "RightLowerArm", "RightHand"], ["LeftUpperArm", "LeftLowerArm", "LeftHand"]]
 const SFUMATURA := 0.25
 
-## Di quanto allontanare i polsi dai piedi: 1 / Personaggio.scala_mondo().
+## Di quanto allontanare i polsi dai piedi, in orizzontale: 1 / Personaggio.scala_mondo().
 var fattore := 1.0
+## E in altezza: Mondo.SCALA_ALTEZZE / Personaggio.scala_mondo().
+var fattore_alto := 1.0
 ## Se la posa che suona adesso ne ha bisogno.
 var voluto := false
 
@@ -29,7 +32,7 @@ func _init() -> void:
 
 ## La posa `nome` (un'animazione di Personaggio) comincia: si accende se serve.
 func per_posa(nome: String) -> void:
-	voluto = nome in POSE and absf(fattore - 1.0) > 0.01
+	voluto = nome in POSE and (absf(fattore - 1.0) > 0.01 or absf(fattore_alto - 1.0) > 0.01)
 	if voluto:
 		active = true
 
@@ -52,7 +55,7 @@ func _process_modification_with_delta(delta: float) -> void:
 				_ossa.append(i)
 	for o in _ossa:
 		var polso := sk.get_bone_global_pose(o[2]).origin
-		_piega(sk, o[0], o[1], o[2], polso * fattore)
+		_piega(sk, o[0], o[1], o[2], Vector3(polso.x * fattore, polso.y * fattore_alto, polso.z * fattore))
 
 
 ## Cinematica inversa a due ossa: ruota spalla e gomito (archi più corti, senza torcere) perché il polso vada in

@@ -3,8 +3,12 @@ extends Node3D
 ## oggetto che sta in un posto che si vede (a terra, su un arredo, sotto una porta, in mano a un giocatore o a una
 ## persona, dentro un contenitore che mostra il contenuto), le parti degli arredi che fanno le veci di un oggetto
 ## (il piede di porco sul pannello, il mazzo nella borsa) e le parti mobili dei contenitori (sportelli, porte).
+## Misura: ogni oggetto è grande Mondo.SCALA_ALTEZZE volte il suo modello, come gli arredi e come in mano
+## (Personaggio.mano() ha già quella scala): appoggiato su un arredo scalato in altezza, la sua scala compensa quella
+## dell'arredo (_a_misura); i posti dei contenitori, nel riferimento del modello, seguono da sé i piani scalati.
 
 const DURATA_APERTURA := 0.5
+const K: float = preload("res://src/nucleo/mondo.gd").SCALA_ALTEZZE
 
 var sistema: Node                    # oggetti.gd
 
@@ -115,7 +119,7 @@ func punto_contenitore(c: String) -> Vector3:
 		return rif.global_transform * _locale(c, Vector3(float(a[0]), float(a[1]), float(a[2])))
 	if _segnaposto.has(c):
 		return rif.global_position
-	return rif.global_position + Vector3.UP * 0.8
+	return rif.global_position + Vector3.UP * (0.8 * K)
 
 
 ## Un punto nel riferimento del modello di un contenitore, come sta davvero (con la X girata se l'arredo è specchiato).
@@ -150,7 +154,7 @@ func nodo(id: String) -> Node3D:
 func posizione(id: String) -> Vector3:
 	var n := nodo(id)
 	if n:
-		return n.global_position + Vector3.UP * 0.12
+		return n.global_position + Vector3.UP * (0.12 * K)
 	return Vector3.INF
 
 
@@ -171,6 +175,7 @@ func aggiorna(id: String, prima: Dictionary) -> void:
 			var n := _crea(id, tipo, "a_terra")
 			add_child(n)
 			n.global_transform = Transform3D(Basis(Vector3.UP, float(p.get("rot", 0.0))), p.get("pos", Vector3.ZERO) as Vector3)
+			_a_misura(n)
 		"arredo":
 			var ar: Node3D = Gioco.arredi().trova(String(p.get("arredo", ""))) if Gioco.arredi() else null
 			if ar:
@@ -182,12 +187,14 @@ func aggiorna(id: String, prima: Dictionary) -> void:
 				if _arredo_specchiato(String(p.get("arredo", ""))):
 					q.x = -q.x
 				n.transform = Transform3D(Basis(Vector3.UP, deg_to_rad(float(p.get("rot", 0.0)))), q)
+				_a_misura(n)
 		"porta":
 			var porta: Porta = Gioco.edificio().porta(String(p.get("porta", ""))) if Gioco.edificio() else null
 			if porta:
 				var n := _crea(id, tipo, "a_terra")
 				porta.add_child(n)
 				n.transform = _sotto_porta(porta)
+				_a_misura(n)
 		"mano":
 			var chi := String(p.get("chi", ""))
 			var g := Gioco.giocatore(chi)
@@ -262,6 +269,7 @@ func _disponi(c: String) -> void:
 		rif.add_child(n)
 		var a: Array = posti[k % posti.size()] if not posti.is_empty() else [0, 0.5, 0]
 		n.position = _locale(c, Vector3(float(a[0]), float(a[1]) + 0.02 * int(k / maxi(posti.size(), 1)), float(a[2])))
+		_a_misura(n)
 		k += 1
 	if rif:
 		for tipo in parti:
@@ -334,6 +342,18 @@ func _modello(file: String, nome_nodo: String) -> Node3D:
 		_proto[chiave] = proto
 	var p: Node3D = _proto[chiave]
 	return p.duplicate() as Node3D if p else null
+
+
+## La scala di `n` perché nel mondo sia grande K volte il suo modello, qualunque sia la scala di chi lo porta (un arredo
+## scalato solo in altezza, uno uniforme, una porta, la borsa in mano). Chi lo porta ha la X e la Z con la stessa scala,
+## così una rotazione attorno a Y resta una rotazione.
+func _a_misura(n: Node3D) -> void:
+	var s := Vector3.ONE
+	var x: Node = n.get_parent()
+	while x is Node3D:
+		s *= (x as Node3D).transform.basis.get_scale()
+		x = x.get_parent()
+	n.scale = Vector3(K / maxf(s.x, 0.001), K / maxf(s.y, 0.001), K / maxf(s.z, 0.001))
 
 
 func _segnaposto_modello() -> Node3D:

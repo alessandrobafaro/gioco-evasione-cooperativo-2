@@ -66,13 +66,15 @@ static func _strada(ctx: C) -> void:
 	while x < x1 - 3.0:
 		f.quad(Vector3(x, Q_STRADA + 0.004, mz - 0.06), Vector3(x + 3.0, Q_STRADA + 0.004, mz - 0.06), Vector3(x + 3.0, Q_STRADA + 0.004, mz + 0.06), Vector3(x, Q_STRADA + 0.004, mz + 0.06), Vector3.UP, T.mat("intonaco"))
 		x += 6.0
-	# lampioni sul marciapiede davanti al carcere (braccio verso la strada) e qualche cartello
+	# lampioni sul marciapiede davanti al carcere (braccio verso la strada) e qualche cartello: oggetti liberi, alti come
+	# i veri per la scala delle altezze (C.K, uniforme)
+	var k := Basis.IDENTITY.scaled(Vector3.ONE * C.K)
 	for lx in [-8.0, 8.0, 24.0, 40.0, 58.0, 74.0]:
-		ctx.fondi("esterno", "H5-strada", "H5_Lampione", Transform3D(Basis.IDENTITY, Vector3(lx, 0, MARCIAPIEDE.y - 0.35)))
-		ctx.solido_da("esterno", "esterno", Vector3(lx - 0.12, 0, MARCIAPIEDE.y - 0.47), Vector3(lx + 0.12, 6.5, MARCIAPIEDE.y - 0.23), C.STRATI_RADI)
-	ctx.fondi("esterno", "H5-strada", "H5_Divieto", Transform3D(Basis.IDENTITY, Vector3(44.5, 0, MARCIAPIEDE.y - 0.3)))
-	ctx.fondi("esterno", "H5-strada", "H5_SensoUnico", Transform3D(Basis.IDENTITY, Vector3(12.0, 0, MARCIAPIEDE.y - 0.3)))
-	ctx.fondi("esterno", "H5-strada", "H5_Pericolo", Transform3D(_base(Vector3(0, 0, -1)), Vector3(30.0, 0, MARCIAPIEDE_2.x + 0.3)))
+		ctx.fondi("esterno", "H5-strada", "H5_Lampione", Transform3D(k, Vector3(lx, 0, MARCIAPIEDE.y - 0.35)))
+		ctx.solido_da("esterno", "esterno", Vector3(lx - 0.12, 0, MARCIAPIEDE.y - 0.47), Vector3(lx + 0.12, 6.5 * C.K, MARCIAPIEDE.y - 0.23), C.STRATI_RADI)
+	ctx.fondi("esterno", "H5-strada", "H5_Divieto", Transform3D(k, Vector3(44.5, 0, MARCIAPIEDE.y - 0.3)))
+	ctx.fondi("esterno", "H5-strada", "H5_SensoUnico", Transform3D(k, Vector3(12.0, 0, MARCIAPIEDE.y - 0.3)))
+	ctx.fondi("esterno", "H5-strada", "H5_Pericolo", Transform3D(_base(Vector3(0, 0, -1)).scaled(Vector3.ONE * C.K), Vector3(30.0, 0, MARCIAPIEDE_2.x + 0.3)))
 	# chi esce dal portone ed è sulla strada: Edificio.giocatore_in_strada
 	var area := Area3D.new()
 	area.name = "Strada"
@@ -100,18 +102,21 @@ static func _cortile(ctx: C) -> void:
 	# campo da calcetto: fondo verde, righe H6, porte H1 con il filo dei pali sulle linee di fondo (x = 19 e 35)
 	f.quad(Vector3(19, 0.002, 16.5), Vector3(35, 0.002, 16.5), Vector3(35, 0.002, 26.5), Vector3(19, 0.002, 26.5), Vector3.UP, T.mat("campo_verde"))
 	ctx.fondi("pt", "H6-cortile-campo", "H6_Righe", Transform3D(Basis.IDENTITY, Vector3(27, 0.003, 21.5)))
-	ctx.fondi("pt", "H1-cortile", "H1_Porta", Transform3D(_base(Vector3(1, 0, 0)), Vector3(18.55, 0, 21.5)))
-	ctx.fondi("pt", "H1-cortile", "H1_Porta", Transform3D(_base(Vector3(-1, 0, 0)), Vector3(35.45, 0, 21.5)))
+	# porte, tettoia, fontanella e sbarra: alte come le vere per la scala delle altezze (C.K; le porte, la fontanella e
+	# la sbarra uniformi, la tettoia con la panca solo in altezza)
+	var k := Vector3.ONE * C.K
+	ctx.fondi("pt", "H1-cortile", "H1_Porta", Transform3D(_base(Vector3(1, 0, 0)).scaled(k), Vector3(18.55, 0, 21.5)))
+	ctx.fondi("pt", "H1-cortile", "H1_Porta", Transform3D(_base(Vector3(-1, 0, 0)).scaled(k), Vector3(35.45, 0, 21.5)))
 	for gx in [18.1, 35.9]:
-		ctx.solido("pt", "esterno", Vector3(gx, 1.0, 21.5), Vector3(0.9, 2.0, 3.2), Basis.IDENTITY, C.STRATI_RADI)
+		ctx.solido("pt", "esterno", Vector3(gx, 1.0 * C.K, 21.5), Vector3(0.9 * C.K, 2.0 * C.K, 3.2 * C.K), Basis.IDENTITY, C.STRATI_RADI)
 	# tettoia con la panca (sul fondo, verso il muro sud), fontanella, sbarra per le trazioni
-	ctx.fondi("pt", "H1-cortile", "H1_Tettoia", Transform3D(_base(Vector3(0, 0, -1)), Vector3(17.0, 0, 30.8)))
-	ctx.solido("pt", "esterno", Vector3(17.0, 0.25, 32.6), Vector3(4.4, 0.5, 0.5))
-	ctx.fondi("pt", "H1-cortile", "H1_Fontanella", Transform3D(Basis.IDENTITY, Vector3(34.0, 0, 33.4)))
-	ctx.solido("pt", "esterno", Vector3(34.0, 0.5, 33.4), Vector3(0.6, 1.0, 0.6))
-	ctx.fondi("pt", "H6-cortile-campo", "H6_Sbarra", Transform3D(Basis.IDENTITY, Vector3(36.8, 0, 32.6)))
+	ctx.fondi("pt", "H1-cortile", "H1_Tettoia", Transform3D(_base(Vector3(0, 0, -1)).scaled(Vector3(1, C.K, 1)), Vector3(17.0, 0, 30.8)))
+	ctx.solido("pt", "esterno", Vector3(17.0, 0.25 * C.K, 32.6), Vector3(4.4, 0.5 * C.K, 0.5))
+	ctx.fondi("pt", "H1-cortile", "H1_Fontanella", Transform3D(Basis.IDENTITY.scaled(k), Vector3(34.0, 0, 33.4)))
+	ctx.solido("pt", "esterno", Vector3(34.0, 0.5 * C.K, 33.4), Vector3(0.6 * C.K, 1.0 * C.K, 0.6 * C.K))
+	ctx.fondi("pt", "H6-cortile-campo", "H6_Sbarra", Transform3D(Basis.IDENTITY.scaled(k), Vector3(36.8, 0, 32.6)))
 	for px in [35.8, 37.8, 38.8]:
-		ctx.solido("pt", "esterno", Vector3(px, 1.1, 32.6), Vector3(0.12, 2.2, 0.12), Basis.IDENTITY, C.STRATI_RADI)
+		ctx.solido("pt", "esterno", Vector3(36.8 + (px - 36.8) * C.K, 1.1 * C.K, 32.6), Vector3(0.12, 2.2 * C.K, 0.12), Basis.IDENTITY, C.STRATI_RADI)
 
 
 static func _tetto_basso(ctx: C) -> void:
@@ -121,13 +126,13 @@ static func _tetto_basso(ctx: C) -> void:
 	var z1 := 33.85
 	var n := 6
 	var passo := (z1 - z0) / n
-	var b := Basis(Vector3(0, 0, 1) * (passo / 4.0), Vector3.UP, Vector3(-1, 0, 0))
+	var b := Basis(Vector3(0, 0, 1) * (passo / 4.0), Vector3.UP * C.K, Vector3(-1, 0, 0))     # alto come un parapetto vero (C.K)
 	for k in n:
 		ctx.fondi("p1", "A24-muro-cinta", "A24_Parapetto", Transform3D(b, Vector3(13.0, y, z0 + passo * (k + 0.5))))
-	ctx.solido_da("p1", "esterno", Vector3(12.875, y, z0), Vector3(13.125, y + 1.1, z1))
+	ctx.solido_da("p1", "esterno", Vector3(12.875, y, z0), Vector3(13.125, y + 1.1 * C.K, z1))
 	var zp := 13.0
 	while zp < 34.0:
-		ctx.fondi("p1", "A24-muro-cinta", "A24_PaloRete", Transform3D(Basis.IDENTITY, Vector3(13.0, y + 1.1, zp)))
+		ctx.fondi("p1", "A24-muro-cinta", "A24_PaloRete", Transform3D(Basis.IDENTITY, Vector3(13.0, y + 1.1 * C.K, zp)))
 		zp += 2.0
 	# lucernari della mensa (piccoli, girati: la luce lunga 3 m sta lungo y) e della baia (grande)
 	var giro := _base(Vector3(1, 0, 0))

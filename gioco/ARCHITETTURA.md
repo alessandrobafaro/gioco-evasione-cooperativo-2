@@ -22,12 +22,14 @@ modifica a piante, routine o modelli. `node strumenti/routine/prova.js` deve con
   `"p1"` primo piano, `"t"` tetti. Direzioni in gradi: 0 est, 90 sud, 180 ovest, 270 nord. Sono quelle delle piante e
   delle routine, e sono quelle che si usano nei dati e nella simulazione.
 - **In Godot**: `X = x`, `Z = y`, `Y` = quota. Pavimenti a −3,5 / 0 / +3,5 / +7,0 m. Il tetto basso dell'Ala B
-  (zona `roof-lo` della pianta `p1`) è all'aperto alla quota del primo piano. Scala **1:1**: niente ingrandimenti.
-  Fanno eccezione le **persone**, tutte rimpicciolite dello stesso fattore `Mondo.SCALA_PERSONE` (vedi «La statura
-  delle persone»).
+  (zona `roof-lo` della pianta `p1`) è all'aperto alla quota del primo piano. Le **piante** sono in scala **1:1**
+  (stanze, muri, posizioni e ingombri degli arredi, punti della simulazione), e così le quote dei piani, dei solai,
+  delle scale e dei soffitti. Le **persone** sono rimpicciolite dello stesso fattore `Mondo.SCALA_PERSONE`, e quello che
+  si misura in altezza nell'ambiente (porte, finestre, arredi, oggetti…) di `Mondo.SCALA_ALTEZZE` (vedi «La statura
+  delle persone e le proporzioni»).
 - Le conversioni stanno nell'autoload **`Mondo`** (`src/nucleo/mondo.gd`): `a_mondo(piano, x, y)`, `a_pianta(v3)`,
   `piano_di(quota)`, `rot_y(gradi)`, `stanza(piano, x, y)`, `pianta(piano)`, e le costanti (`QUOTA`, `ALTEZZA_MURO`,
-  `SCALA_PERSONE`, gli strati di collisione `STRATO_*`).
+  `SCALA_PERSONE`, `SCALA_ALTEZZE`, gli strati di collisione `STRATO_*`).
 - **Modelli**: fatti in Blender con il davanti verso −Y e Z in alto; nel `.glb` importato da Godot il davanti è
   **+Z** e l'alto è +Y. L'origine è a terra al centro dell'ingombro (oggetti a muro: sul muro). Vedi `asset/blender/STILE.md`.
   Un nodo di gioco ha invece il davanti verso **−Z** (convenzione di Godot): chi istanzia un modello lo gira di conseguenza.
@@ -229,7 +231,7 @@ Si rifà con `python3 asset/blender/esporta_personaggi.py`.
 const ASPETTI, ANIMAZIONI, AZIONI, VELOCITA_A_TERRA, SCALA_PERSONE, SEDILE, POSE_SEDUTE, POSE_SDRAIATE
 signal animazione_finita(nome)
 func imposta_aspetto(nome);  func imposta_animazione(nome, velocita := 1.0);  func imposta_andatura(nome, m_al_s)
-func mano() -> Node3D        # +Y verso il pollice, −Z verso la punta delle dita; scala 1 nel mondo
+func mano() -> Node3D        # +Y verso il pollice, −Z verso la punta delle dita; nel mondo ha la scala SCALA_ALTEZZE
 func punto_portato() -> Node3D;  func altezza() -> float   # altezza nel mondo (misura del modello × SCALA_PERSONE)
 func scala() -> float        # scala delle animazioni (motion_scale);  scala_mondo() = scala() × SCALA_PERSONE
 func alzata_per(posa, quota) -> float   # di quanto alzare il nodo per stare su un sedile / un materasso a `quota`
@@ -237,8 +239,8 @@ func alzata_per(posa, quota) -> float   # di quanto alzare il nodo per stare su 
 
 Il figlio «Modello» ha la scala `SCALA_PERSONE` (il nodo resta a 1: chi lo mette a posto con `global_transform` non
 tocca la statura). Il modificatore dello scheletro `src/personaggi/mani.gd` porta i polsi delle pose che toccano il
-mondo (`lavora_in_piedi`, `spingi`, `spingi_fermo`) dove li mette il personaggio di riferimento da 1,75 m: sul banco,
-sul manico del carrello.
+mondo (`lavora_in_piedi`, `spingi`, `spingi_fermo`) dove li mette il personaggio di riferimento da 1,75 m, con banchi e
+carrelli alti `SCALA_ALTEZZE` volte il vero e fermi dove stavano in pianta: sul banco, sul manico del carrello.
 
 Aspetti: `M1_<Rosso|Giallo|Azzurro|Verde>_<Propri|Lavorante|Cuoco|Agente|Medico>` (i quattro giocabili), `M2_Agente`,
 `M3_<CapoDArte|Direttore|Impiegato|Medico|Tecnico|Tecnico_SenzaBorsa|Visitatrice>`, `M4_Detenuto_01..12`,
@@ -322,7 +324,9 @@ Le persone della simulazione aprono da sole le porte davanti a cui camminano (so
   `test/collaudo/copioni/foto_inferriate.gd` (`foto/inferriate_*.png`).
 - La statura delle persone: `test/personaggi/prova_statura.tscn` (altezze, capsula, occhi, telecamera, passaggio
   sotto 1,1 m, seduti, sdraiati, al banco), foto `test/personaggi/foto_statura.tscn` e il copione
-  `test/collaudo/copioni/foto_statura.gd`.
+  `test/collaudo/copioni/foto_statura.gd`. Le proporzioni dell'ambiente: `test/proporzioni/prova_proporzioni.tscn`, la
+  tabella `test/proporzioni/misura_proporzioni.tscn`, le foto `test/proporzioni/foto_proporzioni.tscn` (vedi «La
+  statura delle persone e le proporzioni»).
 - Il collaudo (`test/collaudo/`): `prova_a_piedi.tscn` fa la via intera SENZA spostamenti di colpo (i personaggi
   partono dalla sala comune e camminano con i tasti, `piedi.gd`; il tempo si accelera solo nelle attese), stampa la
   tabella dei passi con i tempi a piedi e fallisce se c'è anche un solo richiamo o allarme;
@@ -361,9 +365,11 @@ qualcuno attraverso le sbarre ne è visto.
   controlli) e le prove della via 1 (sotto). Dove metterle: niente arredi alti, porte (telaio e anta aperta),
   telecamere davanti; almeno 0,8 m dal punto della bocchetta dell'aria che `soffitti.gd` mette sul muro sul corridoio
   (così resta dov'era); e dove non scopre un passo della via (vedi `REGOLE.md`, «Le inferriate e la via»).
-- **Quote** (`Muri.quote_inferriata(alta)`): davanzale a `DAVANZALE_INFERRIATA` (0,75 m), cima alla cima delle porte
-  (`ALTO_PORTA`): le persone, alte 1,36–1,54 m, guardano dentro comode. Quella alta comincia sopra la testa della
-  persona più alta (`PERSONA_PIU_ALTA × Mondo.SCALA_PERSONE + 15 cm`, e non meno di `ALTO_PORTA − 0,45`).
+- **Quote** (`Muri.quote_inferriata(alta)`): davanzale a `DAVANZALE_INFERRIATA` (0,75 m veri × `C.K`, cioè 0,63 m),
+  cima alla cima delle porte (`ALTO_PORTA`, 1,84 m): le persone, alte 1,36–1,54 m, guardano dentro comode. Quella alta
+  comincia sopra la testa della persona più alta (`PERSONA_PIU_ALTA × Mondo.SCALA_PERSONE + 15 cm`, 1,69 m, e non meno
+  di `ALTO_PORTA − 0,45 × C.K`) ed è alta 30 cm. Il resto (telaio, sbarre, davanzale d'acciaio) è a misura vera, come
+  i ferri dei modelli delle porte, che si scalano solo in altezza.
 - **Geometria** (`muri.gd`, `_inferriata`): il muro sotto e sopra sono blocchi come gli altri (con le loro facce, le
   piastrelle o lo zoccolo, e i loro **occlusori**: nel vano no); telaio di ferro scuro largo quanto il muro più un
   centimetro per parte, sbarre tonde ogni 11 cm, due piatti orizzontali, un davanzale d'acciaio dalle due parti, come
@@ -390,21 +396,65 @@ qualcuno attraverso le sbarre ne è visto.
   uno della stanza che prima non si vedevano); griglie del cammino identiche a prima, quella della vista diversa solo nei
   vani; occlusori sotto e sopra, non nel vano; nessuna mesh in più; i soffitti come prima.
 
-## La statura delle persone
+## La statura delle persone e le proporzioni
 
-Edificio e arredi sono a misura vera (porte alte 2,18 m, sedili a 45 cm, tavoli a 75 cm, banchi a 88–90 cm); i modelli
-delle persone, fatti per 1,67–1,88 m con teste grandi e corpi larghi da cartone, ci stavano stretti. Tutte le persone
-(detenuti, agenti, personale, i quattro giocatori, uguali in rete) sono quindi rimpicciolite di un fattore unico:
-**`Mondo.SCALA_PERSONE`** (`src/nucleo/mondo.gd`, 0,82: le persone sono alte 1,36–1,54 m, cappelli esclusi). Per ritoccarlo basta cambiare
-quel numero (fra 0,75 e 0,90) e guardare `strumenti/foto.sh res://test/personaggi/foto_statura.tscn [-- --prefisso x_]`
-e il copione `test/collaudo/copioni/foto_statura.gd`; `test/personaggi/prova_statura.tscn` controlla che tutto torni.
-Ne derivano:
+I modelli delle persone sono da cartone: teste grandi, corpi larghi. Alla loro misura (1,67–1,88 m) ci stavano strette
+le stanze, i tavoli e gli sgabelli, fatti a misura vera; sono quindi tutte rimpicciolite di un fattore unico,
+**`Mondo.SCALA_PERSONE`** (`src/nucleo/mondo.gd`, 0,82: statura media 1,45 m, da 1,36 a 1,54, cappelli esclusi; larghe
+0,51 m alle spalle con le braccia, quanto una persona vera di 1,75). Così le piante vanno bene; ma in altezza porte,
+arredi e oggetti erano rimasti a misura vera, cioè grandi del 20% rispetto alle persone. Ora tutto quello che si misura
+in altezza nell'ambiente è **`Mondo.SCALA_ALTEZZE`** volte la misura vera: `SCALA_PERSONE × 1,03` (0,845; 1,03 è la
+statura media dei modelli, 1,77 m, su quella di riferimento delle animazioni, 1,75, più un poco perché il cuoco col
+cappello, 2,094 × 0,82 = 1,72 m, passi sotto le porte con 5 cm di margine). Così una porta è alta 1,2 volte una persona,
+un tavolo 0,44, un sedile 0,27, un lavandino 0,47, una ringhiera 0,64, come nella realtà.
 
-- **Aspetto** (`Personaggio`): la scala del modello; `altezza()`, `scala_mondo()`; la presa della mano e il punto del
-  «portato» a scala 1 (gli oggetti in mano restano della misura vera; la borsa del tecnico, che fa parte del modello,
-  si rimpicciolisce con lui). Le andature tengono la loro velocità a terra (`VELOCITA_A_TERRA`) con i passi più fitti:
-  il giocatore suona camminata, corsa e passo accovacciato alla sua velocità vera. Le mani sul banco e sul manico del
-  carrello: `mani.gd`.
+Restano **1:1**: le piante (stanze, muri, aperture, posizioni e ingombri degli arredi, griglie di cammino e di vista
+della simulazione, punti di seduta e di lavoro, percorsi, via di fuga), le quote dei piani e dei solai, le scale (alzate
+di 17,5 cm), i soffitti a 3,20 m netti con quello che ci pende (luci, ventole, condotti, telecamere: un locale alto 3,20
+per persone di 1,45 è come uno di 3,85 per una persona vera, cioè un carcere vecchio), il cunicolo, lo scivolo, le
+botole, la serranda della baia (per i furgoni). I controsoffitti degli uffici e dell'infermeria invece scendono a
+`3,0 × SCALA_ALTEZZE` (`soffitti.gd`, `H_CONTROSOFFITTO`).
+
+**Come si applica** (per ritoccare basta cambiare `SCALA_PERSONE`, fra 0,75 e 0,92: le altezze la seguono):
+
+- **Porte e vani** (`muri.gd`): `ALTO_PORTA`, `ALTO_PORTONE`, `ALTO_CANCELLO`, `ALTO_VARCO`, davanzali e cime di
+  `FINESTRE` e `VETRO`, `H_PARAPETTO`, la targhetta delle celle: misura vera × `C.K` (`costruttore.gd`, uguale a
+  `SCALA_ALTEZZE`); i modelli di porte, cancelli, inferriate e finestre hanno `scala_y = C.K` (la cancellata a tutta
+  altezza 1, la serranda 0,75 come prima, la porta del montacarichi 0,88 perché la sua luce vera è di 2,04 m).
+  Collisioni dei battenti, prese e architravi seguono `cima`. La porta più bassa ha la luce di 1,77 m.
+- **Pareti** (`costruttore.gd`): `ZOCCOLO` (la fascia verde, 1,20 × K) e `ALTO_PIASTRELLE` (2,00 × K).
+- **Ringhiere** (`scale.gd`): `ALTO_RINGHIERA` delle scale e `ALTO_RINGHIERA_BALLATOIO` (modelli A15 e collisioni) × K.
+  La scala aperta del blocco celle (A14) ha la ringhiera nel modello, insieme ai gradini: resta com'era.
+- **Arredi** (`arredi.gd`, tabella **`dati/proporzioni.json`**): ogni arredo ha la scala `(1, K, 1)` («solo_altezza»,
+  il modo di chi non è nominato: l'ingombro in pianta resta) oppure `(K, K, K)` («uniforme», attorno all'origine del
+  modello, a terra o sul muro: le forme tonde viste di fronte come l'oblò delle lavatrici, i lavabi, i wc, i monitor, i
+  cartelli, gli estintori, e gli oggetti liberi o appesi), per la `scala` che arredi.json aveva già. L'`alza` di
+  arredi.json si moltiplica per K, così quello che sta su un altro arredo (PC, microonde, fornelletti, coperte…) resta
+  appoggiato. «ritocco» abbassa ancora i modelli già più alti del vero (due sedie). «soffitto» `[da, fino]`: le mesh
+  sopra «da» si allungano perché quello che sta sopra «fino» (tubi, condotti di scarico, tiranti, la cima della gabbia
+  degli attrezzi) resti al soffitto (`Arredi._allungato`: una copia delle mesh per modello, al posto di quelle di
+  prima: le mesh distinte non crescono). Le soglie in altezza di arredi.gd (`ALTEZZA_VISTA`, `SENZA_COLLISIONE`) e di
+  Popolazione (`SEDILE_*`, `LETTO_*`, `SGABELLO_ALTO`) sono misure vere × K: si comportano come prima. Le quote dei
+  sedili e dei materassi le trova `Arredi.quota_appoggio` sui triangoli: seguono da sé.
+- **Oggetti**: in mano `Personaggio.mano()` ha nel mondo la scala K (la presa del catalogo si rimpicciolisce con
+  l'oggetto); posati a terra, su un arredo, sotto una porta o in un contenitore `vista_oggetti.gd` (`_a_misura`) dà
+  all'oggetto la scala che nel mondo fa K, qualunque sia quella di chi lo porta; i posti dei contenitori sono nel
+  riferimento del modello e seguono i piani scalati. Le icone (2D) non cambiano. `dati/via1_oggetti.json` ha le quote
+  in gioco.
+- **Quote nelle regole**: la maniglia delle porte per le interazioni (1,10 × K), dove si prende un carrello e dove ci si
+  nasconde (0,75 e 0,35 × K), il lettino dell'infermeria, il frigorifero e il passavoce della portineria (`via1*.gd`),
+  il punto delle scale a pioli. Distanze, tempi e coni non cambiano.
+- **Esterno** (`esterno.gd`): lampioni e cartelli della strada, porte del campetto, fontanella e sbarra uniformi × K, la
+  tettoia solo in altezza, il parapetto del tetto basso × K.
+- **Telecamera**: con le porte più basse il braccio della telecamera, attraversando un vano, scende sotto l'architrave
+  invece di farsi spingere addosso al personaggio (`TelecameraGiocatore._sopra_architravi`).
+
+Le persone (`SCALA_PERSONE`) ne hanno a loro volta:
+
+- **Aspetto** (`Personaggio`): la scala del modello; `altezza()`, `scala_mondo()`; il punto del «portato» a scala 1
+  (chi è portato ha già la sua statura; la borsa del tecnico, che fa parte del modello, si rimpicciolisce con lui). Le
+  andature tengono la loro velocità a terra (`VELOCITA_A_TERRA`) con i passi più fitti: il giocatore suona camminata,
+  corsa e passo accovacciato alla sua velocità vera. Le mani sul banco e sul manico del carrello: `mani.gd`.
 - **Appoggi** (`Popolazione`): seduti sul sedile, sdraiati sul materasso, al lavoro seduti sugli sgabelli alti.
 - **Giocatore**: `RAGGIO`, `ALTEZZA`, `ALTEZZA_ACCOVACCIATO`, `OCCHI`, `OCCHI_ACCOVACCIATO`, `MANI` (da dove arriva alle
   cose), `PETTO` (dove lo si tocca) sono quelli di una persona di 1,75 m per il fattore (`Giocatore.STATURA`); il
@@ -413,15 +463,24 @@ Ne derivano:
   sfumatura del corpo per il fattore: il personaggio è inquadrato come prima. Le sonde e la distanza dai soffitti sono
   misure dell'edificio e restano quelle.
 - **Interazioni**: le mani del giocatore (`altezza_mani()`) e il petto di giocatori e persone (`Giocatore.PETTO`). La
-  distanza delle interazioni (`Regole.DISTANZA_INTERAZIONE`) non cambia, ma si misura da mani più basse: le cose a
-  terra sono un poco più vicine, quelle in alto un poco più lontane. «Buttati nello scivolo» (`via1:scivolo`) ha
+  distanza delle interazioni (`Regole.DISTANZA_INTERAZIONE`) non cambia. «Buttati nello scivolo» (`via1:scivolo`) ha
   priorità −0,5 invece di −1: lo sportello dello scivolo, che ha il punto a terra, gli passava avanti (una cosa posata
   a terra lì davanti viene ancora prima di «Buttati», come prima).
 - **Movimenti**: in cima ai pioli sotto una botola chiusa ci si ferma `1,85 × fattore` m sotto (la testa ci sta sotto).
 - **Nomi** sopra la testa (`nomi.gd`, `SOPRA`), **coni di debug** dello sguardo (`sguardo_coni.gd`).
 - **Sguardo e regole**: chi vede chi lo decide la griglia di pianta della simulazione (muri e porte chiuse, niente
-  quote): la statura non cambia niente; distanze, coni e tempi restano quelli di `Regole`. Anche «più di 90 cm sotto il
-  pavimento non si è visti» (`Sguardo.SOTTO_IL_PAVIMENTO`) resta com'era: è una quota dei piedi.
+  quote): statura e altezze non cambiano niente; distanze, coni e tempi restano quelli di `Regole`. Anche «più di 90 cm
+  sotto il pavimento non si è visti» (`Sguardo.SOTTO_IL_PAVIMENTO`) resta com'era: è una quota dei piedi.
+
+**Misure e prove**: `strumenti/prova.sh res://test/proporzioni/misura_proporzioni.tscn [-- --uscita tabella.md]` misura
+tutto com'è in gioco (persone, porte e pezzi dell'edificio, ogni arredo, gli oggetti in mano) e scrive la tabella con
+la misura vera, il rapporto con la statura media e lo scostamento (fuori tolleranza oltre ±12%);
+`test/proporzioni/prova_proporzioni.tscn` controlla i rapporti principali, che il cuoco, la capsula e la telecamera
+passino sotto ogni porta, che le cose appoggiate restino appoggiate, che nessun arredo sia diventato scavalcabile o
+abbia cambiato che cosa ci passa sotto, e che le mesh non siano cresciute; `test/personaggi/prova_statura.tscn` le
+persone (altezze, capsula, occhi, seduti, sdraiati, al banco). Foto con le stesse inquadrature, per confrontare prima e
+dopo un ritocco: `strumenti/foto.sh res://test/proporzioni/foto_proporzioni.tscn [-- --prefisso dopo_ --solo mensa]`,
+`res://test/personaggi/foto_statura.tscn` e il copione `test/collaudo/copioni/foto_statura.gd`.
 
 ## Prestazioni, visibilità e opzioni (rifinitura)
 
