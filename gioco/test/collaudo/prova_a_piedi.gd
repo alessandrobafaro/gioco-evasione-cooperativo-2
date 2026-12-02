@@ -497,7 +497,10 @@ func _fase_infermeria() -> void:
 	att.ok(via.fatto(9), "passo 9")
 	# 10 · il medico va a prendere il ghiaccio: D si alza, prende il lassativo, torna sul lettino
 	_passo(10, "D")
-	att.ok(await _aspetta(func() -> bool: return att.dove("M1").x > 50.2, "13:00", 3.0), "il medico va in degenza")
+	# il medico in degenza, e (dalle inferriate dell'infermeria si vede il corridoio, e il corridoio vede dentro) nessuno
+	# nel corridoio dell'Ala C né nel nodo est: chi gioca guarda fra le sbarre prima di alzarsi
+	att.ok(await _aspetta(func() -> bool: return att.dove("M1").x > 50.2 and _agenti_in("pt", [Rect2(41.0, 3.8, 2.4, 30.2)], ["M1"]).is_empty(), "13:00", 3.0),
+		"il medico va in degenza, e nel corridoio dell'Ala C non c'è nessuno")
 	var t_d := Time.get_ticks_msec()
 	att.ok(await _usa("via1:se:D", "Alzati"), "D: E «Alzati»")
 	att.ok(await _vai("D", "pt", 47.35, 21.08, 48.15, 21.08), "D corre al carrello dei farmaci")

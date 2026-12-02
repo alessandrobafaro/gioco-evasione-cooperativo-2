@@ -8,7 +8,7 @@ moduli possono contarci. Se un contratto va cambiato, lo si scrive qui.
 
 | Cosa | Dove | Come arriva nel gioco |
 |---|---|---|
-| Piante del carcere (4 livelli, in metri) | `strumenti/gen2.js`, `gen3.js` | `gioco/dati/piante.json` |
+| Piante del carcere (4 livelli, in metri) | `strumenti/gen2.js`, `gen3.js`; le inferriate sui corridoi in `strumenti/inferriate.js` | `gioco/dati/piante.json` |
 | Routine di detenuti e agenti | `strumenti/routine/dati.js`, `motore.js` | `gioco/dati/routine.json` + il modulo `sim` |
 | Via di fuga 1, «Il cunicolo» | `strumenti/gen4.js` (solo la via 1; le altre si ignorano) | modulo `gioco` |
 | Modelli 3D | `asset/blender/*.py` → `asset/modelli/*.glb` | copiati in `gioco/modelli/` |
@@ -41,6 +41,8 @@ modifica a piante, routine o modelli. `node strumenti/routine/prova.js` deve con
   da `x = a` a `x = b`; `"v"`: muro verticale a `x = c`, da `y = a` a `y = b`), spessore `t`. Tipo `k`:
   `d` porta, `bd` porta a sbarre, `g` cancello/grata, `w` finestra con inferriata, `gl` vetro blindato, `r` serranda,
   `o` varco aperto. Per le porte: `h` lato del cardine (`"s"` = dalla parte di `a`), `s` verso d'apertura (±1), `sec` porta di sicurezza.
+  Le **inferriate sui corridoi** sono `w` con in più `f: "inferriata"` (e `alta: true` per quelle sopra la testa): stanno
+  in fondo all'elenco di ogni piano, dopo tutte quelle di `gen2.js` (vedi «Le inferriate sui corridoi»).
 - `arredi`: `[x, y, w, h, classe]` e `cerchi`: `[x, y, r, classe]` — gli ingombri disegnati in pianta. La classe `f` è un
   ostacolo (la simulazione non ci passa); le altre sono segni a terra.
 - `zone`: `[x, y, w, h, classe]` (`void` = vuoto sul piano di sotto, `roof-lo` = tetto basso, `zone-you` = la cella dei giocatori…).
@@ -134,6 +136,8 @@ attrezzati, finestre, porte, scale a rampa percorribili, montacarichi, scivolo, 
   bocchette con il loro tronco di condotto, lampade d'emergenza, telecamere a muro) ha una scatola solo su
   `STRATO_TELECAMERA` (64, corpo «soffitto» fra le `Collisioni` del piano): la guarda **solo** la telecamera del
   giocatore. Le scatole si fanno dove si mette il pezzo (`soffitti.gd`, `telecamere.gd`), prima che le mesh si fondano.
+- **Inferriate sui corridoi** (le aperture `w` con `f: "inferriata"`): sbarre senza vetro fra le stanze e i corridoi,
+  fuse nella mesh del piano; non ci si passa, ma lo sguardo sì. Vedi «Le inferriate sui corridoi».
 - **Porte**: 127 nodi `Porta` (`src/edificio/porta.gd`, gruppo `"porte"`), chiusi alla partenza: `id`
   (`"<piano>:<indice in aperture>"`, più `s:botola`, `pt:botola`, `pt:tombino`, `pt:scivolo`, `p1:scivolo`), `piano`,
   `tipo` (`d`, `bd`, `g`, `r`, `botola`, `sportello`), `centro: Vector2`, `larghezza`, `sicura`, `fissa`, `aperta`
@@ -314,6 +318,8 @@ Le persone della simulazione aprono da sole le porte davanti a cui camminano (so
   `foto.sh` salva anche le fotografie dei momenti chiave, `foto/via1_*.png`), `test/via1/prova_fallimenti.tscn` (che
   cosa può andare storto, un giorno per prova), `bash test/via1/prova_rete.sh` (un client gioca un tratto della via,
   un altro entra a metà e trova tutto com'è).
+- Le inferriate sui corridoi: `test/edificio/prova_inferriate.tscn` (vedi la sezione); le foto con il copione
+  `test/collaudo/copioni/foto_inferriate.gd` (`foto/inferriate_*.png`).
 - La statura delle persone: `test/personaggi/prova_statura.tscn` (altezze, capsula, occhi, telecamera, passaggio
   sotto 1,1 m, seduti, sdraiati, al banco), foto `test/personaggi/foto_statura.tscn` e il copione
   `test/collaudo/copioni/foto_statura.gd`.
@@ -328,13 +334,59 @@ Le persone della simulazione aprono da sole le porte davanti a cui camminano (so
   in partita (chiuse alle 06:50, aperte di giorno, sala comune, ballatoi, isolamento, numero): lo stesso con
   `--copione res://test/collaudo/copioni/foto_celle.gd` (foto `foto/celle_*.png`).
 - Quanto si disegna: `strumenti/foto.sh res://test/rifinitura/misura_viste.tscn -- --ferma [--celle-aperte]
-  --etichetta <nome>` (chiamate di disegno, primitive, oggetti e ms per fotogramma da 21 punti di vista, fra cui le
-  file di celle della sala comune e del ballatoio; tabella in `foto/viste_<nome>.txt`).
+  --etichetta <nome>` (chiamate di disegno, primitive, oggetti e ms per fotogramma da 28 punti di vista, fra cui le
+  file di celle della sala comune e del ballatoio e sette corridoi su cui danno le inferriate; tabella in
+  `foto/viste_<nome>.txt`).
 - La documentazione delle classi di Godot 4.7 è in `/opt/godot/doc` (XML), se in questa macchina c'è.
 
 ## Lingua
 
 Commenti, nomi dei file, testi del gioco: italiano. Il codice è tipizzato dove costa poco.
+
+## Le inferriate sui corridoi
+
+Dai corridoi (e dagli altri passaggi: sala comune, ballatoi, nodi, disimpegni, bussola) si vede dentro le stanze che ci
+danno sopra, attraverso aperture chiuse da un'inferriata: sbarre, niente vetro. Chi è dentro vede fuori, e chi vede
+qualcuno attraverso le sbarre ne è visto.
+
+- **Dati**: `strumenti/inferriate.js`, una riga per inferriata (`[asse, c, da, a, stanza, opzioni]`, come le aperture
+  di `gen2.js`). `node strumenti/esporta-godot.js` le aggiunge a `piante.json` **in fondo** alle `aperture` di ogni piano
+  (gli id delle porte, `"<piano>:<indice>"`, restano quelli: `porte.json`, la via e le prove li usano) e taglia il muro
+  dove passano. Ognuna è un'apertura `w` con `f: "inferriata"`: per tutto il codice che conosce le finestre (la
+  griglia del cammino della simulazione, anche quella del motore JS, il generatore degli arredi) è una finestra, cioè
+  muro per chi cammina; il gioco la riconosce da `f`. Le tavole di `planimetrie/` non le hanno (`gen2.js` non cambia).
+  `alta: true` = sopra la testa (docce, spogliatoio degli agenti): entrano luce e aria, ma dentro non si vede.
+- **Aggiungerne una**: una riga in `inferriate.js` (il tratto di muro dev'essere pieno, fra una stanza e un passaggio;
+  1,20–2,40 m), `node strumenti/esporta-godot.js`, poi `test/edificio/prova_inferriate.tscn` (le aggiunge da sé ai
+  controlli) e le prove della via 1 (sotto). Dove metterle: niente arredi alti, porte (telaio e anta aperta),
+  telecamere davanti; almeno 0,8 m dal punto della bocchetta dell'aria che `soffitti.gd` mette sul muro sul corridoio
+  (così resta dov'era); e dove non scopre un passo della via (vedi `REGOLE.md`, «Le inferriate e la via»).
+- **Quote** (`Muri.quote_inferriata(alta)`): davanzale a `DAVANZALE_INFERRIATA` (0,75 m), cima alla cima delle porte
+  (`ALTO_PORTA`): le persone, alte 1,36–1,54 m, guardano dentro comode. Quella alta comincia sopra la testa della
+  persona più alta (`PERSONA_PIU_ALTA × Mondo.SCALA_PERSONE + 15 cm`, e non meno di `ALTO_PORTA − 0,45`).
+- **Geometria** (`muri.gd`, `_inferriata`): il muro sotto e sopra sono blocchi come gli altri (con le loro facce, le
+  piastrelle o lo zoccolo, e i loro **occlusori**: nel vano no); telaio di ferro scuro largo quanto il muro più un
+  centimetro per parte, sbarre tonde ogni 11 cm, due piatti orizzontali, un davanzale d'acciaio dalle due parti, come
+  la grata A29 e i cancelli. È geometria generata e **fusa nella mesh del piano** (`Fusore`): nessuna mesh o nodo in più,
+  nessuna chiamata di disegno in più per sé; circa 330 triangoli l'una (38 inferriate: ~12 600 triangoli su 2,17 milioni).
+  Quello che costa è quello che ora si vede dentro le stanze (arredi e persone prima nascosti dall'occlusione): vedi i
+  conti in «Quanto si disegna» di `test/rifinitura/misura_viste.tscn` (ci sono anche sette viste dai corridoi).
+- **Fisica**: una scatola nel vano, dal davanzale alla cima, su `STRATI_RADI` (categoria `finestra`): ferma persone,
+  oggetti e la telecamera del giocatore (che ci si ferma davanti come contro un cancello); sotto e sopra c'è il muro.
+- **Sguardo**: la griglia della vista della simulazione (`griglie.gd`) è fatta dei soli muri, e lì il muro è tagliato:
+  lo sguardo passa, per gli agenti, il personale e le telecamere (`Sim.linea_libera`, `Sim.vede`, `Sguardo.vede`); le
+  `alta` si riempiono come muro. I raggi della fisica sullo strato della vista (nomi dei compagni, interazioni, coni di
+  debug) passano anche loro: si può parlare o dare un oggetto attraverso le sbarre, se si arriva. Distanze, coni e tempi
+  delle regole non cambiano.
+- **Mappa e minimappa** (`pianta.gd`, `_inferriata`): un filo sottile sul muro con le sbarre di traverso (quella alta
+  più chiara e più rada), diverso dalle porte (linea piena), dai cancelli e porte a sbarre (tratteggio spesso) e dai vetri.
+- **Bocchette dell'aria** (`soffitti.gd`): accanto a un'inferriata ne basta 0,52 m dal bordo (non le sta sopra), invece
+  degli 0,8 m delle porte. Con le posizioni scelte le bocchette restano tutte dov'erano (la prova lo controlla).
+- **Prova** `test/edificio/prova_inferriate.tscn`: le inferriate in fondo alle aperture e le porte al loro posto; ogni
+  stanza prevista ne ha (le escluse, col motivo, in `ESCLUSE`); niente davanti (arredi, ante in tutte le posizioni,
+  telecamere); non ci si passa a nessuna altezza, lo sguardo sì (raggi e `Sim.linea_libera`: un punto del corridoio e
+  uno della stanza che prima non si vedevano); griglie del cammino identiche a prima, quella della vista diversa solo nei
+  vani; occlusori sotto e sopra, non nel vano; nessuna mesh in più; i soffitti come prima.
 
 ## La statura delle persone
 

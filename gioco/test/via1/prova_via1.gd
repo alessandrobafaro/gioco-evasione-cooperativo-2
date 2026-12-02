@@ -250,7 +250,10 @@ func _fase_infermeria() -> void:
 	await att.foto("infermeria")
 	await att.foto_da("infermeria_lettino", "pt", 46.6, 15.8, 1.9, 44.6, 13.4, 0.6)
 	# 10 · il medico va a prendere il ghiaccio: D si alza, prende il lassativo, torna sul lettino
-	att.ok(await att.fino_alle("13:00", 3.0, func() -> bool: return att.dove("M1").x > 50.2), "il medico va in degenza")
+	# il medico in degenza, e nessuno nel corridoio dell'Ala C (dalle inferriate dell'infermeria lo si vede, e chi ci passa
+	# vede dentro): chi gioca guarda fra le sbarre prima di alzarsi
+	att.ok(await att.fino_alle("13:00", 3.0, func() -> bool: return att.dove("M1").x > 50.2 and _corridoio_c_libero()),
+		"il medico va in degenza, e nel corridoio dell'Ala C non c'è nessuno")
 	att.ok(await att.usa("via1:se:D", "Alzati"), "D: E «Alzati»")
 	att.ok(await att.cammina("D", [[46.0, 17.5], [47.35, 21.08]], true), "D corre al carrello dei farmaci")
 	await att.guarda("D", 48.15, 21.08)
@@ -417,6 +420,18 @@ func _giu_nel_cunicolo(p: String, fino_in_fondo: bool = true) -> void:
 func _sostituto_in_portineria() -> bool:
 	var pe: Dictionary = via.in_portineria()
 	return not pe.is_empty() and String(pe.get("codice", "")) != "A4"
+
+
+## Nessun agente (né il personale, tranne il medico) nel nodo est e nel corridoio dell'Ala C, al piano terra.
+func _corridoio_c_libero() -> bool:
+	for pe in Sim.persone:
+		if not pe.get("visibile", false) or pe.get("piano") != "pt" or pe.get("codice") == "M1":
+			continue
+		if pe.get("tipo") != "agente" and not String(pe.get("codice", "")) in ["T1", "K1"]:
+			continue
+		if Rect2(41.0, 3.8, 2.4, 30.2).has_point(Vector2(float(pe["x"]), float(pe["y"]))):
+			return false
+	return true
 
 
 ## La ronda del primo piano (A11) non è nel corridoio dell'Ala C vicino alla sala ristoro.

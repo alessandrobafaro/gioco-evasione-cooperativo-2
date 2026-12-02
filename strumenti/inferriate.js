@@ -20,7 +20,7 @@
 const INFERRIATE = {
   s: [
     ['h', 5.6, 7.2, 8.6, 'centrale'],             // sul disimpegno della S1, fra la bocchetta e il cartello
-    ['v', 10.6, 9.0, 11.0, 'scivolo'],
+    ['v', 10.6, 8.3, 9.5, 'scivolo'],             // a nord: dalla grata dell'isolamento non si vede il carrello d'arrivo
     ['v', 10.6, 12.25, 13.45, 'lavanderia'],      // fra l'angolo e l'armadio dei detersivi
     ['v', 10.6, 20.85, 22.85, 'lavanderia'],
     ['v', 10.6, 24.6, 26.6, 'deposito'],

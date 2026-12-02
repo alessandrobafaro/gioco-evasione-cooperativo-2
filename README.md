@@ -41,7 +41,8 @@ Per una partita sempre accesa c'è anche il server senza schermo:
 modi di fallire (allarme, richiamo, perquisizione) e la schermata di vittoria quando tutti e quattro sono sulla strada.
 In meno di quattro si gioca lo stesso: dove servono due persone (la botola) basta un personaggio libero fermo accanto.
 L'obiettivo compare la prima mattina e resta in cima al taccuino (`J`). Se un agente ti richiama, fermati e lasciati
-perquisire: corre più di te, e chi scappa fa scattare l'allarme.
+perquisire: corre più di te, e chi scappa fa scattare l'allarme. Dai corridoi si vede dentro le stanze attraverso le
+inferriate (e da dentro si vede chi passa): se vedi un agente fra le sbarre, lui vede te.
 
 Se il gioco va a scatti, nel menu **Opzioni** (dal menu iniziale o dalla pausa) si sceglie la qualità grafica
 **Alta / Media / Bassa**, la risoluzione della scena, schermo intero, sincronia verticale, sensibilità del mouse e
@@ -79,6 +80,8 @@ Servono solo a chi vuole cambiare le piante. Ogni stanza è descritta in metri d
 - `gen4.js` — le vie di fuga (file 4). Ogni passo è un ritaglio delle piante di `gen2.js` con sopra giocatori, percorsi e oggetti.
 - `gen5.js` — la pagina delle routine (file 5), scritta a partire dai dati delle routine.
 - `arredi-cortile.js` — canestri, panche, panche piane e sbarre del cortile: li disegnano `gen2.js` e `gen3.js` e li usa la simulazione.
+- `inferriate.js` — le inferriate fra i corridoi e le stanze del gioco: solo in `gioco/dati/piante.json` (le aggiunge
+  `esporta-godot.js`), non nelle tavole di `planimetrie/`.
 - `style.css`, `style2.css`, `style3.css` — colori e caratteri delle pagine.
 
 ### `strumenti/routine/` — le routine e il simulatore
@@ -153,6 +156,9 @@ Nell'atrio d'ingresso, accanto al portone, c'è il bagno di guardie e visitatori
 personale sta fra gli uffici e la scala S3. La sala ristoro degli agenti occupa il fondo dell'Ala C, con il frigorifero
 dei pranzi e i microonde; l'ufficio del comandante è un piccolo volume sul tetto basso dell'Ala B, contro l'Ala A.
 Il posto agente dell'isolamento ha una grata sul corridoio di servizio del sotterraneo, che in fondo ha una telecamera.
+Nel gioco quasi tutte le stanze che danno su un corridoio hanno un'inferriata (sbarre senza vetro) da cui chi passa
+vede dentro: non i gabinetti, i ripostigli, i locali dei contatori e del gruppo elettrogeno; alle docce e nello
+spogliatoio degli agenti è una feritoia alta.
 
 ## Le routine in breve
 

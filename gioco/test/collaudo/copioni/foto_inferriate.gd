@@ -32,7 +32,8 @@ const LIBERE := [
 	["visite_corridoio", "pt", 33.6, 35.0, 1.45, 31.6, 39.0, 0.9],
 	["controllo_matricola", "pt", 41.8, 35.4, 1.5, 45.0, 34.2, 1.3],
 	["biblioteca_corridoio", "pt", 42.0, 30.2, 1.45, 46.0, 27.3, 1.0],
-	["infermeria_lettino", "pt", 42.1, 15.6, 1.45, 44.6, 13.4, 0.8],
+	["infermeria_lettino", "pt", 42.0, 13.2, 1.45, 45.6, 13.4, 0.8],
+	["infermeria_corridoio", "pt", 42.1, 22.4, 1.5, 45.0, 19.0, 0.9],
 	["infermeria_dentro", "pt", 46.6, 18.0, 1.5, 43.4, 20.3, 1.4],
 	["corridoio_ala_c", "pt", 42.2, 33.4, 1.6, 42.4, 13.0, 1.2],
 	["atrio_portineria", "pt", 52.6, 43.2, 1.6, 46.5, 37.0, 1.2],
@@ -49,10 +50,10 @@ const LIBERE := [
 const AL_BUIO := ["ala_b_mensa", "officina_corridoio", "lavanderia_corridoio", "infermeria_lettino", "corridoio_uffici_p1"]
 ## in terza persona: personaggio, piano, dove, verso dove guarda
 const GIOCATORE := [
-	["A", "pt", 11.9, 21.4, 9.0, 18.9],
-	["D", "pt", 42.0, 29.8, 45.5, 27.3],
-	["B", "s", 12.0, 23.4, 8.0, 21.1],
-	["C", "pt", 22.0, 35.0, 24.0, 38.5],
+	["A", "pt", 11.7, 22.8, 9.0, 19.6],
+	["D", "pt", 42.2, 31.8, 45.5, 27.8],
+	["B", "s", 12.0, 25.6, 8.0, 21.6],
+	["C", "pt", 20.2, 35.6, 23.6, 38.5],
 	["A", "p1", 44.0, 35.2, 40.8, 37.5],
 ]
 
