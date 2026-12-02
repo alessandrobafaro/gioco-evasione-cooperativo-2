@@ -7,6 +7,7 @@ extends RefCounted
 ## si mette sulla porta del generatore dal server.
 
 const Aiuto := preload("res://test/collaudo/copioni/aiuto.gd")
+const Attrezzi := preload("res://test/via1/attrezzi.gd")
 
 var a: Object
 var h: RefCounted
@@ -62,7 +63,10 @@ func esegui(attore: Object) -> void:
 	await a.aspetta(func() -> bool: return via.ferito_fase() == "lettino", 300.0, "l'agente porta D sul lettino (passo 9)")
 	a.controlla(via.fatto(9), "passo 9")
 	_veloce(2.0)
-	await a.aspetta(func() -> bool: return float(Sim.persona_id(Sim.persona_da_codice("M1")).get("x", 0.0)) > 50.2, 200.0, "il medico va in degenza")
+	# il medico in degenza, e nessuno che dal corridoio dell'Ala C possa vedere D in piedi (dalle inferriate
+	# dell'infermeria chi passa vede dentro): chi gioca guarda fra le sbarre prima di alzarsi
+	await a.aspetta(func() -> bool: return float(Sim.persona_id(Sim.persona_da_codice("M1")).get("x", 0.0)) > 50.2 and Attrezzi.infermeria_al_sicuro(),
+		200.0, "il medico va in degenza, e dal corridoio dell'Ala C non guarda nessuno")
 	_veloce(1.0)
 	a.scrivi("ghiaccio", "")
 	await a.aspetta(func() -> bool: return via.ferito_fase() != "lettino" or not Gioco.giornata.in_corso(), 200.0, "il medico rimanda D in sezione")

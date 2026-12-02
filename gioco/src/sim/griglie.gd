@@ -4,7 +4,8 @@ extends RefCounted
 ##
 ## Ogni piano è una griglia di 216 × 176 celle da 25 cm (PackedByteArray: 0 libero, 1 pieno), una per profilo:
 ## "agente" (va ovunque), "detenuto" (stanze vietate e porte chiuse), "visitatore" (solo atrio, controllo, sala visite),
-## più "vista", che non c'è nel motore JS: solo i muri, per la linea di vista (vetri, finestre e sbarre non la fermano).
+## più "vista", che non c'è nel motore JS: solo i muri, per la linea di vista (vetri, finestre e sbarre non la fermano,
+## nemmeno le inferriate sui corridoi; quelle alte, sopra la testa, sì).
 ##
 ## A* è quello del JS, operazione per operazione: costi in Float32 come nei Float32Array, stessa coda con priorità,
 ## stesso taglio degli angoli. Così i percorsi escono identici. Per andare veloce in GDScript, senza cambiare i risultati:
@@ -178,6 +179,12 @@ func costruisci(piante: Dictionary, R: Dictionary, ostacoli: Dictionary = {}) ->
 		vista.resize(N)
 		for m in G.get("muri", []):
 			_riempi(vista, m[0], m[1], m[2], m[3], 0.08, 1)
+		# le inferriate sui corridoi lasciano passare lo sguardo (il muro lì è tagliato), tranne quelle alte, sopra la
+		# testa (docce, spogliatoio): da lì non si vede dentro, come da un muro
+		for o in G.get("aperture", []):
+			if o.get("alta", false):
+				var r := rett_apertura(o)
+				_riempi(vista, r[0], r[1], r[2], r[3], 0.08, 1)
 		for g in [base, det, vis, vista]:
 			griglie.append(g)
 	originali.clear()

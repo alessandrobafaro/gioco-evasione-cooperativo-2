@@ -486,12 +486,27 @@ func lascia(personaggio: String) -> String:
 	# (il server non vede `bloccato` dei giocatori degli altri: guarda i movimenti guidati)
 	if g.bloccato or (Gioco.movimenti != null and not Gioco.movimenti.movimento(personaggio).is_empty()):
 		return "Non adesso."
-	var dove := g.global_position + g.davanti() * 0.45
+	var dove := _di_qua(g.global_position, g.global_position + g.davanti() * 0.45)
 	dove.y = _pavimento(dove, g.global_position.y)
 	_sposta(id, {"a": "terra", "pos": dove, "rot": g.rotation.y}, personaggio)
 	_aggiorna_inventari()
 	posato.emit(id, personaggio)
 	return ""
+
+
+## Il punto dove posare, di qua da quello che c'è fra i piedi e `a` (un muro, le sbarre di un'inferriata, un mobile):
+## a un passo da un muro sottile o da un'inferriata, 45 cm davanti ai piedi sono già dall'altra parte.
+func _di_qua(da: Vector3, a: Vector3) -> Vector3:
+	var mondo := get_viewport().world_3d if get_viewport() else null
+	if mondo == null:
+		return a
+	var su := Vector3.UP * 0.3
+	var r := mondo.direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(da + su, a + su, Mondo.STRATO_MONDO))
+	if r.is_empty():
+		return a
+	var verso := Vector3(a.x - da.x, 0.0, a.z - da.z).normalized()
+	var p: Vector3 = (r["position"] as Vector3) - su - verso * 0.12
+	return Vector3(p.x, a.y, p.z) if (p - da).dot(verso) > 0.0 else Vector3(da.x, a.y, da.z)
 
 
 ## La quota del pavimento sotto un punto (o `predefinita` se non lo trova).

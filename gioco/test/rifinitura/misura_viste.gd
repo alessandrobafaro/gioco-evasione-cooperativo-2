@@ -39,6 +39,14 @@ const VISTE := [
 	["uffici_p1", "p1", 20.0, 35.2, 1.7, 45.0, 35.2, 1.4],
 	["tetto_basso", "p1", 8.0, 25.0, 1.9, 25.0, 20.0, -1.0],
 	["tetto", "t", 20.0, 10.5, 1.9, 27.0, 24.0, -4.0],
+	# i corridoi su cui danno le stanze con le inferriate (da lì si vede dentro: arredi prima nascosti dai muri)
+	["corridoio_ala_c", "pt", 42.2, 33.2, 1.7, 42.2, 13.0, 1.3],
+	["corridoio_ala_d", "pt", 40.4, 35.2, 1.7, 14.0, 35.6, 1.3],
+	["corridoio_ala_b_sud", "pt", 11.8, 13.0, 1.7, 11.8, 33.0, 1.3],
+	["corridoio_agenti_p1", "p1", 42.2, 33.0, 1.7, 42.2, 13.0, 1.3],
+	["uffici_p1_ovest", "p1", 48.6, 35.2, 1.7, 14.0, 35.6, 1.3],
+	["sotterraneo_sud", "s", 11.8, 33.5, 1.7, 11.8, 6.0, 1.3],
+	["atrio", "pt", 53.2, 43.2, 1.7, 47.0, 37.0, 1.1],
 ]
 
 var _righe: Array = []

@@ -250,7 +250,10 @@ func _fase_infermeria() -> void:
 	await att.foto("infermeria")
 	await att.foto_da("infermeria_lettino", "pt", 46.6, 15.8, 1.9, 44.6, 13.4, 0.6)
 	# 10 · il medico va a prendere il ghiaccio: D si alza, prende il lassativo, torna sul lettino
-	att.ok(await att.fino_alle("13:00", 3.0, func() -> bool: return att.dove("M1").x > 50.2), "il medico va in degenza")
+	# il medico in degenza, e (dalle inferriate dell'infermeria si vede il corridoio dell'Ala C, e dal corridoio si vede
+	# dentro) nessuno che possa vedere D in piedi: chi gioca guarda fra le sbarre prima di alzarsi
+	att.ok(await att.fino_alle("13:00", 3.0, func() -> bool: return att.dove("M1").x > 50.2 and Attrezzi.infermeria_al_sicuro()),
+		"il medico va in degenza, e dal corridoio dell'Ala C non guarda nessuno")
 	att.ok(await att.usa("via1:se:D", "Alzati"), "D: E «Alzati»")
 	att.ok(await att.cammina("D", [[46.0, 17.5], [47.35, 21.08]], true), "D corre al carrello dei farmaci")
 	await att.guarda("D", 48.15, 21.08)

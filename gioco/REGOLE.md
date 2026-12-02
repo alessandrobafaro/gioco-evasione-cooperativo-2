@@ -33,6 +33,13 @@ Vedono: gli **agenti**, il **personale** (tecnico, medico, capo d'arte) e le **t
 Un agente vede in un cono di 110° fino a 14 m, se non ci sono muri in mezzo; al buio, 2 m. Una telecamera vede nel
 cono disegnato in pianta.
 
+Le **inferriate sui corridoi** (sbarre senza vetro fra un corridoio e la stanza che ci dà sopra: mensa, cucina,
+lavanderia, officina, biblioteca, infermeria, uffici, sala ristoro…) non fermano lo sguardo, come i cancelli e le porte
+delle celle: chi passa nel corridoio vede dentro la stanza, chi è dentro vede chi passa, e **se vedi un agente
+attraverso le sbarre, lui vede te**. Non ci si passa (né in piedi né accovacciati, né con gli oggetti). Quelle delle
+docce e dello spogliatoio degli agenti sono strette e in alto, sopra la testa: da lì non si vede dentro e non si è visti.
+Sulla mappa e sulla minimappa sono un filo sottile con le sbarre di traverso.
+
 Ogni luogo, per ogni personaggio, è **permesso**, **fuori posto** o **vietato**:
 
 - *vietato*: le stanze che le routine vietano ai detenuti (uffici, armeria, sala ristoro, sala controllo, portineria,
@@ -184,3 +191,32 @@ Come la tabella diventa gioco (`src/gioco/via1/`). Dove questo elenco aggiunge q
   caldaie lo ha fatto tornare ai contatori, con la borsa lasciata in centrale), la sesta frase del portiere (quando
   sta male resta mezz'ora nel bagno dell'atrio); alle 14:30 il messaggio dice che il portiere torna alle 15:00. Le
   frasi si dicono una alla volta, a turno, e il turno riparte ogni mattina.
+
+## Le inferriate e la via
+
+Dai corridoi si vede dentro le stanze attraverso le inferriate (vedi «Farsi vedere»): dove stanno è stato scelto anche
+per la via, che resta quella di prima, con gli stessi orari e le stesse routine. Passo per passo, nelle stanze dove la
+via si gioca:
+
+- **Officina** (passo 1): le due inferriate stanno a est, sopra le macchine utensili (da x = 21 m in poi). Chi passa
+  nel corridoio dell'Ala D guarda lungo il corridoio, e da lì il pannello degli attrezzi nella gabbia resta fuori dal
+  suo sguardo; più a ovest le inferriate l'avrebbero scoperto alle ronde (A13, A11) che vengono dall'Ala B. Il gesto di
+  staccare la leva lo vede, come prima, il capo d'arte; dalla porta a sbarre, come prima, chi ci passa davanti.
+- **Locale biancheria** (passi 3 e 14): dal nodo ovest ora si vede chi è allo scivolo; è un luogo permesso, e buttare
+  le lenzuola, il ferro o sé stessi nello scivolo non è un'infrazione.
+- **Arrivo dello scivolo, lavanderia, deposito** (passi 4, 13, 14): A e B ci stanno al loro posto. C e D (per loro il
+  sotterraneo è vietato) escono dal carrello d'arrivo e vanno a piedi, per la porta, ai carrelli della lavanderia:
+  l'inferriata dell'arrivo dello scivolo sta a nord, così dalla grata dell'isolamento, attraverso il corridoio, quel
+  tratto resta nascosto (davanti al carrello d'arrivo l'agente dell'isolamento li vedeva uscire); quella della
+  lavanderia accanto ai carrelli dà su un pezzo di corridoio dove a quell'ora non passa nessuno.
+- **Centrale termica** (passi 6 e 8): l'inferriata dà sul disimpegno della scala S1, non sul corridoio: dal corridoio
+  la borsa del tecnico non si vede, e il tecnico, ai contatori, non vede dentro. **Locale contatori** e **gruppo
+  elettrogeno** (passi 5, 7, 15, 16) non hanno inferriate.
+- **Docce** (passo 9): la feritoia è alta, sopra la testa: il pugno non lo vede nessuno, come prima.
+- **Infermeria** (passo 10): un'inferriata davanti al lettino e una più a sud. Adesso, mentre il medico è in degenza,
+  D in piedi può essere visto anche da chi passa nel corridoio dell'Ala C (la ronda delle Ali C e D): prima di alzarsi
+  conviene guardare fra le sbarre che non arrivi nessuno.
+- **Sala ristoro** (passo 12): un'inferriata accanto alla porta a vetri (che già lasciava vedere dentro) e una in
+  fondo, lontana dal frigorifero. Come prima: si entra quando nel corridoio degli agenti non c'è nessuno.
+- **Portineria e atrio** (passi 11, 17, 18): niente di nuovo (la portineria aveva già l'inferriata dello sportello e il
+  vetro sull'atrio; il controllo visitatori ha l'inferriata sul corridoio, non sull'atrio).
