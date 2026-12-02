@@ -13,7 +13,10 @@ const R = preload("res://src/edificio/rettangoli.gd")
 const Montacarichi = preload("res://src/edificio/montacarichi.gd")
 
 const DISLIVELLO := 3.5
-const ALTO_RINGHIERA := 1.0
+## Le ringhiere (delle scale e dei ballatoi) sono alte come le vere per la scala delle altezze (Mondo.SCALA_ALTEZZE);
+## i gradini no: le scale vanno da un solaio all'altro.
+const ALTO_RINGHIERA := 1.0 * C.K
+const ALTO_RINGHIERA_BALLATOIO := 1.1 * C.K
 
 # id, piani, origine (pianta), u (pianta), L rampa, W rampa, pozzo, P1 pianerottolo intermedio fino al muro,
 # P0 pianerottolo di piano, [vmin, vmax] della stanza (dove finisce il pavimento intorno)
@@ -233,9 +236,9 @@ static func _ballatoi(ctx: C) -> void:
 			var passo := lunghezza / n
 			for k in n:
 				var cx: float = t[0] + passo * (k + 0.5)
-				ctx.fondi("p1", "A15-ballatoio", "A15_Varco" if varco else "A15_Ballatoio", Transform3D(Basis(xl * (passo / 2.0), Vector3.UP, zl), Vector3(cx, y, lato[0])))
+				ctx.fondi("p1", "A15-ballatoio", "A15_Varco" if varco else "A15_Ballatoio", Transform3D(Basis(xl * (passo / 2.0), Vector3.UP * C.K, zl), Vector3(cx, y, lato[0])))
 	# ponte a metà
-	ctx.fondi("p1", "A15-ballatoio", "A15_Ponte", Transform3D(Basis(Vector3(0, 0, -1), Vector3.UP, Vector3(1, 0, 0)), Vector3(24.6, y, 6.0)))
+	ctx.fondi("p1", "A15-ballatoio", "A15_Ponte", Transform3D(Basis(Vector3(0, 0, -1), Vector3.UP * C.K, Vector3(1, 0, 0)), Vector3(24.6, y, 6.0)))
 	# teste ovest ed est: grigliato a tutta larghezza
 	for t in [[13.05, 14.4], [39.6, 40.95]]:
 		f.scatola(Vector3(t[0], y - 0.06, 3.9), Vector3(t[1], y, 8.1), {"su": T.mat("acciaio_zincato"), "giu": T.mat("ferro_scuro"), "lati": T.mat("ferro_scuro")})
@@ -246,12 +249,12 @@ static func _ballatoi(ctx: C) -> void:
 	# ringhiere sul vuoto (le passerelle A15 le hanno già disegnate; qui le teste e la collisione)
 	for seg in [[14.4, 24.0], [25.2, 39.6]]:
 		for zz in [5.12, 6.88]:
-			ctx.solido("p1", "ringhiera", Vector3((seg[0] + seg[1]) * 0.5, y + 0.55, zz), Vector3(seg[1] - seg[0], 1.1, 0.06), Basis.IDENTITY, C.STRATI_RADI)
+			ctx.solido("p1", "ringhiera", Vector3((seg[0] + seg[1]) * 0.5, y + ALTO_RINGHIERA_BALLATOIO * 0.5, zz), Vector3(seg[1] - seg[0], ALTO_RINGHIERA_BALLATOIO, 0.06), Basis.IDENTITY, C.STRATI_RADI)
 	for xx in [24.0, 25.2]:
-		ctx.solido("p1", "ringhiera", Vector3(xx, y + 0.55, 6.0), Vector3(0.06, 1.1, 1.9), Basis.IDENTITY, C.STRATI_RADI)
-	_ringhiera(ctx, "p1", Vector3(14.4, y, 5.05), Vector3(14.4, y, 6.95), 1.1)
-	_ringhiera(ctx, "p1", Vector3(39.6, y, 5.05), Vector3(39.6, y, 5.37), 1.1)
-	_ringhiera(ctx, "p1", Vector3(39.6, y, 6.63), Vector3(39.6, y, 6.95), 1.1)
+		ctx.solido("p1", "ringhiera", Vector3(xx, y + ALTO_RINGHIERA_BALLATOIO * 0.5, 6.0), Vector3(0.06, ALTO_RINGHIERA_BALLATOIO, 1.9), Basis.IDENTITY, C.STRATI_RADI)
+	_ringhiera(ctx, "p1", Vector3(14.4, y, 5.05), Vector3(14.4, y, 6.95), ALTO_RINGHIERA_BALLATOIO)
+	_ringhiera(ctx, "p1", Vector3(39.6, y, 5.05), Vector3(39.6, y, 5.37), ALTO_RINGHIERA_BALLATOIO)
+	_ringhiera(ctx, "p1", Vector3(39.6, y, 6.63), Vector3(39.6, y, 6.95), ALTO_RINGHIERA_BALLATOIO)
 
 
 ## Il montacarichi: vano, guide, porte di piano (create da muri.gd) e la piattaforma che si muove.

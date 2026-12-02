@@ -8,26 +8,27 @@ const T = preload("res://src/edificio/tavolozza.gd")
 const R = preload("res://src/edificio/rettangoli.gd")
 
 const H_TORRINO := 2.7          # muri dei torrini delle scale sui tetti
-const H_PARAPETTO := 1.0        # parapetti dei tetti alti
+const H_PARAPETTO := 1.0 * C.K  # parapetti dei tetti alti
 
-# luce e altezza dei vani dei modelli
-const ALTO_PORTA := 2.18
-const ALTO_PORTONE := 2.68
-const ALTO_CANCELLO := 2.45
-const ALTO_VARCO := 2.4
+# luce e altezza dei vani dei modelli: le misure vere per la scala delle altezze (C.K = Mondo.SCALA_ALTEZZE), come i
+# modelli delle porte e delle finestre (scala_y)
+const ALTO_PORTA := 2.18 * C.K
+const ALTO_PORTONE := 2.68 * C.K
+const ALTO_CANCELLO := 2.45 * C.K
+const ALTO_VARCO := 2.4 * C.K
 const FINESTRE := {              # davanzale, cima, luce nominale
-	"Cella": [1.2, 2.3, 1.0],
-	"Mensa": [2.1, 2.8, 2.0],
-	"Ufficio": [0.9, 2.3, 1.5],
-	"Grata": [1.0, 2.1, 1.8],
+	"Cella": [1.2 * C.K, 2.3 * C.K, 1.0],
+	"Mensa": [2.1 * C.K, 2.8 * C.K, 2.0],
+	"Ufficio": [0.9 * C.K, 2.3 * C.K, 1.5],
+	"Grata": [1.0 * C.K, 2.1 * C.K, 1.8],
 }
-const VETRO := [1.0, 2.1, 1.4]
+const VETRO := [1.0 * C.K, 2.1 * C.K, 1.4]
 # l'inferriata delle celle (A3 senza il blindo)
 const GRADI_INFERRIATA := 100.0     # di quanto si apre, verso il corridoio
 const OLTRE_CORNICE := 0.1305       # nel telaio A3, i pezzi del blindo sono quelli più in là di così sul −Z del modello
-const TARGA := Vector3(0.30, 0.16, 0.012)   # la targhetta col numero sopra il vano: larga, alta, spessa
-const TARGA_SOPRA := 0.06           # quanto sopra la cima del vano comincia
-const TARGA_LETTERE := 0.10         # altezza delle lettere
+const TARGA := Vector3(0.30 * C.K, 0.16 * C.K, 0.012)   # la targhetta col numero sopra il vano: larga, alta, spessa
+const TARGA_SOPRA := 0.06 * C.K     # quanto sopra la cima del vano comincia
+const TARGA_LETTERE := 0.10 * C.K   # altezza delle lettere
 ## Porte a battente che a 100° entrano in un arredo: si aprono di meno (gradi). Le trova l'elenco in fondo a
 ## test/edificio/prova_celle.tscn, con l'angolo fino a cui l'anta è libera.
 const GRADI_PORTE := {
@@ -160,15 +161,15 @@ static func _apertura(ctx: C, piano: String, i: int, o: Dictionary) -> void:
 			var dentro := _lato_dentro(ctx, piano, tf)
 			if tipo == "Grata":
 				# la grata del posto agente dell'isolamento (A29): muro interno da 20, simmetrica
-				ctx.fondi(piano, "A29-grata-posto-agente", "A29_Grata", Transform3D(base_modello(dentro, false, Vector3(tf["w"] / dati[2], 1, 1)), Vector3(centro.x, q, centro.y)))
+				ctx.fondi(piano, "A29-grata-posto-agente", "A29_Grata", Transform3D(base_modello(dentro, false, Vector3(tf["w"] / dati[2], C.K, 1)), Vector3(centro.x, q, centro.y)))
 			else:
-				var base := base_modello(dentro, false, Vector3(tf["w"] / dati[2], 1, t / 0.4))
+				var base := base_modello(dentro, false, Vector3(tf["w"] / dati[2], C.K, t / 0.4))
 				ctx.fondi(piano, "A9-finestre", "A9_%s_Telaio" % tipo, Transform3D(base, Vector3(centro.x, q, centro.y)))
 			ctx.solido(piano, "finestra", Vector3(centro.x, q + (dati[0] + dati[1]) * 0.5, centro.y), _misure(tf, dati[1] - dati[0]), Basis.IDENTITY, C.STRATI_RADI)
 		"gl":
 			_blocco(ctx, piano, vano, q, q + VETRO[0])
 			_blocco(ctx, piano, vano, q + VETRO[1], q + hm)
-			var base := base_modello(tf["n"], false, Vector3(tf["w"] / VETRO[2], 1, 1))
+			var base := base_modello(tf["n"], false, Vector3(tf["w"] / VETRO[2], C.K, 1))
 			ctx.fondi(piano, "A10-vetro-blindato", "A10_Telaio", Transform3D(base, Vector3(centro.x, q, centro.y)))
 			ctx.solido(piano, "finestra", Vector3(centro.x, q + (VETRO[0] + VETRO[1]) * 0.5, centro.y), _misure(tf, VETRO[1] - VETRO[0]), Basis.IDENTITY, C.STRATI_RADI)
 		"o":
@@ -245,7 +246,7 @@ static func _porta(ctx: C, piano: String, i: int, o: Dictionary, tf: Dictionary)
 	var zl := verso                    # dove guarda il +Z del modello
 	var cima := ALTO_PORTA
 	var pieno := true                  # ferma anche lo sguardo
-	var scala_y := 1.0
+	var scala_y := C.K                 # i modelli delle porte sono a misura vera: la scala delle altezze
 	var parti: Array = []              # [nome nodo, proprietà, chiusa, aperta, da, a]
 	var inferriata := false            # la porta di una cella: solo il cancello a sbarre del modello A3
 	if k == "bd":
@@ -336,7 +337,7 @@ static func _porta(ctx: C, piano: String, i: int, o: Dictionary, tf: Dictionary)
 			file = "A30-inferriata-portineria"
 			telaio_n = "A30_Inferriata"
 			nominale = 1.2
-			cima = 2.4
+			cima = 2.4 * C.K
 			zl = n if lati[1] == "portineria" else -n
 			p.fissa = true
 		elif w > 3.5 or not (muro_meno or muro_piu) or w > 2.5:
@@ -345,6 +346,7 @@ static func _porta(ctx: C, piano: String, i: int, o: Dictionary, tf: Dictionary)
 			telaio_n = "A4_Cancellata_Telaio"
 			nominale = 4.2
 			cima = C.H_MURO
+			scala_y = 1.0              # a tutta altezza
 			parti = [["A4_Cancellata_Anta", "position:x", 0.99, 0.99 - 2.04]]
 		else:
 			file = "A4-cancello-scorrevole"
@@ -368,7 +370,10 @@ static func _porta(ctx: C, piano: String, i: int, o: Dictionary, tf: Dictionary)
 			file = "A22-montacarichi"
 			telaio_n = "A22_PortaPiano"
 			nominale = 1.8
-			cima = 2.15
+			# la porta del montacarichi ha la luce più bassa delle altre (2,04 m vera): scala un po' meno, perché
+			# anche il cuoco col cappello ci passi sotto
+			scala_y = 0.88
+			cima = 2.15 * scala_y
 			# la cornice guarda il pianerottolo, la cabina sta dietro
 			zl = -n if (lati[0] == "mc") else n
 			parti = [["A22_AntaSx", "position:x", -0.45, -1.35], ["A22_AntaDx", "position:x", 0.45, 1.35]]
@@ -471,7 +476,7 @@ static func _grata(w: float, h: float, t: float) -> Node3D:
 	var hw := w * 0.5
 	f.scatola(Vector3(-hw, 0, -0.03), Vector3(-hw + 0.06, h, 0.03), m)
 	f.scatola(Vector3(hw - 0.06, 0, -0.03), Vector3(hw, h, 0.03), m)
-	for y in [0.05, 1.1, h - 0.05]:
+	for y in [0.05, 1.1 * C.K, h - 0.05]:
 		f.scatola(Vector3(-hw, y - 0.03, -0.025), Vector3(hw, y + 0.03, 0.025), m)
 	var x := -hw + 0.12
 	while x < hw - 0.06:

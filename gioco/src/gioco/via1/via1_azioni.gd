@@ -120,7 +120,7 @@ func _botola_e_scivolo() -> void:
 func _frigo() -> void:
 	_ia().togli("cont:ristoro_frigo")
 	_ia().aggiungi("via1:frigo", {
-		"arredo": "ristoro_frigo", "nome": "Frigorifero", "raggio": 1.8, "alza": Vector3(0, 1.2, 0),
+		"arredo": "ristoro_frigo", "nome": "Frigorifero", "raggio": 1.8, "alza": Vector3(0, 1.2 * Mondo.SCALA_ALTEZZE, 0),
 		"azioni": [
 			{"testo": func(chi: String) -> String:
 				if not Gioco.oggetti.aperto("ristoro_frigo"):
@@ -184,7 +184,7 @@ func _persone() -> void:
 		"azioni": [{"testo": "Parla", "anim": "parla", "fai": func(chi: String) -> void: via.parla_anziano(chi)}],
 	})
 	_ia().aggiungi("via1:portineria", {
-		"punto": Mondo.a_mondo("pt", 45.85, 35.2, 1.3), "raggio": 1.6, "vista": false, "evidenzia": false,
+		"punto": Mondo.a_mondo("pt", 45.85, 35.2, 1.3 * Mondo.SCALA_ALTEZZE), "raggio": 1.6, "vista": false, "evidenzia": false,
 		"visibile": func() -> bool: return not via.in_portineria().is_empty(),
 		"nome": func() -> String:
 			var pe: Dictionary = via.in_portineria()

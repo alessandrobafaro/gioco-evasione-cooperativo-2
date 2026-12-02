@@ -19,10 +19,17 @@ extends Node3D
 ##               ["scatola", cx, cy, cz, larghezza X, altezza Y, profondità Z] (tavoli con gli sgabelli, gabbie, cella frigo);
 ##   scala       [sx, sy, sz], facoltativa; sx negativo = modello specchiato (i letti delle celle nord); i nodi
 ##               con «Scritta» nel nome si spostano ma non si specchiano (la gabbia degli attrezzi, D3_Scritta);
+##               si moltiplica per la scala delle proporzioni (sotto);
 ##   togli       nomi di nodi del modello da togliere (la parete in comune fra due box doccia);
 ##   ingombro    il rettangolo di pianta [x, y, w, h] (o il cerchio [x, y, r]) che l'arredo rappresenta;
 ##   fonte       "pianta" (ingombro di piante.json), "dettaglio" (solo nelle tavole di gen3.js: la simulazione non lo
 ##               conosce), "aggiunto" (estintori, cartelli, lettori di badge, cestini, oggetti di scena).
+## Proporzioni (res://dati/proporzioni.json, ARCHITETTURA.md «La statura delle persone»): ogni arredo è alto
+## Mondo.SCALA_ALTEZZE volte la sua misura vera; «solo_altezza» (1, K, 1: l'ingombro in pianta resta, il modo di chi non
+## è nominato) o «uniforme» (K, K, K); l'«alza» di arredi.json si moltiplica per K (quello che sta sopra un arredo resta
+## appoggiato); «soffitto» [da, fino]: le mesh si allungano sopra «da» perché quello che sta sopra «fino» (condotti,
+## tubi, tiranti) resti dov'era, al soffitto. La quota dei sedili, dei materassi e dei piani segue da sé (i triangoli).
+## Le soglie in altezza (ALTEZZA_VISTA, SENZA_COLLISIONE) hanno la stessa scala: si comportano come prima.
 ## I modelli vengono da Stile.modello() una volta per file; ogni arredo ne è una copia, che condivide mesh e materiali.
 ## Gli oggetti piccoli smettono di essere disegnati da lontano (visibility range), così i 32 blocchi di celle e le
 ## decine di tavoli costano poco quando non si vedono. Le superfici di colore pieno di ogni modello sono unite in una
@@ -33,7 +40,11 @@ const Unione := preload("res://src/stile/unione.gd")
 const Visibilita := preload("res://src/edificio/visibilita.gd")
 const FILE := "res://dati/arredi.json"
 const FILE_PUNTI := "res://dati/arredi-punti.json"
-const ALTEZZA_VISTA := 1.5      # più alti di così bloccano anche lo sguardo
+const FILE_PROPORZIONI := "res://dati/proporzioni.json"
+const _Mondo := preload("res://src/nucleo/mondo.gd")
+const K: float = _Mondo.SCALA_ALTEZZE
+const ALTEZZA_VISTA := 1.5 * K          # più alti di così bloccano anche lo sguardo
+const SENZA_COLLISIONE := 1.8 * K       # quello che comincia più in alto di così (appeso) non ha collisione
 ## distanza oltre la quale un pezzo non si disegna più, secondo il suo lato più lungo
 const DISTANZE := [[0.3, 14.0], [0.7, 24.0], [1.6, 40.0]]
 
@@ -49,6 +60,9 @@ var _specchiati := {}       # "modello|nodo" → prototipo specchiato sull'asse 
 var _triangoli := {}        # Mesh → triangoli
 var _appoggi := {}          # arredo → [global_transform, ingombro nel mondo, MeshInstance3D] (per quota_appoggio)
 var _triangoli_mesh := {}   # Mesh → TriangleMesh (per quota_appoggio)
+var _proporzioni := {}      # "modello|nodo" → { modo, soffitto } (dati/proporzioni.json)
+var _predefinito := "solo_altezza"
+var _allungati := {}        # "modello|nodo" → prototipo con le mesh allungate fino al soffitto
 
 
 func _ready() -> void:
@@ -65,6 +79,7 @@ func costruisci() -> void:
 	_per_etichetta.clear()
 	_appoggi.clear()
 	var voci: Array = _leggi(FILE)
+	_leggi_proporzioni()
 	var piani := {}
 	for p in Mondo.PIANI:
 		var n := Node3D.new()
@@ -91,9 +106,12 @@ func costruisci() -> void:
 		(_scene[k] as Node).free()
 	for k in _specchiati:
 		(_specchiati[k] as Node).free()
+	for k in _allungati:
+		(_allungati[k] as Node).free()
 	_scene.clear()
 	_prototipi.clear()
 	_specchiati.clear()
+	_allungati.clear()
 	statistiche = _conta(Time.get_ticks_usec() - t0, fatti, voci.size())
 
 
@@ -179,11 +197,17 @@ func _crea(v: Dictionary) -> Node3D:
 	var a := Node3D.new()
 	a.name = String(v["id"])
 	var piano := String(v.get("piano", "pt"))
-	a.position = Mondo.a_mondo(piano, float(v["x"]), float(v["y"]), float(v.get("alza", 0.0)))
+	var alza := float(v.get("alza", 0.0)) * K
+	a.position = Mondo.a_mondo(piano, float(v["x"]), float(v["y"]), alza)
 	a.rotation.y = Mondo.rot_y(float(v.get("dir", 0.0)))
 	var sc := _scala(v)
+	var chiave := modello + "|" + nodo
+	if _proporzione(chiave).has("soffitto"):
+		var s0: Array = _proporzione(chiave)["soffitto"]
+		proto = _allungato(chiave, proto, float(s0[0]), float(s0[1]))
+		chiave += "|allungato"
 	if sc.x < 0.0:
-		proto = _specchiato(modello + "|" + nodo, proto)
+		proto = _specchiato(chiave, proto)
 	var m: Node3D = proto.duplicate()
 	m.rotation.y = PI        # nel glb il davanti è +Z, nel nodo di gioco è -Z
 	m.scale = sc.abs()
@@ -193,7 +217,7 @@ func _crea(v: Dictionary) -> Node3D:
 			via.get_parent().remove_child(via)
 			via.free()
 	a.add_child(m)
-	var corpo := _collisione(v, modello + "|" + nodo, sc, float(v.get("alza", 0.0)))
+	var corpo := _collisione(v, chiave, sc, alza)
 	if corpo:
 		a.add_child(corpo)
 	var et := PackedStringArray(v.get("etichette", []))
@@ -211,7 +235,7 @@ func _crea_punto(v: Dictionary) -> Marker3D:
 	var p := Marker3D.new()
 	p.name = String(v["id"])
 	var piano := String(v.get("piano", "pt"))
-	p.position = Mondo.a_mondo(piano, float(v["x"]), float(v["y"]), float(v.get("alza", 0.0)))
+	p.position = Mondo.a_mondo(piano, float(v["x"]), float(v["y"]), float(v.get("alza", 0.0)) * K)
 	p.rotation.y = Mondo.rot_y(float(v.get("dir", 0.0)))
 	var et := PackedStringArray(v.get("etichette", []))
 	p.set_meta("etichette", et)
@@ -237,7 +261,83 @@ func _indicizza(n: Node3D, et: PackedStringArray) -> void:
 
 func _scala(v: Dictionary) -> Vector3:
 	var s: Array = v.get("scala", [1, 1, 1])
-	return Vector3(float(s[0]), float(s[1]), float(s[2]))
+	return Vector3(float(s[0]), float(s[1]), float(s[2])) * scala_proporzioni(String(v.get("modello", "")) + "|" + String(v.get("nodo", "")))
+
+
+## La scala delle proporzioni di un arredo ("modello|nodo"): (1, K, 1) o (K, K, K), vedi dati/proporzioni.json;
+## «ritocco» moltiplica l'altezza dei modelli che sono già più alti del vero (le sedute di alcune sedie).
+func scala_proporzioni(chiave: String) -> Vector3:
+	if _proporzioni.is_empty():
+		_leggi_proporzioni()
+	var p := _proporzione(chiave)
+	var r := float(p.get("ritocco", 1.0))
+	match String(p.get("modo", _predefinito)):
+		"uniforme":
+			return Vector3(K, K * r, K)
+		"fisso":
+			return Vector3(1.0, r, 1.0)
+	return Vector3(1.0, K * r, 1.0)
+
+
+func _proporzione(chiave: String) -> Dictionary:
+	return _proporzioni.get("modelli", {}).get(chiave, {})
+
+
+func _leggi_proporzioni() -> void:
+	var f := FileAccess.open(FILE_PROPORZIONI, FileAccess.READ)
+	var d: Variant = JSON.parse_string(f.get_as_text()) if f else null
+	if not d is Dictionary:
+		push_error("Arredi: non trovo %s" % FILE_PROPORZIONI)
+		d = {"modelli": {}}
+	_proporzioni = d
+	_predefinito = String(d.get("predefinito", "solo_altezza"))
+
+
+# Il prototipo con le mesh allungate verso il soffitto ("soffitto": [da, fino] in proporzioni.json), una volta sola.
+# Il nodo dell'arredo ha poi la scala K in altezza: qui la quota y (nel riferimento del prototipo) diventa g(y), con
+# g(y) = y fino a «da» (scalato come il resto), g(y) = y / K da «fino» in su (dopo la scala resta dov'era) e una retta in
+# mezzo. Le parti mobili e i posti degli oggetti stanno sotto «da» e non cambiano.
+func _allungato(chiave: String, proto: Node3D, da: float, fino: float) -> Node3D:
+	if _allungati.has(chiave):
+		return _allungati[chiave]
+	var p: Node3D = proto.duplicate()
+	var fatte := {}
+	for mi: MeshInstance3D in [p] + p.find_children("*", "MeshInstance3D", true, false) if p is MeshInstance3D else p.find_children("*", "MeshInstance3D", true, false):
+		if mi.mesh == null:
+			continue
+		var xf := Transform3D.IDENTITY
+		var n: Node = mi
+		while n != p and n is Node3D:
+			xf = (n as Node3D).transform * xf
+			n = n.get_parent()
+		var k := "%d|%s" % [mi.mesh.get_instance_id(), var_to_str(xf)]
+		if not fatte.has(k):
+			var inv := xf.affine_inverse()
+			var vertice := func(q: Vector3) -> Vector3:
+				var r := xf * q
+				r.y = allunga_quota(r.y, da, fino)
+				return inv * r
+			var normale := func(q: Vector3, nn: Vector3) -> Vector3:
+				# la normale con la pendenza di g nel punto (la scala in altezza va divisa)
+				var y := (xf * q).y
+				var d := 1.0 if y <= da else (1.0 / K if y >= fino else (fino / K - da) / (fino - da))
+				var nr := xf.basis * nn
+				nr.y /= d
+				return (inv.basis * nr).normalized()
+			fatte[k] = _trasforma_mesh(mi.mesh, vertice, normale)
+		mi.mesh = fatte[k]
+	_allungati[chiave] = p
+	_ingombri[chiave + "|allungato"] = _aabb(p, Transform3D.IDENTITY)
+	return p
+
+
+## g(y) di _allungato.
+static func allunga_quota(y: float, da: float, fino: float) -> float:
+	if y <= da:
+		return y
+	if y >= fino:
+		return y / K
+	return da + (y - da) * (fino / K - da) / (fino - da)
 
 
 # Il pezzo `nodo` del file `modello`, preparato una volta: le copie condividono mesh e materiali.
@@ -274,6 +374,8 @@ func _specchiato(chiave: String, proto: Node3D) -> Node3D:
 	var mesh_fatte := {}
 	_specchia_nodo(p, true, mesh_fatte)
 	_specchiati[chiave] = p
+	if not _ingombri.has(chiave) and _ingombri.has(chiave.trim_suffix("|allungato")):
+		_ingombri[chiave] = _aabb(p, Transform3D.IDENTITY)
 	return p
 
 
@@ -301,31 +403,40 @@ func _specchia_nodo(n: Node, radice: bool, fatte: Dictionary) -> void:
 
 
 func _specchia_mesh(m: Mesh) -> ArrayMesh:
-	# ImporterMesh: gli array e anche i livelli di dettaglio, che si girano come i triangoli
+	return _trasforma_mesh(m, func(q: Vector3) -> Vector3: return Vector3(-q.x, q.y, q.z),
+		func(_q: Vector3, nn: Vector3) -> Vector3: return Vector3(-nn.x, nn.y, nn.z), true)
+
+
+# Una copia della mesh con i vertici mossi da `vertice(q)` e le normali da `normale(q, n)`; `specchia`: i triangoli si
+# girano (e le tangenti) perché le facce restino davanti. Tiene gli altri attributi (anche quelli delle superfici unite)
+# e i livelli di dettaglio (ImporterMesh).
+func _trasforma_mesh(m: Mesh, vertice: Callable, normale: Callable, specchia := false) -> ArrayMesh:
 	var im := ImporterMesh.from_mesh(m)
 	var out := ArrayMesh.new()
 	for i in im.get_surface_count():
 		var arr := im.get_surface_arrays(i)
 		var v: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
+		var prima := v.duplicate()
 		for k in v.size():
-			v[k].x = -v[k].x
+			v[k] = vertice.call(v[k])
 		arr[Mesh.ARRAY_VERTEX] = v
 		if arr[Mesh.ARRAY_NORMAL] != null:
 			var nn: PackedVector3Array = arr[Mesh.ARRAY_NORMAL]
 			for k in nn.size():
-				nn[k].x = -nn[k].x
+				nn[k] = normale.call(prima[k], nn[k])
 			arr[Mesh.ARRAY_NORMAL] = nn
-		if arr[Mesh.ARRAY_TANGENT] != null:
+		if specchia and arr[Mesh.ARRAY_TANGENT] != null:
 			var tg: PackedFloat32Array = arr[Mesh.ARRAY_TANGENT]
 			for k in range(0, tg.size(), 4):
 				tg[k] = -tg[k]
 				tg[k + 3] = -tg[k + 3]
 			arr[Mesh.ARRAY_TANGENT] = tg
-		if arr[Mesh.ARRAY_INDEX] != null:
+		if specchia and arr[Mesh.ARRAY_INDEX] != null:
 			arr[Mesh.ARRAY_INDEX] = _gira_triangoli(arr[Mesh.ARRAY_INDEX])
 		var lods := {}
 		for l in im.get_surface_lod_count(i):
-			lods[im.get_surface_lod_size(i, l)] = _gira_triangoli(im.get_surface_lod_indices(i, l))
+			var ind := im.get_surface_lod_indices(i, l)
+			lods[im.get_surface_lod_size(i, l)] = _gira_triangoli(ind) if specchia else ind
 		out.add_surface_from_arrays(im.get_surface_primitive_type(i), arr, [], lods, Unione.flag_formato(im.get_surface_format(i)))
 		out.surface_set_material(i, im.get_surface_material(i))
 		out.surface_set_name(i, im.get_surface_name(i))
@@ -383,9 +494,9 @@ func _collisione(v: Dictionary, chiave: String, sc: Vector3, alza: float) -> Sta
 		if c == "nessuna":
 			return null
 		var a: AABB = _ingombri.get(chiave, AABB())
-		var y0 := maxf(a.position.y, -alza)          # non sotto il pavimento
+		var y0 := maxf(a.position.y, -alza / maxf(sc.y, 0.001))     # non sotto il pavimento
 		var y1 := a.end.y
-		if a.size == Vector3.ZERO or y1 - y0 < 0.05 or y0 + alza > 1.8:
+		if a.size == Vector3.ZERO or y1 - y0 < 0.05 or y0 * sc.y + alza > SENZA_COLLISIONE:
 			return null
 		scatole.append([Vector3(a.get_center().x, (y0 + y1) / 2.0, a.get_center().z), Vector3(a.size.x, y1 - y0, a.size.z)])
 	elif c is Array:

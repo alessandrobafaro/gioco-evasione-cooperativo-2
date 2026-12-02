@@ -224,7 +224,7 @@ func _punto(ia: Dictionary, pid: int, da: Vector3) -> Vector3:
 				p = porta.global_position + (Vector3.UP * 0.15 if porta.tipo == "botola" else Vector3.ZERO)
 			else:
 				var asse := _asse_porta(porta) * maxf(porta.larghezza * 0.5 - 0.2, 0.0)
-				var c := porta.global_position + Vector3.UP * 1.1
+				var c := porta.global_position + Vector3.UP * (1.1 * Mondo.SCALA_ALTEZZE)     # la maniglia
 				p = Geometry3D.get_closest_point_to_segment(da, c - asse, c + asse)
 	elif ia.has("giocatore"):
 		var g := Gioco.giocatore(String(ia["giocatore"]))

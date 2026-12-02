@@ -9,7 +9,9 @@ const R = preload("res://src/edificio/rettangoli.gd")
 
 const H_MURO := 3.2               # altezza netta delle stanze (Mondo.ALTEZZA_MURO)
 const SOLAIO := 0.3
-const ZOCCOLO := 1.2
+## La scala delle altezze di porte, finestre, fasce e ringhiere (Mondo.SCALA_ALTEZZE): le misure vere per tanto.
+const K: float = preload("res://src/nucleo/mondo.gd").SCALA_ALTEZZE
+const ZOCCOLO := 1.2 * K
 const STRATI_PIENI := 1 | 32      # Mondo.STRATO_MONDO | Mondo.STRATO_VISTA
 const STRATI_RADI := 1            # vetri, sbarre, ringhiere: fermano i corpi, non lo sguardo
 const STRATO_TELECAMERA := 64     # Mondo.STRATO_TELECAMERA: quello che pende dai soffitti, solo per la telecamera
@@ -349,7 +351,7 @@ func torrini() -> Array:
 const PIASTRELLATE := ["docce", "bagni_p1", "cucina"]
 const BAGNO_ATRIO := Rect2(51.2, 42.3, 2.8, 1.7)          # il bagno di guardie e visitatori, dentro la stanza "atrio"
 const TECNICI := {"s": ["centrale", "contatori", "generatore", "pompe", "mc", "deposito"], "pt": ["quadro", "baia", "mc"]}
-const ALTO_PIASTRELLE := 2.0
+const ALTO_PIASTRELLE := 2.0 * K
 const FUGA := 0.25                                         # piastrelle da 25 cm
 
 
