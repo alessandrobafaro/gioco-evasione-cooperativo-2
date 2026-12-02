@@ -1,10 +1,10 @@
 extends Node
 ## Fotografie delle proporzioni: persone accanto a porte, arredi e oggetti, sempre con le stesse inquadrature, per
 ## confrontare a occhio prima e dopo un ritocco di Mondo.SCALA_PERSONE, di Mondo.SCALA_ALTEZZE o di
-## dati/proporzioni.json. La partita intera (edificio, arredi, persone della simulazione alle 12:20, i quattro
+## dati/proporzioni.json. La partita intera (edificio, arredi, persone della simulazione alle 12:40, a pranzo, i quattro
 ## giocatori messi accanto alle cose); le foto vanno in foto/proporzioni_<prefisso><nome>.png.
 ## Uso (dalla cartella gioco/):
-##   strumenti/foto.sh res://test/proporzioni/foto_proporzioni.tscn [-- --prefisso dopo_] [--solo cella_letto]
+##   strumenti/foto.sh res://test/proporzioni/foto_proporzioni.tscn [-- --prefisso dopo_] [--solo cella_letto] [--ora 12:00 --anticipo 40]
 
 # nome, piano, occhio x, y, altezza, guarda x, y, altezza, [giocatori: [chi, x, y, verso x, verso y]]
 # (la telecamera è libera; i giocatori stanno sullo stesso piano della vista)
@@ -50,7 +50,17 @@ func _ready() -> void:
 	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path("res://foto"))
 	var partita: Node = load("res://scene/partita.tscn").instantiate()
 	add_child(partita)
-	Sim.avvia(3, {"ora": "12:20"})
+	var ora := "12:40"
+	if a.has("--ora") and a.find("--ora") + 1 < a.size():
+		ora = a[a.find("--ora") + 1]
+	Sim.avvia(3, {"ora": ora})
+	# --anticipo M: la simulazione corre M minuti di gioco in fretta (la mensa piena: --ora 12:00 --anticipo 40)
+	if a.has("--anticipo") and a.find("--anticipo") + 1 < a.size():
+		var fino := Sim.minuto() + float(a[a.find("--anticipo") + 1])
+		Sim.secondi_per_minuto = 0.2
+		while Sim.minuto() < fino:
+			await get_tree().process_frame
+		Sim.secondi_per_minuto = 3.0
 	cam = Camera3D.new()
 	cam.fov = 70
 	add_child(cam)

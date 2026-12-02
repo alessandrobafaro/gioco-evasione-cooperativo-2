@@ -77,9 +77,14 @@ func _persone() -> void:
 	var cm := M.cima_massima()
 	_aggiungi(M.riga("persone", "la cima più alta (%s, col cappello)" % cm["aspetto"], cm["cima"], 2.10, s, "", "il cuoco: un toque di 21 cm su 1,88 m"))
 	_aggiungi(M.riga("persone", "larghezza alle spalle, braccia comprese (media)", tot["largo"] / n, 0.50, s))
-	_aggiungi(M.riga("persone", "larghezza della testa (media)", tot["testa"] / n, 0.16, s, "", "teste da cartone"))
+	_aggiungi(M.riga("persone", "larghezza della testa (media)", tot["testa"] / n, 0.16, s))
 	_aggiungi(M.riga("persone", "lunghezza della mano (media)", tot["mano"] / n, 0.19, s))
 	_aggiungi(M.riga("persone", "capsula del giocatore", Giocatore.ALTEZZA, 1.75, s))
+	# le piante restano 1:1: si confrontano con la statura, ma contano le larghezze (persone larghe come quelle vere)
+	var larghe: float = tot["largo"] / n
+	for pz in [["pianta: lunghezza del letto a castello", 1.95, 2.00], ["pianta: luce di una porta", 0.90, 0.90],
+			["pianta: larghezza di un corridoio", 2.40, 2.40], ["pianta: profondità di una cella", 3.80, 3.80]]:
+		_aggiungi(M.riga("pianta (1:1)", pz[0], pz[1], pz[2], s, "", "%.2f larghezze di persona (vere: %.2f)" % [pz[1] / larghe, pz[2] / 0.50]))
 	_aggiungi(M.riga("persone", "capsula del giocatore accovacciato", Giocatore.ALTEZZA_ACCOVACCIATO, 1.0, s))
 
 
@@ -218,14 +223,21 @@ func _edificio(e: Node3D) -> void:
 	_aggiungi(M.riga("edificio: pareti", "altezza netta dei locali", C.H_MURO, V["altezza netta dei locali"], s, "costruttore.gd H_MURO",
 		"di riferimento 3,00: carceri nuove 2,70, vecchie 3,50–4,00"))
 	var soff: Dictionary = (load("res://src/edificio/soffitti.gd") as GDScript).get_script_constant_map()
-	_aggiungi(M.riga("edificio: soffitti", "controsoffitto (infermeria, uffici…)", float(soff["H_CONTROSOFFITTO"]), 2.70, s, "soffitti.gd H_CONTROSOFFITTO"))
+	_aggiungi(M.riga("edificio: soffitti", "controsoffitto (infermeria, uffici…)", float(soff["H_CONTROSOFFITTO"]), 3.00, s, "soffitti.gd H_CONTROSOFFITTO", "uffici veri: 2,70–3,00"))
 	_aggiungi(M.riga("edificio: soffitti", "fondo delle dorsali dei condotti", float(soff["H_DORSALE"]), 2.50, s, "soffitti.gd H_DORSALE"))
 	_aggiungi(M.riga("edificio: scale", "alzata dei gradini", 3.5 / 20.0, V["alzata dei gradini"], s, "A13: 20 alzate per piano", "non si cambia: le scale sono fra i solai"))
 	var sc: Dictionary = (load("res://src/edificio/scale.gd") as GDScript).get_script_constant_map()
 	_aggiungi(M.riga("edificio: scale", "ringhiera delle scale (A13, modello)", float(sc["ALTO_RINGHIERA"]), V["ringhiera delle scale"], s, "scale.gd ALTO_RINGHIERA"))
 	# la ringhiera del ballatoio: la sonda sui triangoli della struttura del primo piano, sopra il bordo verso il vuoto
+	# (il corrimano: la cima più alta fra 3,6 e 5,0 m nella fascia del bordo, x = 20, z da 4,9 a 5,3)
 	var p1: Node3D = e.get_node("Piano_p1/Struttura")
-	var h := M.sonda(M.mesh_di(p1), Vector3(20.0, 3.5 + 2.0, 5.06), Vector3(20.0, 3.5 + 0.2, 5.06), true)
+	var mp1 := M.mesh_di(p1)
+	var h := NAN
+	for i in 41:
+		var z := 4.9 + i * 0.01
+		var hz := M.sonda(mp1, Vector3(20.0, 3.5 + 1.5, z), Vector3(20.0, 3.5 + 0.1, z), true)
+		if not is_nan(hz) and (is_nan(h) or hz > h):
+			h = hz
 	if not is_nan(h):
 		_aggiungi(M.riga("edificio: scale", "ringhiera del ballatoio (A15, in gioco)", h - 3.5, V["ringhiera del ballatoio"], s, "A15_Ballatoio"))
 	_aggiungi(M.riga("edificio: scale", "ringhiera del ballatoio (collisione)", _cima_ringhiera(e), V["ringhiera del ballatoio"], s, "scale.gd"))
@@ -238,6 +250,22 @@ func _edificio(e: Node3D) -> void:
 	# soffitti: plafoniere e ventole (fondo)
 	_aggiungi(M.riga("edificio: soffitti", "plafoniera (fondo)", C.H_MURO - 0.11, V["plafoniera (fondo)"], s, "I7_Plafoniera"))
 	_aggiungi(M.riga("edificio: soffitti", "ventola a pale (fondo)", C.H_MURO - 0.6, V["ventola a pale (fondo)"], s, "I7_VentolaPale"))
+	_esterno()
+
+
+## Esterno e cortile (pezzi fusi nelle mesh dei piani da esterno.gd): la misura del modello per la scala con cui
+## esterno.gd lo mette (C.K, la scala delle altezze, o 1 dove non c'è).
+func _esterno() -> void:
+	var k: float = (C as GDScript).get_script_constant_map().get("K", 1.0)
+	for e in [["H5-strada", "H5_Lampione", "lampione della strada", 6.50], ["H5-strada", "H5_Divieto", "cartello stradale", 2.60],
+			["H1-cortile", "H1_Porta", "porta del calcetto (cima della traversa)", 2.00], ["H1-cortile", "H1_Fontanella", "fontanella", 1.00],
+			["H6-cortile-campo", "H6_Sbarra", "sbarra per le trazioni", 2.30], ["H1-cortile", "H1_Tettoia", "tettoia del cortile", 2.90]]:
+		var radice: Node3D = (load("res://modelli/%s.glb" % e[0]) as PackedScene).instantiate()
+		var n := radice.find_child(String(e[1]), true, false) as Node3D
+		n.transform = Transform3D.IDENTITY
+		var h := C.ingombro_nodo(n).end.y * k
+		radice.free()
+		_aggiungi(M.riga("esterno", String(e[2]), h, float(e[3]), s, "%s|%s" % [e[0], e[1]], "esterno.gd: modello × %.3f" % k))
 
 
 func _cima_ringhiera(e: Node3D) -> float:
@@ -343,19 +371,27 @@ func _scrivi(percorso: String) -> void:
 	t.append("| categoria | che cosa | in gioco (m) | vera (m) | rapporto | vero | scostamento | esito | chiave | nota |")
 	t.append("|---|---|---|---|---|---|---|---|---|---|")
 	var fuori := 0
+	var spiegati := 0
 	for r in righe:
-		var esito := "FUORI" if r["fuori"] else "ok"
+		var esito := "ok"
 		if r["fuori"]:
-			fuori += 1
+			var perche := M.accettato(r["cosa"])
+			if perche != "":
+				esito = "fuori, accettato"
+				r["nota"] = (r["nota"] + "; " if r["nota"] != "" else "") + perche
+				spiegati += 1
+			else:
+				esito = "FUORI"
+				fuori += 1
 		t.append("| %s | %s | %.3f | %.3f | %.3f | %.3f | %+.1f%% | %s | %s | %s |" % [r["categoria"], r["cosa"], r["gioco"], r["vero"], r["rapporto"], r["rapporto_vero"],
 			r["scostamento"] * 100.0, esito, r["chiave"], r["nota"]])
 	t.append("")
-	t.append("%d misure, %d fuori tolleranza." % [righe.size(), fuori])
+	t.append("%d misure: %d fuori tolleranza da correggere, %d fuori tolleranza accettati (vedi la nota)." % [righe.size(), fuori, spiegati])
 	var f := FileAccess.open(percorso, FileAccess.WRITE)
 	if f:
 		f.store_string("\n".join(t) + "\n")
 		f.close()
-	print("tabella: %s (%d misure, %d fuori tolleranza)" % [percorso, righe.size(), fuori])
+	print("tabella: %s (%d misure, %d fuori tolleranza da correggere, %d accettati)" % [percorso, righe.size(), fuori, spiegati])
 	print("\n— fuori tolleranza")
 	for r in righe:
 		if r["fuori"]:

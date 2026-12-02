@@ -42,7 +42,7 @@ const VERI := {
 	"B11-lavabi-docce|B11_Specchio": [["specchio (centro)", "parte:B11_Specchio", 1.55]],
 	"C1-tavolo-mensa|C1_Tavolo": [["tavolo della mensa", "piano", 0.75], ["sgabello della mensa", "piano@0.55,0.72", 0.45]],
 	"C2-banco-distribuzione|C2_Banco": [["banco di distribuzione", "piano@0,-0.3", 0.90]],
-	"C3-cucina|C3_IsolaCottura": [["isola di cottura (piano)", "fronte", 0.90]],
+	"C3-cucina|C3_IsolaCottura": [["isola di cottura (piano)", "piano@-1.8,0", 0.90]],
 	"C3-cucina|C3_Tavolo": [["tavolo da lavoro della cucina", "piano", 0.90]],
 	"C3-cucina|C3_Lavello": [["lavello della cucina (bordo)", "fronte", 0.90]],
 	"C3-cucina|C3_Forno": [["forno a colonna", "cima", 1.85]],
@@ -132,6 +132,30 @@ const VERI_OGGETTI := {
 	"piede_di_porco": 0.75, "lenzuola_sporche": 0.60, "fermaporta": 0.15, "chiavi_tecnico": 0.12, "lassativo": 0.10,
 	"borsa_tecnico": 0.45,
 }
+
+## Le misure fuori tolleranza che si lasciano come sono, e perché (un pezzo del nome della riga → la ragione).
+const ACCETTATI := {
+	"larghezza della testa": "stile: teste da cartone",
+	"larghezza alle spalle": "stile: corpi da cartone; in pianta larghi come una persona vera di 1,75 m",
+	"altezza netta dei locali": "soffitti e solai non si toccano: un locale di 3,85 m per una persona vera (carcere vecchio)",
+	"plafoniera (fondo)": "appesa al soffitto, che resta a 3,20 m",
+	"ventola a pale (fondo)": "appesa al soffitto, che resta a 3,20 m",
+	"fondo delle dorsali": "appese al soffitto; più basse schiaccerebbero la telecamera nei corridoi",
+	"alzata dei gradini": "le scale vanno da un solaio all'altro: gradini più bassi vorrebbero scale più lunghe in pianta",
+	"fermaporta (lato": "modello ingrandito apposta per vederlo in mano (34 cm)",
+	"chiavi_tecnico (lato": "modello ingrandito apposta per vederlo in mano (un mazzo di 28 cm)",
+	"lassativo (lato": "modello ingrandito apposta per vederlo in mano (20 cm)",
+	"porta (A6-porta-blindata): maniglia": "nel modello A6 la maniglia sta a 1,17 m veri",
+	"pianta:": "le piante restano 1:1: rispetto alla larghezza delle persone (vera) sono giuste",
+}
+
+
+## La ragione per cui una riga fuori tolleranza si accetta, o "".
+static func accettato(cosa: String) -> String:
+	for k in ACCETTATI:
+		if cosa.contains(k):
+			return ACCETTATI[k]
+	return ""
 
 
 ## La statura media nel mondo dei corpi diversi (misura nominale del modello, senza capelli e cappelli, × fattore).
