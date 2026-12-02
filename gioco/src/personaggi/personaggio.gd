@@ -9,9 +9,10 @@ extends Node3D
 ## Statura: il modello (il figlio «Modello», non il nodo) è rimpicciolito di Mondo.SCALA_PERSONE, uguale per tutti.
 ## Il nodo resta a scala 1, così chi lo mette a posto con global_transform (Giocatore, Movimenti, Popolazione) non
 ## tocca la statura. Le misure qui sotto sono quelle del modello: nel mondo valgono SCALA_PERSONE volte tanto
-## (scala_mondo() = scala() × SCALA_PERSONE). mano() e punto_portato() hanno invece scala 1 nel mondo: un oggetto in
-## mano resta della sua misura vera, e chi è portato ha già la sua statura. Le andature mantengono la loro velocità a
-## terra: con i corpi più piccoli i passi sono più fitti.
+## (scala_mondo() = scala() × SCALA_PERSONE). mano() ha nel mondo la scala delle altezze (Mondo.SCALA_ALTEZZE): un
+## oggetto in mano è grande come quelli posati e sta alla mano come nella realtà; punto_portato() ha scala 1 (chi è
+## portato ha già la sua statura). Le andature mantengono la loro velocità a terra: con i corpi più piccoli i passi
+## sono più fitti.
 ##
 ## Animazioni: una sola AnimationLibrary per tutti (res://modelli/personaggi/animazioni.tres, fatta da
 ## asset/blender/animazioni.py). Tutti i personaggi hanno le stesse 22 ossa con la stessa rotazione di riposo; le
@@ -40,6 +41,8 @@ const _Mani = preload("res://src/personaggi/mani.gd")
 
 ## La statura di tutte le persone rispetto ai loro modelli (l'unico numero sta in Mondo.SCALA_PERSONE).
 const SCALA_PERSONE: float = _Mondo.SCALA_PERSONE
+## La scala degli oggetti in mano nel mondo (Mondo.SCALA_ALTEZZE, come gli arredi e gli oggetti posati).
+const SCALA_OGGETTI: float = _Mondo.SCALA_ALTEZZE
 ## Sedile delle pose sedute (seduto, mangia_seduto, scrivi_seduto) a scala 1: nel mondo è SEDILE × scala_mondo().
 const SEDILE := 0.45
 ## Le pose sedute: chi le mette su un sedile vero alza il nodo di quota_sedile − SEDILE × scala_mondo().
@@ -121,8 +124,8 @@ func _init() -> void:
 	# +Y verso il pollice (lungo il manico, verso la testa dell'attrezzo), -Z verso la punta delle dita (dove va il
 	# colpo), +X il dorso della mano
 	_presa.basis = Basis(Vector3(0, 1, 0), Vector3(0, 0, 1), Vector3(1, 0, 0))
-	# il modello è rimpicciolito di SCALA_PERSONE: la presa lo compensa, l'oggetto in mano resta della misura vera
-	_presa.scale = Vector3.ONE / SCALA_PERSONE
+	# il modello è rimpicciolito di SCALA_PERSONE: la presa lo compensa, l'oggetto in mano ha la scala degli oggetti
+	_presa.scale = Vector3.ONE * (SCALA_OGGETTI / SCALA_PERSONE)
 	_mano.add_child(_presa)
 	_petto = _aggancio("Petto", "UpperChest")
 	_portato = Node3D.new()
@@ -180,6 +183,7 @@ func imposta_aspetto(nome: String) -> void:
 			a.get_parent().remove_child(a)
 		_scheletro.add_child(a)
 	_mani.set("fattore", 1.0 / scala_mondo())
+	_mani.set("fattore_alto", SCALA_OGGETTI / scala_mondo())
 	if vecchio != null:
 		vecchio.queue_free()
 	_presa.position = PRESA * _scala
@@ -224,7 +228,7 @@ func imposta_andatura(nome: String, metri_al_secondo: float) -> void:
 
 
 ## Il punto dove si attacca l'oggetto tenuto in mano: un figlio del BoneAttachment3D sulla mano destra, al centro
-## del pugno. Assi: +Y lungo il manico verso il pollice (dove va la testa del martello, la lama, il fascio della
+## del pugno, con la scala SCALA_OGGETTI nel mondo (l'oggetto e la sua presa, dal catalogo, si rimpiccioliscono insieme). Assi: +Y lungo il manico verso il pollice (dove va la testa del martello, la lama, il fascio della
 ## torcia), -Z verso la punta delle dita (la direzione del colpo), +X il dorso della mano. Un attrezzo modellato
 ## dritto (manico lungo +Y, impugnatura nell'origine) sta dritto in mano. Non cambia col cambio d'aspetto.
 func mano() -> Node3D:

@@ -26,16 +26,17 @@ const RITARDO_CLIENT := 0.25
 const STORIA := 30            # campioni per persona (3 s a 10 al secondo)
 ## Dove si cerca l'appoggio (metri sopra il pavimento, scendendo): un sedile fra SEDILE_DA e SEDILE_A (più in alto è
 ## un tavolo o un bancone, non ci si siede), un materasso fra LETTO_DA e LETTO_A (sotto le doghe del letto di sopra) o,
-## per il letto di sopra, da LETTO_SOPRA_DA.
-const SEDILE_DA := 0.9
-const SEDILE_A := 0.2
-const SEDILE_MASSIMO := 0.8
-const SEDILE_SENZA := 0.45    # seduto dove non c'è niente: un sedile di quaranticinque centimetri, come le pose
-const LETTO_DA := 1.2
-const LETTO_SOPRA_DA := 2.0
+## per il letto di sopra, da LETTO_SOPRA_DA. Sono misure vere per la scala delle altezze degli arredi (K).
+const K: float = preload("res://src/nucleo/mondo.gd").SCALA_ALTEZZE
+const SEDILE_DA := 0.9 * K
+const SEDILE_A := 0.2 * K
+const SEDILE_MASSIMO := 0.8 * K
+const SEDILE_SENZA := 0.45 * K   # seduto dove non c'è niente: un sedile di quaranticinque centimetri veri
+const LETTO_DA := 1.2 * K
+const LETTO_SOPRA_DA := 2.0 * K
 const LETTO_A := 0.05
 const RAPIDITA_ALZATA := 7.0  # 1/s: quanto in fretta il corpo va alla quota della posa nuova
-const SGABELLO_ALTO := 0.55   # un sedile da qui a SEDILE_MASSIMO sotto chi lavora in piedi: ci si siede
+const SGABELLO_ALTO := 0.55 * K  # un sedile da qui a SEDILE_MASSIMO sotto chi lavora in piedi: ci si siede
 
 var _scena: PackedScene
 var _corpi := {}             # id → Personaggio

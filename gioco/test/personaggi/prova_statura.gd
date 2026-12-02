@@ -2,7 +2,8 @@ extends Node
 ## Prova della statura delle persone (Mondo.SCALA_PERSONE), senza schermo:
 ##   strumenti/prova.sh res://test/personaggi/prova_statura.tscn
 ## - ogni aspetto è alto nel mondo quanto la misura del suo modello per il fattore; il modello (non il nodo) ha la
-##   scala; mano() e punto_portato() hanno scala 1 nel mondo (un oggetto in mano resta della sua misura vera);
+##   scala; mano() ha nel mondo la scala delle altezze (Mondo.SCALA_ALTEZZE: un oggetto in mano è grande come quelli
+##   posati), punto_portato() ha scala 1;
 ## - capsula, occhi, mani del giocatore, telecamera e nomi sopra la testa sono quelli di una persona di 1,75 m per il
 ##   fattore, e stanno dentro la figura vera dei quattro giocatori;
 ## - in piedi il giocatore non sta sotto un passaggio alto 1,1 m (il condotto del livello di prova del giocatore),
@@ -22,7 +23,8 @@ const QUI_SOTTO := Vector3(0.0, -60.0, 0.0)     # il livello di prova del giocat
 
 ## Le persone dell'anagrafe finta: [aspetto, piano, x, y, direzione, posa, che cosa, quota di progetto dell'appoggio]
 ## (le quote vengono dagli script dei modelli in asset/blender: C1 sgabello 0,45 + 5 mm, B3 0,46, D4 0,45, B7 seduta,
-## B1 materassi a 0,49 e 1,49 con la biancheria, C3 piano dell'isola 0,90, D10 sgabello alto 0,70).
+## B1 materassi a 0,49 e 1,49 con la biancheria, C3 piano dell'isola 0,90, D10 sgabello alto 0,70; in gioco sono
+## Mondo.SCALA_ALTEZZE volte tanto, vedi dati/proporzioni.json).
 const PERSONE := [
 	["M4_Detenuto_01", "pt", 2.8, 14.25, 90, "seduto", "sgabello della mensa", 0.455],
 	["M4_Detenuto_02", "pt", 28.6, 1.1, 270, "seduto", "sgabello della cella", 0.46],
@@ -100,8 +102,8 @@ func _aspetti(f: float) -> void:
 			_verifica(is_equal_approx(p.scala_mondo(), p.scala() * f), "scala_mondo() = scala() × fattore")
 			for n in 3:
 				await get_tree().process_frame
-			_verifica(p.mano().global_transform.basis.get_scale().is_equal_approx(Vector3.ONE),
-				"mano() ha scala 1 nel mondo (%s): l'oggetto in mano resta della misura vera" % p.mano().global_transform.basis.get_scale())
+			_verifica(p.mano().global_transform.basis.get_scale().is_equal_approx(Vector3.ONE * Mondo.SCALA_ALTEZZE),
+				"mano() ha nel mondo la scala delle altezze (%s): l'oggetto in mano è grande come quelli posati" % p.mano().global_transform.basis.get_scale())
 			_verifica(p.punto_portato().global_transform.basis.get_scale().is_equal_approx(Vector3.ONE),
 				"punto_portato() ha scala 1 nel mondo")
 		p.free()
@@ -226,9 +228,9 @@ func _appoggi(f: float) -> void:
 		var sk := p.scheletro()
 		var bacino := (sk.global_transform * sk.get_bone_global_pose(sk.find_bone("Hips"))).origin.y - q0
 		var nodo := p.global_position.y - q0
-		var progetto: float = d[7]
+		var progetto: float = d[7] * Mondo.SCALA_ALTEZZE       # le altezze vere degli arredi, in gioco
 		var vero: float = arredi.call("quota_appoggio", d[1], p.global_position.x, p.global_position.z,
-			2.0 if progetto > 1.0 else 1.2, 0.05)
+			(2.0 if progetto > 1.0 else 1.2) * Mondo.SCALA_ALTEZZE, 0.05)
 		match String(d[5]):
 			"seduto":
 				# il sedere: il sedile delle pose (Personaggio.SEDILE) nel mondo
@@ -258,7 +260,7 @@ func _appoggi(f: float) -> void:
 				_verifica(p.altezza() < LETTO_C5.size.y - 0.2, "%s: il letto (%.2f m) è più lungo della persona (%.2f m)" % [
 					d[6], LETTO_C5.size.y, p.altezza()])
 			"lavora_in_piedi":
-				if progetto < 0.8:
+				if progetto < 0.8 * Mondo.SCALA_ALTEZZE:
 					# all'officina c'è lo sgabello alto proprio nel posto di lavoro: ci si lavora seduti
 					var sedere := nodo + Personaggio.SEDILE * p.scala_mondo()
 					_verifica(p.animazione == "scrivi_seduto" and absf(sedere - progetto) <= 0.03,

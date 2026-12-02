@@ -10,7 +10,9 @@ extends Node3D
 ## - la stessa sfera guarda anche dove sarà il braccio fra un attimo (mouse che gira, personaggio che cammina): così
 ##   l'avvicinamento comincia prima ed è quasi sempre morbido; si torna indietro solo dopo una pausa e piano, così
 ##   passando accanto a uno stipite non fa su e giù;
-## - sotto un soffitto basso la telecamera scende invece di avvicinarsi (guarda più orizzontale);
+## - sotto un soffitto basso la telecamera scende invece di avvicinarsi (guarda più orizzontale); lo stesso quando il
+##   braccio passa per una porta (l'architrave è alto come quello vero, Mondo.SCALA_ALTEZZE): scende quanto basta per
+##   passarci sotto invece di farsi spingere addosso al personaggio (_sopra_architravi);
 ## - la spalla (la telecamera sta un po' a destra) si stringe contro un muro;
 ## - quando è addosso al personaggio lo sfuma, e sfuma anche gli arredi che stanno fra lei e il personaggio;
 ## - le sonde vedono anche quello che pende dai soffitti (condotti, ventole, controsoffitti, plafoniere, bocchette …:
@@ -73,6 +75,7 @@ var _vel_beccheggio := 0.0
 var _vel_perno := Vector3.ZERO
 var _vel_dist := 0.0
 var _sopra := -1.0                     # spazio libero sopra il braccio (smussato)
+var _vani: Array = []                  # le porte: [centro a terra, asse del muro, mezza luce, quota dell'architrave]
 var _perno_prima := Vector3.ZERO
 
 
@@ -241,7 +244,7 @@ func aggiorna(dt: float) -> void:
 	_spalla = spalla_ok if spalla_ok < _spalla or _salta else lerpf(_spalla, spalla_ok, 1.0 - exp(-dt * 4.0))
 	var occhio := base + destra * _spalla
 	# l'altezza libera sopra la testa, smussata: passando sotto un solaio la telecamera scende piano, non di colpo
-	var sopra := minf(_soffitto(occhio) - occhio.y, 6.0)
+	var sopra := minf(minf(_soffitto(occhio) - occhio.y, 6.0), _sopra_architravi(occhio, occhio + orbita.z * distanza))
 	if _salta or _sopra < 0.0:
 		_sopra = sopra
 	else:
@@ -361,6 +364,47 @@ func _frazione_libera(da: Vector3, a: Vector3, forma: Shape3D) -> float:
 ## La quota del soffitto sopra `da` (INF se non c'è entro 4 m): anche il fondo di un condotto o di un controsoffitto,
 ## ma non una plafoniera attaccata al soffitto (vedi in testa): se sopra una scatola della telecamera c'è un'altra
 ## superficie a meno di SOTTO_SOFFITTO − SONDA, conta quella.
+## Lo spazio sopra il perno che lascia passare il braccio sotto l'architrave di una porta che attraversa: se il braccio
+## da `occhio` a `voluta` passa per il vano di una porta, la telecamera deve stare abbastanza in basso perché il braccio
+## ci passi sotto con la sua sonda. Restituisce quel valore come «spazio sopra» per _sotto_il_soffitto (INF: nessuna).
+func _sopra_architravi(occhio: Vector3, voluta: Vector3) -> float:
+	if _vani.is_empty():
+		for p in get_tree().get_nodes_in_group("porte"):
+			var porta := p as Node3D
+			var corpo := porta.get_node_or_null("Battente")
+			var battente: CollisionShape3D = null
+			for f in corpo.get_children() if corpo else []:
+				if f is CollisionShape3D:
+					battente = f
+			if battente == null or not (battente.shape is BoxShape3D) or String(porta.get("tipo")) in ["botola", "sportello"]:
+				continue
+			var b := (battente.shape as BoxShape3D).size
+			var asse := Vector3(1, 0, 0) if b.x >= b.z else Vector3(0, 0, 1)
+			_vani.append([porta.global_position, asse, maxf(b.x, b.z) * 0.5, porta.global_position.y + float(porta.get_meta("cima", 2.0))])
+		if _vani.is_empty():
+			_vani.append([Vector3.INF, Vector3.ZERO, 0.0, 0.0])
+	var migliore := INF
+	for v in _vani:
+		var c: Vector3 = v[0]
+		if absf(c.x - occhio.x) > 4.0 or absf(c.z - occhio.z) > 4.0 or absf(c.y - occhio.y) > 2.5:
+			continue
+		var asse: Vector3 = v[1]
+		var normale := Vector3(asse.z, 0.0, -asse.x)
+		var d_o := (occhio - c).dot(normale)
+		var d_v := (voluta - c).dot(normale)
+		if d_o * d_v >= 0.0:
+			continue
+		var t := d_o / (d_o - d_v)
+		var punto := occhio.lerp(voluta, t)
+		if absf((punto - c).dot(asse)) > float(v[2]) + SONDA:
+			continue
+		var libero := float(v[3]) - SONDA - 0.03 - occhio.y
+		if libero < 0.05:
+			continue                       # più basso degli occhi: ci pensa la sonda (si avvicina)
+		migliore = minf(migliore, libero / maxf(t, 0.05) + SOTTO_SOFFITTO)
+	return migliore
+
+
 func _soffitto(da: Vector3) -> float:
 	var spazio := get_world_3d().direct_space_state
 	var cima := da + Vector3.UP * 4.0
