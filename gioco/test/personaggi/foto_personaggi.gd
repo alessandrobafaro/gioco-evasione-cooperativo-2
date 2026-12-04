@@ -312,12 +312,17 @@ func _attrezzi_scena(p: Personaggio, nome: String, t: float) -> void:
 	p.add_child(attrezzi)
 	var legno := Color(0.62, 0.46, 0.3)
 	var grigio := Color(0.55, 0.58, 0.6)
+	# il sedile delle pose scala con le gambe (Personaggio.SEDILE × scala); il tavolo sta 30 cm veri più su (per la
+	# scala delle altezze), con il bordo a 29 cm davanti; il banco di «lavora_in_piedi» è a 0,88 m per tutti (Mani
+	# porta le mani lì)
+	var sedile := Personaggio.SEDILE * u
+	var altezze := Mondo.SCALA_ALTEZZE / statura
 	if nome in ["seduto", "mangia_seduto", "scrivi_seduto"]:
-		_scatola(attrezzi, Vector3(0.42, 0.45, 0.4), Vector3(0, 0.225, 0.04), grigio)
+		_scatola(attrezzi, Vector3(0.42, sedile, 0.4), Vector3(0, sedile * 0.5, 0.04), grigio)
 	if nome in ["mangia_seduto", "scrivi_seduto"]:
-		_scatola(attrezzi, Vector3(0.9, 0.04, 0.5), Vector3(0, 0.76, -0.55), legno)
+		_scatola(attrezzi, Vector3(0.9, 0.04, 0.5), Vector3(0, sedile + 0.30 * altezze - 0.02, -0.54), legno)
 	if nome == "lavora_in_piedi":
-		_scatola(attrezzi, Vector3(1.0, 0.06, 0.5), Vector3(0, 0.88, -0.58), legno)
+		_scatola(attrezzi, Vector3(1.0, 0.06, 0.5), Vector3(0, 0.88 - 0.03, -0.54), legno)
 	if nome in ["sdraiato", "dorme"]:
 		p.position.y = 0.45 * statura
 		_scatola(attrezzi, Vector3(0.85, 0.45, 1.95), Vector3(0, -0.225, 0.12), Color(0.85, 0.85, 0.8))

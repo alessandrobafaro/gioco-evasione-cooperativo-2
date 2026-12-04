@@ -14,6 +14,11 @@ const SCENA := "res://scene/personaggio.tscn"
 const OSSA := ["Hips", "Spine", "Chest", "UpperChest", "Neck", "Head",
 	"LeftShoulder", "LeftUpperArm", "LeftLowerArm", "LeftHand", "RightShoulder", "RightUpperArm", "RightLowerArm", "RightHand",
 	"LeftUpperLeg", "LeftLowerLeg", "LeftFoot", "LeftToes", "RightUpperLeg", "RightLowerLeg", "RightFoot", "RightToes"]
+## Le quote del corpo di riferimento delle animazioni (asset/blender/scheletro.py): bacino, caviglia e giuntura delle
+## dita a terra (gli altri corpi le hanno in scala, Personaggio.scala()).
+const BACINO := 0.4625
+const CAVIGLIA := 0.13
+const DITA := 0.055
 
 var errori := 0
 
@@ -70,15 +75,17 @@ func _prova() -> void:
 			if i >= 0:
 				controlla(sk.get_bone_rest(i).basis.is_equal_approx(Basis.IDENTITY), "%s: l'osso %s non ha la rotazione di riposo identità" % [nome, o])
 		controlla(is_equal_approx(sk.motion_scale, p.scala()), "%s: motion_scale sbagliata" % nome)
+		# il bacino del riferimento (asset/blender/scheletro.py) è a 0,4625 m: gli altri in scala
 		var hips_riposo := sk.get_bone_rest(0).origin.y
-		controlla(absf(hips_riposo - 0.86 * p.scala()) < 0.005, "%s: il bacino a riposo non è in scala (%.3f)" % [nome, hips_riposo])
-		# l'altezza nel mondo è quella del modello per la statura delle persone (Mondo.SCALA_PERSONE)
+		controlla(absf(hips_riposo - BACINO * p.scala()) < 0.005, "%s: il bacino a riposo non è in scala (%.3f)" % [nome, hips_riposo])
+		# l'altezza nel mondo è quella del modello per la statura delle persone (Mondo.SCALA_PERSONE): figurine fra
+		# 1,45 e 1,72 m alla cima del cranio, fino a 2 m col cappello da cuoco
 		var k := Personaggio.SCALA_PERSONE
-		controlla(p.altezza() > 1.5 * k and p.altezza() < 2.2 * k, "%s: altezza strana %.2f" % [nome, p.altezza()])
+		controlla(p.altezza() > 1.4 * k and p.altezza() < 2.05 * k, "%s: altezza strana %.2f" % [nome, p.altezza()])
 		p.imposta_animazione("fermo")
 		p.animatore().advance(0.0)
 		var piede := minf(osso(p, "LeftFoot").y, osso(p, "RightFoot").y)
-		controlla(absf(piede - 0.10 * p.scala()) < 0.012, "%s: da fermo la caviglia è a %.3f invece di %.3f" % [nome, piede, 0.10 * p.scala()])
+		controlla(absf(piede - CAVIGLIA * p.scala()) < 0.012, "%s: da fermo la caviglia è a %.3f invece di %.3f" % [nome, piede, CAVIGLIA * p.scala()])
 		var mi: MeshInstance3D = sk.get_child(0) as MeshInstance3D
 		for c in sk.get_children():
 			if c is MeshInstance3D:
@@ -118,10 +125,11 @@ func _prova() -> void:
 		for n in ["cammina", "corri", "accovacciato_cammina", "spingi", "porta_in_braccio", "porta_borsa", "strofina", "corri_urgente"]:
 			var r := _scivolamento(nome, n)
 			print("  %-18s %-22s scala %.3f  ciclo %.2f s  scivola al massimo %.3f m/s (media %.3f)" % [nome, n, r[0], r[1], r[2], r[3]])
-			# a terra il piede deve restare fermo: si tollera l'1,2 % della velocità (più 5 mm/s) in media, e 20 cm/s
-			# nell'istante in cui la punta tocca terra rotolando sul tallone
+			# a terra il piede deve restare fermo: si tollera l'1,2 % della velocità (più 5 mm/s) in media, e 22 cm/s
+			# nell'istante in cui la punta tocca terra rotolando sul tallone (erano 20 con le gambe lunghe: i passi delle
+			# figurine sono più fitti, un ciclo di 0,4 s invece di uno di 0,65, e il piede rotola più in fretta)
 			var v: float = Personaggio.VELOCITA_A_TERRA[n]
-			controlla(r[3] < 0.012 * v + 0.005 and r[2] < 0.2, "%s: in %s i piedi scivolano (%.3f m/s in media, %.2f al massimo)" % [nome, n, r[3], r[2]])
+			controlla(r[3] < 0.012 * v + 0.005 and r[2] < 0.22, "%s: in %s i piedi scivolano (%.3f m/s in media, %.2f al massimo)" % [nome, n, r[3], r[2]])
 	# ---- cambio d'aspetto a caldo, mano, azioni
 	var p := nuovo("M1_Verde_Propri")
 	var tenuto := Node3D.new()
@@ -143,7 +151,7 @@ func _prova() -> void:
 	# mano() segue l'osso della mano destra
 	var sk2 := p.scheletro()
 	var bi := sk2.find_bone("RightHand")
-	var attesa: Vector3 = sk2.global_transform * sk2.get_bone_global_pose(bi) * (Personaggio.PRESA * p.scala())
+	var attesa: Vector3 = sk2.global_transform * sk2.get_bone_global_pose(bi) * Personaggio.PRESA
 	controlla(p.mano().global_position.distance_to(attesa) < 0.01, "mano() non sta sulla mano destra (%.3f m)" % p.mano().global_position.distance_to(attesa))
 	for i in 6:
 		p.animatore().advance(0.07)
@@ -213,11 +221,11 @@ func _scivolamento(aspetto: String, nome: String) -> Array:
 		t += dt
 		for o in ["LeftToes", "RightToes"]:
 			# il punto a terra sotto la pianta: è il perno quando il piede rotola sulla punta
-			# la giuntura delle dita (3,5 cm da terra quando è appoggiata): da appoggiata non deve andare da nessuna parte.
-			# Le ossa sono nello spazio dello scheletro; nel mondo il modello è rimpicciolito di SCALA_PERSONE (e il nodo
-			# avanza di v nel mondo): si misura nel mondo, negli assi del modello
+			# la giuntura delle dita (DITA × scala da terra quando è appoggiata): da appoggiata non deve andare da nessuna
+			# parte. Le ossa sono nello spazio dello scheletro; nel mondo il modello è rimpicciolito di SCALA_PERSONE (e il
+			# nodo avanza di v nel mondo): si misura nel mondo, negli assi del modello
 			# (l'appoggio si giudica nello spazio dello scheletro, come per il modello a scala 1)
-			var qs := osso(p, o) - Vector3(0, 0.035 * p.scala(), 0)
+			var qs := osso(p, o) - Vector3(0, DITA * p.scala(), 0)
 			var q := qs * Personaggio.SCALA_PERSONE
 			var mondo_z := q.z + v * t          # il modello guarda verso +Z e il nodo avanza di v
 			if qs.y < 0.003 and prec.has(o):

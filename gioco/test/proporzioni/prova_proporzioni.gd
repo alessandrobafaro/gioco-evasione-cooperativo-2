@@ -1,9 +1,12 @@
 extends Node
 ## Prova delle proporzioni (Mondo.SCALA_PERSONE, Mondo.SCALA_ALTEZZE, dati/proporzioni.json), senza schermo:
 ##   strumenti/prova.sh res://test/proporzioni/prova_proporzioni.tscn
-## - i rapporti principali con la statura media in gioco sono quelli veri entro ±12% (porte, portone, inferriate delle
-##   celle, maniglie, sedili, tavoli, lavabo, banconi, ringhiere, armadietto, letti, finestre, oggetti in mano);
+## - i rapporti principali con la statura media in gioco (le figurine come persone vere: misure.gd) sono quelli veri
+##   entro ±12% (porte, portone, inferriate delle celle, maniglie, sedili, tavoli, lavabo, banconi, ringhiere,
+##   armadietto, letti, finestre, oggetti in mano);
 ## - la persona più alta col cappello (il cuoco), la capsula del giocatore e la telecamera passano sotto ogni porta;
+## - le figurine stanno agli arredi: seduto sul sedile vero, il corpo di riferimento arriva a terra con le punte dei
+##   piedi (entro 6 cm); in piedi al bancone le mani arrivano al piano;
 ## - quello che sta sopra un arredo (alza in arredi.json) ci sta appoggiato, né sospeso né affondato, e così gli
 ##   oggetti nei posti dei contenitori (oggetti.json);
 ## - nessun arredo è diventato scavalcabile, nessun passaggio sotto un arredo è cambiato (in piedi, accovacciati, mai);
@@ -56,7 +59,8 @@ func _rapporto(cosa: String, gioco: float, vero: float) -> void:
 
 func _esegui() -> void:
 	s = M.statura_media()
-	print("statura media in gioco %.3f m; SCALA_PERSONE %.2f, SCALA_ALTEZZE %.3f" % [s, Mondo.SCALA_PERSONE, Mondo.SCALA_ALTEZZE])
+	print("statura media in gioco %.3f m (figurine alte in media %.3f m); SCALA_PERSONE %.2f, SCALA_ALTEZZE %.3f" % [
+		s, M.altezza_media(), Mondo.SCALA_PERSONE, Mondo.SCALA_ALTEZZE])
 	_verifica(absf(s / M.STATURA_VERA - Mondo.SCALA_ALTEZZE) < 0.04,
 		"la scala delle altezze (%.3f) è quella delle persone sulla persona di riferimento (%.3f), con un poco di margine" % [Mondo.SCALA_ALTEZZE, s / M.STATURA_VERA])
 	var e: Node3D = load("res://scene/edificio.tscn").instantiate()
@@ -70,6 +74,7 @@ func _esegui() -> void:
 	_posati(a)
 	_passaggi(a)
 	_oggetti()
+	await _seduti()
 	_mesh(e, a)
 	print("\n%d controlli, %d falliti" % [controlli, falliti])
 	get_tree().quit(1 if falliti > 0 else 0)
@@ -265,6 +270,32 @@ func _oggetti() -> void:
 	_rapporto("piede di porco in mano (lunghezza)", maxf(b.size.x, maxf(b.size.y, b.size.z)) * sm, 0.75)
 	radice.free()
 	p.free()
+
+
+# ------------------------------------------------------------------------------------------------ seduti
+
+## Le figurine sedute su un sedile vero (45 cm, per la scala delle altezze): le punte dei piedi arrivano a terra o
+## quasi. Le gambe di tutti sono quelle del riferimento in scala (Personaggio.scala()): si provano il riferimento, il
+## più basso e il più alto.
+func _seduti() -> void:
+	print("\n— seduti")
+	var sedile := 0.45 * Mondo.SCALA_ALTEZZE
+	for nome in [Personaggio.ASPETTO_RIFERIMENTO, "M1_Azzurro_Lavorante", "M1_Giallo_Lavorante"]:
+		var p: Personaggio = (load("res://scene/personaggio.tscn") as PackedScene).instantiate()
+		p.imposta_aspetto(nome)
+		p.animazione = "seduto"         # la prima animazione parte senza sfumatura
+		add_child(p)
+		p.position = Vector3(0.0, p.alzata_per("seduto", sedile), 0.0)
+		for i in 4:
+			await get_tree().process_frame
+		var sk := p.scheletro()
+		var punta := INF
+		for osso in ["LeftToes", "RightToes"]:
+			# la punta della scarpa, sotto e davanti all'osso delle dita (nel riferimento dell'osso, misure del modello)
+			var w := sk.global_transform * (sk.get_bone_global_pose(sk.find_bone(osso)) * (Vector3(0.0, -0.05, 0.12) * p.scala()))
+			punta = minf(punta, w.y)
+		_verifica(punta < 0.06 and punta > -0.03, "%s seduto sul sedile di %.2f m: le punte dei piedi a %.3f m da terra" % [nome, sedile, punta])
+		p.free()
 
 
 # ------------------------------------------------------------------------------------------------ mesh

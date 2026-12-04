@@ -10,18 +10,25 @@ extends RefCounted
 ## Stanno sotto il corpo, così prendono il suo strato di resa (Visibilita) e spariscono con lui; quelli posati sul
 ## piano davanti (appoggio) hanno top_level e restano fermi dove sono stati messi finché il corpo non si sposta.
 ## Scala: gli oggetti sono grandi Mondo.SCALA_ALTEZZE volte il loro modello (come quelli posati e quelli in mano ai
-## giocatori); le posizioni attaccate al corpo sono in metri del corpo di riferimento (1,75 m) × scala_mondo().
+## giocatori). Le posizioni attaccate al corpo («corpo», «spinta», «braccia») sono pensate per il corpo di riferimento
+## (Personaggio.ASPETTO_RIFERIMENTO, la figurina di 1,60 m, nelle misure del modello) e portate su ogni corpo da
+## Personaggio.dal_riferimento(): seguono le sue spalle e la sua pancia, così niente entra nella pancia o nella testa.
+## Quelle sul piano davanti («appoggio») sono in metri veri dell'arredo (× Mondo.SCALA_ALTEZZE, come gli arredi).
 
 const Visibilita := preload("res://src/edificio/visibilita.gd")
-const K: float = preload("res://src/nucleo/mondo.gd").SCALA_ALTEZZE
+const _Mondo := preload("res://src/nucleo/mondo.gd")
+const K: float = _Mondo.SCALA_ALTEZZE
+const SP: float = _Mondo.SCALA_PERSONE
 ## Distanza oltre la quale un pezzo non si disegna, per grandezza (come gli arredi piccoli).
 const DISTANZE := [[0.3, 14.0], [0.7, 24.0], [3.0, 40.0]]
 ## Nelle pose in cui le mani non possono tenere niente non si mostra niente.
 const SENZA_MANI: Array[String] = ["a_terra", "cade", "portato", "sdraiato", "dorme", "sali_scala_a_pioli", "perquisito"]
-## Davanti al petto: il bordo vicino dell'oggetto portato a due mani sta qui davanti all'origine del corpo (metri del
-## corpo di riferimento), le prese all'altezza BRACCIA_ALTO.
-const BRACCIA_DAVANTI := 0.16
-const BRACCIA_ALTO := 1.0
+## Davanti alla pancia: il bordo vicino dell'oggetto portato a due mani sta BRACCIA_STACCO davanti alla pancia di chi
+## lo porta (misure del modello), le prese all'altezza BRACCIA_ALTO del corpo di riferimento, sui fianchi dell'oggetto
+## a BRACCIA_PRESA dal bordo vicino (le braccia sono corte: un oggetto profondo si tiene dalla parte di chi lo porta).
+const BRACCIA_STACCO := 0.025
+const BRACCIA_ALTO := 0.74
+const BRACCIA_PRESA := 0.09
 const RAPIDITA_OSCILLA := 4.0
 
 var _pop: Node
@@ -220,7 +227,6 @@ func _metti(c: Node3D, v: Voce, i: int, stato: int) -> void:
 		v.chiavi[i] = ""
 		return
 	v.nodi[i] = n
-	var sm: float = c.call("scala_mondo") if c.has_method("scala_mondo") else 1.0
 	var dove := String(pz.get("dove", "corpo"))
 	var genitore: Node3D = c
 	var xf := Transform3D.IDENTITY
@@ -241,16 +247,21 @@ func _metti(c: Node3D, v: Voce, i: int, stato: int) -> void:
 	elif dove == "braccia":
 		var b := Basis(Vector3.UP, deg_to_rad(float(pz.get("giro", 0.0)))).scaled(Vector3.ONE * K)
 		var box: AABB = Transform3D(b, Vector3.ZERO) * (_ingombri[chiave] as AABB)
-		var cx := float(pz.get("lato", 0.0)) * sm
-		var cz := -(BRACCIA_DAVANTI + float(pz.get("avanti", 0.0))) * sm - box.size.z / 2.0
-		var h := float(pz.get("alto", BRACCIA_ALTO)) * sm
+		var cx := float(pz.get("lato", 0.0)) * SP
+		var pancia: float = c.call("misura", Personaggio.PANCIA) if c.has_method("misura") else 0.2 * SP
+		var vicino := pancia + (BRACCIA_STACCO + float(pz.get("avanti", 0.0))) * SP
+		var cz := -vicino - box.size.z / 2.0
+		var alto := Vector3(0.0, float(pz.get("alto", BRACCIA_ALTO)), 0.0)
+		var h: float = (c.call("dal_riferimento", alto) as Vector3).y if c.has_method("dal_riferimento") else alto.y * SP
 		xf = Transform3D(b, Vector3(cx, h, cz) - box.get_center())
-		v.prese = [Vector3(cx + box.size.x / 2.0 + 0.012, h, cz), Vector3(cx - box.size.x / 2.0 - 0.012, h, cz)]
+		var pz_presa := -vicino - minf(box.size.z / 2.0, BRACCIA_PRESA * SP)
+		v.prese = [Vector3(cx + box.size.x / 2.0 + 0.012, h, pz_presa), Vector3(cx - box.size.x / 2.0 - 0.012, h, pz_presa)]
 		v.prese_pezzo = [-1, -1]
 	elif dove == "spinta" or dove == "corpo":
 		var pos: Array = pz.get("pos", [0, 0, 0])
-		var o := Vector3(float(pos[0]) * sm, 0.0, -float(pos[1]) * sm) if dove == "spinta" \
-				else Vector3(float(pos[0]) * sm, float(pos[1]) * sm, -float(pos[2]) * sm)
+		var rif := Vector3(float(pos[0]), 0.0, -float(pos[1])) if dove == "spinta" \
+				else Vector3(float(pos[0]), float(pos[1]), -float(pos[2]))
+		var o: Vector3 = c.call("dal_riferimento", rif) if c.has_method("dal_riferimento") else rif * SP
 		var b := (Basis(Vector3.UP, deg_to_rad(float(pz.get("giro", 0.0)))) if dove == "spinta" else _rot(pz.get("rot", [0, 0, 0]))).scaled(Vector3.ONE * K)
 		xf = Transform3D(b, o)
 	elif dove == "appoggio":
@@ -316,7 +327,6 @@ func _cambia_livelli(c: Node3D, v: Voce, stato: int) -> void:
 func _posa_appoggi(c: Node3D, v: Voce, piano: String) -> void:
 	v.posto = c.global_transform
 	v.piano = piano
-	var sm: float = c.call("scala_mondo") if c.has_method("scala_mondo") else 1.0
 	var giro_corpo := c.global_transform.basis.get_euler().y
 	var pavimento: float = _mondo.a_mondo(piano, 0.0, 0.0, 0.0).y if _mondo else 0.0
 	var pezzi: Array = v.def["pezzi"]
@@ -326,7 +336,7 @@ func _posa_appoggi(c: Node3D, v: Voce, piano: String) -> void:
 		if n == null or pz.get("dove", "") != "appoggio" or pz.has("su"):
 			continue
 		var pos: Array = pz.get("pos", [0, 0.5])
-		var locale := Vector3(float(pos[0]) * sm, 0.0, -float(pos[1]) * sm)
+		var locale := Vector3(float(pos[0]) * K, 0.0, -float(pos[1]) * K)
 		var dove: Vector3 = c.global_transform.basis.orthonormalized() * locale + c.global_position
 		var q := 0.0
 		if not pz.get("terra", false):

@@ -1,9 +1,9 @@
 extends RefCounted
 ## Fotografie della statura delle persone nella partita vera, dalla telecamera del giocatore (con lo schermo finto):
 ## i quattro all'inizio, nella cella, nel corridoio dell'Ala B, accovacciati, sui pioli sotto la botola della
-## portineria e appena usciti, D che spinge il carrello della biancheria, in mensa accanto ai tavoli. Sempre le stesse
-## inquadrature: si confrontano prima e dopo un ritocco di Mondo.SCALA_PERSONE. Le foto vanno in
-## foto/statura_gioco_<prefisso><nome>.png.
+## portineria e appena usciti, D che spinge il carrello della biancheria, in mensa accanto ai tavoli, A accanto a un
+## agente. Sempre le stesse inquadrature: si confrontano prima e dopo un ritocco di Mondo.SCALA_PERSONE. Le foto vanno
+## in foto/statura_gioco_<prefisso><nome>.png.
 ## Uso (dalla cartella gioco/):
 ##   strumenti/foto.sh -s res://test/gioco_base/attore_gioco.gd -- --copione res://test/collaudo/copioni/foto_statura.gd \
 ##       --nome Foto --dir /tmp/foto_statura --porta 24810 --limite 900 [--prefisso dopo_]
@@ -64,6 +64,14 @@ func esegui(attore: Object) -> void:
 	await h.metti("A", "pt", 5.3, 13.4, 3.2, 17.4)
 	await a.pausa(1.0)
 	await foto("mensa")
+	# accanto a un agente fermo al piano terra (il primo che c'è), visti di fianco
+	var ag := _agente_fermo()
+	if not ag.is_empty():
+		await h.metti("A", "pt", float(ag.x) + 0.9, float(ag.y), float(ag.x), float(ag.y))
+		rig.imbardata += PI * 0.45
+		await a.pausa(0.8)
+		await foto("agente")
+		rig.imbardata -= PI * 0.45
 	# B sui pioli del pozzo della portineria, sotto la botola chiusa, poi aperta e fuori
 	await h.prendi("B")
 	await h.metti("B", "s", 48.1, 35.0, 48.7, 35.0, -5.78)
@@ -88,6 +96,16 @@ func esegui(attore: Object) -> void:
 	await a.pausa(1.0)
 	await foto("carrello")
 	a.nota("foto della statura fatte")
+
+
+## Un agente visibile e fermo al piano terra, non sulle scale né seduto ({} se non ce n'è).
+func _agente_fermo() -> Dictionary:
+	for pe in Sim.persone:
+		if pe.get("tipo") == "agente" and pe.get("visibile", false) and pe.get("piano") == "pt" \
+				and int(pe.get("andatura", 1)) == 0 and pe.get("collegamento", "") == "" \
+				and not String(pe.get("posa", "")) in ["a_terra", "seduto"]:
+			return pe
+	return {}
 
 
 func foto(nome: String) -> void:

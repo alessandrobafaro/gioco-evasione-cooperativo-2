@@ -8,7 +8,8 @@
 #   gioco/modelli/personaggi/<Nome>.glb     mesh pesata + scheletro, in posa di riposo, senza animazioni
 #   asset/modelli/personaggi/<Nome>.glb     la stessa copia (git la salva una volta sola: è lo stesso contenuto)
 #   gioco/modelli/personaggi/animazioni.tres   la libreria delle animazioni condivisa (animazioni.py), e la copia
-#   gioco/src/personaggi/aspetti.gd         l'elenco degli aspetti con altezza e scala, per Personaggio
+#   gioco/src/personaggi/aspetti.gd         l'elenco degli aspetti con le loro misure (altezza, scala, occhi...),
+#                                           per Personaggio
 #
 # I personaggi vengono dagli stessi dati di M1–M5 (m1_detenuti.py, m2_agente.py, m3_..., m4_..., m5_...).
 import os
@@ -26,6 +27,7 @@ import personaggi as P
 import scheletro as S
 import animazioni as A
 import m1_detenuti as M1
+import m2_agente as M2
 import m3_personaggi_non_giocanti as M3
 import m4_detenuti_generici as M4
 import m5_agenti as M5
@@ -43,10 +45,10 @@ def elenco():
         for tipo in M1.ABITI:
             ab, acc = M1._abiti(g, tipo)
             out[f'M1_{colore}_{tipo}'] = dict(abiti=ab, accessori=acc, **g['corpo'])
-    ab, acc = P.abiti_agente()
-    out['M2_Agente'] = dict(altezza=1.80, corporatura='robusta', pelle='pelle_2', capelli=('corti', 'capelli_neri'),
-                            faccia=dict(sopracciglia='arrabbiate', naso='grosso', bocca='seria', baffi='folti', mascella=0.12),
-                            abiti=ab, accessori=acc)
+    for nome, d in M2.AGENTI.items():
+        d = dict(d)
+        ab, acc = P.abiti_agente()
+        out[nome] = dict(abiti=ab, accessori=acc + d.pop('accessori', []), **d)
     out.update(M3.PERSONAGGI)
     # il tecnico senza la borsa addosso: nel gioco la posa a terra (la borsa è G10-borsa-tecnico, un modello a parte)
     tecnico = dict(M3.PERSONAGGI['M3_Tecnico'])
@@ -111,25 +113,39 @@ def esporta(nome, dati):
     arm, ob, m = S.personaggio_animabile(nome, **dati)
     bpy.context.view_layer.update()
     cima = max(v.co.z for v in ob.data.vertices)
+    k = m.k
+    # la pancia: fin dove arriva il davanti del corpo (abiti e accessori compresi) fra il cavallo e le spalle
+    pancia = max([-v.co.y for v in ob.data.vertices if k.z_ing < v.co.z < k.z_br and abs(v.co.x) < 0.22] or [0.2])
     os.makedirs(DIR_GIOCO, exist_ok=True)
     os.makedirs(DIR_ASSET, exist_ok=True)
     p = os.path.join(DIR_GIOCO, nome + '.glb')
     S.esporta_glb(p, arm, ob)
     pesi_in_byte(p)
     shutil.copyfile(p, os.path.join(DIR_ASSET, nome + '.glb'))
-    return dict(altezza=dati.get('altezza', 1.75), scala=m.u, cima=round(cima, 3), triangoli=P.triangoli(ob),
+    return dict(altezza=dati.get('altezza', 1.65), scala=m.scala, cima=round(cima, 3), occhi=round(P.MISURE[nome]['occhi'], 3),
+                spalle=round(k.z_br, 3), mento=round(k.z_mento, 3), pancia=round(pancia, 3), triangoli=P.triangoli(ob),
                 kb=os.path.getsize(p) // 1024)
 
 
 def scrivi_aspetti(info):
     righe = ['# Generato da asset/blender/esporta_personaggi.py: non modificare a mano.',
-             '# Gli aspetti dei personaggi (i .glb in res://modelli/personaggi/) con altezza nominale (cima del cranio),',
-             '# cima vera (capelli e cappello compresi) e scala (altezza / 1,75: la scala delle animazioni).',
+             '# Gli aspetti dei personaggi (i .glb in res://modelli/personaggi/) con le loro misure, in metri del modello',
+             '# (nel mondo per Mondo.SCALA_PERSONE). Per ogni aspetto, in quest\'ordine (gli indici sono in Personaggio):',
+             '#   altezza nominale (cima del cranio), cima vera (capelli e cappello compresi), scala delle animazioni',
+             '#   (anca / anca del riferimento: la motion_scale dello scheletro), occhi, spalle (l\'asse delle braccia),',
+             '#   mento, pancia (fin dove arriva il davanti del corpo, abiti compresi, fra il cavallo e le spalle).',
              '', 'const NOMI: Array[String] = [']
     righe += [f'\t"{n}",' for n in info]
     righe += [']', '', 'const MISURE := {']
-    righe += [f'\t"{n}": [{d["altezza"]}, {d["cima"]}, {round(d["scala"], 5)}],' for n, d in info.items()]
+    righe += [f'\t"{n}": [{d["altezza"]}, {d["cima"]}, {round(d["scala"], 5)}, {d["occhi"]}, {d["spalle"]}, {d["mento"]}, '
+              f'{d["pancia"]}],' for n, d in info.items()]
     righe += ['}', '']
+    # le comparse degli agenti (Sim.scegli_aspetto): gli agenti di M5 (non il portiere) e le varianti di M2
+    agenti = [n for n in info if n.startswith('M5_Agente_')] + [n for n in M2.AGENTI if n != 'M2_Agente' and n in info]
+    righe += ['## Gli aspetti fra cui Sim sceglie quello di un agente che non ne ha uno suo (sempre lo stesso per lo stesso codice).',
+              'const AGENTI: Array[String] = [']
+    righe += [f'\t"{n}",' for n in agenti]
+    righe += [']', '']
     with open(ASPETTI_GD, 'w') as f:
         f.write('\n'.join(righe))
 

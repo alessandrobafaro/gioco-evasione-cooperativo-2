@@ -22,8 +22,9 @@ extends Node3D
 ##   tocca comunque, e passandoci sotto la telecamera non fa su e giù.
 
 const GRUPPO := "telecamera_giocatore"
-# Le misure legate al corpo (distanze, spalla, sfumatura) vanno con la statura delle persone (Mondo.SCALA_PERSONE):
-# il personaggio resta inquadrato come prima. Sonde e soffitti sono misure dell'edificio e restano quelle.
+# Le misure legate al corpo (distanze, spalla, sfumatura) vanno con la statura di gioco (Mondo.STATURA_GIOCO); il
+# perno guarda gli occhi della figura che si vede (Giocatore.altezza_sguardo(), aspetto per aspetto). Sonde e soffitti
+# sono misure dell'edificio e restano quelle.
 const STATURA := Giocatore.STATURA
 const DISTANZA_MIN := 0.9 * STATURA
 const DISTANZA_MAX := 4.5 * STATURA
@@ -208,7 +209,7 @@ func _process(dt: float) -> void:
 func aggiorna(dt: float) -> void:
 	var g := bersaglio
 	var su := Vector3.UP
-	var occhi := g.altezza_occhi()
+	var occhi := g.altezza_sguardo()                           # gli occhi della figura che si vede
 	var testa_vera := g.global_position + su * occhi           # sempre dentro la capsula: è nello spazio libero
 	var testa := g.figura().global_position + su * occhi       # quella disegnata (interpolata, gradini morbidi)
 	if _salta:
@@ -288,6 +289,12 @@ func aggiorna(dt: float) -> void:
 		_dist = limite_duro
 		_vel_dist = minf(_vel_dist, 0.0)
 	_dist = maxf(_dist, 0.0)
+	# la sfera piccola non sta mai dentro niente: di rado il motore fisico lascia passare la sonda (sotto la scatola di
+	# un solaio più basso di quello che c'è sopra il personaggio, con il braccio che sale ripido); allora si torna
+	# indietro fin dove la sfera piccola arriva davvero
+	if _dist > 0.0 and _tocca(occhio + dir * _dist, _sonda_minima):
+		_dist *= maxf(0.0, _frazione_libera(occhio, occhio + dir * _dist, _sonda_minima))
+		_vel_dist = minf(_vel_dist, 0.0)
 	# il personaggio si deve vedere dalla telecamera: niente spigoli fra lei e la testa
 	var pos := occhio + dir * _dist
 	for i in 8:
@@ -335,7 +342,7 @@ func _sotto_il_soffitto(occhio: Vector3, voluta: Vector3, sopra: float) -> Vecto
 ## La distanza fra la telecamera e l'asse del corpo (dai piedi alla testa).
 func _distanza_dal_corpo(p: Vector3, g: Giocatore) -> float:
 	var a := g.global_position + Vector3.UP * PIEDI_CORPO
-	var b := g.global_position + Vector3.UP * (g.altezza_occhi() + SOPRA_OCCHI)
+	var b := g.global_position + Vector3.UP * (g.altezza_sguardo() + SOPRA_OCCHI)
 	return p.distance_to(Geometry3D.get_closest_point_to_segment(p, a, b))
 
 
@@ -359,6 +366,15 @@ func _frazione_libera(da: Vector3, a: Vector3, forma: Shape3D) -> float:
 		if not spazio.intersect_shape(q, 1).is_empty():
 			return -1.0
 	return clampf(r[0], 0.0, 1.0)
+
+
+## La forma messa in `p` tocca qualcosa di quello che le sonde evitano?
+func _tocca(p: Vector3, forma: Shape3D) -> bool:
+	var q := PhysicsShapeQueryParameters3D.new()
+	q.shape = forma
+	q.transform = Transform3D(Basis.IDENTITY, p)
+	q.collision_mask = OSTACOLI
+	return not get_world_3d().direct_space_state.intersect_shape(q, 1).is_empty()
 
 
 ## La quota del soffitto sopra `da` (INF se non c'è entro 4 m): anche il fondo di un condotto o di un controsoffitto,

@@ -26,10 +26,11 @@ const ACCELERAZIONE := 8.0            # m/s²: da fermo al passo in 0,2 s, alla 
 const FRENATA := 11.0
 const RAPIDITA_GIRO := 12.0           # quanto in fretta il corpo si gira verso dove va (1/s)
 const GRAVITA := 14.0                 # un po' più della vera: i salti giù dai gradini non sembrano lunari
-# Le misure del corpo: quelle di una persona di 1,75 m per la statura delle persone (Mondo.SCALA_PERSONE, 0,82:
-# 1,44 m). Le velocità e il gradino restano quelli: sono del gioco e dell'edificio, non della persona.
+# Le misure del corpo di gioco: quelle di una persona di 1,75 m per la statura di gioco (Mondo.STATURA_GIOCO, 0,82:
+# 1,44 m). Le velocità e il gradino restano quelli: sono del gioco e dell'edificio, non della persona. La figurina che
+# si vede (Personaggio, Mondo.SCALA_PERSONE) è fra 1,25 e 1,54 m nel mondo: la capsula sta nel mezzo.
 const _Mondo := preload("res://src/nucleo/mondo.gd")
-const STATURA: float = _Mondo.SCALA_PERSONE
+const STATURA: float = _Mondo.STATURA_GIOCO
 const RAGGIO := 0.28 * STATURA
 const ALTEZZA := 1.75 * STATURA
 const ALTEZZA_ACCOVACCIATO := 1.0 * STATURA   # passa sotto 1,1 m (anche sotto 0,9 m: vedi ARCHITETTURA.md)
@@ -295,9 +296,19 @@ func punto_davanti(distanza: float = 0.8) -> Vector3:
 	return global_position + d * distanza + Vector3.UP * altezza_mani()
 
 
-## L'altezza dello sguardo sopra i piedi (in piedi o accovacciato).
+## L'altezza dello sguardo sopra i piedi (in piedi o accovacciato), quella del corpo di gioco: per le regole.
 func altezza_occhi() -> float:
 	return OCCHI_ACCOVACCIATO if accovacciato else OCCHI
+
+
+## L'altezza degli occhi della figura che si vede (Personaggio, aspetto per aspetto), in piedi o accovacciata: il punto
+## che guarda la telecamera. Le figurine sono più basse del corpo di gioco e diverse fra loro (gli occhi fra 1,0 e
+## 1,21 m nel mondo); sta sempre dentro la capsula, sotto altezza_occhi().
+func altezza_sguardo() -> float:
+	if _corpo == null or _corpo.aspetto == "":
+		return altezza_occhi()
+	var o := minf(_corpo.misura(Personaggio.OCCHI), OCCHI)
+	return o * (OCCHI_ACCOVACCIATO / OCCHI) if accovacciato else o
 
 
 ## L'altezza delle mani sopra i piedi, da dove si arriva alle cose (in piedi o accovacciato).

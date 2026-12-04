@@ -3,14 +3,19 @@ extends RefCounted
 ## finestre e pezzi dell'edificio, arredi, oggetti. Le usano test/proporzioni/misura_proporzioni.gd (la tabella
 ## completa) e test/proporzioni/prova_proporzioni.gd (la prova). Ogni misura è confrontata con la sua misura vera
 ## attraverso la statura: rapporto in gioco = misura / statura media in gioco, rapporto vero = misura vera / 1,75 m
-## (la persona di riferimento delle animazioni), scostamento = rapporto in gioco / rapporto vero − 1.
+## (una persona vera), scostamento = rapporto in gioco / rapporto vero − 1.
+## Le persone sono figurine-giocattolo (testa grande, gambe corte): la figurina di riferimento delle animazioni, alta
+## FIGURINA alla cima del cranio, sta per una persona vera di 1,75 m (si siede, passa sotto le porte, lavora ai banconi
+## come lei). La «statura in gioco» di una figurina è quindi la sua altezza nel mondo × STATURA_VERA / FIGURINA.
 
 const Aspetti := preload("res://src/personaggi/aspetti.gd")
 const STATURA_VERA := 1.75
+const FIGURINA := 1.60
 const TOLLERANZA := 0.12
 
 ## I corpi diversi (gli aspetti dei quattro giocatori sono lo stesso corpo con cinque vestiti: uno per colore).
-const CORPI := ["M1_Rosso_Propri", "M1_Giallo_Propri", "M1_Azzurro_Propri", "M1_Verde_Propri", "M2_Agente", "M3_Medico",
+const CORPI := ["M1_Rosso_Propri", "M1_Giallo_Propri", "M1_Azzurro_Propri", "M1_Verde_Propri", "M2_Agente",
+	"M2_AgenteGiovane", "M2_AgenteDonna", "M3_Medico",
 	"M3_CapoDArte", "M3_Impiegato", "M3_Direttore", "M3_Tecnico", "M3_Visitatrice", "M4_Detenuto_01", "M4_Detenuto_02",
 	"M4_Detenuto_03", "M4_Detenuto_04", "M4_Detenuto_05", "M4_Detenuto_06", "M4_Detenuto_07", "M4_Detenuto_08",
 	"M4_Detenuto_09", "M4_Detenuto_10", "M4_Detenuto_11", "M4_Detenuto_12", "M5_Agente_01", "M5_Agente_02",
@@ -158,8 +163,14 @@ static func accettato(cosa: String) -> String:
 	return ""
 
 
-## La statura media nel mondo dei corpi diversi (misura nominale del modello, senza capelli e cappelli, × fattore).
+## La statura media in gioco dei corpi diversi: la misura nominale del modello (senza capelli e cappelli) × fattore,
+## come persona vera (× STATURA_VERA / FIGURINA, vedi sopra).
 static func statura_media() -> float:
+	return altezza_media() * STATURA_VERA / FIGURINA
+
+
+## L'altezza media nel mondo dei corpi diversi (misura nominale del modello × fattore): quella che si vede.
+static func altezza_media() -> float:
 	var t := 0.0
 	for n in CORPI:
 		t += float(Aspetti.MISURE[n][0])

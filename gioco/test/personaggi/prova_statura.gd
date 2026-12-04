@@ -3,15 +3,17 @@ extends Node
 ##   strumenti/prova.sh res://test/personaggi/prova_statura.tscn
 ## - ogni aspetto è alto nel mondo quanto la misura del suo modello per il fattore; il modello (non il nodo) ha la
 ##   scala; mano() ha nel mondo la scala delle altezze (Mondo.SCALA_ALTEZZE: un oggetto in mano è grande come quelli
-##   posati), punto_portato() ha scala 1;
-## - capsula, occhi, mani del giocatore, telecamera e nomi sopra la testa sono quelli di una persona di 1,75 m per il
-##   fattore, e stanno dentro la figura vera dei quattro giocatori;
+##   posati), punto_portato() ha scala 1; il più alto, cappello compreso, passa sotto l'architrave più basso;
+## - capsula, occhi, mani del giocatore e telecamera sono quelli di una persona di 1,75 m per la statura di gioco
+##   (Mondo.STATURA_GIOCO, come prima delle figurine); la capsula è alta come le figure dei quattro giocatori, la
+##   telecamera guarda gli occhi della figura (fra il collo e la cima) e i nomi stanno poco sopra la sua cima;
 ## - in piedi il giocatore non sta sotto un passaggio alto 1,1 m (il condotto del livello di prova del giocatore),
 ##   accovacciato sì, e lì sotto non si può rialzare;
 ## - chi siede (Popolazione, con l'anagrafe finta) ha il sedere sul sedile vero: sgabello della mensa, sgabello della
-##   cella, sedia della sala visite e della sala ristoro, sedia del box agenti; chi è sdraiato nel letto a castello
-##   (sotto e sopra) sta sul materasso e dentro il letto; chi lavora in piedi all'isola della cucina ha le mani sopra il
-##   piano; chi lavora a un banco dell'officina ci sta seduto sullo sgabello alto.
+##   cella, sedia della sala visite e della sala ristoro, sedia del box agenti, e le punte dei piedi (quasi) a terra;
+##   chi è sdraiato nel letto a castello (sotto e sopra) sta sul materasso e dentro il letto; chi lavora in piedi
+##   all'isola della cucina ha le mani sopra il piano; chi lavora a un banco dell'officina ci sta seduto sullo sgabello
+##   alto.
 ## Esce con 0 se va tutto bene.
 
 const Livello := preload("res://test/giocatore/livello_prova.gd")
@@ -60,8 +62,9 @@ func _esegui() -> void:
 	print("statura delle persone: %.2f (Mondo.SCALA_PERSONE)" % Mondo.SCALA_PERSONE)
 	_verifica(is_equal_approx(f, Mondo.SCALA_PERSONE), "Personaggio usa il fattore di Mondo")
 	_verifica(f >= 0.75 and f <= 0.9, "il fattore sta fra 0,75 e 0,90")
+	_verifica(is_equal_approx(Giocatore.STATURA, Mondo.STATURA_GIOCO), "il corpo di gioco ha la statura di gioco (%.2f)" % Mondo.STATURA_GIOCO)
 	await _aspetti(f)
-	await _giocatore(f)
+	await _giocatore(Giocatore.STATURA)
 	await _appoggi(f)
 	print("\n%d controlli, %d falliti" % [controlli, falliti])
 	get_tree().quit(1 if falliti > 0 else 0)
@@ -127,28 +130,33 @@ func _giocatore(f: float) -> void:
 		"telecamera a %.2f m, spalla %.2f m" % [TelecameraGiocatore.DISTANZA_INIZIALE, TelecameraGiocatore.SPALLA])
 	_verifica(is_equal_approx(_sotto_botola(), 1.85 * f), "in cima ai pioli sotto la botola chiusa: %.2f m" % _sotto_botola())
 	var Nomi: GDScript = load("res://src/ui/schermate/nomi.gd")
+	var nomi: Control = Nomi.new()
 	var piu_alto := 0.0
 	var piu_basso := INF
 	for nome in GIOCABILI:
-		var p: Personaggio = SCENA_PERSONAGGIO.instantiate()
-		p.imposta_aspetto(nome)
-		add_child(p)
-		p.imposta_animazione("fermo")
+		var g: Giocatore = SCENA_GIOCATORE.instantiate()
+		g.aspetto = nome
+		g.position = QUI_SOTTO + Vector3(0.0, 0.0, -20.0)
+		add_child(g)
 		for n in 3:
 			await get_tree().process_frame
+		var p := g.figura()
 		var sk := p.scheletro()
-		var testa := (sk.global_transform * sk.get_bone_global_pose(sk.find_bone("Head"))).origin.y
-		var collo := (sk.global_transform * sk.get_bone_global_pose(sk.find_bone("Neck"))).origin.y
+		var testa := (sk.global_transform * sk.get_bone_global_pose(sk.find_bone("Head"))).origin.y - g.global_position.y
+		var collo := (sk.global_transform * sk.get_bone_global_pose(sk.find_bone("Neck"))).origin.y - g.global_position.y
 		piu_alto = maxf(piu_alto, p.altezza())
 		piu_basso = minf(piu_basso, p.altezza())
-		# gli occhi della telecamera stanno nella testa della figura: sopra il collo, sotto la cima
-		_verifica(Giocatore.OCCHI > collo and Giocatore.OCCHI < p.altezza(), "%s: occhi %.2f fra il collo (%.2f) e la cima (%.2f); testa a %.2f" % [
-			nome, Giocatore.OCCHI, collo, p.altezza(), testa])
-		p.free()
+		# la telecamera guarda gli occhi della figura: sopra il collo, sotto la cima, dentro la capsula
+		var occhi := g.altezza_sguardo()
+		_verifica(occhi > collo and occhi < p.altezza() and occhi <= Giocatore.OCCHI, "%s: la telecamera guarda a %.2f m, fra il collo (%.2f) e la cima (%.2f); testa a %.2f" % [
+			nome, occhi, collo, p.altezza(), testa])
+		# il nome poco sopra la cima della figura
+		var h: float = nomi.call("sopra", g)
+		_verifica(h > p.altezza() + 0.05 and h < p.altezza() + 0.3, "%s: il nome a %.2f m, poco sopra la cima (%.2f)" % [nome, h, p.altezza()])
+		g.free()
+	nomi.free()
 	_verifica(Giocatore.ALTEZZA > piu_basso - 0.05 and Giocatore.ALTEZZA < piu_alto + 0.05,
 		"la capsula (%.2f) è alta come i giocatori (%.2f–%.2f)" % [Giocatore.ALTEZZA, piu_basso, piu_alto])
-	_verifica(float(Nomi.get("SOPRA")) > piu_alto + 0.05 and float(Nomi.get("SOPRA")) < piu_alto + 0.4,
-		"i nomi a %.2f m, poco sopra la testa più alta (%.2f)" % [float(Nomi.get("SOPRA")), piu_alto])
 	# il passaggio alto 1,1 m del livello di prova: in piedi no, accovacciato sì (e lì sotto non ci si rialza)
 	var mondo := Node3D.new()
 	mondo.name = "LivelloProva"
@@ -237,9 +245,10 @@ func _appoggi(f: float) -> void:
 				var sedere := nodo + Personaggio.SEDILE * p.scala_mondo()
 				_verifica(absf(sedere - progetto) <= 0.04 and absf(sedere - vero) <= 0.02,
 					"%s: sedere a %.3f m, sedile %.3f (di progetto %.2f)" % [d[6], sedere, vero, progetto])
+				# (la posa seduta ha il bacino 10 cm sopra il sedile, nel modello del riferimento)
 				var sopra := bacino - sedere
-				_verifica(absf(sopra - 0.175 * p.scala_mondo()) <= 0.03,
-					"%s: il bacino %.3f m sopra il sedile (%.3f atteso per la posa)" % [d[6], sopra, 0.175 * p.scala_mondo()])
+				_verifica(absf(sopra - 0.10 * p.scala_mondo()) <= 0.03,
+					"%s: il bacino %.3f m sopra il sedile (%.3f atteso per la posa)" % [d[6], sopra, 0.10 * p.scala_mondo()])
 			"sdraiato":
 				_verifica(absf(nodo - progetto) <= 0.05 and absf(nodo - vero) <= 0.01,
 					"%s: steso a %.3f m, materasso %.3f (di progetto %.2f)" % [d[6], nodo, vero, progetto])

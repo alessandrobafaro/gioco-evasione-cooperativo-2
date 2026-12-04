@@ -118,6 +118,7 @@ const VISTA_GRADI := 120.0
 const PROFILI_CAMMINO: Array[String] = ["agente", "detenuto", "visitatore"]
 const MAX_ARRETRATI := 40
 const ARREDI := "res://dati/arredi.json"
+const _Aspetti := preload("res://src/personaggi/aspetti.gd")
 
 var attiva := false
 var persone: Array[Dictionary] = []
@@ -786,8 +787,9 @@ static func _con_prefisso(prefisso: String) -> PackedStringArray:
 	return out
 
 
-## Sceglie il modello di una persona, sempre lo stesso per lo stesso codice: le comparse M4_Detenuto_NN e
-## M5_Agente_NN se ci sono in res://modelli/personaggi/, altrimenti i modelli che ci sono oggi (M1, M2, M3).
+## Sceglie il modello di una persona, sempre lo stesso per lo stesso codice: le comparse M4_Detenuto_NN e quelle degli
+## agenti (aspetti.gd, AGENTI: M5_Agente_NN, M2_AgenteGiovane, M2_AgenteDonna) se ci sono in res://modelli/personaggi/,
+## altrimenti i modelli che ci sono oggi (M1, M2, M3).
 static func scegli_aspetto(a: SimPersona) -> String:
 	if a.dati.get("aspetto", "") != "":
 		return a.dati["aspetto"]
@@ -801,7 +803,8 @@ static func scegli_aspetto(a: SimPersona) -> String:
 			var abito := "Cuoco" if str(a.dati.get("lavoro", "")) in ["cuoco", "lavapiatti"] else ("Lavorante" if a.dati.get("lavoro") else "Propri")
 			return "M1_%s_%s" % [colori[n % 4], abito]
 		"agente":
-			var c := _con_prefisso("M5_Agente_")
+			# le comparse di aspetti.gd (M5_Agente_NN e le varianti di M2), quelle che ci sono
+			var c := PackedStringArray(Array(_Aspetti.AGENTI).filter(func(x: String) -> bool: return x in modelli()))
 			if not c.is_empty():
 				return c[n % c.size()]
 			return "M2_Agente"

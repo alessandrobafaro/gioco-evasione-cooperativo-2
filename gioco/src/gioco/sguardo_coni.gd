@@ -9,8 +9,8 @@ const RAGGIO_INTORNO := 32.0      # metri attorno al mio personaggio (o alla tel
 const PASSO_GRADI := 5.0
 const OGNI := 0.2                 # secondi fra un ridisegno e l'altro
 const ALTEZZA := 0.05
-## Gli occhi di agenti e personale e il petto di chi è visto, per la statura delle persone (Mondo.SCALA_PERSONE). Le
-## telecamere stanno dove stanno: per loro si tiene la quota di sempre.
+## Gli occhi di agenti e personale e il petto di chi è visto, per la statura di gioco (Mondo.STATURA_GIOCO, quella
+## della capsula del giocatore). Le telecamere stanno dove stanno: per loro si tiene la quota di sempre.
 const OCCHI_PERSONA := 1.5 * Giocatore.STATURA
 const PETTO_VISTO := 1.2 * Giocatore.STATURA
 const OCCHI_CONO := 1.4 * Giocatore.STATURA

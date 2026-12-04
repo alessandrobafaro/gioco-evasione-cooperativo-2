@@ -8,8 +8,9 @@ extends Control
 
 const Tema := preload("res://src/ui/menu/tema_menu.gd")
 const DISTANZA_MAX := 40.0
-const SOPRA := 2.05 * Giocatore.STATURA        # metri sopra i piedi: poco sopra la testa (Mondo.SCALA_PERSONE)
-const SPALLE := 1.5 * Giocatore.STATURA        # il punto del corpo che si guarda per i muri in mezzo
+const SOPRA := 0.13                            # metri sopra la cima della figura (capelli e cappello compresi)
+const SOPRA_SENZA := 2.05 * Giocatore.STATURA  # metri sopra i piedi, se la figura non c'è ancora
+const SPALLE := 1.5 * Giocatore.STATURA        # il punto del corpo che si guarda per i muri in mezzo, se non c'è la figura
 const COLORI := {"A": Color("e05a4a"), "B": Color("e9c24a"), "C": Color("5fa8e0"), "D": Color("6cc46f")}
 
 var _grassetto: FontVariation
@@ -39,8 +40,21 @@ func _controlla_muri() -> void:
 		return
 	var spazio := cam.get_world_3d().direct_space_state
 	for g in Gioco.giocatori():
-		var q := PhysicsRayQueryParameters3D.create(cam.global_position, g.global_position + Vector3.UP * SPALLE, Mondo.STRATO_VISTA)
+		var q := PhysicsRayQueryParameters3D.create(cam.global_position, g.global_position + Vector3.UP * _occhi(g), Mondo.STRATO_VISTA)
 		_vista[g.personaggio] = not spazio.intersect_ray(q).is_empty()
+
+
+## Dove va il nome di `g`, in metri sopra i suoi piedi: poco sopra la cima della sua figura (le figure sono alte fra
+## 1,25 e 1,72 m nel mondo, cappelli compresi).
+func sopra(g: Giocatore) -> float:
+	var f: Personaggio = g.figura()
+	return f.altezza() + SOPRA if f and f.aspetto != "" else SOPRA_SENZA
+
+
+## Il punto della figura che si guarda per i muri in mezzo: gli occhi.
+func _occhi(g: Giocatore) -> float:
+	var f: Personaggio = g.figura()
+	return f.misura(Personaggio.OCCHI) if f and f.aspetto != "" else SPALLE
 
 
 ## Si disegna il nome di `g`? Non è il mio personaggio né è già fuori, sta davanti alla telecamera entro DISTANZA_MAX,
@@ -54,7 +68,7 @@ func si_vede(g: Giocatore, cam: Camera3D) -> bool:
 	var mio_piano: String = io.piano() if io else Mondo.piano_di(cam.global_position.y - 1.0)
 	if g.piano() != mio_piano and (not _vista.has(p) or _vista[p]):
 		return false
-	var punto := g.global_position + Vector3.UP * SOPRA
+	var punto := g.global_position + Vector3.UP * sopra(g)
 	return not cam.is_position_behind(punto) and cam.global_position.distance_to(punto) <= DISTANZA_MAX
 
 
@@ -71,7 +85,7 @@ func _draw() -> void:
 		var p := g.personaggio
 		if not si_vede(g, cam):
 			continue
-		var punto := g.global_position + Vector3.UP * SOPRA
+		var punto := g.global_position + Vector3.UP * sopra(g)
 		var d := cam.global_position.distance_to(punto)
 		var s := cam.unproject_position(punto)
 		var vicino := clampf(1.0 - (d - 4.0) / (DISTANZA_MAX - 4.0), 0.0, 1.0)

@@ -12,19 +12,24 @@ const ALTEZZA_MURO := 3.2       # altezza netta delle stanze; i 30 cm che restan
 const SPESSORE_SOLAIO := 0.3
 const LARGHEZZA := 54.0
 const PROFONDITA := 44.0
-## La statura delle persone rispetto ai modelli: TUTTI i corpi (detenuti, agenti, personale e i quattro giocatori)
-## sono disegnati e misurati per SCALA_PERSONE volte la misura dei loro modelli. È l'unico numero da ritoccare: ne
-## derivano l'aspetto (Personaggio), la capsula, gli occhi, le mani e la telecamera del giocatore, i nomi sopra la
-## testa, le misure delle prove e, attraverso SCALA_ALTEZZE, le altezze dell'ambiente (vedi ARCHITETTURA.md, «La statura
-## delle persone»). Le velocità e le regole non cambiano.
-const SCALA_PERSONE := 0.82
+## La statura delle persone rispetto ai modelli: TUTTI i corpi visibili (detenuti, agenti, personale e i quattro
+## giocatori) sono disegnati per SCALA_PERSONE volte la misura dei loro modelli. I modelli sono figurine-giocattolo
+## (testa grande, gambe corte, fra 1,45 e 1,72 m alla cima del cranio): con 0,86 il più alto col cappello (il cuoco
+## Giallo, 1,99 m) passa sotto l'architrave più basso (1,77 m) come prima, e chi si siede arriva a terra con le punte.
+## Ne derivano l'aspetto (Personaggio), gli oggetti in mano, i nomi sopra la testa e le misure delle prove (vedi
+## ARCHITETTURA.md, «La statura delle persone»). Le velocità e le regole non cambiano.
+const SCALA_PERSONE := 0.86
+## La statura del corpo «di gioco», quella che conta per le regole: capsula, occhi, mani e petto del giocatore, occhi
+## dei coni di vista, telecamera, botole (Giocatore.STATURA, sguardo_coni.gd, movimenti.gd): un corpo di 1,75 m per
+## STATURA_GIOCO. È rimasta quella di prima delle figurine (0,82), così il gioco si gioca come prima.
+const STATURA_GIOCO := 0.82
 ## Le altezze dell'ambiente rispetto alla misura vera: arredi, porte, cancelli, finestre, fasce delle pareti, ringhiere
-## dei ballatoi e oggetti (che sono rimpiccioliti anche in larghezza) sono SCALA_ALTEZZE volte la loro misura vera, così
-## stanno alle persone come nella realtà. Le piante restano 1:1 (stanze, muri, posizioni e ingombri degli arredi, punti
-## della simulazione), e restano vere le quote dei piani, dei solai, delle scale e dei soffitti. 1,03 = la statura media
-## dei modelli (1,77 m) su quella di riferimento (1,75 m), più un poco perché il cuoco col cappello passi sotto le porte.
+## dei ballatoi e oggetti (che sono rimpiccioliti anche in larghezza) sono SCALA_ALTEZZE volte la loro misura vera.
+## Le piante restano 1:1 (stanze, muri, posizioni e ingombri degli arredi, punti della simulazione), e restano vere le
+## quote dei piani, dei solai, delle scale e dei soffitti. È un numero fisso (0,82 × 1,03, da prima delle figurine): per
+## far stare le persone all'ambiente si cambia SCALA_PERSONE, non questo.
 ## Come si applica arredo per arredo: res://dati/proporzioni.json.
-const SCALA_ALTEZZE := SCALA_PERSONE * 1.03
+const SCALA_ALTEZZE := 0.8446
 
 # strati di collisione 3D (i nomi sono anche in project.godot)
 const STRATO_MONDO := 1         # muri, pavimenti, arredi fissi
