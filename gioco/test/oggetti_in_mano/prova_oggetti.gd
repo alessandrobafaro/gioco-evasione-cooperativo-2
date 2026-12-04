@@ -15,10 +15,14 @@ extends SceneTree
 ##     pose in cui lo si porta (in cammino e da fermi), con il corpo in posa: nessun pezzo entra nella testa (un
 ##     ellissoide un poco più piccolo della testa vera, che segue l'osso Head) né nel busto (un cilindro ellittico fra
 ##     il bacino e le spalle che segue l'osso Spine, con TOLLERANZA_BUSTO); le mani arrivano alle loro prese (il polso
-##     a un palmo dalla presa, con TOLLERANZA_MANO).
+##     a un palmo dalla presa, con TOLLERANZA_MANO);
+##  5. in mano ai giocatori: ogni tipo prendibile di oggetti.json ha il suo allestimento («in_mano», con «giocatori»:
+##     true), che mostra il suo modello; su tutti gli aspetti dei giocatori (i quattro, con ogni abito) e in tutte le
+##     pose in cui lo si porta (fermo, cammina, corri, accovacciato, accovacciato_cammina, e strofina per chi la nomina)
+##     nessun pezzo entra nella testa né nel busto, e le mani arrivano alle prese, come nel punto 4.
 ## Uso (dalla cartella gioco/): godot --headless -s res://test/oggetti_in_mano/prova_oggetti.gd [-- --veloce|--corpo]
-## (--veloce: la giornata solo dalle 11:50 alle 13:30; --corpo: solo i dati e il punto 4, con i casi peggiori di ogni
-## allestimento). Esce con 0 se va tutto bene.
+## (--veloce: la giornata solo dalle 11:50 alle 13:30; --corpo: solo i dati e i punti 4 e 5, con i casi peggiori di
+## ogni allestimento). Esce con 0 se va tutto bene.
 
 const VistaInMano := preload("res://src/sim/vista_in_mano.gd")
 const VASSOI := ["prende_vassoio", "vassoio_colazione", "vassoio_pranzo", "mangia_colazione", "mangia_pranzo",
@@ -67,6 +71,9 @@ func _initialize() -> void:
 	t0 = Time.get_ticks_msec()
 	await _sul_corpo(solo_corpo)
 	print("4. pezzi sul corpo controllati (%d ms)" % (Time.get_ticks_msec() - t0))
+	t0 = Time.get_ticks_msec()
+	await _ai_giocatori(solo_corpo)
+	print("5. oggetti in mano ai giocatori controllati (%d ms)" % (Time.get_ticks_msec() - t0))
 	if errori.is_empty():
 		print("\ntutto a posto")
 		quit(0)
@@ -130,10 +137,35 @@ func _dati() -> void:
 			for n in (pz["livelli"] if pz.has("livelli") else [pz.get("nodo", "")]):
 				if String(n) != "":
 					ok(radice != null and radice.find_child(String(n), true, false) != null, "«%s»: il nodo %s non c'è nel modello %s" % [id, n, nome])
+	# gli oggetti in mano ai giocatori: ogni tipo prendibile ha i suoi allestimenti, che mostrano il suo modello
+	var catalogo: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://dati/oggetti.json"))["tipi"]
+	var tipi := 0
+	for t: String in catalogo:
+		var td: Dictionary = catalogo[t]
+		if not td.get("prendibile", true):
+			continue
+		tipi += 1
+		var im: Dictionary = td.get("in_mano", {})
+		ok(im.has(""), "il tipo «%s» non dice come lo tiene in mano un giocatore («in_mano»)" % t)
+		for posa: String in im:
+			var id := String(im[posa])
+			ok(allest.has(id), "«%s»: l'allestimento «%s» (in_mano/%s) non c'è" % [t, id, posa])
+			if not allest.has(id) or (allest[id]["pezzi"] as Array).is_empty():
+				continue
+			ok(posa in ["", "accovacciato", "seduto"] or posa in Personaggio.ANIMAZIONI, "«%s»: la posa «%s» di in_mano non c'è" % [t, posa])
+			var pz: Dictionary = allest[id]["pezzi"][0]
+			var nodo := String(pz.get("nodo", ""))
+			if pz.has("livelli"):
+				nodo = String(pz["livelli"][VistaInMano._indice_livello(pz, int(td.get("in_mano_stato", 0)))])
+			ok(nodo == String(td.get("nodo", "")) and String(pz.get("modello", D["modello"])) == String(td.get("modello", "")),
+				"«%s»: l'allestimento «%s» mostra %s|%s, il tipo è %s|%s" % [t, id, pz.get("modello", D["modello"]), nodo, td.get("modello"), td.get("nodo")])
+			if posa == "":
+				ok(allest[id].get("giocatori", false) or id in ["vassoio_pranzo", "vassoio_colazione", "asciugamano", "libro"],
+					"«%s»: l'allestimento «%s» non è segnato «giocatori»" % [t, id])
 	for nome in modelli:
 		if modelli[nome]:
 			modelli[nome].free()
-	print("   %d allestimenti, %d pezzi; %d passi di mansione hanno tutti una regola" % [allest.size(), pezzi, passi])
+	print("   %d allestimenti, %d pezzi; %d passi di mansione hanno tutti una regola; %d tipi prendibili con il loro allestimento" % [allest.size(), pezzi, passi, tipi])
 
 
 static func _fai_di(passi: Array) -> Array:
@@ -490,6 +522,8 @@ func _sul_corpo(dettagli: bool) -> void:
 	var casi := 0
 	for ogg: String in D["allestimenti"]:
 		var def: Dictionary = D["allestimenti"][ogg]
+		if def.get("giocatori", false):
+			continue
 		var pose := {}
 		for pz: Dictionary in def.get("pezzi", []):
 			var dove := String(pz.get("dove", "corpo"))
@@ -557,6 +591,127 @@ func _sul_corpo(dettagli: bool) -> void:
 		ok(busto[0] >= 1.0, "«%s» entra nel busto di %s (%s): %.2f del raggio" % [ogg, busto[1], busto[2], busto[0]])
 		ok(mano[0] <= TOLLERANZA_MANO, "«%s»: a una mano di %s (%s) mancano %.3f m per arrivare alla presa" % [ogg, mano[1], mano[2], mano[0]])
 	print("   %d casi (allestimento, posa, aspetto, momento) controllati su %d aspetti" % [casi, corpi.size()])
+	vista = null
+	pop.queue_free()
+	await process_frame
+
+
+# ---------------------------------------------------------------- 5. in mano ai giocatori
+
+## Le pose dei giocatori in cui si tiene un oggetto (le sedute le prova test/scena: il vassoio va sul tavolo), e se
+## in quella posa ci si muove (per i pezzi che oscillano).
+const POSE_GIOCATORI := {"fermo": false, "cammina": true, "corri": true, "accovacciato": false, "accovacciato_cammina": true}
+const COLORI := ["Rosso", "Giallo", "Azzurro", "Verde"]
+const ABITI := ["Propri", "Lavorante", "Cuoco", "Agente", "Medico"]
+
+
+func _ai_giocatori(dettagli: bool) -> void:
+	var pop := Node3D.new()
+	pop.name = "ProvaGiocatori"
+	root.add_child(pop)
+	var vista := VistaInMano.new(pop)
+	var corpi: Array[Personaggio] = []
+	for c in COLORI:
+		for a in ABITI:
+			var p := Personaggio.new()
+			p.aspetto = "M1_%s_%s" % [c, a]
+			p.position = Vector3(float(corpi.size() % 5) * 3.0, 0.0, 40.0 + float(corpi.size() / 5) * 3.0)
+			pop.add_child(p)
+			corpi.append(p)
+	await process_frame
+	var forme: Array[Forma] = []
+	for p in corpi:
+		forme.append(_forma(p))
+	var palmo := Personaggio.PRESA.length() * Personaggio.SCALA_PERSONE
+	var catalogo: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://dati/oggetti.json"))["tipi"]
+	var D := SimOggetti.dati()
+	# per ogni tipo: i casi peggiori [quanto, aspetto, posa]
+	var peggio := {}
+	var casi := 0
+	var pose: Array = POSE_GIOCATORI.keys() + ["strofina"]
+	for posa: String in pose:
+		for p in corpi:
+			p.imposta_animazione(posa)
+		await create_timer(0.4).timeout
+		var prima_con_prese := false
+		for t: String in catalogo:
+			var td: Dictionary = catalogo[t]
+			var im: Dictionary = td.get("in_mano", {})
+			if im.is_empty() or (posa == "strofina" and not im.has("strofina")):
+				continue
+			var chiave := "accovacciato" if posa.begins_with("accovacciato") else ("strofina" if posa == "strofina" else "")
+			var ogg := String(im.get(chiave, im.get("", "")))
+			var def: Dictionary = D["allestimenti"].get(ogg, {})
+			if def.is_empty():
+				continue
+			var stato := int(td.get("in_mano_stato", 0))
+			var con_prese := false
+			for pz: Dictionary in def.get("pezzi", []):
+				con_prese = con_prese or pz.has("mani") or String(pz.get("dove", "")) == "braccia"
+			for i in corpi.size():
+				vista.aggiorna(i, corpi[i], ogg, stato, "pt", posa, bool(POSE_GIOCATORI.get(posa, true)), 0.0)
+			# (dopo un allestimento con le prese le braccia ci mettono Mani.SFUMATURA a tornare dove le mette la posa)
+			if con_prese or prima_con_prese:
+				await create_timer(0.35).timeout
+			else:
+				await process_frame
+			prima_con_prese = con_prese
+			if not peggio.has(t):
+				peggio[t] = {"testa": [INF, "", ""], "busto": [INF, "", ""], "mano": [-INF, "", ""]}
+			var w: Dictionary = peggio[t]
+			for campione in 2:
+				for i in corpi.size():
+					casi += 1
+					var p := corpi[i]
+					var f := forme[i]
+					var inv := p.global_transform.affine_inverse()
+					var a_testa := (inv * f.testa.global_transform).affine_inverse()
+					var a_spina := (inv * f.spina.global_transform).affine_inverse()
+					var v: Variant = vista._voci.get(i)
+					if v == null:
+						continue
+					for j in (v.nodi as Array).size():
+						var pz: Dictionary = def["pezzi"][j]
+						var n: Node3D = v.nodi[j]
+						if n == null or String(pz.get("dove", "")) == "appoggio":
+							continue
+						var xf := inv * n.global_transform
+						var in_testa := a_testa * xf
+						var in_busto := a_spina * xf
+						for q in _punti(n, String(v.chiavi[j])):
+							var rt := ((in_testa * q - f.centro_testa) / f.raggi_testa).length()
+							if rt < w["testa"][0]:
+								w["testa"] = [rt, p.aspetto, posa]
+							var c := in_busto * q
+							var fa := floori((c.y - f.busto_da) / f.fascia)
+							if fa >= 0 and fa < FASCE_BUSTO:
+								var rb := ((Vector2(c.x, c.z) - f.centri_busto[fa]) / f.raggi_busto[fa]).length()
+								if rb < w["busto"][0]:
+									w["busto"] = [rb, p.aspetto, posa]
+					var prese: Array = (p.get("_mani") as Object).get("prese")
+					for k in 2:
+						if prese[k] != null:
+							var polso := inv * f.mani[k].global_position
+							var manca := polso.distance_to(prese[k]) - palmo
+							if manca > w["mano"][0]:
+								w["mano"] = [manca, p.aspetto, posa]
+				if bool(POSE_GIOCATORI.get(posa, true)):
+					await create_timer(0.13).timeout
+				else:
+					break
+			for i in corpi.size():
+				vista.togli(i, corpi[i])
+	for t: String in peggio:
+		var w: Dictionary = peggio[t]
+		if dettagli:
+			print("   %-18s testa %s  busto %s  mani %s" % [t,
+				"-" if w["testa"][0] == INF else "%.2f (%s, %s)" % w["testa"],
+				"-" if w["busto"][0] == INF else "%.2f (%s, %s)" % w["busto"],
+				"-" if w["mano"][0] == -INF else "%+.3f m (%s, %s)" % w["mano"]])
+		ok(w["testa"][0] >= 1.0, "in mano a un giocatore, «%s» entra nella testa di %s (%s): %.2f del raggio" % [t, w["testa"][1], w["testa"][2], w["testa"][0]])
+		ok(w["busto"][0] >= 1.0, "in mano a un giocatore, «%s» entra nel busto di %s (%s): %.2f del raggio" % [t, w["busto"][1], w["busto"][2], w["busto"][0]])
+		ok(w["mano"][0] <= TOLLERANZA_MANO, "in mano a un giocatore, «%s»: a una mano di %s (%s) mancano %.3f m per arrivare alla presa" % [t, w["mano"][1], w["mano"][2], w["mano"][0]])
+	print("   %d casi (tipo, posa, aspetto, momento) controllati su %d aspetti dei giocatori" % [casi, corpi.size()])
 	vista = null
 	pop.queue_free()
 	await process_frame

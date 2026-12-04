@@ -16,6 +16,9 @@
     "posa / posa_cammina: la posa da usare al posto di quella della simulazione da fermi / camminando; gesto: un'azione di",
     "Personaggio.AZIONI da suonare quando l'allestimento comincia (gesto_ogni: e poi ogni tanti secondi); oscilla: [gradi, secondi].",
     "porta: che cosa mostrare per a.carry quando un passo non dice niente (prima mansione/carry, poi carry).",
+    "giocatori: true segna gli allestimenti degli oggetti in mano ai giocatori (oggetti.json, «in_mano»; le prove li controllano sui corpi e nelle pose dei giocatori):",
+    "in mano dritti nel pugno; i grandi a due mani davanti alla pancia, o lungo il fianco con la mano sul manico; accovacciati più in basso; seduti a terra",
+    "accanto (il vassoio sul tavolo, come gli NPC: mangia_pranzo, mangia_colazione).",
     "passi: per mansione, il testo «fai» del passo -> {va: mentre ci va (e aspetta), fa: mentre lo fa}; \"\" = niente; va assente =",
     "quello di porta. pasto: le fasi del pasto in mensa; {pasto} diventa colazione o pranzo. scorte: come si vedono le scorte."
   ],
@@ -99,7 +102,7 @@
     "libro_scaffale": {"gesto": "interagisci", "gesto_ogni": 2.6, "pezzi": [
       {"nodo": "L24_Libro", "dove": "mano", "pos": [-0.04, 0.0, -0.05], "rot": [90, 0, -90]},
       {"nodo": "L24_PilaLibri", "dove": "appoggio", "pos": [-0.45, 0.25], "terra": true, "giro": 20}]},
-    "libro": {"pezzi": [{"nodo": "L24_Libro", "dove": "mano", "pos": [-0.04, 0.0, -0.05], "rot": [90, 0, -90]}]},
+    "libro": {"pezzi": [{"nodo": "L24_Libro", "dove": "mano", "pos": [0.047, 0.062, -0.058], "rot": [-1.9, -151.1, 149.5]}]},
     "legge": {"posa": "scrivi_seduto", "pezzi": [{"nodo": "L24_LibroAperto", "dove": "appoggio", "pos": [0.0, 0.55], "quota": [0.95, 0.4], "alto": 0.64}]},
 
     "pacco": {"pezzi": [{"nodo": "L24_Pacco", "dove": "braccia"}]},
@@ -116,8 +119,36 @@
     "pezzo_finito": {"pezzi": [{"nodo": "L24_PezzoFinito", "dove": "braccia"}]},
     "pezzo_finito_avanti": {"pezzi": [{"nodo": "L24_PezzoFinito", "dove": "braccia", "alto": 0.84}]},
 
-    "asciugamano": {"pezzi": [{"nodo": "L18_Asciugamano", "modello": "L18-biancheria", "dove": "mano", "pos": [-0.06, 0.0, -0.05], "rot": [90, 0, -90]}]},
-    "butta_asciugamano": {"gesto": "interagisci", "pezzi": [{"nodo": "L18_Asciugamano", "modello": "L18-biancheria", "dove": "mano", "pos": [-0.06, 0.0, -0.05], "rot": [90, 0, -90]}]}
+    "asciugamano": {"pezzi": [{"nodo": "L18_Asciugamano", "modello": "L18-biancheria", "dove": "mano", "pos": [0.04, 0.094, -0.179], "rot": [-1.9, -151.1, 149.5]}]},
+    "butta_asciugamano": {"gesto": "interagisci", "pezzi": [{"nodo": "L18_Asciugamano", "modello": "L18-biancheria", "dove": "mano", "pos": [-0.06, 0.0, -0.05], "rot": [90, 0, -90]}]},
+
+    "mano_bottiglia": {"giocatori": true, "pezzi": [{"nodo": "L16_Bottiglietta", "modello": "L16-pranzi-al-sacco", "dove": "mano", "pos": [-0.089, 0.006, -0.162], "rot": [30.5, -62.1, -92.0]}]},
+    "mano_bottiglia_vuota": {"giocatori": true, "pezzi": [{"nodo": "I8_BottigliaVuota", "modello": "I8-oggetti-di-scena", "dove": "mano", "pos": [-0.089, 0.006, -0.162], "rot": [30.5, -62.1, -92.0]}]},
+    "mano_caffe": {"giocatori": true, "pezzi": [{"nodo": "I8_Bicchierino", "modello": "I8-oggetti-di-scena", "dove": "mano", "pos": [-0.068, 0.004, -0.123], "rot": [30.5, -62.1, -92.0]}]},
+    "mano_bicchierino": {"giocatori": true, "pezzi": [{"nodo": "I8_BicchierinoVuoto", "modello": "I8-oggetti-di-scena", "dove": "mano", "pos": [-0.058, 0.004, -0.105], "rot": [30.5, -62.1, -92.0]}]},
+    "mano_merendina": {"giocatori": true, "pezzi": [{"nodo": "I8_Merendina", "modello": "I8-oggetti-di-scena", "dove": "mano", "pos": [-0.068, 0.023, -0.099], "rot": [-30.5, 117.9, -177.8]}]},
+    "mano_cartaccia": {"giocatori": true, "pezzi": [{"nodo": "I8_Cartaccia", "modello": "I8-oggetti-di-scena", "dove": "mano", "pos": [-0.072, 0.005, -0.131], "rot": [30.5, -62.1, -92.0]}]},
+    "mano_foto": {"giocatori": true, "pezzi": [{"nodo": "I8_Foto", "modello": "I8-oggetti-di-scena", "dove": "mano", "pos": [-0.038, 0.005, -0.065], "rot": [-1.9, -151.1, 149.5]}]},
+    "mano_chiavi": {"giocatori": true, "pezzi": [{"nodo": "L15_MazzoTecnico", "modello": "L15-mazzo-chiavi", "dove": "mano", "pos": [-0.018, -0.011, -0.048], "rot": [-1.9, -151.1, 149.5]}]},
+    "mano_lassativo": {"giocatori": true, "pezzi": [{"nodo": "L21_Lassativo", "modello": "L21-lassativo", "dove": "mano", "pos": [-0.049, 0.032, -0.052], "rot": [-30.5, 117.9, -177.8]}]},
+    "mano_fermaporta": {"giocatori": true, "pezzi": [{"nodo": "L20_Fermaporta", "modello": "L20-fermaporta", "dove": "mano", "pos": [-0.038, 0.047, -0.137], "rot": [30.5, -62.1, 177.8]}]},
+    "mano_piede_di_porco": {"giocatori": true, "pezzi": [{"nodo": "L19_PiedeDiPorco", "modello": "L19-piede-di-porco", "dove": "mano", "pos": [0.117, 0.154, -0.23], "rot": [-13.0, 55.2, -152.1]}]},
+    "mano_piede_di_porco_basso": {"giocatori": true, "pezzi": [{"nodo": "L19_PiedeDiPorco", "modello": "L19-piede-di-porco", "dove": "mano", "pos": [0.139, 0.053, 0.019], "rot": [3.6, -6.6, -155.5]}]},
+    "vassoio_pranzo_basso": {"giocatori": true, "pezzi": [{"livelli": ["L24_VassoioPranzo_1", "L24_VassoioPranzo_2", "L24_VassoioPranzo_3", "L24_VassoioPranzo_4"], "dove": "braccia", "alto": 0.34, "avanti": 0.12}]},
+    "vassoio_colazione_basso": {"giocatori": true, "pezzi": [{"livelli": ["L24_VassoioColazione_1", "L24_VassoioColazione_2", "L24_VassoioColazione_3", "L24_VassoioColazione_4"], "dove": "braccia", "alto": 0.34, "avanti": 0.12}]},
+    "cesta": {"giocatori": true, "pezzi": [{"nodo": "L24_Cesta", "dove": "braccia", "avanti": 0.04}]},
+    "cesta_bassa": {"giocatori": true, "pezzi": [{"nodo": "L24_Cesta", "dove": "braccia", "alto": 0.34, "avanti": 0.12}]},
+    "cesta_a_terra": {"giocatori": true, "pezzi": [{"nodo": "L24_Cesta", "dove": "appoggio", "pos": [0.5, 0.1], "terra": true, "giro": 80}]},
+    "lenzuola": {"giocatori": true, "pezzi": [{"nodo": "L18_LenzuoloSporco", "modello": "L18-biancheria", "dove": "braccia", "giro": 90}]},
+    "lenzuola_basse": {"giocatori": true, "pezzi": [{"nodo": "L18_LenzuoloSporco", "modello": "L18-biancheria", "dove": "braccia", "giro": 90, "alto": 0.34, "avanti": 0.12}]},
+    "lenzuola_a_terra": {"giocatori": true, "pezzi": [{"nodo": "L18_LenzuoloSporco", "modello": "L18-biancheria", "dove": "appoggio", "pos": [0.5, 0.1], "terra": true, "giro": 80}]},
+    "estintore": {"giocatori": true, "pezzi": [{"nodo": "I4_Estintore", "modello": "I4-estintore-cartelli", "dove": "corpo", "pos": [0.36, 0.03, 0.0], "rot": [0, 0, 0], "mani": {"destra": [0.0, 0.6, 0.0]}}]},
+    "estintore_basso": {"giocatori": true, "pezzi": [{"nodo": "I4_Estintore", "modello": "I4-estintore-cartelli", "dove": "mano", "pos": [0.522, 0.234, 0.18], "rot": [65.5, 92.3, -160.4]}]},
+    "estintore_a_terra": {"giocatori": true, "pezzi": [{"nodo": "I4_Estintore", "modello": "I4-estintore-cartelli", "dove": "appoggio", "pos": [0.45, 0.1], "terra": true}]},
+    "mocio_dritto": {"giocatori": true, "pezzi": [{"nodo": "L24_Mocio", "dove": "corpo", "pos": [0.4, 0.02, 0.08], "rot": [-8, 0, 0], "mani": {"destra": [0.0, 0.72, 0.0]}}]},
+    "mocio_basso": {"giocatori": true, "pezzi": [{"nodo": "L24_Mocio", "dove": "mano", "pos": [0.723, 0.327, 0.104], "rot": [-3.6, 173.4, -114.2]}]},
+    "mocio_a_terra": {"giocatori": true, "pezzi": [{"nodo": "L24_Mocio", "dove": "appoggio", "pos": [0.45, 0.1], "terra": true}]},
+    "mocio_strofina": {"giocatori": true, "pezzi": [{"nodo": "L24_Mocio", "dove": "corpo", "pos": [0.565, 0.0, 0.88], "rot": [48, -45, 0], "oscilla": [16, 1.4], "mani": {"destra": [0.0, 1.08, 0.0], "sinistra": [0.0, 1.3, 0.0]}}]}
   },
   "porta": {
     "piatto": "piatto_pulito",

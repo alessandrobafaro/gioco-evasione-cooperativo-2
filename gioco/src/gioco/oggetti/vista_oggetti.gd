@@ -6,10 +6,23 @@ extends Node3D
 ## Misura: ogni oggetto è grande Mondo.SCALA_ALTEZZE volte il suo modello, come gli arredi e come in mano
 ## (Personaggio.mano() ha già quella scala): appoggiato su un arredo scalato in altezza, la sua scala compensa quella
 ## dell'arredo (_a_misura); i posti dei contenitori, nel riferimento del modello, seguono da sé i piani scalati.
+##
+## In mano ai giocatori: come agli NPC (src/sim/vista_in_mano.gd, dati/oggetti_in_mano.json). Il tipo dice nel catalogo
+## (oggetti.json, «in_mano») quale allestimento mostrare in ogni posa del giocatore ("" in piedi, "accovacciato",
+## "seduto", o il nome di un'animazione, come "strofina"), e «in_mano_stato» il livello dei pezzi a livelli (il vassoio
+## sporco è il vassoio pieno all'ultimo livello). I pezzi li mette VistaInMano (quella di Popolazione, o una sua se non
+## c'è), sul corpo del giocatore, ogni fotogramma, con la stessa regola degli NPC: in mano (mano()), davanti alla pancia
+## con le due mani sui fianchi (braccia), attaccati al corpo con le prese delle mani (corpo), sul tavolo davanti (appoggio).
+## Tutto viene da cose che ogni computer sa già (il posto dell'oggetto, l'animazione e l'aspetto del giocatore): tutti
+## vedono lo stesso. Il nodo dell'oggetto in mano al giocatore (Giocatore.in_mano) resta, vuoto: dice di chi è.
 
 const DURATA_APERTURA := 0.5
 const K: float = preload("res://src/nucleo/mondo.gd").SCALA_ALTEZZE
 const Visibilita := preload("res://src/edificio/visibilita.gd")
+const VistaInMano := preload("res://src/sim/vista_in_mano.gd")
+## Le animazioni dei giocatori in cui ci si muove (per i pezzi che oscillano, come il mocio).
+const IN_MOTO: Array[String] = ["cammina", "corri", "accovacciato_cammina", "strofina", "corri_urgente"]
+const ACCOVACCIATO: Array[String] = ["accovacciato", "accovacciato_cammina"]
 
 var sistema: Node                    # oggetti.gd
 
@@ -20,6 +33,8 @@ var _su_arredo: Dictionary = {}      # id → true: oggetti appoggiati su arredi
 var _preparati: Dictionary = {}      # contenitore → { parte, proprieta, chiusa, aperta, tween }
 var _segnaposto: Dictionary = {}     # contenitore → Marker3D (contenitori su un punto del mondo)
 var _specchiati: Dictionary = {}     # id arredo → true se in arredi.json ha la scala X negativa (modello specchiato)
+var _allestiti: Dictionary = {}      # personaggio → {id, tipo, aspetto}: oggetti in mano mostrati con un allestimento
+var _vista_mani: VistaInMano = null  # la propria, solo se non c'è Popolazione
 
 
 func _exit_tree() -> void:
@@ -213,9 +228,13 @@ func aggiorna(id: String, prima: Dictionary) -> void:
 			var chi := String(p.get("chi", ""))
 			var g := Gioco.giocatore(chi)
 			if g and g.has_method("in_mano"):
-				var n := _crea(id, tipo, "presa")
+				var allestito := not (sistema.definizione(tipo).get("in_mano", {}) as Dictionary).is_empty()
+				var n := _crea(id, tipo, "presa", allestito)
 				g.in_mano(n)
 				_in_mano[chi] = id
+				if allestito:
+					_allestiti[chi] = {"id": id, "tipo": tipo, "aspetto": ""}
+					_allestisci(chi, 0.0)
 		"persona":
 			var pop := Gioco.partita().get_node_or_null("Popolazione") if Gioco.partita() else null
 			var corpo: Node = pop.call("corpo", int(p.get("id", -1))) if pop and pop.has_method("corpo") else null
@@ -233,6 +252,9 @@ func aggiorna(id: String, prima: Dictionary) -> void:
 
 
 func _togli(id: String) -> void:
+	for chi in _allestiti.keys():
+		if _allestiti[chi]["id"] == id:
+			_smonta(chi)
 	for chi in _in_mano.keys():
 		if _in_mano[chi] == id:
 			_in_mano.erase(chi)
@@ -315,13 +337,93 @@ func anima_contenitore(c: String, si: bool) -> void:
 	_disponi(c)
 
 
+# ---------------------------------------------------------------------------------------------------- in mano ai giocatori
+
+func _process(dt: float) -> void:
+	for chi in _allestiti.keys():
+		_allestisci(chi, dt)
+
+
+## L'allestimento che il tipo `tipo` mostra nella posa (animazione) `posa`: [allestimento, stato]; "" = niente.
+func allestimento_per(tipo: String, posa: String) -> Array:
+	var d: Dictionary = sistema.definizione(tipo)
+	var m: Dictionary = d.get("in_mano", {})
+	var chiave := ""
+	if m.has(posa):
+		chiave = posa
+	elif posa in Personaggio.POSE_SEDUTE:
+		chiave = "seduto"
+	elif posa in ACCOVACCIATO:
+		chiave = "accovacciato"
+	return [String(m.get(chiave, m.get("", ""))), int(d.get("in_mano_stato", 0))]
+
+
+## La chiave del giocatore in VistaInMano (gli NPC hanno id da 0 in su).
+static func chiave_giocatore(chi: String) -> int:
+	return -1 - maxi(0, "ABCD".find(chi))
+
+
+## Mette (o aggiorna) i pezzi dell'oggetto in mano a `chi` secondo la sua posa di adesso.
+func _allestisci(chi: String, dt: float) -> void:
+	var a: Dictionary = _allestiti[chi]
+	var g := Gioco.giocatore(chi)
+	var vm := _vista_in_mano()
+	if g == null or vm == null or not is_instance_valid(g.figura()):
+		return
+	var fig: Personaggio = g.figura()
+	var k := chiave_giocatore(chi)
+	# un altro aspetto (travestimento): i pezzi si rimettono sulle misure del corpo nuovo
+	if String(a["aspetto"]) != fig.aspetto:
+		vm.togli(k, fig)
+		a["aspetto"] = fig.aspetto
+	var al := allestimento_per(String(a["tipo"]), g.animazione)
+	var prima: String = vm.allestimento_di(k)
+	vm.aggiorna(k, fig, al[0], al[1], g.piano(), g.animazione, g.animazione in IN_MOTO, dt)
+	if vm.allestimento_di(k) != prima and g.has_method("aggiorna_sfumatura"):
+		g.aggiorna_sfumatura()
+
+
+func _smonta(chi: String) -> void:
+	var g := Gioco.giocatore(chi)
+	var vm := _vista_in_mano()
+	if vm and g and is_instance_valid(g.figura()):
+		vm.togli(chiave_giocatore(chi), g.figura())
+	_allestiti.erase(chi)
+
+
+## I pezzi di quello che `chi` ha in mano adesso (per le prove e le foto).
+func pezzi_in_mano(chi: String) -> Array:
+	var vm := _vista_in_mano()
+	return vm.pezzi_di(chiave_giocatore(chi)) if vm and _allestiti.has(chi) else []
+
+
+## L'allestimento mostrato adesso in mano a `chi` ("" se nessuno).
+func allestimento_in_mano(chi: String) -> String:
+	var vm := _vista_in_mano()
+	return vm.allestimento_di(chiave_giocatore(chi)) if vm and _allestiti.has(chi) else ""
+
+
+## La VistaInMano di Popolazione (stessi prototipi degli NPC), o una propria se la partita non ha Popolazione.
+func _vista_in_mano() -> VistaInMano:
+	var pop: Node = Gioco.partita().get_node_or_null("Popolazione") if Gioco.partita() else null
+	if pop and pop.get("in_mano") is VistaInMano:
+		return pop.get("in_mano")
+	if _vista_mani == null:
+		_vista_mani = VistaInMano.new(self)
+	return _vista_mani
+
+
 # ---------------------------------------------------------------------------------------------------------- modelli
 
 ## Un modello nuovo dell'oggetto: un Node3D con dentro il pezzo del .glb, messo come dice il catalogo (`come`:
-## "a_terra" o "presa").
-func _crea(id: String, tipo: String, come: String) -> Node3D:
+## "a_terra" o "presa"). `vuoto`: solo il Node3D (in mano a un giocatore, quando i pezzi li mette l'allestimento).
+func _crea(id: String, tipo: String, come: String, vuoto := false) -> Node3D:
 	var radice := Node3D.new()
 	radice.name = "Ogg_" + id
+	if vuoto:
+		radice.set_meta("allestito", true)
+		_nodi[id] = radice
+		return radice
 	var d: Dictionary = sistema.definizione(tipo)
 	var m := _modello(String(d.get("modello", "")), String(d.get("nodo", "")))
 	if m == null:

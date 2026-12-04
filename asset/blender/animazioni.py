@@ -423,7 +423,7 @@ def braccia_oscillanti(ampiezza=24.0, gomito=(24, 46), apertura=None, avanti=Non
     return f
 
 
-def braccia_corsa(ampiezza=40.0, centro=-6.0, gomito=(84.0, 110.0), dentro=-0.08, apertura=42.0):
+def braccia_corsa(ampiezza=40.0, centro=-6.0, gomito=(84.0, 110.0), dentro=-0.08, apertura=47.0):
     """Braccia della corsa: gomiti piegati, il braccio va più indietro che avanti; davanti il gomito si chiude e la
     mano sale verso il petto, un po' verso il mezzo."""
     def f(c, phi):

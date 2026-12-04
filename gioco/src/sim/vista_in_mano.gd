@@ -399,6 +399,11 @@ func _rendi(n: Node3D, chiave: String) -> void:
 	if n.get_parent():
 		n.get_parent().remove_child(n)
 	n.top_level = false
+	# (un giocatore con la telecamera addosso nasconde o sfuma quello che ha in mano: la copia torna com'era)
+	for g in [n] + n.find_children("*", "GeometryInstance3D", true, false):
+		if g is GeometryInstance3D:
+			(g as GeometryInstance3D).visible = true
+			(g as GeometryInstance3D).transparency = 0.0
 	if chiave == "":
 		n.queue_free()
 		return
@@ -475,6 +480,9 @@ func _quota(piano: String, x: float, z: float, da: float, a: float) -> float:
 		return _quote[chiave]
 	if _arredi == null and _pop.get_parent():
 		_arredi = _pop.get_parent().get_node_or_null("Arredi")
+	if _arredi == null and _pop.is_inside_tree():
+		var partita := _pop.get_tree().get_first_node_in_group("partita")
+		_arredi = partita.get_node_or_null("Arredi") if partita else null
 	var q := NAN
 	if _arredi and _arredi.has_method("quota_appoggio"):
 		q = _arredi.quota_appoggio(piano, x, z, da, a)

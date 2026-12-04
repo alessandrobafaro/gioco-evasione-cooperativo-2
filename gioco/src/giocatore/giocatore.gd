@@ -343,6 +343,11 @@ func figura() -> Personaggio:
 	return _corpo
 
 
+## Rimette la sfumatura su tutta la figura (chi le attacca pezzi nuovi, come gli oggetti in mano, la richiama).
+func aggiorna_sfumatura() -> void:
+	_applica_sfumatura()
+
+
 ## Quanto la figura è sfumata (0 opaca, 1 invisibile): la telecamera la sfuma quando le sta addosso.
 func imposta_sfumatura(f: float) -> void:
 	f = clampf(f, 0.0, 1.0)

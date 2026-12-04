@@ -1,5 +1,5 @@
 {
-  "_nota": "Catalogo degli oggetti, contenitori e oggetti della mattina (lo legge src/gioco/oggetti.gd). Un tipo nuovo è una voce in «tipi». Coordinate: «posti» e «pos» dei contenitori e degli arredi sono nel riferimento del modello (.glb importato: davanti +Z, alto +Y), come le stampa test/gioco_base/albero_modelli.gd. «presa»: posizione e rotazione (gradi) dell'oggetto rispetto a Personaggio.mano() (+Y verso il pollice, −Z verso la punta delle dita). «a_terra»: alza (m) e rotazione (gradi) quando è posato.",
+  "_nota": "Catalogo degli oggetti, contenitori e oggetti della mattina (lo legge src/gioco/oggetti.gd). Un tipo nuovo è una voce in «tipi». Coordinate: «posti» e «pos» dei contenitori e degli arredi sono nel riferimento del modello (.glb importato: davanti +Z, alto +Y), come le stampa test/gioco_base/albero_modelli.gd. «presa»: posizione e rotazione (gradi) dell'oggetto rispetto a Personaggio.mano() (+Y verso il pollice, −Z verso la punta delle dita), per chi non ha «in_mano» (un NPC a cui lo si dà). «in_mano»: come lo tiene un giocatore, come gli NPC: per posa (la chiave vuota in piedi, accovacciato, seduto, o il nome di un'animazione come strofina) l'allestimento di dati/oggetti_in_mano.json da mostrare (src/gioco/oggetti/vista_oggetti.gd); «in_mano_stato»: il livello (0-255) dei pezzi a livelli. «a_terra»: alza (m) e rotazione (gradi) quando è posato.",
   "_nota_scena": "Gli oggetti di scena (src/gioco/scena.gd, REGOLE.md «Le cose di tutti i giorni»): il blocco «scena» dice se prenderli è lecito («lecito»), dove possono stare («dove»: un gruppo di dati/scena.json → zone), se sono rifiuti («rifiuto»: per terra no, nel cestino sì) e che cosa ci si fa in mano («usa»: testo, durata in secondi da tenere premuto, animazione, «diventa» un altro tipo, «leggi» un testo, «pulisci» toglie i rifiuti attorno).",
   "tipi": {
     "piede_di_porco": {
@@ -8,6 +8,7 @@
       "modello": "L19-piede-di-porco", "nodo": "L19_PiedeDiPorco", "icona": "res://icone/piede_di_porco.png",
       "grande": true, "rubato": true,
       "presa": {"pos": [0.0, -0.12, 0.0], "rot": [0, 0, 90]},
+      "in_mano": {"": "mano_piede_di_porco", "accovacciato": "mano_piede_di_porco_basso"},
       "a_terra": {"alza": 0.018, "rot": [0, 0, 0]}
     },
     "lenzuola_sporche": {
@@ -16,6 +17,7 @@
       "modello": "L18-biancheria", "nodo": "L18_LenzuoloSporco", "icona": "res://icone/lenzuola_sporche.png",
       "grande": true, "rubato": false, "etichette": ["morbido"],
       "presa": {"pos": [0.0, -0.05, -0.12], "rot": [90, 0, 0]},
+      "in_mano": {"": "lenzuola", "accovacciato": "lenzuola_basse", "seduto": "lenzuola_a_terra"},
       "a_terra": {"alza": 0.0, "rot": [0, 0, 0]}
     },
     "fermaporta": {
@@ -24,6 +26,7 @@
       "modello": "L20-fermaporta", "nodo": "L20_Fermaporta", "icona": "res://icone/fermaporta.png",
       "grande": false, "rubato": false, "etichette": ["fermaporta"],
       "presa": {"pos": [0.0, 0.0, -0.03], "rot": [90, 0, 0]},
+      "in_mano": {"": "mano_fermaporta"},
       "a_terra": {"alza": 0.0, "rot": [0, 0, 0]}
     },
     "chiavi_tecnico": {
@@ -32,6 +35,7 @@
       "modello": "L15-mazzo-chiavi", "nodo": "L15_MazzoTecnico", "icona": "res://icone/chiavi_tecnico.png",
       "grande": false, "rubato": true, "etichette": ["chiave"],
       "presa": {"pos": [0.0, 0.0, -0.04], "rot": [90, 0, 0]},
+      "in_mano": {"": "mano_chiavi"},
       "a_terra": {"alza": 0.01, "rot": [0, 0, 0]}
     },
     "lassativo": {
@@ -40,6 +44,7 @@
       "modello": "L21-lassativo", "nodo": "L21_Lassativo", "icona": "res://icone/lassativo.png",
       "grande": false, "rubato": true,
       "presa": {"pos": [0.0, 0.0, -0.04], "rot": [90, 0, 0]},
+      "in_mano": {"": "mano_lassativo"},
       "a_terra": {"alza": 0.0, "rot": [0, 0, 0]}
     },
     "borsa_tecnico": {
@@ -68,6 +73,7 @@
       "nome": "Estintore", "con_articolo": "l'estintore", "descrizione": "Pesante, rosso. Non è roba da portarsi in giro.",
       "modello": "I4-estintore-cartelli", "nodo": "I4_Estintore", "grande": true, "rubato": false, "etichette": ["estintore"],
       "presa": {"pos": [0.0, 0.0, -0.58], "rot": [90, 0, 0]},
+      "in_mano": {"": "estintore", "accovacciato": "estintore_basso", "seduto": "estintore_a_terra"},
       "a_terra": {"alza": 0.0, "rot": [0, 0, 0]},
       "scena": {"lecito": false, "dove": "nessuna", "frase": "estintore"}
     },
@@ -75,6 +81,7 @@
       "nome": "Bottiglia d'acqua", "con_articolo": "la bottiglia d'acqua", "descrizione": "Mezzo litro, dal distributore.",
       "modello": "L16-pranzi-al-sacco", "nodo": "L16_Bottiglietta", "grande": false, "rubato": false, "etichette": ["bevanda"],
       "presa": {"pos": [0.0, 0.0, -0.24], "rot": [90, 0, 0]},
+      "in_mano": {"": "mano_bottiglia"},
       "a_terra": {"alza": 0.0, "rot": [0, 0, 0]},
       "scena": {"lecito": true, "dove": "ovunque", "usa": {"testo": "Bevi", "durata": 1.2, "anim": "interagisci", "diventa": "bottiglia_vuota", "messaggio": "Hai bevuto. La bottiglia è vuota: va nel cestino."}}
     },
@@ -82,6 +89,7 @@
       "nome": "Bottiglia vuota", "con_articolo": "la bottiglia vuota", "descrizione": "Va nel cestino.",
       "modello": "I8-oggetti-di-scena", "nodo": "I8_BottigliaVuota", "grande": false, "rubato": false, "etichette": ["rifiuto"],
       "presa": {"pos": [0.0, 0.0, -0.24], "rot": [90, 0, 0]},
+      "in_mano": {"": "mano_bottiglia_vuota"},
       "a_terra": {"alza": 0.0, "rot": [0, 0, 90]},
       "scena": {"lecito": true, "dove": "ovunque", "rifiuto": true}
     },
@@ -89,6 +97,7 @@
       "nome": "Merendina", "con_articolo": "la merendina", "descrizione": "Pan di Spagna e cioccolato, dal distributore.",
       "modello": "I8-oggetti-di-scena", "nodo": "I8_Merendina", "grande": false, "rubato": false, "etichette": ["cibo"],
       "presa": {"pos": [0.0, 0.0, -0.03], "rot": [90, 0, 0]},
+      "in_mano": {"": "mano_merendina"},
       "a_terra": {"alza": 0.0, "rot": [0, 0, 0]},
       "scena": {"lecito": true, "dove": "ovunque", "usa": {"testo": "Mangia la merendina", "durata": 1.5, "anim": "interagisci", "diventa": "cartaccia", "messaggio": "Buona. Resta la carta: va nel cestino."}}
     },
@@ -96,6 +105,7 @@
       "nome": "Cartaccia", "con_articolo": "la cartaccia", "descrizione": "L'incarto della merendina. Va nel cestino.",
       "modello": "I8-oggetti-di-scena", "nodo": "I8_Cartaccia", "grande": false, "rubato": false, "etichette": ["rifiuto"],
       "presa": {"pos": [0.0, 0.0, -0.15], "rot": [90, 0, 0]},
+      "in_mano": {"": "mano_cartaccia"},
       "a_terra": {"alza": 0.0, "rot": [0, 0, 0]},
       "scena": {"lecito": true, "dove": "ovunque", "rifiuto": true}
     },
@@ -103,6 +113,7 @@
       "nome": "Caffè", "con_articolo": "il caffè", "descrizione": "Un bicchierino di caffè del distributore, bollente.",
       "modello": "I8-oggetti-di-scena", "nodo": "I8_Bicchierino", "grande": false, "rubato": false, "etichette": ["bevanda"],
       "presa": {"pos": [0.0, 0.0, -0.19], "rot": [90, 0, 0]},
+      "in_mano": {"": "mano_caffe"},
       "a_terra": {"alza": 0.0, "rot": [0, 0, 0]},
       "scena": {"lecito": true, "dove": "ovunque", "usa": {"testo": "Bevi il caffè", "durata": 1.2, "anim": "interagisci", "diventa": "bicchierino", "messaggio": "Caffè bevuto. Il bicchierino va nel cestino."}}
     },
@@ -110,6 +121,7 @@
       "nome": "Bicchierino vuoto", "con_articolo": "il bicchierino vuoto", "descrizione": "Va nel cestino.",
       "modello": "I8-oggetti-di-scena", "nodo": "I8_BicchierinoVuoto", "grande": false, "rubato": false, "etichette": ["rifiuto"],
       "presa": {"pos": [0.0, 0.0, -0.15], "rot": [90, 0, 0]},
+      "in_mano": {"": "mano_bicchierino"},
       "a_terra": {"alza": 0.0, "rot": [0, 0, 0]},
       "scena": {"lecito": true, "dove": "ovunque", "rifiuto": true}
     },
@@ -117,6 +129,7 @@
       "nome": "Asciugamano", "con_articolo": "l'asciugamano", "descrizione": "Arancio, con la balza bianca.",
       "modello": "L18-biancheria", "nodo": "L18_Asciugamano", "grande": false, "rubato": false, "etichette": ["asciugamano"],
       "presa": {"pos": [0.0, -0.04, -0.08], "rot": [90, 0, 0]},
+      "in_mano": {"": "asciugamano"},
       "a_terra": {"alza": 0.0, "rot": [0, 0, 0]},
       "scena": {"lecito": true, "dove": "asciugamano"}
     },
@@ -124,6 +137,7 @@
       "nome": "Foto di casa", "con_articolo": "la foto di casa", "descrizione": "Una casa al mare. Qualcuno la guarda tutte le sere.",
       "modello": "I8-oggetti-di-scena", "nodo": "I8_Foto", "grande": false, "rubato": false, "etichette": ["effetti_personali"],
       "presa": {"pos": [0.0, 0.0, -0.02], "rot": [90, 0, 0]},
+      "in_mano": {"": "mano_foto"},
       "a_terra": {"alza": 0.0, "rot": [0, 0, 0]},
       "scena": {"lecito": true, "dove": "ovunque", "usa": {"testo": "Guarda la foto", "leggi": ["Foto di casa", "Una casetta bianca col tetto rosso, il mare, il sole. Dietro, a penna: «Ti aspettiamo. Torna presto.»"]}}
     },
@@ -131,6 +145,7 @@
       "nome": "Vassoio del pranzo", "con_articolo": "il vassoio", "descrizione": "Pasta al sugo, carne e piselli, pane, acqua.",
       "modello": "L24-oggetti-lavoro", "nodo": "L24_VassoioPranzo_1", "grande": true, "rubato": false, "etichette": ["vassoio"],
       "presa": {"pos": [0.0, 0.0, -0.03], "rot": [90, 0, 0]},
+      "in_mano": {"": "vassoio_pranzo", "accovacciato": "vassoio_pranzo_basso", "seduto": "mangia_pranzo"},
       "a_terra": {"alza": 0.0, "rot": [0, 0, 0]},
       "scena": {"lecito": true, "dove": "mensa", "usa": {"testo": "Mangia", "durata": 2.5, "seduto": true, "anim": "interagisci", "diventa": "vassoio_sporco", "messaggio": "Hai mangiato. Il vassoio va riportato sul carrello dei vassoi."}}
     },
@@ -138,6 +153,7 @@
       "nome": "Vassoio della colazione", "con_articolo": "il vassoio", "descrizione": "Caffellatte, pane e marmellata, una mela.",
       "modello": "L24-oggetti-lavoro", "nodo": "L24_VassoioColazione_1", "grande": true, "rubato": false, "etichette": ["vassoio"],
       "presa": {"pos": [0.0, 0.0, -0.03], "rot": [90, 0, 0]},
+      "in_mano": {"": "vassoio_colazione", "accovacciato": "vassoio_colazione_basso", "seduto": "mangia_colazione"},
       "a_terra": {"alza": 0.0, "rot": [0, 0, 0]},
       "scena": {"lecito": true, "dove": "mensa", "usa": {"testo": "Fai colazione", "durata": 2.5, "seduto": true, "anim": "interagisci", "diventa": "vassoio_sporco", "messaggio": "Hai fatto colazione. Il vassoio va riportato sul carrello dei vassoi."}}
     },
@@ -145,6 +161,7 @@
       "nome": "Vassoio sporco", "con_articolo": "il vassoio sporco", "descrizione": "Va riportato sul carrello dei vassoi della mensa.",
       "modello": "L24-oggetti-lavoro", "nodo": "L24_VassoioPranzo_4", "grande": true, "rubato": false, "etichette": ["vassoio"],
       "presa": {"pos": [0.0, 0.0, -0.03], "rot": [90, 0, 0]},
+      "in_mano": {"": "vassoio_pranzo", "accovacciato": "vassoio_pranzo_basso", "seduto": "mangia_pranzo"}, "in_mano_stato": 255,
       "a_terra": {"alza": 0.0, "rot": [0, 0, 0]},
       "scena": {"lecito": true, "dove": "mensa"}
     },
@@ -152,6 +169,7 @@
       "nome": "Cesta del bucato", "con_articolo": "la cesta del bucato", "descrizione": "Panni bagnati. Resta in lavanderia.",
       "modello": "L24-oggetti-lavoro", "nodo": "L24_Cesta", "grande": true, "rubato": false, "etichette": ["cesta"],
       "presa": {"pos": [0.0, 0.0, -0.3], "rot": [90, 0, 0]},
+      "in_mano": {"": "cesta", "accovacciato": "cesta_bassa", "seduto": "cesta_a_terra"},
       "a_terra": {"alza": 0.0, "rot": [0, 0, 0]},
       "scena": {"lecito": true, "dove": "lavanderia"}
     },
@@ -159,6 +177,7 @@
       "nome": "Mocio", "con_articolo": "il mocio", "descrizione": "Per i pavimenti. Sta sul carrello delle pulizie.",
       "modello": "L24-oggetti-lavoro", "nodo": "L24_Mocio", "grande": true, "rubato": false, "etichette": ["mocio"],
       "presa": {"pos": [0.0, 0.0, -0.85], "rot": [90, 0, 0]},
+      "in_mano": {"": "mocio_dritto", "accovacciato": "mocio_basso", "seduto": "mocio_a_terra", "strofina": "mocio_strofina"},
       "a_terra": {"alza": 0.0, "rot": [0, 0, 90]},
       "scena": {"lecito": true, "dove": "pulizie", "usa": {"testo": "Passa il mocio", "durata": 2.0, "anim": "strofina", "pulisci": 2.0, "messaggio": "Il pavimento luccica."}}
     },
@@ -166,6 +185,7 @@
       "nome": "Libro della biblioteca", "con_articolo": "il libro", "descrizione": "Ha il timbro della biblioteca del carcere.",
       "modello": "L24-oggetti-lavoro", "nodo": "L24_Libro", "grande": false, "rubato": false, "etichette": ["libro"],
       "presa": {"pos": [0.0, 0.0, -0.03], "rot": [90, 0, 0]},
+      "in_mano": {"": "libro"},
       "a_terra": {"alza": 0.0, "rot": [0, 0, 0]},
       "scena": {"lecito": true, "dove": "libri", "usa": {"testo": "Leggi", "libro": true}}
     }

@@ -6,7 +6,9 @@ extends Node
 ## - distributori: i tre gruppi di distributori con il loro cestino
 ## - armadietto: l'armadietto della C4 aperto, con dentro la roba
 ## - mani: A con in mano l'estintore (e intanto la staffa vuota), la bottiglia, l'asciugamano, il vassoio; da vicino
-##   la mano con ognuna delle cose piccole (più un foglio con tutte)
+##   la mano con ognuna delle cose (più un foglio con tutte)
+## - grandi: i quattro giocatori in fila con la stessa cosa grande (vassoio, cesta, lenzuola, estintore, mocio, piede
+##   di porco), da davanti e di fianco, e A accovacciato (più un foglio con tutte)
 ## - tv: la tv della sala comune spenta e accesa, quella della C4
 ## - pose: A seduto a tavola in mensa con il vassoio, A sdraiato sul suo letto
 ## - rimprovero: l'agente fermo con il fumetto, A fermo davanti a lui
@@ -52,6 +54,8 @@ func _ready() -> void:
 		await _armadietto()
 	if _vuoi("mani"):
 		await _mani()
+	if _vuoi("grandi"):
+		await _grandi()
 	if _vuoi("tv"):
 		await _tv()
 	if _vuoi("pose"):
@@ -160,7 +164,8 @@ func _mani() -> void:
 		O.togli(O.in_mano("A"))
 	# da vicino, la mano con ognuna delle cose piccole (e un foglio con tutte)
 	var vicine: Array[String] = []
-	for tipo in ["bottiglia_acqua", "bottiglia_vuota", "merendina", "cartaccia", "caffe", "bicchierino", "foto", "libro", "asciugamano", "mocio", "cesta", "vassoio_colazione"]:
+	for tipo in ["bottiglia_acqua", "bottiglia_vuota", "merendina", "cartaccia", "caffe", "bicchierino", "foto", "libro",
+			"asciugamano", "chiavi_tecnico", "lassativo", "fermaporta", "piede_di_porco", "estintore", "mocio", "vassoio_colazione"]:
 		O.crea_addosso("A", tipo)
 		await _attendi(0.4)
 		var mano: Node3D = g.figura().mano() if g.figura() else null
@@ -169,6 +174,47 @@ func _mani() -> void:
 		vicine.append("mano_" + tipo)
 		O.togli(O.in_mano("A"))
 	_foglio("mani_tutte", vicine, 4)
+
+
+## I quattro giocatori in fila con in mano la stessa cosa grande, da davanti e di fianco, e accovacciati.
+func _grandi() -> void:
+	var O: Node = Gioco.oggetti
+	var chi := ["A", "B", "C", "D"]
+	await _metti("pt", 25.0, 22.0, 90.0)          # in cortile: c'è spazio
+	var g := Gioco.giocatore("A")
+	var av := g.davanti()
+	var lato := av.cross(Vector3.UP).normalized()
+	var centro := g.global_position + lato * 1.8
+	var verso_foto := Mondo.rot_y(90.0)
+	# di fianco: girati a sinistra, il fianco destro (la mano che tiene) verso la foto
+	var di_fianco := atan2(lato.x, lato.z)
+	var posti: Array[Vector3] = []
+	for i in 4:
+		posti.append(centro + lato * (float(i) - 1.5) * 1.2)
+	var fatte: Array[String] = []
+	for tipo in ["vassoio", "cesta", "lenzuola_sporche", "estintore", "mocio", "piede_di_porco"]:
+		for i in 4:
+			Gioco.giocatore(chi[i]).teletrasporta(posti[i], verso_foto)
+			O.crea_addosso(chi[i], tipo)
+		await _attendi(0.6)
+		await _foto("grandi_%s_davanti" % tipo, centro + av * 3.6 + Vector3.UP * 1.3, centro + Vector3.UP * 0.6, 62.0)
+		for i in 4:
+			Gioco.giocatore(chi[i]).teletrasporta(posti[i], di_fianco)
+		await _attendi(0.6)
+		await _foto("grandi_%s_fianco" % tipo, centro + av * 3.6 + Vector3.UP * 1.3, centro + Vector3.UP * 0.6, 62.0)
+		# accovacciato (solo A: gli altri non sono comandati da nessuno su questo computer)
+		_altri_via()
+		g.teletrasporta(posti[0], verso_foto)
+		g.imposta_accovacciato(true)
+		await _attendi(0.8)
+		await _foto("grandi_%s_accovacciato" % tipo, posti[0] + av * 1.0 + lato * 1.7 + Vector3.UP * 0.7, posti[0] + av * 0.3 + Vector3.UP * 0.3, 60.0)
+		g.imposta_accovacciato(false)
+		for c in chi:
+			O.togli(O.in_mano(c))
+		await _attendi(0.5)
+		fatte.append_array(["grandi_%s_davanti" % tipo, "grandi_%s_fianco" % tipo, "grandi_%s_accovacciato" % tipo])
+	_foglio("grandi_tutte", fatte, 3)
+	_altri_via()
 
 
 func _altri_via() -> void:

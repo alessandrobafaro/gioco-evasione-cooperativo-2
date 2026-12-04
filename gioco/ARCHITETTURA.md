@@ -746,9 +746,34 @@ portavassoi: il `C11_Portavassoi` dell'arredo si nasconde e al suo posto c'è `L
 sporchi infilati nelle guide dai due lati aperti (fino a 56); vassoi sporchi accanto al lavaggio: pile da 4 (fino a
 6 pile). Le misure sono in `oggetti_in_mano.json`, «scorte».
 
+### In mano ai giocatori
+
+I giocatori tengono gli oggetti come gli NPC, con lo stesso meccanismo: ogni tipo prendibile di `dati/oggetti.json` ha
+`in_mano`, per posa del giocatore l'allestimento da mostrare (la chiave vuota in piedi, `accovacciato`, `seduto`, o il
+nome di un'animazione, come `strofina`), e `in_mano_stato` il livello dei pezzi a livelli (il vassoio sporco è vuoto).
+`VistaOggetti` (`src/gioco/oggetti/vista_oggetti.gd`) lo monta con `VistaInMano.aggiorna()` sul corpo del giocatore a
+ogni fotogramma (le prese delle mani comprese) e lo rimonta quando cambiano la posa o l'aspetto; usa la `VistaInMano`
+di Popolazione (o una sua, nelle prove senza partita). Tutto viene da quello che ogni computer sa già (dov'è l'oggetto,
+animazione e aspetto del giocatore): non c'è niente di nuovo in rete e tutti vedono lo stesso. Il nodo dell'oggetto in
+mano (`Giocatore.in_mano`) resta, vuoto: dice di chi è.
+
+Gli allestimenti dei giocatori hanno `"giocatori": true` (27; il vassoio pieno, l'asciugamano e il libro sono quelli
+degli NPC). Le cose piccole stanno dritte nel pugno, tenute in alto perché si vedano sotto la mano (bottiglie per il
+collo, bicchieri, merendina, cartaccia, lassativo); foto, chiavi, asciugamano, libro e fermaporta pendono dalle dita,
+di taglio lungo il fianco; il piede di porco scende in avanti; vassoi, cesta e lenzuola a due mani davanti alla pancia;
+estintore e mocio dritti lungo il fianco con la mano sul manico. Accovacciati: le cose a due mani più in basso, quelle
+lunghe distese in avanti nella mano (l'estintore sul fianco, il mocio con la testa a terra, il piede di porco); seduti:
+a terra accanto, e il vassoio sul tavolo come gli NPC (`mangia_pranzo`, `mangia_colazione`). Le pose `mano` sono
+calcolate dagli assi di `mano()` nella posa (pollice, dita, dorso), non a occhio.
+
+La prova (`prova_oggetti.gd`, punto 5, anche con `-- --corpo`) mette ogni tipo prendibile in mano ai 20 aspetti dei
+giocatori (i quattro, con ogni abito) in `fermo`, `cammina`, `corri`, `accovacciato`, `accovacciato_cammina` (e
+`strofina` per il mocio) e controlla testa, busto e prese come nel punto 4, per ogni pezzo, anche quelli in mano. Foto:
+`strumenti/foto.sh res://test/scena/foto_scena.tscn -- --solo mani,grandi`.
+
 ### I dati: `dati/oggetti_in_mano.json`
 
-Lo schema completo è nella sua `_nota`. In breve: `modello` (quello predefinito dei pezzi), `allestimenti` (50: pezzi,
+Lo schema completo è nella sua `_nota`. In breve: `modello` (quello predefinito dei pezzi), `allestimenti` (77: pezzi,
 pose, gesti), `porta` (carico → allestimento), `passi` (per mansione, «fai» → `{va, fa}`), `pasto` (le fasi del pasto
 in mensa), `scorte`. Per dare un oggetto a un lavoro nuovo: un nodo in `asset/blender/l24_oggetti_lavoro.py` (o in un
 altro modello), un allestimento e la riga del passo; `test/oggetti_in_mano/prova_oggetti.gd` dice se manca qualcosa
