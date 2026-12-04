@@ -10,8 +10,9 @@
 #   - per il bacino (Hips) anche la posizione, che in Godot si moltiplica per Skeleton3D.motion_scale = scala del
 #     personaggio (anca / anca del riferimento: la scala delle gambe, fra 0,97 e 1,11): bacino, ginocchia e caviglie
 #     di ognuno stanno a scala volte quelli del riferimento, così i piedi restano a terra.
-# Figurine-giocattolo: gambe corte (anca a 41 cm), braccia di 0,52 m, testa grande, pancia larga. Le braccia stanno
-# scostate dal corpo (a riposo una quarantina di gradi) per non entrare nella pancia; i passi sono corti e fitti.
+# Figurine-giocattolo: gambe corte (anca a 41 cm), braccia di 0,52 m, testa grande, pancia larga. A riposo l'omero
+# sta scostato dal corpo (una quarantina di gradi) perché il gomito passi fuori dalla pancia, e l'avambraccio si
+# richiude verso il fianco (CHIUDE): le mani stanno vicine ai fianchi; i passi sono corti e fitti.
 # Le andature sono sul posto (il nodo lo sposta chi lo usa). Con la scala s un ciclo percorre s volte la strada del
 # riferimento: Personaggio lo suona a velocità 1/s, così i piedi non scivolano e la velocità a terra è quella scritta
 # in VELOCITA (passo più svelto per i bassi, più lento per gli alti).
@@ -274,13 +275,23 @@ def costruisci(c, nome='?'):
     return p
 
 
-def appeso(s, apertura=44.0, avanti=8.0, gomito=24.0, mano=(0, 0, 0)):
+# le braccia a riposo: quanto si scosta dai fianchi l'omero (gradi dalla verticale: il gomito passa fuori dalla
+# pancia), quanto vanno avanti, e di quanto l'avambraccio si richiude verso il corpo sotto il gomito (le mani
+# tornano vicino ai fianchi invece di allontanarsi), da fermi e camminando
+APERTURA = 46.0
+AVANTI = 4.0
+APERTURA_PASSO = 45.0
+CHIUDE = 30.0
+
+
+def appeso(s, apertura=None, avanti=None, gomito=24.0, mano=(0, 0, 0)):
     """Braccio a riposo lungo il fianco (per direzioni, nel riferimento del petto): scostato quanto basta perché la
     pancia della figurina ci passi in mezzo."""
-    a = math.radians(apertura)
-    om = Vector((math.sin(a) * s, -math.cos(a), math.sin(math.radians(avanti))))
+    a = math.radians(APERTURA if apertura is None else apertura)
+    om = Vector((math.sin(a) * s, -math.cos(a), math.sin(math.radians(AVANTI if avanti is None else avanti))))
     g = math.radians(gomito)
     av = (om.normalized() * math.cos(g) + Vector((0, 0, 1)) * math.sin(g)) + Vector((0.04 * s, 0, 0))
+    av = q(Z, -CHIUDE * s) @ av
     return dict(omero=tuple(om), avambraccio=tuple(av), mano=mano)
 
 
@@ -293,7 +304,10 @@ def polso_da(c_braccio, s):
 
 
 def in_ik(c_braccio, s, polo=None):
-    return dict(polso=polso_da(c_braccio, s), polo=polo or (0.5 * s, -0.3, -1), mano=c_braccio.get('mano', (0, 0, 0)), mondo=0.0)
+    # il gomito dalla parte dell'omero: a riposo è dove lo mette il braccio per direzioni, fuori dalla pancia
+    if polo is None:
+        polo = tuple(Vector(c_braccio['omero']).normalized())
+    return dict(polso=polso_da(c_braccio, s), polo=polo, mano=c_braccio.get('mano', (0, 0, 0)), mondo=0.0)
 
 
 # ---------------------------------------------------------------- piedi: rotolare sul tallone e sulla pianta
@@ -393,16 +407,19 @@ def andatura(t, T, v, beta, quota, su_giu=0.008, ondeggia=0.014, alza=0.045, tal
     return c
 
 
-def braccia_oscillanti(ampiezza=24.0, gomito=(24, 46), apertura=43.0, avanti=8.0):
+def braccia_oscillanti(ampiezza=24.0, gomito=(24, 46), apertura=None, avanti=None):
     def f(c, phi):
+        aper = APERTURA_PASSO if apertura is None else apertura
+        avan = AVANTI if avanti is None else avanti
         for L, s in LATI:
             a = -ampiezza * math.cos(2 * math.pi * phi) * s       # avanti (+) / indietro (-)
-            av = math.radians(avanti + a)
-            ap = math.radians(apertura)
+            av = math.radians(avan + a)
+            ap = math.radians(aper)
             om = Vector((math.sin(ap) * s, -math.cos(ap) * math.cos(av), math.cos(ap) * math.sin(av)))
             g = math.radians(gomito[0] + (gomito[1] - gomito[0]) * max(0.0, a / ampiezza))
             avm = om * math.cos(g) + Vector((0, om.z, -om.y)).normalized() * math.sin(g)
-            c['b' + LATO[L]] = dict(omero=tuple(om), avambraccio=tuple(avm + Vector((0.03 * s, 0, 0))), mano=(0, 0, -8))
+            avm = q(Z, -CHIUDE * s) @ (avm + Vector((0.03 * s, 0, 0)))
+            c['b' + LATO[L]] = dict(omero=tuple(om), avambraccio=tuple(avm), mano=(0, 0, -8))
     return f
 
 
@@ -435,8 +452,8 @@ def in_piedi(t=0.0, T=4.0, respiro=1.0):
         testa=(-1.0 + respiro * math.sin(2 * w + 1), 5.0 * math.sin(w + 1.2) * respiro, 0.6 * math.sin(w)),
         gs=dict(caviglia=(0.14, CAVIGLIA.y, -0.005), piede=(0, 8, 0), polo=(0.15, 0, 1)),
         gd=dict(caviglia=(-0.14, CAVIGLIA.y, 0.008), piede=(0, 8, 0), polo=(-0.15, 0, 1)),
-        bs=appeso(1, 44 + 1.5 * math.sin(2 * w) * respiro),
-        bd=appeso(-1, 44 + 1.5 * math.sin(2 * w) * respiro),
+        bs=appeso(1, APERTURA + 1.5 * math.sin(2 * w) * respiro),
+        bd=appeso(-1, APERTURA + 1.5 * math.sin(2 * w) * respiro),
     )
     return c
 
