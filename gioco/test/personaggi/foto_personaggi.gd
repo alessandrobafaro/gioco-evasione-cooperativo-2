@@ -316,11 +316,11 @@ func _attrezzi_scena(p: Personaggio, nome: String, t: float) -> void:
 	# scala delle altezze), con il bordo a 29 cm davanti; il banco di «lavora_in_piedi» è a 0,88 m per tutti (Mani
 	# porta le mani lì)
 	var sedile := Personaggio.SEDILE * u
-	var k := Mondo.SCALA_ALTEZZE / statura
+	var altezze := Mondo.SCALA_ALTEZZE / statura
 	if nome in ["seduto", "mangia_seduto", "scrivi_seduto"]:
 		_scatola(attrezzi, Vector3(0.42, sedile, 0.4), Vector3(0, sedile * 0.5, 0.04), grigio)
 	if nome in ["mangia_seduto", "scrivi_seduto"]:
-		_scatola(attrezzi, Vector3(0.9, 0.04, 0.5), Vector3(0, sedile + 0.30 * k - 0.02, -0.54), legno)
+		_scatola(attrezzi, Vector3(0.9, 0.04, 0.5), Vector3(0, sedile + 0.30 * altezze - 0.02, -0.54), legno)
 	if nome == "lavora_in_piedi":
 		_scatola(attrezzi, Vector3(1.0, 0.06, 0.5), Vector3(0, 0.88 - 0.03, -0.54), legno)
 	if nome in ["sdraiato", "dorme"]:
