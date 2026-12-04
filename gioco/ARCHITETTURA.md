@@ -194,7 +194,9 @@ aggiunto un modello: `godot --headless -s ../strumenti/arredi/misura-modelli.gd`
 
 Il motore delle routine in GDScript, identico al JS a parità di seme (`test/sim/prova_giornata.gd`). Sul server gira
 **in un thread a parte**; la variante del gioco (`variante.gd`) toglie i quattro detenuti dei giocatori, aggiunge
-tecnico (`T1`), medico (`M1`), capo d'arte (`K1`) e legge gli ostacoli in più da `dati/arredi.json`. I tre civili
+tecnico (`T1`), medico (`M1`), capo d'arte (`K1`), mette due detenuti a lavorare in lavanderia con A e B (Santoro
+`D32` e Vitale `D34`, nei turni di lavoro: solo il bucato, non il montacarichi) e legge gli ostacoli in più da
+`dati/arredi.json`. I tre civili
 hanno un orario (il tecnico in officina, al carrello degli attrezzi, dalle 06:55 alle 17:00): fuori orario sono fuori
 scena, arrivano a piedi dall'ingresso e la sera ci tornano; chi all'avvio è già nel suo orario parte dal suo posto,
 visibile (`motore.gd`, `crea_popolazione`). La regia della via 1 manda il tecnico giù per la scala S4 e lo fa
@@ -377,6 +379,10 @@ Le persone della simulazione aprono da sole le porte davanti a cui camminano (so
   `test/via1/prova_chiacchiere.tscn` (la partita vera: ronda fermata e ripresa, limite, in due, occupato, personale;
   con `foto.sh` le foto `foto/chiacchiere_*.png`, con il riquadro della frase); in rete, `test/gioco_base/prova_rete.sh`
   (Bruno, client, parla a un agente di ronda: lo vede fermo, in posa «parla», girato verso di lui).
+- I colleghi di A e B in lavanderia: `test/sim/prova_variante.gd` (la giornata: dove stanno nei turni, che cosa
+  fanno) e `test/via1/prova_lavanderia.tscn` (la partita vera: gli oggetti in mano passo per passo, quanto si
+  fermano vicino ai posti di A e B, le azioni di A con loro accanto, il carrello spinto fino al corridoio; le foto
+  `foto/lavanderia_*.png` con `foto.sh … -- --solo-foto`, che fa ripartire la simulazione a metà turno).
 - Gli oggetti in mano agli NPC: `test/oggetti_in_mano/prova_oggetti.gd`, `bash test/oggetti_in_mano/prova_oggetti_rete.sh`,
   le foto `foto_vetrina.tscn` e `foto_oggetti.tscn` (vedi la sezione).
 - La documentazione delle classi di Godot 4.7 è in `/opt/godot/doc` (XML), se in questa macchina c'è.
@@ -717,8 +723,8 @@ altro modello), un allestimento e la riga del passo; `test/oggetti_in_mano/prova
 | portiere | pranza al tavolo (ristoro) | — | `coperto_ristoro` (piatto, posate, bicchiere) | appoggio |
 
 A mani vuote: «aspetta il furgone», «aspetta i clienti dietro la grata», «controlla gli essiccatoi». Nella partita la
-lavanderia la fanno i giocatori (la variante del gioco non ci manda NPC): le sue regole servono alla simulazione
-fedele.
+lavanderia la fanno A e B con due colleghi NPC (`variante.gd`, punto 7): le righe del bucato le usano loro; quelle del
+montacarichi servono solo alla simulazione fedele (nella partita il turno del montacarichi si toglie).
 
 ### Prestazioni
 

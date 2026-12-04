@@ -220,6 +220,12 @@ Come la tabella diventa gioco (`src/gioco/via1/`). Dove questo elenco aggiunge q
   porta. Possono anche scendere prima del buio, appena arrivati in fondo al corridoio: il chiusino è alle spalle della
   telecamera, che guarda verso nord.
 - **Carrelli**: chi spinge un carrello apre da sé le porte che potrebbe aprire a mano (la porta della lavanderia).
+- **I colleghi in lavanderia**: negli stessi turni di A e B (08:30–10:30, 11:30–12:00, 14:00–17:30) in lavanderia
+  lavorano due detenuti, Santoro e Vitale. Fanno il bucato: un sacco dal carrello sotto lo scivolo, la lavatrice,
+  l'essiccatoio, i tavoli di piegatura e stiro (ognuno al suo posto), la biancheria pulita sul carrello 1 (dal lato
+  nord). Come tutti i detenuti non contano per lo sguardo e non fermano nessuno; non si fermano sulla strada dei
+  carrelli 2 e 3, davanti alla bacheca o sulla scala S4, e al montacarichi non vanno. Non ricevono visite: l'agente
+  che va a prendere il detenuto per il colloquio scenderebbe in lavanderia.
 - **La portineria vuota** (passo 17). Nelle routine portineria e atrio sono un passaggio del personale: dalla scala S3
   e dall'atrio alla matricola e al corridoio dell'Ala D (la simulazione passava anche dalla grata dell'inferriata).
   Verso le 14:30 ci passava la ronda dell'Ala D che tornava dalla pausa, verso le 14:45 l'agente che scendeva dalla S3

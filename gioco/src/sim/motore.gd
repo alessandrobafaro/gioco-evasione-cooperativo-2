@@ -992,8 +992,11 @@ func assegna_visita(v: Dictionary) -> bool:
 	if vicini.size() < 2:
 		return false
 	var cand := []
+	# (variante del gioco, punto 7) i colleghi di A e B in lavanderia non ricevono visite: l'agente che va a prenderli
+	# scenderebbe in lavanderia, dove gioca la via 1. Con i dati veri la lista non c'è.
+	var senza_visite: Array = R.get("giocatori", {}).get("colleghi_lavanderia", [])
 	for d in agenti:
-		if d.tipo == "detenuto" and d.transito == null and d.stack.size() == 1:
+		if d.tipo == "detenuto" and d.transito == null and d.stack.size() == 1 and not (d.codice in senza_visite):
 			var ch := d.stack[0].chiave
 			if not (ch.begins_with("pasto") or ch.begins_with("conta") or ch.begins_with("notte")):
 				cand.append(d)
