@@ -1,12 +1,13 @@
 extends CanvasLayer
 ## Le schermate delle regole (src/ui/schermate.tscn), su ogni computer: l'indicatore dello sguardo in alto a destra,
-## i nomi sopra la testa dei compagni, l'avviso «Perquisizione in corso», e le schermate a tutto schermo della
+## i nomi sopra la testa dei compagni, i fumetti sopra la testa delle persone, l'avviso «Perquisizione in corso», e le schermate a tutto schermo della
 ## giornata: allarme, fine della giornata, giorno nuovo, vittoria (con «Torna al menu»). Legge lo stato che scrivono
 ## Gioco.giornata e Gioco.sguardo; non decide niente. È un CanvasLayer suo (Gioco.interfaccia è l'HUD).
 
 const Tema := preload("res://src/ui/menu/tema_menu.gd")
 const Indicatore := preload("res://src/ui/schermate/indicatore.gd")
 const Nomi := preload("res://src/ui/schermate/nomi.gd")
+const Fumetti := preload("res://src/ui/schermate/fumetti.gd")
 const DISSOLVENZA := 0.45
 
 var _radice: Control
@@ -45,6 +46,12 @@ func _ready() -> void:
 	var nomi := Control.new()
 	nomi.name = "Nomi"
 	nomi.set_script(Nomi)
+	# i fumetti prima dei nomi: non li coprono, ma se la punta deve passare sotto un nome il nome resta sopra
+	var fumetti := Control.new()
+	fumetti.name = "Fumetti"
+	fumetti.set_script(Fumetti)
+	fumetti.set("nomi", nomi)
+	base.add_child(fumetti)
 	base.add_child(nomi)
 	var ind := Control.new()
 	ind.name = "Indicatore"

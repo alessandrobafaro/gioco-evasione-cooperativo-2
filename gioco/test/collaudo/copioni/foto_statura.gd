@@ -6,7 +6,8 @@ extends RefCounted
 ## in foto/statura_gioco_<prefisso><nome>.png.
 ## Uso (dalla cartella gioco/):
 ##   strumenti/foto.sh -s res://test/gioco_base/attore_gioco.gd -- --copione res://test/collaudo/copioni/foto_statura.gd \
-##       --nome Foto --dir /tmp/foto_statura --porta 24810 --limite 900 [--prefisso dopo_]
+##       --nome Foto --dir /tmp/foto_statura --porta 24810 --limite 900 [--prefisso dopo_] [--solo cella]
+## (--solo cella: solo i quattro all'inizio e la cella, girandosi in quattro direzioni)
 
 const Aiuto := preload("res://test/collaudo/copioni/aiuto.gd")
 
@@ -44,6 +45,14 @@ func esegui(attore: Object) -> void:
 	await h.metti("A", "pt", 26.3, 3.1, 24.2, 1.2)
 	await a.pausa(1.0)
 	await foto("cella")
+	if String(a.arg.get("solo", "")) == "cella":
+		# anche girandosi nella cella, verso la porta e verso il lavandino
+		for giro in [PI * 0.5, PI * 0.5, PI * 0.5]:
+			rig.imbardata += giro
+			await a.pausa(1.0)
+			await foto("cella_%d" % roundi(wrapf(rig.imbardata, 0.0, TAU) * 180.0 / PI))
+		a.nota("foto della cella fatte")
+		return
 	# davanti alla porta della cella, dalla sala comune, con B accanto
 	await h.metti("B", "pt", 24.0, 4.35, 24.0, 7.0)
 	await h.metti("A", "pt", 24.9, 4.4, 24.9, 2.0)
@@ -114,4 +123,16 @@ func foto(nome: String) -> void:
 	await RenderingServer.frame_post_draw
 	var img: Image = a.root.get_viewport().get_texture().get_image()
 	img.save_png("res://foto/statura_gioco_%s%s.png" % [prefisso, nome])
-	a.nota("foto statura_gioco_%s%s (%s, %s)" % [prefisso, nome, Sim.ora() if Sim.has_method("ora") else "", a.mio()])
+	var g: Giocatore = Gioco.giocatore(a.mio())
+	var rig := TelecameraGiocatore.di(g)
+	var cam := rig.global_position if rig else Vector3.INF
+	a.nota("foto statura_gioco_%s%s (%s, %s; telecamera a %.2f m dagli occhi, figura %s)" % [prefisso, nome,
+		Sim.ora() if Sim.has_method("ora") else "", a.mio(), cam.distance_to(g.global_position + Vector3.UP * g.altezza_sguardo()),
+		"nascosta" if g.figura() and not _si_vede(g.figura()) else "visibile"])
+
+
+func _si_vede(n: Node) -> bool:
+	for gi in n.find_children("*", "GeometryInstance3D", true, false):
+		if (gi as GeometryInstance3D).is_visible_in_tree():
+			return true
+	return false

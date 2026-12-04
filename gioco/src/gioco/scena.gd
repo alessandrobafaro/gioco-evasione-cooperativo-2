@@ -24,7 +24,8 @@ extends Node
 ##   (Regole.RIFIUTO_SECONDI, finché gli si resta entro Regole.RIFIUTO_METRI); frugare nell'armadietto aperto di un
 ##   altro (entro Regole.FRUGARE_METRI); stare sdraiati sul letto di un'altra cella. Le tasche non si vedono.
 ## IL RIMPROVERO (rimprovera, lo chiama Gioco.sguardo quando l'indicatore è pieno): l'agente si ferma e si gira
-##   (Sim.trattieni, se c'è; se no un ordine della regia), sopra di lui un fumetto con la frase, il giocatore fermo
+##   (Sim.trattieni, se c'è; se no un ordine della regia), sopra di lui un fumetto con la frase (per gli altri: chi è
+##   rimproverato la legge nel riquadro del HUD), il giocatore fermo
 ##   Regole.RIMPROVERO_SECONDI, poi lo schermo si oscura (Regole.DISSOLVENZA_SECONDI) e a metà il giocatore è nella sua
 ##   cella (dati/scena.json → cella) e gli oggetti di scena che ha spostato tornano al loro posto (rimetti_a_posto).
 ##   Alla fine Gioco.sguardo.fine_rimprovero (tregua). Gli oggetti fuori posto lasciati in giro tornano al loro posto
@@ -41,7 +42,7 @@ extends Node
 ##   punto_cella(personaggio) -> Dictionary  { pos: Vector3, rot }
 ## STATO: "scena/tv" { arredo: true } (le tv accese) · "scena/posa/<A-D>" { tipo: "seduto"|"sdraiato", posto, da, pos,
 ##   rot, cella } (seduto o sdraiato: lo fa Gioco.movimenti.blocca, qui si ricorda dove e da dove)
-## EVENTI: &"scena_fumetto" { persona, testo, secondi } · &"scena_dissolvenza" { p, secondi }
+## EVENTI: &"scena_fumetto" { persona, testo, secondi, per (chi è rimproverato: lui non ha il fumetto) } ·&"scena_dissolvenza" { p, secondi }
 
 signal rimproverato(personaggio: String, agente: int, motivo: String)
 
@@ -296,7 +297,7 @@ func rimprovera(personaggio: String, agente: int, inf: Dictionary) -> void:
 		mv.blocca(personaggio, "fermo", null, rot)
 	Rete.imposta_stato("scena/posa/" + personaggio, null)
 	var frase := String(inf.get("frase", "In cella, subito!"))
-	Rete.annuncia(&"scena_fumetto", {"persona": agente, "testo": frase, "secondi": secondi})
+	Rete.annuncia(&"scena_fumetto", {"persona": agente, "testo": frase, "secondi": secondi, "per": personaggio})
 	Gioco.messaggio(frase, personaggio, "frase", nome)
 	Gioco.messaggio("Rimprovero (%s): torni in cella, e le cose che hai spostato tornano al loro posto." % String(inf.get("motivo", "")).to_lower(), personaggio, "avviso")
 	for altro in Gioco.PERSONAGGI:
@@ -477,6 +478,7 @@ func _prepara_voci() -> void:
 	var sedili := []
 	for a: Node3D in ar.con_etichetta("sedia"):
 		var piccoli := []
+		var piani := []
 		var corpo: Node = a.get_node_or_null("Collisione")
 		if corpo and corpo.get_child_count() > 1:
 			for cs in corpo.get_children():
@@ -484,6 +486,8 @@ func _prepara_voci() -> void:
 					var s: Vector3 = ((cs as CollisionShape3D).shape as BoxShape3D).size
 					if s.x < 0.5 and s.z < 0.5:
 						piccoli.append(cs)
+					else:
+						piani.append(cs)
 		if piccoli.is_empty():
 			var rot: float = a.global_rotation.y
 			var t := _tavolo_vicino(a.global_position, tavoli, a)
@@ -493,7 +497,7 @@ func _prepara_voci() -> void:
 		else:
 			for i in piccoli.size():
 				var p: Vector3 = (piccoli[i] as Node3D).global_position
-				sedili.append(_sedile(a, Vector3(p.x, a.global_position.y, p.z), _verso(p, a.global_position), "%s:%d" % [a.name, i]))
+				sedili.append(_sedile(a, Vector3(p.x, a.global_position.y, p.z), _verso_piano(p, piani, a.global_position), "%s:%d" % [a.name, i]))
 	_voci["sedili"] = sedili
 	# il letto di sotto di ogni cella
 	var letti := []
@@ -562,6 +566,23 @@ func _tavolo_vicino(p: Vector3, tavoli: Array[Node3D], escludi: Node3D) -> Node3
 static func _verso(da: Vector3, a: Vector3) -> float:
 	var v := a - da
 	return atan2(-v.x, -v.z)
+
+
+## La rotation.y di chi siede sullo sgabello in `p` di un tavolo con gli sgabelli attaccati: dritto verso il bordo più
+## vicino del piano (`piani`: le scatole di collisione del tavolo), non verso il suo centro (dagli sgabelli in fondo a
+## un tavolo lungo si guarderebbe di sbieco, e il vassoio finirebbe sull'angolo). Senza piani, verso `centro`.
+static func _verso_piano(p: Vector3, piani: Array, centro: Vector3) -> float:
+	var meglio := centro
+	var d_min := INF
+	for cs: CollisionShape3D in piani:
+		var mezzo: Vector3 = (cs.shape as BoxShape3D).size / 2.0
+		var loc := cs.global_transform.affine_inverse() * p
+		var vicino := cs.global_transform * Vector3(clampf(loc.x, -mezzo.x, mezzo.x), loc.y, clampf(loc.z, -mezzo.z, mezzo.z))
+		var d := Vector2(vicino.x - p.x, vicino.z - p.z).length()
+		if d > 0.01 and d < d_min:
+			d_min = d
+			meglio = vicino
+	return _verso(p, meglio)
 
 
 ## Il punto davanti a un arredo (il suo davanti è −Z), a `alza` metri veri (× K) da terra.
@@ -910,7 +931,7 @@ func _su_stato(chiave: String, _valore: Variant) -> void:
 func _su_evento(nome: StringName, a: Dictionary) -> void:
 	match nome:
 		&"scena_fumetto":
-			_fumetto(int(a.get("persona", -1)), String(a.get("testo", "")), float(a.get("secondi", 2.0)))
+			_fumetto(int(a.get("persona", -1)), String(a.get("testo", "")), float(a.get("secondi", 2.0)), String(a.get("per", "")))
 		&"scena_dissolvenza":
 			if String(a.get("p", "")) == Gioco.mio():
 				_dissolvenza(float(a.get("secondi", 0.8)))
@@ -974,36 +995,25 @@ func _schermo_spento(a: Node3D) -> MeshInstance3D:
 	return s
 
 
-## Il fumetto sopra la testa di una persona della simulazione, per `secondi`.
-func _fumetto(persona: int, testo: String, secondi: float) -> void:
+## Il fumetto sopra la testa di una persona della simulazione, per `secondi`: un nodo «Fumetto» attaccato al corpo, nel
+## gruppo «scena_fumetti», con la frase nella meta «testo»; lo disegnano le schermate (src/ui/schermate/fumetti.gd).
+## Sul computer di `per` (chi è rimproverato) niente fumetto: la frase ce l'ha nel riquadro del HUD.
+func _fumetto(persona: int, testo: String, secondi: float, per: String = "") -> void:
 	var pop: Node = Gioco.partita().get_node_or_null("Popolazione") if Gioco.partita() else null
 	var corpo: Node3D = pop.call("corpo", persona) as Node3D if pop and pop.has_method("corpo") else null
-	if corpo == null or testo == "":
+	if corpo == null or testo == "" or (per != "" and per == Gioco.mio()):
 		return
 	var vecchio := corpo.get_node_or_null("Fumetto")
 	if vecchio:
 		vecchio.name = "FumettoVecchio"
+		vecchio.remove_from_group("scena_fumetti")
 		vecchio.queue_free()
-	var l := Label3D.new()
+	var l := Node3D.new()
 	l.name = "Fumetto"
 	l.add_to_group("scena_fumetti")
-	l.text = testo
-	l.billboard = BaseMaterial3D.BILLBOARD_ENABLED
-	l.no_depth_test = true
-	l.double_sided = true
-	l.font_size = 44
-	l.outline_size = 14
-	l.pixel_size = 0.0032
-	l.modulate = Color(1.0, 0.97, 0.86)
-	l.outline_modulate = Color(0.12, 0.08, 0.05)
-	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	l.width = 640.0
-	l.render_priority = 10
-	l.outline_render_priority = 9
+	l.set_meta("testo", testo)
+	l.set_meta("persona", persona)
 	corpo.add_child(l)
-	var sc := corpo.global_basis.get_scale()
-	l.scale = Vector3(1.0 / maxf(sc.x, 0.01), 1.0 / maxf(sc.y, 0.01), 1.0 / maxf(sc.z, 0.01))
-	l.global_position = corpo.global_position + Vector3.UP * 1.85
 	var debole: WeakRef = weakref(l)
 	get_tree().create_timer(secondi, false).timeout.connect(func() -> void:
 		var n: Variant = debole.get_ref()

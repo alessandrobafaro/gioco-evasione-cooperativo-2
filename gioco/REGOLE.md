@@ -161,8 +161,9 @@ Il giorno dopo tutto torna com'era la mattina.
 
 Quando l'indicatore si riempie per un'infrazione di tutti i giorni (in ambra, «Rimprovero»):
 
-1. l'agente si ferma, si gira verso il giocatore e sopra di lui compare un fumetto con quello che dice («Ehi!
-   L'estintore non è un giocattolo! In cella, subito!»); lo stesso arriva come messaggio;
+1. l'agente si ferma, si gira verso il giocatore e dice la sua frase («Ehi! L'estintore non è un giocattolo! In cella,
+   subito!»): il giocatore rimproverato la legge nel riquadro in basso, gli altri la vedono in un fumetto sopra la
+   testa dell'agente;
 2. il giocatore resta fermo per **2 secondi**;
 3. il suo schermo si oscura (**0,8 secondi**) e, a metà, il giocatore è **nella sua cella** (la C4), senza camminare;
 4. nello stesso momento **gli oggetti di tutti i giorni che ha spostato tornano al loro posto**: quelli che ha in mano o

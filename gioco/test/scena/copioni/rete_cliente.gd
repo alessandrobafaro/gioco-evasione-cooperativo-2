@@ -1,7 +1,8 @@
 extends RefCounted
 ## Copione di Bruno: client, personaggio B, con i tasti veri (E simulato). Apre il suo armadietto nella C4, accende
 ## la tv, si siede sullo sgabello; aspetta che entri Carla; si alza, va in mensa e stacca l'estintore. Un agente lo
-## vede: il fumetto, B fermo, lo schermo che si oscura (qui sì), B nella sua cella, l'estintore di nuovo sulla staffa.
+## vede: la frase nel riquadro (il fumetto qui no), B fermo, lo schermo che si oscura (qui sì), B nella sua cella,
+## l'estintore di nuovo sulla staffa.
 
 const C := preload("res://test/scena/copioni/rete_comune.gd")
 
@@ -73,20 +74,22 @@ func esegui(a: Object) -> void:
 	await a.barriera("estintore", 3)
 
 	# --- il rimprovero ----------------------------------------------------------------------------------------------
-	var visto := {"dissolvenza": false, "fermo": false}
+	var visto := {"dissolvenza": false, "fermo": false, "fumetto": false}
 	var guarda := func() -> void:
 		visto["dissolvenza"] = visto["dissolvenza"] or C.dissolvenza()
 		visto["fermo"] = visto["fermo"] or g_b.bloccato
+		visto["fumetto"] = visto["fumetto"] or C.fumetto() != ""
 	await a.aspetta(func() -> bool:
 		guarda.call()
-		return C.fumetto() != "", 20.0, "un agente mi vede: il fumetto")
-	a.nota("il fumetto: «%s»" % C.fumetto())
+		return C.riquadro() != "", 20.0, "un agente mi vede: la sua frase nel riquadro")
+	a.nota("il riquadro: «%s»" % C.riquadro())
 	await a.aspetta(func() -> bool:
 		guarda.call()
 		return a.messaggio_arrivato("estintore"), 5.0, "il rimprovero tra i messaggi")
 	await a.aspetta(func() -> bool:
 		guarda.call()
 		return C.b_in_cella(), 15.0, "sono nella mia cella, libero, a mani vuote")
+	a.controlla(not visto["fumetto"], "il fumetto sopra l'agente qui non c'è (la frase è nel riquadro)")
 	a.controlla(visto["fermo"], "intanto sono stato fermo")
 	a.controlla(visto["dissolvenza"], "e lo schermo si è oscurato")
 	a.controlla(o.contenuto(C.STAFFA).size() == 1, "l'estintore è di nuovo sulla staffa")

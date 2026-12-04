@@ -2,8 +2,8 @@
 # Le cose di tutti i giorni in rete (Gioco.scena, REGOLE.md «Le cose di tutti i giorni» e «Il rimprovero»):
 #   Anna ospita (server, A); Bruno entra (client, B) e con i tasti veri apre il suo armadietto, accende la tv della
 #   cella, si siede sullo sgabello; Carla entra a partita iniziata e trova tutto così; poi Bruno stacca l'estintore della
-#   mensa, un agente lo vede e lo rimprovera: tutti e tre vedono il fumetto, B in cella, l'estintore di nuovo appeso;
-#   lo schermo si oscura solo da Bruno.
+#   mensa, un agente lo vede e lo rimprovera: Anna e Carla vedono il fumetto, Bruno no (ha la frase nel riquadro), B in
+#   cella, l'estintore di nuovo appeso; lo schermo si oscura solo da Bruno.
 # Copioni in test/scena/copioni/rete_*.gd (vedi test/gioco_base/attore_gioco.gd).
 # Uso (da qualunque cartella): test/scena/prova_scena_rete.sh     Esce con 0 se va tutto bene.
 

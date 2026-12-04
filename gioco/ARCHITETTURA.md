@@ -377,7 +377,8 @@ Regole in `REGOLE.md` («Le cose di tutti i giorni», «Il rimprovero»); l'inte
 - **Il rimprovero** (`rimprovera`, server): ferma l'agente con `Sim.trattieni(codice, verso, secondi)` /
   `Sim.rilascia(codice)` se la simulazione li ha (li fa chi lavora alla simulazione), se no con un ordine della regia
   (`Sim.ordina` con `guarda` e la posa `parla`, priorità 7); blocca il giocatore girato verso l'agente; manda gli
-  eventi `&"scena_fumetto"` (tutti: un `Label3D` sopra la testa dell'agente) e, dopo `Regole.RIMPROVERO_SECONDI`,
+  eventi `&"scena_fumetto"` (tutti tranne il rimproverato, `per`, che ha la frase nel riquadro del HUD: un nodo
+  «Fumetto» attaccato al corpo dell'agente, che le schermate disegnano, vedi «Fumetti») e, dopo `Regole.RIMPROVERO_SECONDI`,
   `&"scena_dissolvenza"` (solo il computer del rimproverato: un `CanvasLayer` nero); a metà della dissolvenza
   `rimetti_a_posto(p)` e `Gioco.movimenti.libera(p, cella)` (il posto in `dati/scena.json` → `cella`). Un giorno nuovo
   annulla i rimproveri a metà (`_gen`).
@@ -581,7 +582,9 @@ Le persone ne hanno a loro volta (l'aspetto `SCALA_PERSONE`, il corpo di gioco `
 - **Telecamera** (`TelecameraGiocatore`): distanze (iniziale, minima, massima, passo della rotella), spalla e
   sfumatura del corpo per la statura di gioco; il perno guarda gli occhi della figura (`altezza_sguardo()`), così la
   figurina è inquadrata come prima a qualunque statura. Le sonde e la distanza dai soffitti sono misure dell'edificio e
-  restano quelle.
+  restano quelle. Con il renderer Compatibility (niente trasparenza per istanza) la propria figura sparisce del tutto
+  quando la telecamera, spinta dai muri negli spazi stretti come la cella, arriva a meno di `NASCONDI_SOTTO` (1,2 ×
+  STATURA) dagli occhi, e ricompare oltre `RIAPPARE_OLTRE` (1,4 × STATURA): l'isteresi evita che lampeggi.
 - **Interazioni**: le mani del giocatore (`altezza_mani()`) e il petto di giocatori e persone (`Giocatore.PETTO`). La
   distanza delle interazioni (`Regole.DISTANZA_INTERAZIONE`) non cambia. «Buttati nello scivolo» (`via1:scivolo`) ha
   priorità −0,5 invece di −1: lo sportello dello scivolo, che ha il punto a terra, gli passava avanti (una cosa posata
@@ -649,6 +652,14 @@ res://test/personaggi/foto_fila.gd`.
   un compagno su un altro piano ha il nome solo se fra la telecamera e lui non c'è niente sullo strato della vista
   (dal vuoto della sala comune sì, attraverso un solaio no); sullo stesso piano dietro un muro il nome resta, sbiadito.
   La regola è `si_vede(g, cam)`; prova: `test/rifinitura/prova_nomi.tscn`.
+- **Fumetti** sopra la testa delle persone (`src/ui/schermate/fumetti.gd`, accanto ai nomi): i nodi del gruppo
+  «scena_fumetti» che `Gioco.scena` attacca ai corpi di Popolazione (la frase nella meta «testo») diventano un riquadro
+  di carta con la punta verso la testa, di misura fissa sullo schermo (14–17 px, righe di 250 px al massimo, a capo
+  in righe uguali). Si vede se la telecamera disegna il corpo di chi parla (il suo strato del piano), sbiadito se c'è
+  un muro in mezzo. Non copre i nomi: fra qualche decina di posti vicini a quello giusto (sopra la testa) prende il
+  più vicino che non tocca i rettangoli dei nomi (`Nomi.rettangoli(cam)`) né i fumetti già messi; la punta, se deve
+  passare sotto un nome, ci passa sotto (i fumetti si disegnano prima dei nomi). Prova: `prova_nomi.tscn`; foto:
+  `foto_scena.tscn -- --solo rimprovero`.
 - **Minimappa** (`src/ui/hud/minimappa.gd`, `Gioco.interfaccia.minimappa`): in basso a destra, il pezzo del piano in
   cui sono (`Giocatore.piano()`, come la mappa) per 18 m attorno al mio personaggio, col nord in alto come la mappa
   (`M`). Il foglio è `src/ui/mappa/pianta.gd`, lo stesso della mappa (stanze colorate per classe, muri, aperture,
@@ -777,9 +788,34 @@ portavassoi: il `C11_Portavassoi` dell'arredo si nasconde e al suo posto c'è `L
 sporchi infilati nelle guide dai due lati aperti (fino a 56); vassoi sporchi accanto al lavaggio: pile da 4 (fino a
 6 pile). Le misure sono in `oggetti_in_mano.json`, «scorte».
 
+### In mano ai giocatori
+
+I giocatori tengono gli oggetti come gli NPC, con lo stesso meccanismo: ogni tipo prendibile di `dati/oggetti.json` ha
+`in_mano`, per posa del giocatore l'allestimento da mostrare (la chiave vuota in piedi, `accovacciato`, `seduto`, o il
+nome di un'animazione, come `strofina`), e `in_mano_stato` il livello dei pezzi a livelli (il vassoio sporco è vuoto).
+`VistaOggetti` (`src/gioco/oggetti/vista_oggetti.gd`) lo monta con `VistaInMano.aggiorna()` sul corpo del giocatore a
+ogni fotogramma (le prese delle mani comprese) e lo rimonta quando cambiano la posa o l'aspetto; usa la `VistaInMano`
+di Popolazione (o una sua, nelle prove senza partita). Tutto viene da quello che ogni computer sa già (dov'è l'oggetto,
+animazione e aspetto del giocatore): non c'è niente di nuovo in rete e tutti vedono lo stesso. Il nodo dell'oggetto in
+mano (`Giocatore.in_mano`) resta, vuoto: dice di chi è.
+
+Gli allestimenti dei giocatori hanno `"giocatori": true` (27; il vassoio pieno, l'asciugamano e il libro sono quelli
+degli NPC). Le cose piccole stanno dritte nel pugno, tenute in alto perché si vedano sotto la mano (bottiglie per il
+collo, bicchieri, merendina, cartaccia, lassativo); foto, chiavi, asciugamano, libro e fermaporta pendono dalle dita,
+di taglio lungo il fianco; il piede di porco scende in avanti; vassoi, cesta e lenzuola a due mani davanti alla pancia;
+estintore e mocio dritti lungo il fianco con la mano sul manico. Accovacciati: le cose a due mani più in basso, quelle
+lunghe distese in avanti nella mano (l'estintore sul fianco, il mocio con la testa a terra, il piede di porco); seduti:
+a terra accanto, e il vassoio sul tavolo come gli NPC (`mangia_pranzo`, `mangia_colazione`). Le pose `mano` sono
+calcolate dagli assi di `mano()` nella posa (pollice, dita, dorso), non a occhio.
+
+La prova (`prova_oggetti.gd`, punto 5, anche con `-- --corpo`) mette ogni tipo prendibile in mano ai 20 aspetti dei
+giocatori (i quattro, con ogni abito) in `fermo`, `cammina`, `corri`, `accovacciato`, `accovacciato_cammina` (e
+`strofina` per il mocio) e controlla testa, busto e prese come nel punto 4, per ogni pezzo, anche quelli in mano. Foto:
+`strumenti/foto.sh res://test/scena/foto_scena.tscn -- --solo mani,grandi`.
+
 ### I dati: `dati/oggetti_in_mano.json`
 
-Lo schema completo è nella sua `_nota`. In breve: `modello` (quello predefinito dei pezzi), `allestimenti` (50: pezzi,
+Lo schema completo è nella sua `_nota`. In breve: `modello` (quello predefinito dei pezzi), `allestimenti` (77: pezzi,
 pose, gesti), `porta` (carico → allestimento), `passi` (per mansione, «fai» → `{va, fa}`), `pasto` (le fasi del pasto
 in mensa), `scorte`. Per dare un oggetto a un lavoro nuovo: un nodo in `asset/blender/l24_oggetti_lavoro.py` (o in un
 altro modello), un allestimento e la riga del passo; `test/oggetti_in_mano/prova_oggetti.gd` dice se manca qualcosa

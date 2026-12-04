@@ -54,12 +54,18 @@ static func b_in_cella() -> bool:
 		and Gioco.movimenti.movimento("B").is_empty() and Gioco.inventario("B").get("mano", "") == ""
 
 
-## Il fumetto sopra la testa di qualcuno, con il suo testo ("" se non c'è).
+## Il fumetto sopra la testa di qualcuno su questo computer, con il suo testo ("" se non c'è).
 static func fumetto() -> String:
 	for n in Gioco.scena.get_tree().get_nodes_in_group("scena_fumetti"):
-		if n is Label3D and (n as Label3D).is_visible_in_tree():
-			return (n as Label3D).text
+		if n.is_inside_tree() and String(n.get_meta("testo", "")) != "":
+			return String(n.get_meta("testo"))
 	return ""
+
+
+## La frase nel riquadro del HUD (quello che legge chi è rimproverato; "" se non c'è).
+static func riquadro() -> String:
+	var hud: Node = Gioco.interfaccia
+	return String(hud.contenuto().get("frase", {}).get("testo", "")) if hud and hud.has_method("contenuto") else ""
 
 
 ## Lo schermo che si oscura (solo sul computer di chi è rimproverato).
