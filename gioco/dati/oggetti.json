@@ -74,14 +74,14 @@
     "bottiglia_acqua": {
       "nome": "Bottiglia d'acqua", "con_articolo": "la bottiglia d'acqua", "descrizione": "Mezzo litro, dal distributore.",
       "modello": "L16-pranzi-al-sacco", "nodo": "L16_Bottiglietta", "grande": false, "rubato": false, "etichette": ["bevanda"],
-      "presa": {"pos": [0.0, 0.0, -0.1], "rot": [90, 0, 0]},
+      "presa": {"pos": [0.0, 0.0, -0.24], "rot": [90, 0, 0]},
       "a_terra": {"alza": 0.0, "rot": [0, 0, 0]},
       "scena": {"lecito": true, "dove": "ovunque", "usa": {"testo": "Bevi", "durata": 1.2, "anim": "interagisci", "diventa": "bottiglia_vuota", "messaggio": "Hai bevuto. La bottiglia è vuota: va nel cestino."}}
     },
     "bottiglia_vuota": {
       "nome": "Bottiglia vuota", "con_articolo": "la bottiglia vuota", "descrizione": "Va nel cestino.",
       "modello": "I8-oggetti-di-scena", "nodo": "I8_BottigliaVuota", "grande": false, "rubato": false, "etichette": ["rifiuto"],
-      "presa": {"pos": [0.0, 0.0, -0.1], "rot": [90, 0, 0]},
+      "presa": {"pos": [0.0, 0.0, -0.24], "rot": [90, 0, 0]},
       "a_terra": {"alza": 0.0, "rot": [0, 0, 90]},
       "scena": {"lecito": true, "dove": "ovunque", "rifiuto": true}
     },
@@ -95,21 +95,21 @@
     "cartaccia": {
       "nome": "Cartaccia", "con_articolo": "la cartaccia", "descrizione": "L'incarto della merendina. Va nel cestino.",
       "modello": "I8-oggetti-di-scena", "nodo": "I8_Cartaccia", "grande": false, "rubato": false, "etichette": ["rifiuto"],
-      "presa": {"pos": [0.0, 0.0, -0.03], "rot": [90, 0, 0]},
+      "presa": {"pos": [0.0, 0.0, -0.15], "rot": [90, 0, 0]},
       "a_terra": {"alza": 0.0, "rot": [0, 0, 0]},
       "scena": {"lecito": true, "dove": "ovunque", "rifiuto": true}
     },
     "caffe": {
       "nome": "Caffè", "con_articolo": "il caffè", "descrizione": "Un bicchierino di caffè del distributore, bollente.",
       "modello": "I8-oggetti-di-scena", "nodo": "I8_Bicchierino", "grande": false, "rubato": false, "etichette": ["bevanda"],
-      "presa": {"pos": [0.0, 0.0, -0.05], "rot": [90, 0, 0]},
+      "presa": {"pos": [0.0, 0.0, -0.19], "rot": [90, 0, 0]},
       "a_terra": {"alza": 0.0, "rot": [0, 0, 0]},
       "scena": {"lecito": true, "dove": "ovunque", "usa": {"testo": "Bevi il caffè", "durata": 1.2, "anim": "interagisci", "diventa": "bicchierino", "messaggio": "Caffè bevuto. Il bicchierino va nel cestino."}}
     },
     "bicchierino": {
       "nome": "Bicchierino vuoto", "con_articolo": "il bicchierino vuoto", "descrizione": "Va nel cestino.",
       "modello": "I8-oggetti-di-scena", "nodo": "I8_BicchierinoVuoto", "grande": false, "rubato": false, "etichette": ["rifiuto"],
-      "presa": {"pos": [0.0, 0.0, -0.04], "rot": [90, 0, 0]},
+      "presa": {"pos": [0.0, 0.0, -0.15], "rot": [90, 0, 0]},
       "a_terra": {"alza": 0.0, "rot": [0, 0, 0]},
       "scena": {"lecito": true, "dove": "ovunque", "rifiuto": true}
     },

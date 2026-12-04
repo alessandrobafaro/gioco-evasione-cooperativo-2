@@ -62,12 +62,12 @@ const PRIORITA_FONTI := -2.5
 const PRIORITA_MANO := -4.0         # l'oggetto in mano, in piedi: vince solo se non c'è niente a portata di mano
 const ATTESA_CONTROLLI := 0.5
 const TAVOLO_METRI := 1.1           # un sedile con un tavolo così vicino si usa girati verso il tavolo
-const SCHERMO := Vector3(0.53, 0.31, 0.004)
+const SCHERMO := Vector3(0.53, 0.31, 0.002)
 
 var dati: Dictionary = {}
 var _voci: Dictionary = {}          # tipo → [{ nodo, punto, chiave, … }]
 var _ultima: Dictionary = {}        # tipo → l'ultima voce trovata (per illuminarla)
-var _schermi: Dictionary = {}       # arredo → MeshInstance3D (le tv accese)
+var _schermi: Dictionary = {}       # arredo → MeshInstance3D (lo schermo scuro delle tv spente)
 var _materiale_schermo: StandardMaterial3D
 var _t := 0.0
 var _attesa := 0.0
@@ -931,44 +931,47 @@ func _su_giorno(_g: int) -> void:
 		Rete.imposta_stato("scena/posa/" + p, null)
 
 
-## Le tv accese: uno schermo chiaro davanti a quello spento del modello.
+## Le tv: il modello ha sullo schermo il paesaggio (la tv accesa); a quelle spente si mette davanti uno schermo scuro
+## (una lastra con un materiale non illuminato, uno solo per tutte).
 func _aggiorna_tv() -> void:
 	var accese: Dictionary = Rete.leggi_stato("scena/tv", {}) if Rete.leggi_stato("scena/tv", {}) is Dictionary else {}
-	for id in _schermi.keys():
-		if not accese.has(id):
-			if is_instance_valid(_schermi[id]):
-				(_schermi[id] as Node).queue_free()
+	for v in _voci.get("tv", []):
+		var id := String(v["chiave"])
+		if _schermi.has(id) and not is_instance_valid(_schermi[id]):
 			_schermi.erase(id)
-	var ar := Gioco.arredi()
-	if ar == null:
-		return
-	for id in accese:
-		if _schermi.has(id) and is_instance_valid(_schermi[id]):
-			continue
-		var a: Node3D = ar.trova(String(id))
-		var m: Node3D = a.get_node_or_null(NodePath(String(a.get_meta("nodo", "")))) as Node3D if a else null
-		if m == null:
-			continue
-		if _materiale_schermo == null:
-			_materiale_schermo = StandardMaterial3D.new()
-			_materiale_schermo.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-			_materiale_schermo.albedo_color = Color(0.62, 0.8, 0.95)
-		var s := MeshInstance3D.new()
-		s.name = "SchermoAcceso"
-		var b := BoxMesh.new()
-		b.size = SCHERMO
-		s.mesh = b
-		s.material_override = _materiale_schermo
-		s.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		# lo schermo del modello: inclinato di 8° attorno a una cerniera 15 cm dietro, sulla faccia davanti (+Z del glb)
-		var xf := Transform3D(Basis(), Vector3(0, 0, 0.15)) * Transform3D(Basis(Vector3.RIGHT, deg_to_rad(8.0)), Vector3.ZERO) \
-			* Transform3D(Basis(), Vector3(0, 0, -0.15)) * Transform3D(Basis(), Vector3(0, 0.0035, 0.2385))
-		s.transform = xf
-		m.add_child(s)
-		var piano := String(a.get_meta("piano", "pt"))
-		if Visibilita.CONTENUTO.has(piano):
-			Visibilita.etichetta(s, Visibilita.CONTENUTO[piano])
-		_schermi[id] = s
+		if accese.has(id) and _schermi.has(id):
+			(_schermi[id] as Node).queue_free()
+			_schermi.erase(id)
+		elif not accese.has(id) and not _schermi.has(id):
+			var s := _schermo_spento(v["nodo"] as Node3D)
+			if s:
+				_schermi[id] = s
+
+
+func _schermo_spento(a: Node3D) -> MeshInstance3D:
+	var m: Node3D = a.get_node_or_null(NodePath(String(a.get_meta("nodo", "")))) as Node3D if a else null
+	if m == null:
+		return null
+	if _materiale_schermo == null:
+		_materiale_schermo = StandardMaterial3D.new()
+		_materiale_schermo.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		_materiale_schermo.albedo_color = Color(0.07, 0.08, 0.1)
+	var s := MeshInstance3D.new()
+	s.name = "SchermoSpento"
+	var b := BoxMesh.new()
+	b.size = SCHERMO
+	s.mesh = b
+	s.material_override = _materiale_schermo
+	s.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	# lo schermo del modello è inclinato di 8° attorno a una cerniera 15 cm dietro; il paesaggio sta sulla faccia davanti
+	# (+Z del glb) fino a 0,242 m: la lastra scura appena davanti
+	s.transform = Transform3D(Basis(), Vector3(0, 0, 0.15)) * Transform3D(Basis(Vector3.RIGHT, deg_to_rad(8.0)), Vector3.ZERO) \
+		* Transform3D(Basis(), Vector3(0, 0, -0.15)) * Transform3D(Basis(), Vector3(0, 0.0035, 0.2445))
+	m.add_child(s)
+	var piano := String(a.get_meta("piano", "pt"))
+	if Visibilita.CONTENUTO.has(piano):
+		Visibilita.etichetta(s, Visibilita.CONTENUTO[piano])
+	return s
 
 
 ## Il fumetto sopra la testa di una persona della simulazione, per `secondi`.

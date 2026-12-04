@@ -348,8 +348,8 @@ Regole in `REGOLE.md` («Le cose di tutti i giorni», «Il rimprovero»); l'inte
   `dato`) e si ricorda l'ultimo personaggio che ha spostato ogni oggetto di scena (`_mosso_da`); i rifiuti buttati per
   terra con chi e quando (`_rifiuti`). Ogni mezzo secondo guarda gli oggetti fuori posto che un agente vede
   (`fuori_posto(id)`): dopo `Regole.ABBANDONATO_SECONDI` tornano al loro posto.
-- **La tv accesa** è un riquadro chiaro (una `BoxMesh` con un materiale non illuminato, uno solo per tutte) davanti
-  allo schermo del modello `B15_TV`; lo stato è `scena/tv`.
+- **Le tv**: il modello `B15_TV` ha sullo schermo un paesaggio (accesa); davanti a quelle spente c'è una lastra scura
+  (una `BoxMesh` con un materiale non illuminato, uno solo per tutte). Lo stato è `scena/tv` (le accese).
 - **I modelli nuovi** sono in `I8-oggetti-di-scena.glb` (`asset/blender/i8_oggetti_di_scena.py`): la staffa
   dell'estintore, la merendina, la cartaccia, il bicchierino pieno e vuoto, la bottiglietta vuota, la foto. L'estintore
   (`I4_Estintore`), il cestino (`I4_Cestino`), i distributori, gli armadietti, i vassoi, la cesta, il mocio, il libro,

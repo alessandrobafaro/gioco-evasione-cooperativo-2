@@ -655,14 +655,15 @@ func _cella_e_scaffali() -> void:
 	await metti("A", "pt", 26.2, 1.4, 270.0)
 	ok(await finche(func() -> bool: return a_tiro() == "scena:tv", 1.0), "la tv (%s)" % a_tiro())
 	ok(azioni_a_tiro() == ["E:Accendi la tv"], "azioni: %s" % [azioni_a_tiro()])
+	var tv: Node3D = Gioco.arredi().trova("cella_C4_tv")
+	ok(tv.find_child("SchermoSpento", true, false) != null, "spenta, lo schermo è scuro")
 	await premi("interagisci")
 	ok(await finche(func() -> bool: return SC.tv_accesa("cella_C4_tv"), 1.0), "accesa")
-	ok(Gioco.arredi().trova("cella_C4_tv").find_child("SchermoAcceso", true, false) != null, "lo schermo si accende")
+	ok(await finche(func() -> bool: return tv.find_child("SchermoSpento", true, false) == null, 0.5), "lo schermo si accende (il paesaggio)")
 	ok(await finche(func() -> bool: return azioni_a_tiro() == ["E:Spegni la tv"], 1.0), "azioni: %s" % [azioni_a_tiro()])
 	await premi("interagisci")
 	ok(await finche(func() -> bool: return not SC.tv_accesa("cella_C4_tv"), 1.0), "spenta")
-	await aspetta(0.1)
-	ok(Gioco.arredi().trova("cella_C4_tv").find_child("SchermoAcceso", true, false) == null, "lo schermo è spento")
+	ok(await finche(func() -> bool: return tv.find_child("SchermoSpento", true, false) != null, 0.5), "lo schermo è di nuovo scuro")
 	# il libro
 	var letti := []
 	var su_letto := func(chi: String, _id: String, titolo: String, _t: String) -> void: letti.append([chi, titolo])

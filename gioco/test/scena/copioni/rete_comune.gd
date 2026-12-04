@@ -25,11 +25,11 @@ static func contenuto_giusto() -> bool:
 	return tipi == ["asciugamano", "bottiglia_acqua", "foto"]
 
 
-## Lo schermo della tv della C4 è acceso e si vede.
+## La tv della C4 è accesa: niente schermo scuro davanti al paesaggio (spenta ce l'ha).
 static func schermo_acceso() -> bool:
 	var a: Node3D = Gioco.arredi().trova(TV)
-	var s: Node3D = a.find_child("SchermoAcceso", true, false) as Node3D if a else null
-	return Gioco.scena.tv_accesa(TV) and s != null and s.is_visible_in_tree()
+	var s: Node = a.find_child("SchermoSpento", true, false) if a else null
+	return a != null and Gioco.scena.tv_accesa(TV) and (s == null or s.is_queued_for_deletion())
 
 
 ## B è seduto sullo sgabello della C4, fermo (fermo lo tiene chi lo controlla; gli altri vedono la posa e l'animazione).
