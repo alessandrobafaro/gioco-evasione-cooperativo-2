@@ -126,12 +126,26 @@ func finche_sim(cond: Callable, secondi: float, t0: float = -1.0) -> bool:
 	return true
 
 
-## Aspetta che la persona riparta; restituisce dopo quanti secondi (della simulazione) da `t0` (predefinito: adesso), o -1.
+## Aspetta che la persona riparta (la sosta è finita: torna alla sua giornata, che può anche tenerla ferma a una tappa
+## del giro); restituisce dopo quanti secondi (della simulazione) da `t0` (predefinito: adesso), o -1.
 func riparte(id: int, secondi: float, t0: float = -1.0) -> float:
 	if t0 < 0.0:
 		t0 = Sim.tempo()
-	var ripartito: bool = await finche_sim(func() -> bool: return int(pe(id)["andatura"]) > 0, secondi, t0)
+	var ripartito: bool = await finche_sim(func() -> bool: return not pe(id).get("trattenuto", false), secondi, t0)
+	if not ripartito:
+		att.nota("%s ancora fermo: «%s», A a %.1f m, B a %.1f m" % [pe(id).get("codice", ""), pe(id).get("attivita", ""),
+			Gioco.giocatore("A").pianta().distance_to(pos(id)), Gioco.giocatore("B").pianta().distance_to(pos(id))])
 	return Sim.tempo() - t0 if ripartito else -1.0
+
+
+## Dove mandare un personaggio perché se ne vada dall'agente: dei due punti della sala comune (a 10 m l'uno
+## dall'altro) il più lontano dall'agente, così è sempre ben oltre CHIACCHIERA_DISTANZA (un punto fisso poteva
+## capitare proprio accanto alla ronda).
+func lontano(id: int, dx: float = 0.0) -> Vector2:
+	var q := pos(id)
+	var a := Vector2(20.0 + dx, 6.0)
+	var b := Vector2(30.0 + dx, 6.0)
+	return a if q.distance_to(a) >= q.distance_to(b) else b
 
 
 # =====================================================================================================================
@@ -152,7 +166,8 @@ func _via() -> void:
 	att.ok(att.a_tiro() == "chiacchiere:agenti@%d" % id, "scoperta la lamentela, a tiro c'è «chiacchiere:agenti» (%s)" % att.a_tiro())
 	# lascia andare l'agente: A si allontana
 	var t_via := Sim.tempo()
-	await att.metti("A", "pt", 20.0, 6.0, 0.0)
+	var via := lontano(id)
+	await att.metti("A", "pt", via.x, via.y, 0.0)
 	var dopo := await riparte(id, 3.0, t_via)
 	att.ok(dopo >= 0.0 and dopo < 1.5, "A se ne va: l'agente riparte subito (%.1f s)" % dopo)
 
@@ -179,12 +194,27 @@ func _ronda() -> void:
 	att.ok(not f.is_empty() and String(f.get("chi", "")) == String(pe(id)["nome"]) and String(f.get("testo", "")).begins_with("«"),
 		"la battuta è nel pannello delle frasi: %s %s" % [f.get("chi", ""), f.get("testo", "")])
 	await att.foto("ronda")
-	# da dietro A, in alto (sopra la sua testa): si vede l'agente girato verso di lui (i corridoi sono stretti, di lato
-	# si finisce nel muro)
+	# da fuori, di sbieco dalla parte di A: l'agente girato verso di lui e A. I corridoi sono stretti (da un punto fisso
+	# si finiva nel muro): il primo punto con la vista libera verso tutti e due e almeno 35 cm liberi intorno.
 	var da_a: Vector2 = Gioco.giocatore("A").pianta()
-	var dir := (fermo_qui - da_a).normalized()
-	var occhio := da_a - dir * 1.3 + dir.orthogonal() * 0.35
-	await att.foto_da("ronda_da_fuori", "pt", occhio.x, occhio.y, 2.6, fermo_qui.x, fermo_qui.y, 1.3)
+	var occhio := Vector2.ZERO
+	var trovato := false
+	for giro in [35.0, -35.0, 55.0, -55.0, 20.0, -20.0, 75.0, -75.0]:
+		for distanza in [2.2, 1.8]:
+			var q: Vector2 = fermo_qui + (da_a - fermo_qui).normalized().rotated(deg_to_rad(giro)) * distanza
+			trovato = Sim.linea_libera("pt", q.x, q.y, fermo_qui.x, fermo_qui.y) and Sim.linea_libera("pt", q.x, q.y, da_a.x, da_a.y) \
+				and [Vector2(0.35, 0.0), Vector2(-0.35, 0.0), Vector2(0.0, 0.35), Vector2(0.0, -0.35)].all(
+					func(e: Vector2) -> bool: return Sim.linea_libera("pt", q.x, q.y, q.x + e.x, q.y + e.y))
+			if trovato:
+				occhio = q
+				break
+		if trovato:
+			break
+	if trovato:
+		var mezzo := (fermo_qui + da_a) * 0.5
+		await att.foto_da("ronda_da_fuori", "pt", occhio.x, occhio.y, 1.8, mezzo.x, mezzo.y, 1.3)
+	else:
+		att.nota("per la foto da fuori non c'è un punto con la vista libera")
 	# resta fermo finché A è lì (CHIACCHIERA_SECONDI), poi riparte da sé
 	var mosso := 0.0
 	while pe(id).get("trattenuto", false) and Sim.tempo() - t0 < 12.0:
@@ -215,6 +245,7 @@ func _limite() -> void:
 	var t0 := Sim.tempo()
 	var fermo_per := 0.0
 	var battute := 0
+	var circola := ""     # la prima risposta «circola» comparsa nel pannello (che poi si chiude da sé)
 	# continua a parlargli ogni due secondi, per quindici secondi: si ferma al più CHIACCHIERA_MASSIMO_SECONDI
 	while Sim.tempo() - t0 < 15.0:
 		if att.a_tiro() == "chiacchiere:agenti@%d" % id:
@@ -224,14 +255,16 @@ func _limite() -> void:
 		while Sim.tempo() - t1 < 2.0:
 			if pe(id).get("trattenuto", false):
 				fermo_per = Sim.tempo() - t0
+			if circola == "" and String(frase().get("testo", "")) in Gioco.chiacchiere.dati["pausa"]:
+				circola = String(frase()["testo"])
 			await get_tree().process_frame
 		# l'agente, ripartito, si allontana: A gli torna davanti
 		if not pe(id).get("trattenuto", false) and att.a_tiro() != "chiacchiere:agenti@%d" % id:
 			await davanti("A", id)
-	att.nota("%d battute in 15 s: fermo per %.1f s, poi «%s»" % [battute, fermo_per, frase().get("testo", "")])
+	att.nota("%d battute in 15 s: fermo per %.1f s, poi «%s»" % [battute, fermo_per, circola])
 	att.ok(fermo_per > Regole.CHIACCHIERA_SECONDI and fermo_per <= Regole.CHIACCHIERA_MASSIMO_SECONDI + 0.8,
 		"continuando a parlargli resta fermo al più %.0f s (%.1f s)" % [Regole.CHIACCHIERA_MASSIMO_SECONDI, fermo_per])
-	att.ok(String(frase().get("testo", "")) in Gioco.chiacchiere.dati["pausa"], "poi risponde «Non ho tempo, circola» (%s)" % frase().get("testo", ""))
+	att.ok(circola != "", "poi risponde «Non ho tempo, circola» (%s)" % circola)
 	att.ok(not pe(id).get("trattenuto", false) and Gioco.chiacchiere.pausa_fino(id) > Sim.tempo() + 30.0,
 		"e per un po' non si ferma più (fino a %.0f s, adesso %.0f s)" % [Gioco.chiacchiere.pausa_fino(id), Sim.tempo()])
 	att.ok(Gioco.chiacchiere.motivo("B", id) == "pausa", "anche per gli altri giocatori (motivo «%s»)" % Gioco.chiacchiere.motivo("B", id))
@@ -258,12 +291,14 @@ func _in_due() -> void:
 	att.ok(await finche_sim(func() -> bool: return scarto_verso(id, "B") < 12.0, 1.5), "l'agente si gira verso B (scarto %.0f°)" % scarto_verso(id, "B"))
 	await att.foto("in_due")
 	# A se ne va: B è ancora lì, l'agente resta
-	await att.metti("A", "pt", 20.0, 6.0, 0.0)
+	var via := lontano(id)
+	await att.metti("A", "pt", via.x, via.y, 0.0)
 	await att.reale(0.8)
 	att.ok(pe(id).get("trattenuto", false), "A se ne va, B resta: l'agente resta fermo")
 	# anche B se ne va: riparte subito
 	var t_via := Sim.tempo()
-	await att.metti("B", "pt", 21.0, 6.0, 0.0)
+	via = lontano(id, 1.0)
+	await att.metti("B", "pt", via.x, via.y, 0.0)
 	var dopo := await riparte(id, 3.0, t_via)
 	att.ok(dopo >= 0.0 and dopo < 1.2, "se ne vanno tutti e due: l'agente riparte subito (%.1f s)" % dopo)
 	await att.controlla("A")
