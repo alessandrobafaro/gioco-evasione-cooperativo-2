@@ -10,13 +10,32 @@ extends SceneTree
 ##  3. quello che si vede (Popolazione con VistaInMano e VistaScorte) a pranzo: i pezzi montati sono quelli
 ##     dell'allestimento, sullo strato di resa del corpo, senza ombre né corpi fisici; il vassoio di chi mangia sta sul
 ##     tavolo davanti a lui; i vassoi sul banco, i piatti puliti, il portavassoi e le pile di vassoi sporchi sono
-##     quanti dicono le scorte; chi non ha niente non ha pezzi.
-## Uso (dalla cartella gioco/): godot --headless -s res://test/oggetti_in_mano/prova_oggetti.gd [-- --veloce]
-## (--veloce: la giornata solo dalle 11:50 alle 13:30). Esce con 0 se va tutto bene.
+##     quanti dicono le scorte; chi non ha niente non ha pezzi;
+##  4. sul corpo: ogni allestimento con pezzi attaccati al corpo (braccia, corpo, spinta), su ogni aspetto e nelle
+##     pose in cui lo si porta (in cammino e da fermi), con il corpo in posa: nessun pezzo entra nella testa (un
+##     ellissoide un poco più piccolo della testa vera, che segue l'osso Head) né nel busto (un cilindro ellittico fra
+##     il bacino e le spalle che segue l'osso Spine, con TOLLERANZA_BUSTO); le mani arrivano alle loro prese (il polso
+##     a un palmo dalla presa, con TOLLERANZA_MANO).
+## Uso (dalla cartella gioco/): godot --headless -s res://test/oggetti_in_mano/prova_oggetti.gd [-- --veloce|--corpo]
+## (--veloce: la giornata solo dalle 11:50 alle 13:30; --corpo: solo i dati e il punto 4, con i casi peggiori di ogni
+## allestimento). Esce con 0 se va tutto bene.
 
+const VistaInMano := preload("res://src/sim/vista_in_mano.gd")
 const VASSOI := ["prende_vassoio", "vassoio_colazione", "vassoio_pranzo", "mangia_colazione", "mangia_pranzo",
 	"vassoio_colazione_al_carrello", "vassoio_pranzo_al_carrello"]
 const PASSO := 0.5            # secondi di simulazione fra due controlli
+## Punto 4: la testa è l'ellissoide dentro la scatola dei suoi vertici (sopra il mento), stretto di tanto (capelli,
+## orecchie e naso sporgono); il busto può essere sfiorato di tanto (m); a una mano può mancare tanto (m) per
+## arrivare alla presa.
+const TESTA_STRETTA := 0.9
+const TOLLERANZA_BUSTO := 0.015
+const TOLLERANZA_MANO := 0.03
+## Punto 4: le pose della simulazione (posa, andatura) in cui si porta un pezzo che sta in quel modo.
+const POSE_PORTA := {
+	"braccia": [["porta_in_braccio", 1], ["fermo", 0], ["lavora_in_piedi", 0]],
+	"spinta": [["spingi", 1], ["lavora_in_piedi", 0]],
+	"corpo": [["cammina", 1], ["fermo", 0]],
+}
 
 var errori: Array[String] = []
 var _conti := {}              # messaggio d'errore → quante volte (se ne stampano solo i primi)
@@ -34,15 +53,20 @@ func ok(cond: bool, msg: String) -> bool:
 func _initialize() -> void:
 	await process_frame
 	var veloce := "--veloce" in OS.get_cmdline_user_args()
+	var solo_corpo := "--corpo" in OS.get_cmdline_user_args()
 	var t0 := Time.get_ticks_msec()
 	_dati()
 	print("1. dati controllati (%d ms)" % (Time.get_ticks_msec() - t0))
+	if not solo_corpo:
+		t0 = Time.get_ticks_msec()
+		await _giornata("11:50" if veloce else "06:30", "13:30" if veloce else "21:30")
+		print("2. giornata controllata (%d ms)" % (Time.get_ticks_msec() - t0))
+		t0 = Time.get_ticks_msec()
+		await _vista()
+		print("3. vista controllata (%d ms)" % (Time.get_ticks_msec() - t0))
 	t0 = Time.get_ticks_msec()
-	await _giornata("11:50" if veloce else "06:30", "13:30" if veloce else "21:30")
-	print("2. giornata controllata (%d ms)" % (Time.get_ticks_msec() - t0))
-	t0 = Time.get_ticks_msec()
-	await _vista()
-	print("3. vista controllata (%d ms)" % (Time.get_ticks_msec() - t0))
+	await _sul_corpo(solo_corpo)
+	print("4. pezzi sul corpo controllati (%d ms)" % (Time.get_ticks_msec() - t0))
 	if errori.is_empty():
 		print("\ntutto a posto")
 		quit(0)
@@ -333,4 +357,206 @@ func _vista() -> void:
 	print("   scorte viste: %s" % ", ".join(scorte_viste.keys()))
 	ok(controlli > 500 and seduti > 100, "a pranzo si è visto troppo poco")
 	mondo.queue_free()
+	await process_frame
+
+
+# ---------------------------------------------------------------- 4. sul corpo
+
+## La forma di un corpo per il punto 4, misurata sui vertici del modello a riposo: la testa (sopra il mento) nel
+## riferimento dell'osso Head, il busto (fra il bacino e un poco sotto le spalle, dove a riposo non ci sono le braccia)
+## in quello dell'osso Spine, a FASCE_BUSTO fasce orizzontali ognuna con la sua ellisse (la pancia sporge più del
+## petto); centri e raggi in quei riferimenti (misure dello scheletro). Le ossa si leggono da BoneAttachment3D: la
+## posa letta dallo scheletro fuori dal suo aggiornamento non ha le mani messe da Mani.
+const FASCE_BUSTO := 4
+
+class Forma:
+	var testa: BoneAttachment3D
+	var spina: BoneAttachment3D
+	var mani: Array[BoneAttachment3D] = []
+	var centro_testa := Vector3.ZERO
+	var raggi_testa := Vector3.ONE
+	var busto_da := 0.0                 # la quota (y nel riferimento della spina) dove comincia il busto
+	var fascia := 1.0                   # quanto è alta una fascia
+	var centri_busto: Array[Vector2] = []   # per fascia: il centro (x, z) dell'ellisse
+	var raggi_busto: Array[Vector2] = []    # per fascia: i raggi (x, z)
+
+
+var _punti_di := {}       # "modello|nodo" → i punti della superficie del pezzo, nel suo riferimento
+
+
+func _forma(p: Personaggio) -> Forma:
+	var f := Forma.new()
+	var sk := p.scheletro()
+	var ossa: Array[BoneAttachment3D] = []
+	for nome in ["Head", "Spine", "RightHand", "LeftHand"]:
+		var a := BoneAttachment3D.new()
+		a.bone_name = nome
+		sk.add_child(a)
+		ossa.append(a)
+	f.testa = ossa[0]
+	f.spina = ossa[1]
+	f.mani = [ossa[2], ossa[3]]
+	var inv := p.global_transform.affine_inverse()
+	var sk_xf := inv * sk.global_transform
+	var a_testa := (sk_xf * sk.get_bone_global_rest(sk.find_bone("Head"))).affine_inverse()
+	var a_spina := (sk_xf * sk.get_bone_global_rest(sk.find_bone("Spine"))).affine_inverse()
+	var mento := p.misura(Personaggio.MENTO)
+	var bacino := (sk_xf * sk.get_bone_global_rest(sk.find_bone("Hips"))).origin.y
+	var sotto_spalle := p.misura(Personaggio.SPALLE) - 0.07
+	var largo := 0.22 * Personaggio.SCALA_PERSONE
+	var t := [Vector3(INF, INF, INF), -Vector3(INF, INF, INF)]
+	var busto := PackedVector3Array()
+	for mi: MeshInstance3D in p.find_children("*", "MeshInstance3D", true, false):
+		var xf := inv * mi.global_transform
+		for s in mi.mesh.get_surface_count():
+			for q: Vector3 in mi.mesh.surface_get_arrays(s)[Mesh.ARRAY_VERTEX]:
+				var w := xf * q
+				if w.y > mento:
+					var h := a_testa * w
+					t = [(t[0] as Vector3).min(h), (t[1] as Vector3).max(h)]
+				elif w.y > bacino and w.y < sotto_spalle and absf(w.x) < largo:
+					busto.append(a_spina * w)
+	f.centro_testa = (t[0] + t[1]) / 2.0
+	f.raggi_testa = (t[1] - t[0]) / 2.0 * TESTA_STRETTA
+	var basso := INF
+	var alto := -INF
+	for c in busto:
+		basso = minf(basso, c.y)
+		alto = maxf(alto, c.y)
+	f.busto_da = basso
+	f.fascia = (alto - basso) / FASCE_BUSTO
+	var tolleranza := TOLLERANZA_BUSTO / Personaggio.SCALA_PERSONE
+	for i in FASCE_BUSTO:
+		var lo := Vector2(INF, INF)
+		var hi := -lo
+		for c in busto:
+			if clampi(floori((c.y - basso) / f.fascia), 0, FASCE_BUSTO - 1) == i:
+				lo = lo.min(Vector2(c.x, c.z))
+				hi = hi.max(Vector2(c.x, c.z))
+		f.centri_busto.append((lo + hi) / 2.0)
+		f.raggi_busto.append((hi - lo) / 2.0 - Vector2(tolleranza, tolleranza))
+	return f
+
+
+## I punti della superficie del pezzo `n` (vertici, lati e facce ogni 3 cm del mondo), nel riferimento di `n`.
+func _punti(n: Node3D, chiave: String) -> PackedVector3Array:
+	if _punti_di.has(chiave):
+		return _punti_di[chiave]
+	var out := PackedVector3Array()
+	var visti := {}
+	var inv := n.global_transform.affine_inverse()
+	var passo := 0.03 / VistaInMano.K
+	var mesh: Array = ([n] if n is MeshInstance3D else []) + n.find_children("*", "MeshInstance3D", true, false)
+	for mi: MeshInstance3D in mesh:
+		var xf := inv * mi.global_transform
+		for s in mi.mesh.get_surface_count():
+			var a := mi.mesh.surface_get_arrays(s)
+			var v: PackedVector3Array = a[Mesh.ARRAY_VERTEX]
+			var idx: PackedInt32Array = a[Mesh.ARRAY_INDEX] if a[Mesh.ARRAY_INDEX] != null else PackedInt32Array(range(v.size()))
+			for i in range(0, idx.size() - 2, 3):
+				var p0 := xf * v[idx[i]]
+				var p1 := xf * v[idx[i + 1]]
+				var p2 := xf * v[idx[i + 2]]
+				var m := maxi(1, ceili(maxf(p0.distance_to(p1), maxf(p1.distance_to(p2), p2.distance_to(p0))) / passo))
+				for u in m + 1:
+					for w in m + 1 - u:
+						var q := p0 + (p1 - p0) * (float(u) / m) + (p2 - p0) * (float(w) / m)
+						var k := Vector3i((q / (passo * 0.5)).round())
+						if not visti.has(k):
+							visti[k] = true
+							out.append(q)
+	_punti_di[chiave] = out
+	return out
+
+
+func _sul_corpo(dettagli: bool) -> void:
+	var pop := Node3D.new()           # VistaInMano vuole un nodo nell'albero (per gli autoload)
+	pop.name = "ProvaSulCorpo"
+	root.add_child(pop)
+	var vista := VistaInMano.new(pop)
+	var corpi: Array[Personaggio] = []
+	for i in Personaggio.ASPETTI.size():
+		var p := Personaggio.new()
+		p.aspetto = Personaggio.ASPETTI[i]
+		p.position = Vector3(float(i % 8) * 3.0, 0.0, float(i / 8) * 3.0)
+		pop.add_child(p)
+		corpi.append(p)
+	await process_frame
+	var forme: Array[Forma] = []
+	for p in corpi:
+		forme.append(_forma(p))
+	var palmo := Personaggio.PRESA.length() * Personaggio.SCALA_PERSONE
+	var D := SimOggetti.dati()
+	var casi := 0
+	for ogg: String in D["allestimenti"]:
+		var def: Dictionary = D["allestimenti"][ogg]
+		var pose := {}
+		for pz: Dictionary in def.get("pezzi", []):
+			var dove := String(pz.get("dove", "corpo"))
+			if not pz.has("su") and POSE_PORTA.has(dove):
+				for ps: Array in POSE_PORTA[dove]:
+					pose[vista.posa(ogg, ps[0], ps[1])] = int(ps[1]) > 0
+		if pose.is_empty():
+			continue
+		# i casi peggiori: [quanto, aspetto, posa]
+		var testa := [INF, "", ""]
+		var busto := [INF, "", ""]
+		var mano := [-INF, "", ""]
+		for posa: String in pose:
+			for i in corpi.size():
+				corpi[i].imposta_animazione(posa)
+				vista.aggiorna(i, corpi[i], ogg, 128, "pt", posa, pose[posa], 0.0)
+			await create_timer(0.4).timeout
+			for campione in 2:
+				for i in corpi.size():
+					casi += 1
+					var p := corpi[i]
+					var f := forme[i]
+					var inv := p.global_transform.affine_inverse()
+					var a_testa := (inv * f.testa.global_transform).affine_inverse()
+					var a_spina := (inv * f.spina.global_transform).affine_inverse()
+					var v: Variant = vista._voci.get(i)
+					if v == null:
+						continue
+					for j in (v.nodi as Array).size():
+						var pz: Dictionary = def["pezzi"][j]
+						var n: Node3D = v.nodi[j]
+						if n == null or pz.has("su") or not POSE_PORTA.has(String(pz.get("dove", "corpo"))):
+							continue
+						var xf := inv * n.global_transform
+						var in_testa := a_testa * xf
+						var in_busto := a_spina * xf
+						var rt := INF
+						var rb := INF
+						for q in _punti(n, String(v.chiavi[j])):
+							rt = minf(rt, ((in_testa * q - f.centro_testa) / f.raggi_testa).length())
+							var c := in_busto * q
+							var fa := floori((c.y - f.busto_da) / f.fascia)
+							if fa >= 0 and fa < FASCE_BUSTO:
+								rb = minf(rb, ((Vector2(c.x, c.z) - f.centri_busto[fa]) / f.raggi_busto[fa]).length())
+						if rt < testa[0]:
+							testa = [rt, p.aspetto, posa]
+						if rb < busto[0]:
+							busto = [rb, p.aspetto, posa]
+					var prese: Array = (p.get("_mani") as Object).get("prese")
+					for k in 2:
+						if prese[k] != null:
+							var polso := inv * f.mani[k].global_position
+							var manca := polso.distance_to(prese[k]) - palmo
+							if manca > mano[0]:
+								mano = [manca, p.aspetto, posa]
+				await create_timer(0.15).timeout
+			for i in corpi.size():
+				vista.togli(i, corpi[i])
+		if dettagli:
+			print("   %-30s testa %s  busto %s  mani %s" % [ogg,
+				"-" if testa[0] == INF else "%.2f (%s, %s)" % testa,
+				"-" if busto[0] == INF else "%.2f (%s, %s)" % busto,
+				"-" if mano[0] == -INF else "%+.3f m (%s, %s)" % mano])
+		ok(testa[0] >= 1.0, "«%s» entra nella testa di %s (%s): %.2f del raggio" % [ogg, testa[1], testa[2], testa[0]])
+		ok(busto[0] >= 1.0, "«%s» entra nel busto di %s (%s): %.2f del raggio" % [ogg, busto[1], busto[2], busto[0]])
+		ok(mano[0] <= TOLLERANZA_MANO, "«%s»: a una mano di %s (%s) mancano %.3f m per arrivare alla presa" % [ogg, mano[1], mano[2], mano[0]])
+	print("   %d casi (allestimento, posa, aspetto, momento) controllati su %d aspetti" % [casi, corpi.size()])
+	vista = null
+	pop.queue_free()
 	await process_frame
