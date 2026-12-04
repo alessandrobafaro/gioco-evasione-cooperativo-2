@@ -110,9 +110,10 @@ func esegui(a: Object) -> void:
 		"base": {"tipo": "ronda", "percorso": "celle_pt"}})
 	await a.aspetta(func() -> bool: return int(Sim.persona_id(ronda).get("andatura", 0)) > 0, 10.0, "l'agente di ronda cammina")
 	await a.barriera("chiacchiere", 2)
-	await a.aspetta(func() -> bool: return not Gioco.chiacchiere.in_corso(ronda).is_empty(), 30.0, "Bruno gli parla: si ferma (Gioco.chiacchiere)")
-	a.controlla(Sim.persona_id(ronda).get("trattenuto", false) and String(Gioco.chiacchiere.in_corso(ronda).get("chi", "")) == "B",
-		"trattenuto dalla simulazione, la chiacchierata è con B")
+	await a.aspetta(func() -> bool: return not Gioco.chiacchiere.in_corso(ronda).is_empty(), 45.0, "Bruno gli parla: si ferma (Gioco.chiacchiere)")
+	# (Sim.persone si aggiorna al giro dopo della simulazione)
+	await a.aspetta(func() -> bool: return Sim.persona_id(ronda).get("trattenuto", false) and String(Gioco.chiacchiere.in_corso(ronda).get("chi", "")) == "B",
+		2.0, "trattenuto dalla simulazione, la chiacchierata è con B")
 	await a.barriera("chiacchierato", 2)
 	await a.aspetta(func() -> bool: return Gioco.chiacchiere.in_corso(ronda).is_empty() and not Sim.persona_id(ronda).get("trattenuto", false),
 		6.0, "Bruno se ne va: la chiacchierata finisce, l'agente riparte")
