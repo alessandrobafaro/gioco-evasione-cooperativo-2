@@ -17,11 +17,22 @@ extends Node
 ##                nello scivolo" (testo dell'azione), prendi: false (non si prende niente da qui) }
 ##                Il riferimento è il nodo del modello dell'arredo (davanti +Z, come nel .glb; se l'arredo è specchiato
 ##                la X si gira da sé), il nodo Porta, il modello dell'oggetto, o un punto del mondo (nel_mondo).
+##                Per gli oggetti di scena (Gioco.scena) anche: priorita (dell'interagibile "cont:<id>", 0),
+##                raccolta: true (quello che ci si mette sparisce: cestini, portavassoi, scaffali), privato: true con
+##                proprietari: [personaggi] (gli armadietti: chi non è proprietario fruga nella roba di un altro),
+##                dotazione: [tipi] (gli oggetti che ci sono dentro: nascono la prima volta che lo si apre, così non
+##                pesano sullo stato; finché non è «dotato» le parti del modello che fanno le veci si vedono tutte).
+##   serie:       nome → { nodo: nodo del modello in arredi.json, contenitore: {...} come sopra, mattina: tipo,
+##                proprietari: { etichetta dell'arredo: [personaggi] } }: un contenitore per ogni arredo con quel nodo
+##                (id = id dell'arredo), e con `mattina` un oggetto di quel tipo dentro ogni mattina (gli estintori
+##                nelle staffe).
 ##   mattina:     [{ id, tipo, posto }]: dove sta ogni oggetto all'inizio di ogni giornata.
+##   Un tipo con il blocco «scena» è un oggetto di scena (vedi src/gioco/scena.gd): ha un'origine (dove torna quando
+##   lo si rimette a posto: rimetti) ed entra solo nei contenitori che lo nominano in «accetta» (tipo o etichetta).
 ##
 ## STATO CONDIVISO (Rete.stato, lo scrive il server)
-##   "ogg/<id>"   { tipo, posto }   un oggetto del mondo (null: non c'è più)
-##   "cont/<id>"  { aperto }        un contenitore apribile
+##   "ogg/<id>"   { tipo, posto, origine? }   un oggetto del mondo (null: non c'è più); origine: un posto
+##   "cont/<id>"  { aperto, dotato?, da? }    un contenitore apribile (da: chi l'ha aperto)
 ##   "inv/<A-D>"  { mano: tipo|"", tasche: [tipi], id_mano: id|"", id_tasche: [id] }   (il contratto di gioco.gd + gli id)
 ##
 ## POSTI (dove sta un oggetto)
@@ -65,7 +76,13 @@ extends Node
 ##   func dai(da, a) -> String                            (quello che `da` ha in mano; la distanza la controlla interazioni)
 ##   func metti_dentro(personaggio, contenitore, id := "") -> String      func prendi_da(personaggio, contenitore, id) -> String
 ##   func posa_su_porta(personaggio, porta, id := "") -> String
-##   func apri_contenitore(id, si := true)                func sequestra(personaggio) -> Array (i tipi tolti)
+##   func apri_contenitore(id, si := true, chi := "")     func sequestra(personaggio) -> Array (i tipi tolti)
+##   func rimetti(id)          all'origine (senza origine, o con origine «nessuno», sparisce)
+##   func cambia_tipo(id, tipo)                            (la bottiglia bevuta diventa la bottiglia vuota)
+##   func crea_addosso(personaggio, tipo, origine := {}) -> String   un oggetto nuovo in mano (o in tasca)
+## Lettura degli oggetti di scena (tutti): origine(id), scena(id_o_tipo) -> Dictionary (il blocco «scena», {} se non
+##   lo è), dotato(cont), aperto_da(cont), privato(cont), proprio(personaggio, cont) -> bool,
+##   altrui(personaggio, id) -> bool (l'oggetto viene dalla roba privata di un altro).
 ##   func ripristina()                                    (com'era la mattina: lo fa da sé a ogni Gioco.giorno_iniziato)
 ## Le azioni dei giocatori passano da Gioco.interazioni: interagibili "ogg:<id>" (prendi), "cont:<id>" (apri, metti
 ## dentro, prendi), "gioc:<A-D>" (dai). G (lascia) e Q (oggetto_successivo) sono richieste "ogg/lascia" e "ogg/scorri".
@@ -85,8 +102,10 @@ var tipi: Dictionary = {}
 var contenitori: Dictionary = {}
 var mattina: Array = []
 
-var _oggetti: Dictionary = {}       # id → { tipo, posto }: la copia dello stato
+var _oggetti: Dictionary = {}       # id → { tipo, posto, origine }: la copia dello stato
 var _aperti: Dictionary = {}        # contenitore → bool
+var _dotati: Dictionary = {}        # contenitore → true: la dotazione è già nata
+var _aperto_da: Dictionary = {}     # contenitore → personaggio che l'ha aperto
 var _vista: Node3D
 var _n := 0                         # (server) ordine di arrivo in tasche e contenitori
 var _sporchi: Dictionary = {}       # (server) personaggi con l'inventario da riscrivere
@@ -130,6 +149,39 @@ func _leggi_catalogo() -> void:
 	tipi = d.get("tipi", {})
 	contenitori = d.get("contenitori", {})
 	mattina = d.get("mattina", [])
+	_espandi_serie(d.get("serie", {}))
+
+
+## Le serie del catalogo: un contenitore per ogni arredo con quel nodo (e il suo oggetto della mattina).
+func _espandi_serie(serie: Dictionary) -> void:
+	if serie.is_empty():
+		return
+	var arredi: Variant = JSON.parse_string(FileAccess.get_file_as_string("res://dati/arredi.json"))
+	if not arredi is Array:
+		return
+	for nome in serie:
+		if not serie[nome] is Dictionary:
+			continue          # le note
+		var s: Dictionary = serie[nome]
+		var proprietari: Dictionary = s.get("proprietari", {})
+		for v in arredi:
+			if String(v.get("nodo", "")) != String(s.get("nodo", "")):
+				continue
+			var id := String(v["id"])
+			var c: Dictionary = (s.get("contenitore", {}) as Dictionary).duplicate(true)
+			c["arredo"] = id
+			c["serie"] = nome
+			c["piano"] = String(v.get("piano", "pt"))
+			if c.get("privato", false):
+				var chi: Array = []
+				for e in v.get("etichette", []):
+					chi.append_array(proprietari.get(String(e), []))
+				c["proprietari"] = chi
+			contenitori[id] = c
+			if s.has("mattina"):
+				var t := String(s["mattina"])
+				var p := {"a": "dentro", "in": id}
+				mattina.append({"id": "%s_in_%s" % [t, id], "tipo": t, "posto": p, "origine": p})
 
 
 ## Quando tutti i sistemi ci sono: gli interagibili generici (prendere, contenitori, dare).
@@ -211,6 +263,39 @@ func ha_etichetta(id_o_tipo: String, etichetta: String) -> bool:
 
 func icona(id_o_tipo: String) -> String:
 	return String(_def(id_o_tipo).get("icona", ""))
+
+
+## Il blocco «scena» del tipo ({} se non è un oggetto di scena).
+func scena(id_o_tipo: String) -> Dictionary:
+	return _def(id_o_tipo).get("scena", {})
+
+
+## Dove torna l'oggetto quando lo si rimette a posto ({} se non ha un'origine).
+func origine(id: String) -> Dictionary:
+	return (_oggetti[id].get("origine", {}) as Dictionary).duplicate(true) if _oggetti.has(id) else {}
+
+
+func dotato(cont: String) -> bool:
+	return bool(_dotati.get(cont, false))
+
+
+func aperto_da(cont: String) -> String:
+	return String(_aperto_da.get(cont, "")) if aperto(cont) else ""
+
+
+func privato(cont: String) -> bool:
+	return bool(contenitore(cont).get("privato", false))
+
+
+## Il contenitore è roba del personaggio (o di nessuno in particolare).
+func proprio(personaggio: String, cont: String) -> bool:
+	return not privato(cont) or personaggio in contenitore(cont).get("proprietari", [])
+
+
+## L'oggetto viene dalla roba privata di qualcun altro (un armadietto non suo).
+func altrui(personaggio: String, id: String) -> bool:
+	var o := origine(id)
+	return o.get("a") == "dentro" and not proprio(personaggio, String(o.get("in", "")))
 
 
 ## { mano: id o "", tasche: [id] } (le tasche nell'ordine in cui ci sono entrati gli oggetti).
@@ -338,15 +423,17 @@ func accetta(cont: String, id: String) -> String:
 	if d.has("apribile") and not aperto(cont):
 		return "È chiuso."
 	var lista: Array = d.get("accetta", [])
-	if not lista.is_empty():
-		var t := tipo_di(id)
-		var va := t in lista or ("piccolo" in lista and not grande(id)) or ("grande" in lista and grande(id))
+	var t := tipo_di(id)
+	var di_scena := not scena(id).is_empty()
+	if not lista.is_empty() or di_scena:
+		# gli oggetti di scena entrano solo dove sono nominati (il tipo o un'etichetta), non in «piccolo» o «tutto»
+		var va := t in lista or (not di_scena and (("piccolo" in lista and not grande(id)) or ("grande" in lista and grande(id))))
 		for e in _def(id).get("etichette", []):
 			if e in lista:
 				va = true
 		if not va:
 			return "%s qui non ci va." % nome(id)
-	if contenuto(cont).size() >= int(d.get("capienza", 1)):
+	if not d.get("raccolta", false) and contenuto(cont).size() >= int(d.get("capienza", 1)):
 		return "È pieno."
 	return ""
 
@@ -355,8 +442,9 @@ func accetta(cont: String, id: String) -> String:
 # Server: oggetti
 # =====================================================================================================================
 
-## Crea un oggetto nel mondo e ne restituisce l'id (quello dato, o "<tipo>_<n>").
-func crea(tipo: String, posto_: Dictionary, id: String = "") -> String:
+## Crea un oggetto nel mondo e ne restituisce l'id (quello dato, o "<tipo>_<n>"). `origine`: dove torna quando lo
+## si rimette a posto (gli oggetti di scena; {} = da nessuna parte: rimesso a posto, sparisce).
+func crea(tipo: String, posto_: Dictionary, id: String = "", origine_: Dictionary = {}) -> String:
 	if not Gioco.sono_server():
 		push_error("Oggetti.crea: solo il server")
 		return ""
@@ -368,12 +456,59 @@ func crea(tipo: String, posto_: Dictionary, id: String = "") -> String:
 			k += 1
 		id = "%s_%d" % [tipo, k]
 	var p := _con_ordine(posto_)
-	_scrivi(id, tipo, p)
+	_scrivi(id, tipo, p, origine_)
 	_segna(p)
 	_aggiorna_inventari()
 	if p.get("a") == "dentro":
 		entrato.emit(id, String(p["in"]), "")
 	return id
+
+
+## Un oggetto nuovo di quel tipo addosso al personaggio (in mano, o in tasca come prendi): "" o il motivo.
+func crea_addosso(personaggio: String, tipo: String, origine_: Dictionary = {}) -> String:
+	if not Gioco.sono_server():
+		return "Solo il server."
+	var motivo := _spazio_per(personaggio, tipo)
+	if motivo != "":
+		return motivo
+	var id := crea(tipo, {"a": "nessuno"}, "", origine_)
+	_metti_addosso(personaggio, id, personaggio)
+	_aggiorna_inventari()
+	preso.emit(id, personaggio)
+	return ""
+
+
+## Rimette l'oggetto dov'era all'origine (la staffa, l'armadietto, il banco); senza origine sparisce.
+func rimetti(id: String) -> void:
+	if not Gioco.sono_server() or not _oggetti.has(id):
+		return
+	var o := origine(id)
+	if o.is_empty() or o.get("a", "nessuno") == "nessuno":
+		togli(id)
+		return
+	if o.get("a") == "dentro" and contenitore(String(o.get("in", ""))).get("raccolta", false):
+		togli(id)
+		return
+	if o.get("a") == "dentro" and posto(id).get("a") == "dentro" and posto(id).get("in", "") == o.get("in", ""):
+		return          # è già nel suo contenitore
+	if o.get("a") == "dentro":
+		# se al suo posto c'è un altro oggetto venuto da fuori (l'estintore di un'altra staffa), quello torna al suo
+		var c := String(o.get("in", ""))
+		for x in contenuto(c):
+			if contenuto(c).size() >= int(contenitore(c).get("capienza", 1)) and String(origine(x).get("in", "")) != c:
+				rimetti(x)
+	_sposta(id, o)
+	_aggiorna_inventari()
+
+
+## Lo stesso oggetto diventa un altro tipo, dove sta (la bottiglia bevuta, il vassoio mangiato).
+func cambia_tipo(id: String, tipo: String) -> void:
+	if not Gioco.sono_server() or not _oggetti.has(id):
+		return
+	var p := posto(id)
+	_scrivi(id, tipo, p, origine(id))
+	_segna(p)
+	_aggiorna_inventari()
 
 
 ## Toglie un oggetto dal mondo (la chiave sparisce dallo stato).
@@ -403,7 +538,7 @@ func _sposta(id: String, posto_: Dictionary, chi: String = "") -> void:
 		return
 	var prima := posto(id)
 	var dopo := _con_ordine(posto_)
-	_scrivi(id, tipo_di(id), dopo)
+	_scrivi(id, tipo_di(id), dopo, origine(id))
 	_segna(prima)
 	_segna(dopo)
 	var era_in := String(prima.get("in", "")) if prima.get("a") == "dentro" else ""
@@ -426,8 +561,11 @@ func _con_ordine(p: Dictionary) -> Dictionary:
 	return q
 
 
-func _scrivi(id: String, tipo: String, p: Dictionary) -> void:
-	Rete.imposta_stato("ogg/" + id, {"tipo": tipo, "posto": p})
+func _scrivi(id: String, tipo: String, p: Dictionary, origine_: Dictionary = {}) -> void:
+	var v := {"tipo": tipo, "posto": p}
+	if not origine_.is_empty():
+		v["origine"] = origine_
+	Rete.imposta_stato("ogg/" + id, v)
 
 
 func _segna(p: Dictionary) -> void:
@@ -561,6 +699,9 @@ func metti_dentro(personaggio: String, cont: String, id: String = "") -> String:
 	_sposta(id, {"a": "dentro", "in": cont}, personaggio)
 	_aggiorna_inventari()
 	var d := contenitore(cont)
+	if d.get("raccolta", false):
+		togli(id)          # nel cestino, sul portavassoi, nello scaffale: non si vede più e non si riprende
+		return ""
 	if d.has("porta") and Gioco.porte and not Gioco.porte.aperta(String(d["porta"])):
 		Gioco.porte.apri(String(d["porta"]), 1.2)       # lo sportello dello scivolo si apre e ricade
 	if d.has("uscita"):
@@ -634,10 +775,21 @@ func su_porta(porta: String) -> String:
 	return ""
 
 
-func apri_contenitore(cont: String, si: bool = true) -> void:
-	if not Gioco.sono_server() or not contenitore(cont).has("apribile"):
+func apri_contenitore(cont: String, si: bool = true, chi: String = "") -> void:
+	var d := contenitore(cont)
+	if not Gioco.sono_server() or not d.has("apribile"):
 		return
-	Rete.imposta_stato("cont/" + cont, {"aperto": si})
+	var v := {"aperto": si}
+	if d.has("dotazione"):
+		if si and not dotato(cont):
+			# la dotazione nasce la prima volta che lo si apre (dentro, con l'origine qui)
+			for t in d["dotazione"]:
+				crea(String(t), {"a": "dentro", "in": cont}, "", {"a": "dentro", "in": cont})
+		if si or dotato(cont):
+			v["dotato"] = true
+	if si and chi != "":
+		v["da"] = chi
+	Rete.imposta_stato("cont/" + cont, v)
 
 
 ## Toglie al personaggio gli oggetti rubati (mano e tasche): spariscono per la giornata. Restituisce i loro tipi.
@@ -664,7 +816,7 @@ func ripristina() -> void:
 		if not tenere.has(id):
 			Rete.imposta_stato("ogg/" + id, null)
 	for v in mattina:
-		_scrivi(String(v["id"]), String(v["tipo"]), _con_ordine(v["posto"]))
+		_scrivi(String(v["id"]), String(v["tipo"]), _con_ordine(v["posto"]), v.get("origine", {}))
 	for k in Rete.stato.keys():
 		if String(k).begins_with("cont/"):
 			Rete.imposta_stato(k, null)
@@ -687,6 +839,8 @@ func _su_stato(chiave: String, valore: Variant) -> void:
 		var prima := posto(id)
 		if valore is Dictionary:
 			_oggetti[id] = {"tipo": String(valore.get("tipo", "")), "posto": (valore.get("posto", {}) as Dictionary).duplicate(true)}
+			if valore.get("origine") is Dictionary:
+				_oggetti[id]["origine"] = (valore["origine"] as Dictionary).duplicate(true)
 		else:
 			_oggetti.erase(id)
 		var dopo := posto(id)
@@ -698,6 +852,8 @@ func _su_stato(chiave: String, valore: Variant) -> void:
 		var c := chiave.substr(5)
 		var si := valore is Dictionary and bool(valore.get("aperto", false))
 		_aperti[c] = si
+		_dotati[c] = valore is Dictionary and bool(valore.get("dotato", false))
+		_aperto_da[c] = String(valore.get("da", "")) if valore is Dictionary else ""
 		_vista.anima_contenitore(c, si)
 		contenitore_aperto.emit(c, si)
 
@@ -769,7 +925,7 @@ func operazioni_contenitore(chi: String, cont: String) -> Array:
 	var out := []
 	var apribile := d.has("apribile")
 	if apribile and not aperto(cont):
-		out.append({"testo": "Apri " + nome_contenitore(cont, true), "fai": func() -> void: apri_contenitore(cont, true)})
+		out.append({"testo": "Apri " + nome_contenitore(cont, true), "fai": func() -> void: apri_contenitore(cont, true, chi)})
 		return out
 	var m := in_mano(chi)
 	if m != "" and accetta(cont, m) == "":
@@ -815,10 +971,11 @@ func _registra_contenitore(cont: String) -> void:
 			"anim": "interagisci",
 		}
 	Gioco.interazioni.aggiungi("cont:" + cont, {
+		"priorita": float(d.get("priorita", 0.0)),
 		"nome": func() -> String: return nome_contenitore(cont),
 		"posizione": func() -> Vector3: return _vista.punto_contenitore(cont),
 		"evidenzia": func() -> Node3D: return _vista.evidenziabile(cont),
-		"visibile": func() -> bool: return _vista.riferimento(cont) != null and _vista.riferimento(cont).is_visible_in_tree(),
+		"visibile": func() -> bool: return _vista.visibile(cont),
 		"raggio": float(d.get("raggio", Regole.DISTANZA_INTERAZIONE + 0.3)),
 		"azioni": [azione.call(0), azione.call(1)],
 	})

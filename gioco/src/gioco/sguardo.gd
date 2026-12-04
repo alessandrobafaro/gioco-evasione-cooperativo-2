@@ -30,15 +30,24 @@ extends Node
 ##   dicono). Se ci arriva e per PERSO_SECONDI non lo vede più, il giocatore è scappato → allarme. Se in
 ##   RICHIAMO_MASSIMO_SECONDI l'agente non riesce nemmeno ad arrivare (strada sbarrata) lascia perdere. Chi è già fuori
 ##   sulla strada non si insegue. Durante un richiamo l'indicatore continua a contare solo le infrazioni da allarme.
+##   Gravità RIMPROVERO (le cose di tutti i giorni, Gioco.scena.infrazione: l'estintore in mano, il vassoio fuori dalla
+##   mensa, la cartaccia per terra, l'armadietto di un altro…): conta SOLO se a vedere è un agente (il personale e le
+##   telecamere non fanno niente), ed è la più leggera: ALLARME > RICHIAMO > RIMPROVERO, vince la più grave. Pieno:
+##   fase "rimprovero" e Gioco.scena.rimprovera(personaggio, agente, infrazione), che lo ferma, lo fa rimproverare e
+##   lo rimette nella sua cella con le cose che ha spostato al loro posto; alla fine fine_rimprovero(personaggio) e
+##   una tregua di Regole.TREGUA_RIMPROVERO_SECONDI (contano solo gli allarmi). Durante un richiamo, una
+##   perquisizione o un altro rimprovero non si viene rimproverati.
 ##   Perquisizioni (perquisizioni_attive, la via le accende alle 12:00 se manca la leva): gli agenti di ronda che vedono
 ##   un giocatore entro Regole.PERQUISIZIONE_METRI lo fermano e lo perquisiscono subito, anche se è al suo posto (non lo
 ##   riaccompagnano); lo stesso giocatore non viene riperquisito prima di CONTROLLO_RIPETUTO_SECONDI.
 ##
 ## INTERFACCIA (le funzioni che cambiano qualcosa: SOLO server)
-##   const ALLARME := "allarme", RICHIAMO := "richiamo"
+##   const ALLARME := "allarme", RICHIAMO := "richiamo", RIMPROVERO := "rimprovero"
 ##   signal indicatore_cambiato(personaggio: String, info: Dictionary)   su tutti (vedi indicatore)
 ##   indicatore(personaggio) -> Dictionary   { livello: 0–1, motivo: "Sei in un luogo vietato: …", gravita: "" |
-##       ALLARME | RICHIAMO, fase: "" | "richiamo" | "perquisizione", chi: "agente" | "personale" | "telecamera" | "" }
+##       ALLARME | RICHIAMO | RIMPROVERO, fase: "" | "richiamo" | "perquisizione" | "rimprovero",
+##       chi: "agente" | "personale" | "telecamera" | "" }
+##   fine_rimprovero(personaggio)            (Gioco.scena, a rimprovero finito: fase "" e tregua)
 ##   infrazione(personaggio) -> Dictionary   { gravita, motivo, racconto } o {} (che cosa non va, ora, visto o no)
 ##   segna(personaggio, motivo, gravita, secondi = 0.0)   «segnato» per `secondi` (0 = finché non si toglie)
 ##   togli_segno(personaggio, motivo = "")                 ("" = tutti i segni del personaggio)
@@ -60,6 +69,8 @@ signal indicatore_cambiato(personaggio: String, info: Dictionary)
 
 const ALLARME := "allarme"
 const RICHIAMO := "richiamo"
+const RIMPROVERO := "rimprovero"
+const GRAVITA := {ALLARME: 3, RICHIAMO: 2, RIMPROVERO: 1}
 const INTERVALLO := 0.1               # secondi fra un controllo e l'altro (dieci volte al secondo, non a ogni fotogramma)
 const SVUOTA_SECONDI := 2.4           # da pieno a vuoto senza nessuno che guarda
 const VICINO_METRI := 1.0             # così vicino ci si accorge di qualcuno anche fuori dal cono (ma non attraverso i muri)
@@ -220,13 +231,19 @@ func infrazione(personaggio: String) -> Dictionary:
 		var l: Dictionary = _luoghi[id]
 		if l["piano"] == piano and q.distance_to(Vector2(l["x"], l["y"])) <= float(l["raggio"]):
 			migliore = _peggiore(migliore, {"gravita": l["gravita"], "motivo": l["motivo"], "racconto": "%s: %s" % [personaggio, l["motivo"]]})
+	# le cose di tutti i giorni (la più leggera: solo gli agenti, solo se non c'è niente di peggio)
+	if Gioco.scena and Gioco.scena.has_method("infrazione"):
+		var sc: Dictionary = Gioco.scena.infrazione(personaggio)
+		if not sc.is_empty():
+			migliore = _peggiore(migliore, sc)
 	return migliore
 
 
+## La più grave delle due (ALLARME > RICHIAMO > RIMPROVERO); a parità la prima.
 static func _peggiore(a: Dictionary, b: Dictionary) -> Dictionary:
 	if a.is_empty():
 		return b
-	if b.get("gravita") == ALLARME and a.get("gravita") != ALLARME:
+	if int(GRAVITA.get(b.get("gravita", ""), 0)) > int(GRAVITA.get(a.get("gravita", ""), 0)):
 		return b
 	return a
 
@@ -341,14 +358,18 @@ func _controlla() -> void:
 		# durante un richiamo, o subito dopo, contano solo gli allarmi
 		if not inf.is_empty() and inf["gravita"] != ALLARME and (s["fase"] != "" or _t < s["tregua"]):
 			inf = {}
+		# il rimprovero lo fanno solo gli agenti: il personale e le telecamere, per le cose di tutti i giorni, niente
+		var chi_conta := visti
+		if not inf.is_empty() and inf["gravita"] == RIMPROVERO:
+			chi_conta = visti.filter(func(o: Dictionary) -> bool: return o["tipo"] == "agente")
 		if s["fase"] == "" and not b.is_empty() and perquisizioni_attive and _t >= s["tregua"]:
 			for o in visti:
 				if o["tipo"] == "agente" and o["ronda"] and _t - s["ultimo_controllo"] > CONTROLLO_RIPETUTO_SECONDI \
 						and b["q"].distance_to(Vector2(o["x"], o["y"])) <= Regole.PERQUISIZIONE_METRI:
 					_comincia_perquisizione(p, s, b, int(o["id"]), true, "Perquisizione di controllo")
 					break
-		if not inf.is_empty() and not visti.is_empty():
-			var o: Dictionary = _scegli(visti)
+		if not inf.is_empty() and not chi_conta.is_empty():
+			var o: Dictionary = _scegli(chi_conta)
 			s["livello"] = minf(1.0, s["livello"] + _passo / Regole.SECONDI_PER_ESSERE_NOTATI)
 			s["motivo"] = inf["motivo"]
 			s["gravita"] = inf["gravita"]
@@ -389,6 +410,15 @@ func _pieno(p: String, s: Dictionary, b: Dictionary, o: Dictionary, inf: Diction
 			Gioco.allarme_scattato.emit(motivo, p)
 		return
 	if s["fase"] != "":
+		return
+	if inf["gravita"] == RIMPROVERO:
+		if o["tipo"] != "agente" or _occupati().has(int(o["id"])) or Gioco.scena == null:
+			return
+		s["fase"] = "rimprovero"
+		s["agente"] = int(o["id"])
+		s["inizio"] = _t
+		s["motivo_richiamo"] = inf["motivo"]
+		Gioco.scena.rimprovera(p, int(o["id"]), inf)
 		return
 	# chi l'ha visto, se è un agente libero; se no (telecamera, personale, agente già impegnato) il più vicino
 	var agente := int(o["id"]) if o["tipo"] == "agente" and not _occupati().has(int(o["id"])) else _agente_vicino(b["piano"], b["q"])
@@ -452,6 +482,11 @@ func _ordina_inseguimento(_p: String, s: Dictionary) -> void:
 
 
 func _segui_richiamo(p: String, s: Dictionary, b: Dictionary, visti: Array) -> void:
+	if s["fase"] == "rimprovero":
+		# lo porta avanti Gioco.scena; se per qualche ragione non finisce, dopo un po' si chiude da sé
+		if _t - s["inizio"] > Regole.RIMPROVERO_SECONDI + Regole.DISSOLVENZA_SECONDI + 6.0:
+			fine_rimprovero(p)
+		return
 	var a: int = s["agente"]
 	var ag := Sim.persona_id(a)
 	if ag.is_empty():
@@ -551,6 +586,21 @@ func _finisci_richiamo(p: String, s: Dictionary, tregua: bool) -> void:
 	s["livello"] = 0.0
 	if tregua:
 		s["tregua"] = _t + TREGUA_SECONDI
+
+
+## Il rimprovero è finito (lo chiama Gioco.scena): niente fase, indicatore vuoto, e una tregua.
+func fine_rimprovero(personaggio: String) -> void:
+	var s: Dictionary = _stato.get(personaggio, {})
+	if s.is_empty() or s["fase"] != "rimprovero":
+		return
+	s["fase"] = ""
+	s["agente"] = -1
+	s["livello"] = 0.0
+	s["motivo"] = ""
+	s["gravita"] = ""
+	s["chi"] = ""
+	s["tregua"] = _t + Regole.TREGUA_RIMPROVERO_SECONDI
+	_pubblica(personaggio, s)
 
 
 func annulla_richiamo(personaggio: String) -> void:

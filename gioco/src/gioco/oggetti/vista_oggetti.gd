@@ -9,6 +9,7 @@ extends Node3D
 
 const DURATA_APERTURA := 0.5
 const K: float = preload("res://src/nucleo/mondo.gd").SCALA_ALTEZZE
+const Visibilita := preload("res://src/edificio/visibilita.gd")
 
 var sistema: Node                    # oggetti.gd
 
@@ -62,6 +63,17 @@ func _prepara(c: String) -> Dictionary:
 	if rif != null:
 		_preparati[c] = info
 	return info
+
+
+## Se il contenitore si vede. Per un arredo conta l'arredo, non il suo modello: il portavassoi della mensa nasconde il
+## modello e al suo posto mette il carrello vuoto con i vassoi (vista_scorte.gd).
+func visibile(c: String) -> bool:
+	var d: Dictionary = sistema.contenitore(c)
+	if d.has("arredo"):
+		var ar: Node3D = Gioco.arredi().trova(String(d["arredo"])) if Gioco.arredi() else null
+		return ar != null and ar.is_visible_in_tree()
+	var r := riferimento(c)
+	return r != null and r.is_visible_in_tree()
 
 
 ## Il nodo di riferimento di un contenitore: il modello dell'arredo, la porta, il modello dell'oggetto, un segnaposto.
@@ -176,6 +188,7 @@ func aggiorna(id: String, prima: Dictionary) -> void:
 			add_child(n)
 			n.global_transform = Transform3D(Basis(Vector3.UP, float(p.get("rot", 0.0))), p.get("pos", Vector3.ZERO) as Vector3)
 			_a_misura(n)
+			_strato(n)
 		"arredo":
 			var ar: Node3D = Gioco.arredi().trova(String(p.get("arredo", ""))) if Gioco.arredi() else null
 			if ar:
@@ -188,6 +201,7 @@ func aggiorna(id: String, prima: Dictionary) -> void:
 					q.x = -q.x
 				n.transform = Transform3D(Basis(Vector3.UP, deg_to_rad(float(p.get("rot", 0.0)))), q)
 				_a_misura(n)
+				_strato(n)
 		"porta":
 			var porta: Porta = Gioco.edificio().porta(String(p.get("porta", ""))) if Gioco.edificio() else null
 			if porta:
@@ -270,13 +284,16 @@ func _disponi(c: String) -> void:
 		var a: Array = posti[k % posti.size()] if not posti.is_empty() else [0, 0.5, 0]
 		n.position = _locale(c, Vector3(float(a[0]), float(a[1]) + 0.02 * int(k / maxi(posti.size(), 1)), float(a[2])))
 		_a_misura(n)
+		_strato(n)
 		k += 1
 	if rif:
+		# un contenitore con la dotazione non ancora nata (l'armadietto mai aperto) mostra le parti com'è il modello
+		var intatto: bool = d.has("dotazione") and not sistema.dotato(c)
 		for tipo in parti:
 			var parte := rif.find_child(String(parti[tipo]), true, false) as Node3D
 			if parte:
 				parte.set_meta("fa_le_veci", true)      # _libera la nasconde invece di toglierla
-				parte.visible = presenti.has(tipo)
+				parte.visible = presenti.has(tipo) or intatto
 				if presenti.has(tipo):
 					_nodi[presenti[tipo]] = parte
 
@@ -354,6 +371,21 @@ func _a_misura(n: Node3D) -> void:
 		s *= (x as Node3D).transform.basis.get_scale()
 		x = x.get_parent()
 	n.scale = Vector3(K / maxf(s.x, 0.001), K / maxf(s.y, 0.001), K / maxf(s.z, 0.001))
+
+
+## Lo strato di resa del piano dove sta l'oggetto posato (Visibilita.CONTENUTO), come gli arredi: così si disegna
+## solo se il suo piano si vede (un estintore del sotterraneo non galleggia sopra il piano terra tolto di vista).
+func _strato(n: Node3D) -> void:
+	var x: Node = n.get_parent()
+	while x != null and not x.has_meta("strato"):
+		x = x.get_parent()
+	var s := 0
+	if x != null:
+		s = int(x.get_meta("strato"))
+	elif n.is_inside_tree():
+		s = int(Visibilita.CONTENUTO.get(Visibilita.piano_di(n.global_position.y), 0))
+	if s != 0:
+		Visibilita.etichetta(n, s)
 
 
 func _segnaposto_modello() -> Node3D:

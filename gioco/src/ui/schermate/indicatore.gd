@@ -1,8 +1,8 @@
 extends Control
 ## L'indicatore dello sguardo, in alto a destra: un occhio e una barra. Vuoto: l'occhio è chiuso e tenue. Si riempie:
-## l'occhio si apre, giallo, e la barra cresce. Pieno: rosso (allarme) o arancio (richiamo), con il perché scritto
-## sotto («Sei in un luogo vietato: …», «Hai staccato il piede di porco dal pannello»). Durante un richiamo o una
-## perquisizione lo dice. Legge Gioco.sguardo.indicatore(personaggio) (lo stato "sguardo/<P>" che manda il server) del
+## l'occhio si apre, giallo, e la barra cresce. Pieno: rosso (allarme), arancio (richiamo) o ambra (rimprovero), con il
+## perché scritto sotto («Sei in un luogo vietato: …», «Hai staccato il piede di porco dal pannello»). Durante un
+## richiamo, una perquisizione o un rimprovero lo dice. Legge Gioco.sguardo.indicatore(personaggio) (lo stato "sguardo/<P>" che manda il server) del
 ## personaggio che controllo.
 
 const Tema := preload("res://src/ui/menu/tema_menu.gd")
@@ -10,6 +10,7 @@ const LARGHEZZA := 360.0
 const ALTEZZA_BASE := 92.0
 const MARGINE := 22.0
 const OCCHIO := 30.0                  # mezza larghezza dell'occhio
+const AMBRA := Color("e6b43c")        # il rimprovero: più leggero del richiamo
 
 var livello := 0.0                    # quello mostrato (va verso quello dello stato, morbido)
 var info: Dictionary = {}
@@ -46,8 +47,15 @@ func _pieno() -> bool:
 func _colore() -> Color:
 	if info.get("fase", "") == "perquisizione" or info.get("fase", "") == "richiamo":
 		return Color("f08a3c")
+	if info.get("fase", "") == "rimprovero":
+		return AMBRA
 	if _pieno():
-		return Tema.ROSSO.darkened(0.05) if info.get("gravita", "") == "allarme" else Color("f08a3c")
+		match info.get("gravita", ""):
+			"allarme":
+				return Tema.ROSSO.darkened(0.05)
+			"rimprovero":
+				return AMBRA
+		return Color("f08a3c")
 	if livello > 0.01:
 		return Tema.GIALLO
 	return Tema.TENUE.darkened(0.25)
@@ -106,6 +114,8 @@ func _titolo() -> String:
 			return "Un agente ti raggiunge"
 		"perquisizione":
 			return "Perquisizione"
+		"rimprovero":
+			return "Rimprovero"
 	if _pieno():
 		return "Allarme!" if info.get("gravita", "") == "allarme" else "Ti hanno visto!"
 	if livello > 0.01:
@@ -119,6 +129,8 @@ func _testo_sotto() -> String:
 		return "Resta fermo: ti stanno perquisendo."
 	if info.get("fase", "") == "richiamo":
 		return "Fermati e lasciati perquisire: corre più di te, e se scappi è allarme."
+	if info.get("fase", "") == "rimprovero":
+		return "Torni in cella; le cose che hai spostato tornano a posto."
 	if livello > 0.01 and m != "":
 		return m
 	return ""

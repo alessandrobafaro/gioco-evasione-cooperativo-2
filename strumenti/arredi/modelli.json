@@ -7159,6 +7159,127 @@
    "tri": 904
   }
  },
+ "I8-oggetti-di-scena": {
+  "I8_Bicchierino": {
+   "figli": [],
+   "max": [
+    0.045,
+    0.143,
+    0.044
+   ],
+   "mesh": 1,
+   "min": [
+    -0.045,
+    0.0,
+    -0.044
+   ],
+   "superfici": 2,
+   "trasformata_radice": false,
+   "tri": 230
+  },
+  "I8_BicchierinoVuoto": {
+   "figli": [],
+   "max": [
+    0.042,
+    0.08,
+    0.028
+   ],
+   "mesh": 1,
+   "min": [
+    -0.042,
+    0.0,
+    -0.028
+   ],
+   "superfici": 2,
+   "trasformata_radice": false,
+   "tri": 210
+  },
+  "I8_BottigliaVuota": {
+   "figli": [],
+   "max": [
+    0.034,
+    0.22,
+    0.022
+   ],
+   "mesh": 1,
+   "min": [
+    -0.034,
+    0.0,
+    -0.022
+   ],
+   "superfici": 3,
+   "trasformata_radice": false,
+   "tri": 230
+  },
+  "I8_Cartaccia": {
+   "figli": [],
+   "max": [
+    0.042,
+    0.063,
+    0.041
+   ],
+   "mesh": 1,
+   "min": [
+    -0.047,
+    0.006,
+    -0.046
+   ],
+   "superfici": 2,
+   "trasformata_radice": false,
+   "tri": 300
+  },
+  "I8_Foto": {
+   "figli": [],
+   "max": [
+    0.075,
+    0.006,
+    0.1
+   ],
+   "mesh": 1,
+   "min": [
+    -0.075,
+    0.0,
+    -0.1
+   ],
+   "superfici": 6,
+   "trasformata_radice": false,
+   "tri": 136
+  },
+  "I8_Merendina": {
+   "figli": [],
+   "max": [
+    0.088,
+    0.043,
+    0.033
+   ],
+   "mesh": 1,
+   "min": [
+    -0.088,
+    -0.001,
+    -0.031
+   ],
+   "superfici": 3,
+   "trasformata_radice": false,
+   "tri": 348
+  },
+  "I8_StaffaEstintore": {
+   "figli": [],
+   "max": [
+    0.1,
+    0.47,
+    0.253
+   ],
+   "mesh": 1,
+   "min": [
+    -0.1,
+    -0.03,
+    0.0
+   ],
+   "superfici": 2,
+   "trasformata_radice": false,
+   "tri": 1128
+  }
+ },
  "L1-chiave": {
   "L1_Chiave": {
    "figli": [],

@@ -307,10 +307,53 @@ all'autoload `Gioco` (`src/gioco/gioco.gd`), che è il perno: segnali comuni (`g
 | `porte` | `porte.gd`, `dati/porte.json` | permessi delle 127 porte (libera, chiusa, elettrica, con chiave, bloccata, fissa), fermaporta, corrente | `porta/<id>`, `porte` |
 | `movimenti` | `movimenti.gd` | scale a pioli, spostamenti guidati, agganci (portato, nel carrello), carrelli spinti | `mov/*` |
 | `via1` | `via1/via1.gd` | la via di fuga 1: i passi, i copioni dei PNG, gli indizi | `via1/*` |
+| `scena` | `scena.gd`, `dati/scena.json` (e il blocco `scena` dei tipi in `dati/oggetti.json`) | le cose di tutti i giorni (sedersi, stendersi, lavandini, tv, distributori, scaffali, l'oggetto in mano), le infrazioni leggere e il rimprovero (vedi sotto) | `scena/tv`, `scena/posa/<A-D>` |
 | interfaccia | `src/ui/hud.tscn`, `schermate.tscn`, `mappa.tscn`, `taccuino.tscn` | orologio e personaggi, inventario, azioni a tiro, minimappa, indicatore dello sguardo, schermate di fine giornata, mappa (`M`), taccuino (`J`) | — |
 
 Una chiave che manca dallo stato vale il suo valore della mattina (`giorno` assente = 1, `allarme` assente = "").
 Le persone della simulazione aprono da sole le porte davanti a cui camminano (solo a vista, su ogni computer).
+
+### `Gioco.scena` — le cose di tutti i giorni e il rimprovero
+
+Regole in `REGOLE.md` («Le cose di tutti i giorni», «Il rimprovero»); l'interfaccia in testa a `src/gioco/scena.gd`.
+
+- **Gli oggetti di scena** sono oggetti di `Gioco.oggetti` come gli altri (prendere, posare, dare, contenitori, stato
+  `ogg/<id>`), con in più il blocco `scena` del tipo (`lecito`, `dove`, `frase`, `usa`, `rifiuto`) e un'**origine**
+  (`ogg/<id>.origine`: la staffa, l'armadietto, il pavimento della lavanderia; senza origine — quelli dei distributori
+  e degli scaffali — tornare a posto vuol dire sparire). `oggetti.gd` ha anche le **serie** (`oggetti.json` → `serie`):
+  un contenitore per ogni arredo con un certo nodo — le staffe `I8_StaffaEstintore` (ognuna con il suo estintore ogni
+  mattina), gli armadietti `B2_Armadietto` (privati: quelli della C4 sono dei quattro personaggi, con la loro
+  dotazione), i cestini `I4_Cestino` (raccolte: ciò che entra sparisce, come nel carrello dei vassoi).
+- **Le cose che non sono contenitori** (sedili, letti, lavandini, gabinetti, docce, tv, distributori, scaffali, il
+  banco dei vassoi) sono un interagibile per tipo, `scena:<tipo>`, con la posizione `Callable(da)`: la voce più vicina
+  davanti a chi guarda (`_vicina`). L'oggetto in mano è `scena:se:<P>` (solo per quel giocatore, rifatto a ogni cambio
+  di inventario o di posa). Priorità basse (da −4 a −1): vincono quasi sempre gli interagibili della via.
+- **Sedersi e stendersi** usano `Gioco.movimenti.blocca(p, "seduto"|"sdraiato", pos, rot)` (il controllore del
+  personaggio lo tiene fermo, gli altri vedono posizione e animazione come sempre) e lo stato `scena/posa/<P>`
+  (dove, e da dove ci si è seduti: «Alzati» riporta lì). L'altezza del sedile e del materasso è
+  `Arredi.quota_appoggio`, la posa `Personaggio.alzata_per`.
+- **Le infrazioni**: `Gioco.sguardo` chiede `Gioco.scena.infrazione(p)` insieme alle sue; la gravità `rimprovero` è
+  la più leggera (allarme 3, richiamo 2, rimprovero 1) e la contano **solo gli agenti** (`tipo == "agente"`). A
+  indicatore pieno lo sguardo mette la fase `rimprovero` (l'agente è occupato) e chiama `Gioco.scena.rimprovera`;
+  finito, `Gioco.sguardo.fine_rimprovero(p)` azzera e dà la tregua (`Regole.TREGUA_RIMPROVERO_SECONDI`, che vale
+  anche per i richiami).
+- **Il rimprovero** (`rimprovera`, server): ferma l'agente con `Sim.trattieni(codice, verso, secondi)` /
+  `Sim.rilascia(codice)` se la simulazione li ha (li fa chi lavora alla simulazione), se no con un ordine della regia
+  (`Sim.ordina` con `guarda` e la posa `parla`, priorità 7); blocca il giocatore girato verso l'agente; manda gli
+  eventi `&"scena_fumetto"` (tutti: un `Label3D` sopra la testa dell'agente) e, dopo `Regole.RIMPROVERO_SECONDI`,
+  `&"scena_dissolvenza"` (solo il computer del rimproverato: un `CanvasLayer` nero); a metà della dissolvenza
+  `rimetti_a_posto(p)` e `Gioco.movimenti.libera(p, cella)` (il posto in `dati/scena.json` → `cella`). Un giorno nuovo
+  annulla i rimproveri a metà (`_gen`).
+- **Chi ha spostato che cosa**: il server segue i segnali di `Gioco.oggetti` (`preso`, `posato`, `entrato`, `uscito`,
+  `dato`) e si ricorda l'ultimo personaggio che ha spostato ogni oggetto di scena (`_mosso_da`); i rifiuti buttati per
+  terra con chi e quando (`_rifiuti`). Ogni mezzo secondo guarda gli oggetti fuori posto che un agente vede
+  (`fuori_posto(id)`): dopo `Regole.ABBANDONATO_SECONDI` tornano al loro posto.
+- **Le tv**: il modello `B15_TV` ha sullo schermo un paesaggio (accesa); davanti a quelle spente c'è una lastra scura
+  (una `BoxMesh` con un materiale non illuminato, uno solo per tutte). Lo stato è `scena/tv` (le accese).
+- **I modelli nuovi** sono in `I8-oggetti-di-scena.glb` (`asset/blender/i8_oggetti_di_scena.py`): la staffa
+  dell'estintore, la merendina, la cartaccia, il bicchierino pieno e vuoto, la bottiglietta vuota, la foto. L'estintore
+  (`I4_Estintore`), il cestino (`I4_Cestino`), i distributori, gli armadietti, i vassoi, la cesta, il mocio, il libro,
+  l'asciugamano e la bottiglia c'erano già.
 
 ## Prove
 
@@ -354,6 +397,9 @@ Le persone della simulazione aprono da sole le porte davanti a cui camminano (so
   `foto/viste_<nome>.txt`).
 - Gli oggetti in mano agli NPC: `test/oggetti_in_mano/prova_oggetti.gd`, `bash test/oggetti_in_mano/prova_oggetti_rete.sh`,
   le foto `foto_vetrina.tscn` e `foto_oggetti.tscn` (vedi la sezione).
+- Le cose di tutti i giorni e il rimprovero: `test/scena/prova_scena.tscn` (undici parti, `-- --solo 3,4` per farne
+  solo alcune), `bash test/scena/prova_scena_rete.sh` (in rete, con chi entra a partita iniziata), le foto
+  `strumenti/foto.sh res://test/scena/foto_scena.tscn` (`foto/scena_*.png`).
 - La documentazione delle classi di Godot 4.7 è in `/opt/godot/doc` (XML), se in questa macchina c'è.
 
 ## Lingua

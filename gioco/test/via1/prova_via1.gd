@@ -358,10 +358,23 @@ func _fase_indizi() -> void:
 	if cuoco.is_empty():
 		att.nota("nessun cuoco fermo da trovare adesso: salto il cuoco")
 	else:
-		var dc := deg_to_rad(float(cuoco["dir"]))
-		var qc := Vector2(float(cuoco["x"]), float(cuoco["y"])) + Vector2(cos(dc), sin(dc)) * 1.1
-		await att.metti("A", "pt", qc.x, qc.y, rad_to_deg(dc) + 180.0)
-		att.ok(await att.usa("via1:cuoco@", "Parla", 3.0), "A parla con il cuoco (%s, %s)" % [cuoco.get("nome", ""), Mondo.stanza("pt", qc.x, qc.y).get("id", "")])
+		# davanti al cuoco; se lì non si arriva (in dispensa sta girato verso gli scaffali, e davanti a lui c'è lo
+		# scaffale) di lato o da dietro, ogni volta da dove è adesso
+		var parlato := false
+		var dove := ""
+		for lato in [0.0, 90.0, -90.0, 180.0]:
+			var pc: Dictionary = Sim.persona(String(cuoco["codice"]))
+			if pc.is_empty() or not pc.get("visibile", false) or pc.get("piano") != "pt":
+				break
+			var dc := deg_to_rad(float(pc["dir"]) + lato)
+			var qc := Vector2(float(pc["x"]), float(pc["y"])) + Vector2(cos(dc), sin(dc)) * 1.1
+			dove = String(Mondo.stanza("pt", qc.x, qc.y).get("id", ""))
+			await att.metti("A", "pt", qc.x, qc.y, rad_to_deg(dc) + 180.0)
+			if await att.usa("via1:cuoco@", "Parla", 3.0, false):
+				parlato = true
+				break
+			att.nota("il cuoco non è a tiro da (%.1f, %.1f) in %s: provo da un altro lato" % [qc.x, qc.y, dove])
+		att.ok(parlato, "A parla con il cuoco (%s, %s)" % [cuoco.get("nome", ""), dove])
 		att.ok(t.e_scoperto("cuoco"), "taccuino: la frase del cuoco")
 	att.ok(via.fatto(11), "passo 11: il portiere è vegano, il pranzo è nel frigo")
 	await att.metti("A", "s", 9.0, 15.5, 90.0)

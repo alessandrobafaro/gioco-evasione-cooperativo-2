@@ -27,6 +27,8 @@ extends Node
 ##   dove, una di:  nodo: Node3D | arredo: id [+ parte: nome di una parte mobile] | porta: id | giocatore: "A".."D" |
 ##                  persona: id | persone: Callable(persona: Dictionary) -> bool (ogni persona della simulazione che…) |
 ##                  punto: Vector3 | segmento: [Vector3, Vector3] (il punto più vicino) | posizione: Callable() -> Vector3
+##                  (o Callable(da: Vector3) -> Vector3: riceve le mani di chi cerca; così un interagibile solo vale per
+##                  tanti arredi uguali, il più vicino: i sedili, i lavandini di Gioco.scena)
 ##   alza: float | Vector3       spostamento del punto rispetto al nodo (giocatori e persone: già all'altezza del petto)
 ##   nome: String | Callable     il titolo sopra le azioni
 ##   raggio: float               (Regole.DISTANZA_INTERAZIONE)
@@ -213,7 +215,7 @@ func _corpo_persona(pid: int) -> Node3D:
 func _punto(ia: Dictionary, pid: int, da: Vector3) -> Vector3:
 	var p := Vector3.INF
 	if ia.has("posizione"):
-		p = _valore(ia["posizione"], []) as Vector3
+		p = _valore(ia["posizione"], [da]) as Vector3
 	elif ia.has("segmento"):
 		var s: Array = ia["segmento"]
 		p = Geometry3D.get_closest_point_to_segment(da, s[0], s[1])

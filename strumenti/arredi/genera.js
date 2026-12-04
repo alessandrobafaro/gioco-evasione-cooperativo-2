@@ -268,6 +268,13 @@ for (const piano of ['pt', 'p1']) for (let i = 0; i < 8; i++) { cella(piano, i, 
   [[15.8, 16.6], [20, 20.8], [31.8, 32.6]].forEach(([x, cx], k) => dentro(`sala_comune_tavolo_${k + 1}`, 'B6-tavolo-sala-comune', null, P,
     T4(F(P, x, 5.6)), 90, { collisione: TAVOLO4(1.6, 0.8, 0.76, 0.4, 0.75), etichette: ['tavolo', 'sedia'] }));
   aMuro('sala_comune_bacheca_regolamento', 'I5-cartelli-via1', 'I5_Regolamento', P, 29.4, 4.5, 'n', 1.55, { etichette: ['bacheca', 'cartello', 'via1'] });
+  // i distributori dei detenuti e il cestino accanto: contro il muro sud, fra le porte delle celle C13 (pt:61) e C14
+  // (pt:62), fuori dalla corsa dei loro battenti (si aprono verso la sala, con il cardine a ovest); la simulazione ci
+  // gira attorno (fuori_pianta). Il televisore della sala sul muro nord, fra le porte delle celle C6 e C7.
+  dentro('sala_comune_distributore_snack', 'E8-spaccio-distributori', 'E8_DistributoreSnack', P, D(28.45, 7.5, 0.75, 0.6), 270, { retro: 'muro', etichette: ['distributore'] });
+  dentro('sala_comune_distributore_caffe', 'E8-spaccio-distributori', 'E8_DistributoreCaffe', P, D(29.25, 7.5, 0.75, 0.6), 270, { retro: 'muro', etichette: ['distributore'] });
+  dentro('cestino_sala_comune', 'I4-estintore-cartelli', 'I4_Cestino', P, D(30.08, 7.74, 0.36, 0.36), 270, { retro: 'muro', etichette: ['cestino'] });
+  aMuro('sala_comune_tv', 'B15-oggetti-cella', 'B15_TV', P, 33.1, 4.3, 'n', 1.9, { etichette: ['tv'] });
 
   // ---- docce: sei docce a muro, la panca, l'appendiabiti con gli asciugamani, tre lavabi con lo specchio
   for (let i = 0; i < 6; i++) {
@@ -708,7 +715,11 @@ for (const piano of ['pt', 'p1']) for (let i = 0; i < 8; i++) { cella(piano, i, 
 
 /* =================================================================== ELEMENTI CHE SI RIPETONO (serie I) */
 {
-  // estintore a terra contro il muro, con il cartello sopra
+  // estintore appeso al muro sulla sua staffa (I8), con il cartello sopra. La staffa è l'arredo; l'estintore è un oggetto
+  // del gioco (gioco/dati/oggetti.json, serie «staffe_estintore»: uno per staffa ogni mattina), che si può staccare.
+  // La staffa ha l'origine sul muro alla quota del fondo dell'estintore: ALZA_STAFFA (vero, × K in gioco) mette la
+  // maniglia all'altezza del petto di una persona del gioco (Giocatore.PETTO, 0,94 m).
+  const ALZA_STAFFA = 0.52;
   const estintori = [
     ['pt', 'corr_b_1', 11.0, 21.0, 'o'], ['pt', 'corr_b_2', 12.6, 31.0, 'e'], ['pt', 'corr_c_1', 42.9, 21.5, 'e'], ['pt', 'corr_c_2', 41.5, 29.5, 'o'],
     ['pt', 'corr_d_1', 20.5, 34.5, 'n'], ['pt', 'corr_d_2', 35.5, 34.5, 'n'], ['pt', 'nodo_ovest', 12.6, 9.6, 'e'], ['pt', 'nodo_est', 42.9, 9.6, 'e'],
@@ -718,7 +729,7 @@ for (const piano of ['pt', 'p1']) for (let i = 0; i < 8; i++) { cella(piano, i, 
     ['s', 'lavanderia', 10.2, 19.0, 'e'],
   ];
   for (const [piano, nome, x, y, verso] of estintori) {
-    controMuro(`estintore_${nome}`, 'I4-estintore-cartelli', 'I4_Estintore', piano, x, y, verso, { collisione: 'nessuna', etichette: ['estintore', 'raccoglibile'] });
+    aMuro(`staffa_estintore_${nome}`, 'I8-oggetti-di-scena', 'I8_StaffaEstintore', piano, x, y, verso, ALZA_STAFFA, { etichette: ['estintore', 'staffa'] });
     aMuro(`cartello_estintore_${nome}`, 'I4-estintore-cartelli', 'I4_CartelloEstintore', piano, x, y, verso, 1.45, { etichette: ['cartello'] });
   }
   const divieti = [['pt', 'cucina', 0.6, 27.0, 'o'], ['pt', 'dispensa', 5.0, 30.6, 'n'], ['s', 'deposito', 0.6, 34.0 - 0.6, 'o'], ['s', 'centrale', 9.0, 5.0, 's'],
@@ -727,7 +738,8 @@ for (const piano of ['pt', 'p1']) for (let i = 0; i < 8; i++) { cella(piano, i, 
   const uscite = [['pt', 'atrio_portone', 50.0, 43.5, 's', 2.4], ['p1', 'corr_d1_uscita', 13.6, 35.2, 'o', 2.35], ['pt', 'baia_serranda', 6.8, 43.5, 's', 2.4], ['p1', 's3', 49.0, 35.2, 'e', 2.35]];
   for (const [piano, nome, x, y, verso, z] of uscite) aMuro(`cartello_uscita_${nome}`, 'I4-estintore-cartelli', 'I4_CartelloUscita', piano, x, y, verso, z, { etichette: ['cartello'] });
   const cestini = [['p1', 'uffici_1', 38.6, 43.4, 's'], ['p1', 'uffici_2', 46.6, 37.0, 'n'], ['p1', 'segreteria', 30.4, 41.0, 'o'], ['p1', 'direttore', 29.6, 41.6, 'e'],
-    ['p1', 'ristoro', 44.0, 26.6, 'o'], ['pt', 'mensa', 9.9, 12.6, 'n'], ['pt', 'visite', 40.6, 37.3, 'e'], ['pt', 'atrio', 52.9, 39.1, 'n'], ['pt', 'matricola', 43.8, 29.6, 'o']];
+    ['p1', 'ristoro', 44.0, 27.3, 'o'], ['pt', 'mensa', 9.9, 12.6, 'n'], ['pt', 'visite', 40.6, 37.45, 'e'], ['pt', 'atrio', 52.9, 39.1, 'n'], ['pt', 'matricola', 43.8, 29.6, 'o']];
+  // (i cestini della sala ristoro e della sala visite stanno accanto ai distributori)
   for (const [piano, nome, x, y, verso] of cestini) controMuro(`cestino_${nome}`, 'I4-estintore-cartelli', 'I4_Cestino', piano, x, y, verso, { etichette: ['cestino'] });
 
   // lettori di badge accanto alle porte blindate: dal lato della maniglia, sulla faccia da cui la porta si spinge

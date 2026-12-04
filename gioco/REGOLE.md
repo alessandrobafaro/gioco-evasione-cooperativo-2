@@ -56,6 +56,9 @@ continuo e si svuota quando lo sguardo cessa). Quando è pieno:
 - in un luogo **fuori posto**, o mentre si stacca il piede di porco dal pannello dell'officina → **richiamo**:
   l'agente raggiunge il giocatore, lo perquisisce, sequestra gli oggetti rubati e lo riaccompagna in sala comune.
   Il personale non insegue: chiama un agente.
+- facendo una cosa **non consentita** di tutti i giorni (l'estintore in mano, una cartaccia per terra, il vassoio
+  fuori dalla mensa…), e solo se a vedere è un **agente** → **rimprovero** (vedi «Il rimprovero»). Vale meno del
+  richiamo e dell'allarme: se il giocatore è anche in un luogo fuori posto o vietato, conta quello.
 
 Avere in mano un oggetto rubato, da solo, **non** è un'infrazione (nella via D risale il corridoio dell'Ala B con la
 leva in mano, A e B la portano in fondo al corridoio sotto la telecamera): gli oggetti si scoprono solo con una
@@ -80,6 +83,76 @@ ogni giocatore che vedono entro 3 m. Gli oggetti rubati sequestrati sono persi p
 - Un oggetto si può **dare** a un compagno vicino (anche attraverso le sbarre), **posare**, **mettere dentro** a un
   contenitore (essiccatoio, borsa, carrello, frigorifero), **lanciare nello scivolo**.
 - Oggetti rubati (li sequestrano): piede di porco, chiavi del tecnico, lassativo.
+
+## Le cose di tutti i giorni
+
+Oltre agli oggetti della via, nel carcere ci sono le cose di tutti i giorni (`src/gioco/scena.gd`, `dati/scena.json`,
+gli oggetti con il blocco `scena` in `dati/oggetti.json`). Tutto quello che succede si vede su tutti i computer e chi
+entra a partita iniziata lo trova così. Le azioni con una durata si fanno fermi (si può smettere lasciando il tasto).
+
+| Dove | Che cosa (tasto) | Che cosa succede |
+|---|---|---|
+| 21 **estintori** appesi al muro, all'altezza del petto, con il cartello: corridoi, nodi, mensa, cucina, officina, atrio, lavanderia, centrale, generatore… | `E` Prendi l'estintore; con l'estintore in mano `E` Riappendi alla staffa | la staffa resta al muro, vuota. **Tenerlo in mano è sempre un'infrazione** |
+| **distributori** (sala comune, sala visite, sala ristoro degli agenti) | `E` Usa il distributore → si sceglie: bottiglia d'acqua, merendina, caffè | lo si ha in mano (non con le mani occupate e le tasche piene) |
+| con in mano bottiglia, merendina, caffè | `E` Bevi / Mangia la merendina / Bevi il caffè (1,2–1,5 s) | resta la bottiglia vuota, la cartaccia, il bicchierino: **rifiuti** |
+| **cestini** accanto a ogni gruppo di distributori (e in mensa, atrio, sala visite, uffici) | `E` Butta … nel cestino | il rifiuto sparisce. Posato per terra (`G`) è un'infrazione |
+| **armadietti** delle celle (quelli della C4 sono di A, B, C, D) | `E` Apri; aperto `E` Prendi qualcosa / Metti … nell'armadietto, `F` Chiudi (a mani vuote) | dentro: asciugamano, bottiglia d'acqua, foto di casa. Quello di un altro si apre lo stesso: è **frugare** |
+| con in mano la foto | `E` Guarda la foto | si legge il retro |
+| **scaffali degli asciugamani** (docce, biancheria, lavanderia) e **dei libri** (biblioteca) | `E` Prendi un asciugamano / un libro; `F` Rimetti … sullo scaffale | con il libro in mano `E` Leggi (un passo del libro) |
+| **banco della distribuzione** in mensa, solo ai pasti (colazione, pranzo, cena) | `E` Prendi il vassoio | il vassoio della colazione o del pranzo |
+| **sedie, sgabelli, panche** (gli arredi con l'etichetta «sedia»: tavoli della mensa e della sala comune, celle, biblioteca, sala visite, officina, docce…) | `E` Siediti (girati verso il tavolo); seduti `E`/`F` Alzati | seduti con il vassoio: `E` Mangia / Fai colazione (2,5 s) → vassoio sporco |
+| **carrello dei vassoi** in mensa | `E` Rimetti il vassoio sul carrello | il vassoio sparisce |
+| **letto di sotto** di ogni cella | `E` Stenditi sul letto (a mani vuote); `E` Alzati | sul letto di un'altra cella è un'infrazione |
+| **lavandini**, **gabinetti**, **docce** | `E` Lavati le mani, `F` Bevi un sorso d'acqua; Usa il gabinetto; Fatti la doccia (1–3 s) | un messaggio |
+| **televisori** (sala comune, cella C4, sala ristoro) | `E` Accendi / Spegni la tv | lo schermo si accende per tutti |
+| **mocio** sul carrello delle pulizie | `E` Prendi; in mano `E` Passa il mocio (2 s); `E` sul carrello lo rimette | il pavimento luccica |
+| **ceste del bucato** in lavanderia | `E` Prendi, `G` posa | restano in lavanderia |
+
+Dove può stare ogni cosa (`dati/scena.json` → `zone`):
+
+| Oggetto | Dove |
+|---|---|
+| estintore | da nessuna parte: in mano è sempre un'infrazione |
+| vassoi (colazione, pranzo, sporco) | in mensa |
+| cesta del bucato | in lavanderia (lavanderia, corridoio di servizio, arrivo dello scivolo, disimpegno, deposito) |
+| mocio | dove si fanno le pulizie: corridoi, nodi, sala comune, mensa, docce, biancheria, biblioteca, spaccio, posta, ballatoi… |
+| asciugamano | celle, sala comune, docce, biancheria, nodo ovest, ballatoi, e in lavanderia |
+| libro | biblioteca, celle, sala comune, corridoi B, C, D, nodi, cortile, ballatoi |
+| bottiglie, merendine, caffè, rifiuti in mano, la propria foto | ovunque |
+
+Sono **infrazioni** (le vede solo un agente; il personale e le telecamere no; le tasche non si vedono):
+
+- avere in mano l'estintore;
+- avere in mano un oggetto fuori dalla sua zona (il vassoio fuori dalla mensa, la cesta fuori dalla lavanderia…);
+- avere in mano la roba di un altro (la foto presa dall'armadietto di un'altra cella);
+- buttare un rifiuto per terra: per 10 secondi, finché si resta entro 3 m;
+- frugare: stare entro 1,8 m dall'armadietto di un altro che si è aperto;
+- stare sdraiati sul letto di un'altra cella.
+
+Un oggetto di tutti i giorni lasciato fuori posto (un rifiuto per terra, la cesta in corridoio, il vassoio in sala
+comune), quando un agente lo vede per 1,2 secondi, torna al suo posto («E questo cosa ci fa qui? Al suo posto.»).
+Il giorno dopo tutto torna com'era la mattina.
+
+## Il rimprovero
+
+Quando l'indicatore si riempie per un'infrazione di tutti i giorni (in ambra, «Rimprovero»):
+
+1. l'agente si ferma, si gira verso il giocatore e sopra di lui compare un fumetto con quello che dice («Ehi!
+   L'estintore non è un giocattolo! In cella, subito!»); lo stesso arriva come messaggio;
+2. il giocatore resta fermo per **2 secondi**;
+3. il suo schermo si oscura (**0,8 secondi**) e, a metà, il giocatore è **nella sua cella** (la C4), senza camminare;
+4. nello stesso momento **gli oggetti di tutti i giorni che ha spostato tornano al loro posto**: quelli che ha in mano o
+   in tasca e quelli che ha lasciato in giro (l'estintore sulla staffa, la cesta in lavanderia, la foto nell'armadietto
+   di chi è; i rifiuti, i vassoi, le bottiglie spariscono), e l'armadietto che aveva aperto si richiude. Gli oggetti
+   della via **non** si toccano (il rimprovero non è una perquisizione);
+5. poi **10 secondi di tregua**: niente rimproveri e niente richiami (gli allarmi sì).
+
+Durante un richiamo o un allarme non ci sono rimproveri. Gli altri giocatori leggono «B è stato rimproverato da … ed è
+tornato in cella.». Una perquisizione rimette al suo posto anche l'estintore e la roba degli altri.
+
+I numeri sono in `src/gioco/regole.gd`: `RIMPROVERO_SECONDI` 2, `DISSOLVENZA_SECONDI` 0,8, `TREGUA_RIMPROVERO_SECONDI`
+10, `RIFIUTO_SECONDI` 10, `RIFIUTO_METRI` 3, `FRUGARE_METRI` 1,8, `ABBANDONATO_SECONDI` 1,2. Le frasi degli agenti, le
+zone e la cella dove si torna sono in `dati/scena.json`.
 
 ## Porte
 
