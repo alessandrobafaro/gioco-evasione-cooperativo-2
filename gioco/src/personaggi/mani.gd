@@ -8,6 +8,11 @@ extends SkeletonModifier3D
 ## 1 / scala_mondo() in orizzontale e per SCALA_ALTEZZE / scala_mondo() in altezza; le braccia si piegano di conseguenza (cinematica inversa a due ossa, spalla–gomito–polso, con il gomito nel piano dove
 ## l'animazione lo teneva). La mano resta girata come sull'avambraccio; quello che c'è in mano la segue.
 ## Lo accende Personaggio nelle pose di POSE; si accende e si spegne in SFUMATURA secondi (influence).
+##
+## Prese: chi dà un oggetto in mano a un NPC (src/sim/vista_in_mano.gd, con Personaggio.imposta_prese) può dire dove
+## vanno le mani, una o tutte e due: il centro del pugno va lì e il polso resta un palmo indietro, verso la spalla. Le
+## prese sono nel riferimento del nodo Personaggio (metri del mondo), così seguono il corpo senza ritardo; valgono in
+## qualunque posa e, per quel braccio, al posto di quello che fa la posa.
 
 const POSE: Array[String] = ["lavora_in_piedi", "spingi", "spingi_fermo"]
 const BRACCIA := [["RightUpperArm", "RightLowerArm", "RightHand"], ["LeftUpperArm", "LeftLowerArm", "LeftHand"]]
@@ -19,9 +24,16 @@ var fattore := 1.0
 var fattore_alto := 1.0
 ## Se la posa che suona adesso ne ha bisogno.
 var voluto := false
+## Dove vanno le mani, nel riferimento di `corpo`: [destra, sinistra], ognuna Vector3 o null (vedi sopra).
+var prese: Array = [null, null]
+## Il Personaggio (per passare dal suo riferimento a quello dello scheletro).
+var corpo: Node3D = null
+## Dal polso al centro del pugno, nelle misure dello scheletro (Personaggio lo mette per la statura dell'aspetto).
+var palmo := 0.075
 
 var _ossa: Array = []          # [[spalla, gomito, polso], ...] (indici nello scheletro)
 var _scheletro: Skeleton3D = null
+var _ultime: Array = [null, null]   # le ultime prese, per sfumare quando le si toglie
 
 
 func _init() -> void:
@@ -33,15 +45,31 @@ func _init() -> void:
 ## La posa `nome` (un'animazione di Personaggio) comincia: si accende se serve.
 func per_posa(nome: String) -> void:
 	voluto = nome in POSE and (absf(fattore - 1.0) > 0.01 or absf(fattore_alto - 1.0) > 0.01)
-	if voluto:
+	if voluto or _con_prese():
 		active = true
+
+
+## Le prese delle due mani (null = dove le mette la posa).
+func imposta_prese(destra: Variant, sinistra: Variant) -> void:
+	prese = [destra, sinistra]
+	for i in 2:
+		if prese[i] != null:
+			_ultime[i] = prese[i]
+	if _con_prese():
+		active = true
+
+
+func _con_prese() -> bool:
+	return prese[0] != null or prese[1] != null
 
 
 func _process_modification_with_delta(delta: float) -> void:
 	var passo := delta / SFUMATURA
-	influence = minf(1.0, influence + passo) if voluto else maxf(0.0, influence - passo)
-	if influence <= 0.0 and not voluto:
+	var serve := voluto or _con_prese()
+	influence = minf(1.0, influence + passo) if serve else maxf(0.0, influence - passo)
+	if influence <= 0.0 and not serve:
 		active = false
+		_ultime = [null, null]
 		return
 	var sk := get_skeleton()
 	if sk == null:
@@ -53,9 +81,20 @@ func _process_modification_with_delta(delta: float) -> void:
 			var i := [sk.find_bone(b[0]), sk.find_bone(b[1]), sk.find_bone(b[2])]
 			if not -1 in i:
 				_ossa.append(i)
-	for o in _ossa:
-		var polso := sk.get_bone_global_pose(o[2]).origin
-		_piega(sk, o[0], o[1], o[2], Vector3(polso.x * fattore, polso.y * fattore_alto, polso.z * fattore))
+	# dal riferimento del corpo a quello dello scheletro (prese e ultime prese, mentre si spegne)
+	var dal_corpo := Transform3D.IDENTITY
+	if corpo and (_ultime[0] != null or _ultime[1] != null):
+		dal_corpo = sk.global_transform.affine_inverse() * corpo.global_transform
+	for i in _ossa.size():
+		var o: Array = _ossa[i]
+		var presa: Variant = prese[i] if i < 2 and prese[i] != null else (_ultime[i] if i < 2 and not voluto and not _con_prese() else null)
+		if presa != null and corpo:
+			var meta: Vector3 = dal_corpo * (presa as Vector3)
+			var spalla := sk.get_bone_global_pose(o[0]).origin
+			_piega(sk, o[0], o[1], o[2], meta + (spalla - meta).normalized() * palmo)
+		elif voluto:
+			var polso := sk.get_bone_global_pose(o[2]).origin
+			_piega(sk, o[0], o[1], o[2], Vector3(polso.x * fattore, polso.y * fattore_alto, polso.z * fattore))
 
 
 ## Cinematica inversa a due ossa: ruota spalla e gomito (archi più corti, senza torcere) perché il polso vada in

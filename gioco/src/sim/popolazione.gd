@@ -19,8 +19,13 @@ extends Node3D
 ## piano, come la posa.
 ## Chi lavora in piedi dove c'è uno sgabello alto (i banchi dell'officina: in pianta gli sgabelli stanno proprio nei
 ## posti di lavoro) ci lavora seduto sopra («scrivi_seduto»): in piedi lo sgabello gli passerebbe attraverso.
+## Quello che le persone hanno in mano o davanti (vassoi, casse, mocio…: oggetto e oggetto_stato di Sim.persone) lo
+## mette VistaInMano (vista_in_mano.gd), che può anche cambiare la posa (chi mangia, chi passa il mocio); le scorte che
+## si vedono in mensa e in cucina le mette VistaScorte (vista_scorte.gd), un figlio di questo nodo.
 
 const Visibilita := preload("res://src/edificio/visibilita.gd")
+const VistaInMano := preload("res://src/sim/vista_in_mano.gd")
+const VistaScorte := preload("res://src/sim/vista_scorte.gd")
 const RITARDO_SERVER := 0.15
 const RITARDO_CLIENT := 0.25
 const STORIA := 30            # campioni per persona (3 s a 10 al secondo)
@@ -54,6 +59,8 @@ var _arredi: Node = null
 var _alzate := {}             # id → [spostamento attuale, chiave della posa e del punto, spostamento voluto]
 var _quote := {}              # "posa|piano|x|y" → quota dell'appoggio (o NAN), già cercata
 var _letti := {}              # "piano|x|y" (cm) → { sopra: bool, punto: Vector2 dove sdraiarsi } (letti delle celle)
+var in_mano: VistaInMano       # quello che hanno in mano (vista_in_mano.gd)
+var scorte: Node3D             # le scorte che si vedono (vista_scorte.gd)
 
 
 func _ready() -> void:
@@ -62,6 +69,10 @@ func _ready() -> void:
 	_mondo = get_node("/root/Mondo")
 	_sim.aggiornato.connect(_su_aggiornato)
 	_sim.anagrafe_cambiata.connect(_ricostruisci)
+	in_mano = VistaInMano.new(self)
+	scorte = VistaScorte.new()
+	scorte.prepara(_sim, _mondo, in_mano)
+	add_child(scorte)
 	for c in _mondo.routine.get("celle", []):
 		_aggiungi_letti(String(c["piano"]), c.get("letti", []))
 	_ricostruisci()
@@ -98,6 +109,7 @@ func _ricostruisci() -> void:
 		_storia[id] = []
 	for id in _corpi.keys():
 		if not visti.has(id):
+			in_mano.togli(id, _corpi[id])
 			_corpi[id].queue_free()
 			_corpi.erase(id)
 			_storia.erase(id)
@@ -123,10 +135,12 @@ func _su_aggiornato() -> void:
 			s.append(_campione(t, p))
 			if s.size() > STORIA:
 				s.pop_front()
+	scorte.aggiorna()
 
 
 static func _campione(t: float, p: Dictionary) -> Array:
-	return [t, p["piano"], p["x"], p["y"], p["dir"], p["andatura"], p["posa"], p["visibile"], p.get("collegamento", ""), p.get("progresso", 0.0), p.get("piano_da", ""), p.get("piano_a", "")]
+	return [t, p["piano"], p["x"], p["y"], p["dir"], p["andatura"], p["posa"], p["visibile"], p.get("collegamento", ""), p.get("progresso", 0.0), p.get("piano_da", ""), p.get("piano_a", ""),
+		p.get("oggetto", ""), p.get("oggetto_stato", 0)]
 
 
 ## Mette subito tutti all'ultimo stato (dopo un salto di tempo, o per le fotografie).
@@ -181,6 +195,8 @@ func _disegna(t: float, dt: float) -> void:
 		var posa: String = a[6] if u < 0.5 else b[6]
 		var andatura: int = a[5] if u < 0.5 else b[5]
 		var piano: String = a[1] if u < 0.5 else b[1]
+		var oggetto: String = a[12] if u < 0.5 else b[12]
+		posa = in_mano.posa(oggetto, posa, andatura)
 		if posa == "lavora_in_piedi":
 			var q := _quota_appoggio("seduto", piano, c.position.x, c.position.z)
 			if q >= SGABELLO_ALTO and q <= SEDILE_MASSIMO:
@@ -188,6 +204,7 @@ func _disegna(t: float, dt: float) -> void:
 		if c.has_method("imposta_animazione") and (c.get("animazione") != posa):
 			c.imposta_animazione(posa, 1.0 if andatura < 2 else 1.3)
 		c.position += _spostamento(id, c, posa, piano, dt if prima_vis else -1.0)
+		in_mano.aggiorna(id, c, oggetto, int(a[13] if u < 0.5 else b[13]), piano, posa, andatura > 0, dt if prima_vis else -1.0)
 
 
 ## Di quanto è spostato il corpo `c` nella posa `posa`: in su fino al sedile o al materasso che c'è sotto di lui (e,

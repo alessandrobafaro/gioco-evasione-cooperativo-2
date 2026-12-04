@@ -1,0 +1,226 @@
+{
+  "_nota": [
+    "Gli oggetti in mano agli NPC (ARCHITETTURA.md, «Gli oggetti in mano agli NPC»). Solo grafica: la simulazione non li vede.",
+    "allestimenti: che cosa si vede addosso (o davanti) a una persona. Il server sceglie l'allestimento (src/sim/oggetti_in_mano.gd)",
+    "e lo manda nell'istantanea come indice nell'elenco ordinato delle chiavi, con uno stato 0-255 (quanto è andato avanti il passo:",
+    "il pasto mangiato, il pezzo lavorato); server e client lo disegnano uguale (src/sim/vista_in_mano.gd).",
+    "pezzi: nodo del modello (modello: predefinito), livelli: i nodi da mostrare in ordine per stato (0-255 diviso in parti uguali;",
+    "\"\" = niente). dove: braccia (davanti al petto, le due mani sui fianchi dell'oggetto), mano (in mano(): pos e rot nel riferimento",
+    "della presa, misure del modello), corpo (attaccato al corpo: pos [lato, alto, avanti] in metri del corpo di riferimento alto 1,75,",
+    "rot in gradi, mani: dove vanno le prese delle due mani, in coordinate dell'oggetto), spinta (come corpo ma a terra: pos [lato, avanti]),",
+    "su: l'indice di un altro pezzo su cui sta (pos e rot nelle misure di quel pezzo: le casse sul carrello),",
+    "appoggio (sul piano davanti: pos [lato, avanti]; la quota si cerca sugli arredi fra quota[0] e quota[1] metri sopra il pavimento,",
+    "se no alto; terra: a terra). giro: gradi attorno alla verticale (0 = il davanti dell'oggetto verso chi lo tiene).",
+    "posa / posa_cammina: la posa da usare al posto di quella della simulazione da fermi / camminando; gesto: un'azione di",
+    "Personaggio.AZIONI da suonare quando l'allestimento comincia (gesto_ogni: e poi ogni tanti secondi); oscilla: [gradi, secondi].",
+    "porta: che cosa mostrare per a.carry quando un passo non dice niente (prima mansione/carry, poi carry).",
+    "passi: per mansione, il testo «fai» del passo -> {va: mentre ci va (e aspetta), fa: mentre lo fa}; \"\" = niente; va assente =",
+    "quello di porta. pasto: le fasi del pasto in mensa; {pasto} diventa colazione o pranzo. scorte: come si vedono le scorte."
+  ],
+  "modello": "L24-oggetti-lavoro",
+  "allestimenti": {
+    "vassoio_pranzo": {"pezzi": [{"livelli": ["L24_VassoioPranzo_1", "L24_VassoioPranzo_2", "L24_VassoioPranzo_3", "L24_VassoioPranzo_4"], "dove": "braccia"}]},
+    "vassoio_colazione": {"pezzi": [{"livelli": ["L24_VassoioColazione_1", "L24_VassoioColazione_2", "L24_VassoioColazione_3", "L24_VassoioColazione_4"], "dove": "braccia"}]},
+    "vassoio_pranzo_al_carrello": {"pezzi": [{"nodo": "L24_VassoioPranzo_4", "dove": "braccia", "avanti": 0.18, "alto": 1.08}]},
+    "vassoio_colazione_al_carrello": {"pezzi": [{"nodo": "L24_VassoioColazione_4", "dove": "braccia", "avanti": 0.18, "alto": 1.08}]},
+    "mangia_pranzo": {"posa": "mangia_seduto", "pezzi": [
+      {"livelli": ["L24_VassoioPranzo_1", "L24_VassoioPranzo_2", "L24_VassoioPranzo_3", "L24_VassoioPranzo_4"], "dove": "appoggio", "pos": [0.0, 0.62], "quota": [0.95, 0.4], "alto": 0.634},
+      {"nodo": "L24_Forchetta", "dove": "mano", "pos": [0.0, -0.02, 0.0], "rot": [0, 0, 0]}]},
+    "mangia_colazione": {"posa": "mangia_seduto", "pezzi": [
+      {"livelli": ["L24_VassoioColazione_1", "L24_VassoioColazione_2", "L24_VassoioColazione_3", "L24_VassoioColazione_4"], "dove": "appoggio", "pos": [0.0, 0.62], "quota": [0.95, 0.4], "alto": 0.634}]},
+    "mangia_pranzo_in_piedi": {"pezzi": [
+      {"livelli": ["L24_VassoioPranzo_1", "L24_VassoioPranzo_2", "L24_VassoioPranzo_3", "L24_VassoioPranzo_4"], "dove": "appoggio", "pos": [0.0, 0.55], "quota": [1.2, 0.5], "alto": 0.76},
+      {"nodo": "L24_Forchetta", "dove": "mano", "pos": [0.0, -0.02, 0.0], "rot": [0, 0, 0]}]},
+    "mangia_colazione_in_piedi": {"pezzi": [
+      {"livelli": ["L24_VassoioColazione_1", "L24_VassoioColazione_2", "L24_VassoioColazione_3", "L24_VassoioColazione_4"], "dove": "appoggio", "pos": [0.0, 0.55], "quota": [1.2, 0.5], "alto": 0.76}]},
+    "prende_vassoio": {"gesto": "interagisci", "pezzi": []},
+    "coperto_ristoro": {"pezzi": [{"nodo": "L24_Piatto", "dove": "appoggio", "pos": [0.05, 0.55], "quota": [0.95, 0.4], "alto": 0.634}]},
+
+    "piatto_pulito": {"pezzi": [{"nodo": "L24_Piatto", "dove": "braccia"}]},
+    "riempie_piatto": {"pezzi": [
+      {"livelli": ["L24_Piatto", "L24_PiattoPieno", "L24_PiattoPieno"], "dove": "appoggio", "pos": [-0.12, 0.62], "quota": [1.2, 0.5], "alto": 0.74},
+      {"nodo": "L24_Mestolo", "dove": "mano"}]},
+    "pila_piatti_puliti": {"pezzi": [{"nodo": "L24_PilaPiatti", "dove": "braccia"}]},
+    "posa_piatti": {"pezzi": [{"nodo": "L24_PilaPiatti", "dove": "appoggio", "pos": [0.0, 0.6], "quota": [1.2, 0.5], "alto": 0.74}]},
+    "pila_piatti_sporchi": {"pezzi": [{"nodo": "L24_PilaPiattiSporchi", "dove": "braccia"}]},
+    "lava_piatti": {"pezzi": [
+      {"livelli": ["L24_PilaPiattiSporchi", "L24_PilaPiattiSporchi", "L24_PilaPiatti"], "dove": "appoggio", "pos": [0.0, 0.62], "quota": [1.2, 0.3], "alto": 0.62},
+      {"nodo": "L24_Spugna", "dove": "mano", "pos": [-0.035, 0.0, -0.03], "rot": [90, 0, -90]}]},
+    "pentola": {"pezzi": [{"nodo": "L24_Pentola", "dove": "braccia"}]},
+    "lava_pentola": {"pezzi": [
+      {"nodo": "L24_Pentola", "dove": "appoggio", "pos": [0.0, 0.62], "quota": [1.2, 0.3], "alto": 0.62},
+      {"nodo": "L24_Spugna", "dove": "mano", "pos": [-0.035, 0.0, -0.03], "rot": [90, 0, -90]}]},
+    "cassetta_viveri": {"pezzi": [{"nodo": "L24_Cassetta", "dove": "braccia"}]},
+    "taglia": {"pezzi": [
+      {"nodo": "L24_Tagliere", "dove": "appoggio", "pos": [0.0, 0.55], "quota": [1.2, 0.5], "alto": 0.76},
+      {"nodo": "L24_Cassetta", "dove": "appoggio", "pos": [-0.55, 0.5], "quota": [1.2, 0.5], "alto": 0.76, "giro": 15},
+      {"nodo": "L24_Coltello", "dove": "mano"}]},
+    "cucina": {"pezzi": [
+      {"nodo": "L24_Pentola", "dove": "appoggio", "pos": [0.05, 0.62], "quota": [1.2, 0.5], "alto": 0.76},
+      {"nodo": "L24_Mestolo", "dove": "mano"}]},
+    "pulisce": {"pezzi": [{"nodo": "L24_Straccio", "dove": "mano", "pos": [-0.045, 0.0, -0.03], "rot": [90, 0, -90]}]},
+    "carrello_vassoi": {"posa": "spingi_fermo", "pezzi": [
+      {"nodo": "L24_Carrello", "dove": "spinta", "pos": [0.0, 0.72], "giro": 180, "mani": {"destra": [0.17, 0.87, -0.27], "sinistra": [-0.17, 0.87, -0.27]}},
+      {"nodo": "L24_PilaVassoiSporchi", "su": 0, "pos": [0.0, 0.645, 0.0], "rot": [0, 0, 0]},
+      {"nodo": "L24_PilaVassoiSporchi", "su": 0, "pos": [0.02, 0.245, 0.0], "rot": [0, 4, 0]}]},
+
+    "cassa": {"pezzi": [{"nodo": "L24_Cassa", "dove": "braccia"}]},
+    "cassa_avanti": {"pezzi": [{"nodo": "L24_Cassa", "dove": "braccia", "avanti": 0.16, "alto": 1.12}]},
+    "scopa": {"posa": "fermo", "posa_cammina": "strofina", "pezzi": [
+      {"nodo": "L24_Scopa", "dove": "corpo", "pos": [0.04, 0.0, 0.7], "rot": [20, 0, 0], "oscilla": [14, 1.4], "mani": {"destra": [0.0, 0.88, 0.0], "sinistra": [0.0, 1.16, 0.0]}}]},
+
+    "secchio_riempie": {"pezzi": [{"nodo": "L24_SecchioMocio", "dove": "appoggio", "pos": [0.5, 0.35], "terra": true, "giro": 90}]},
+    "secchio_spinto": {"pezzi": [
+      {"nodo": "L24_SecchioMocio", "dove": "spinta", "pos": [0.0, 0.62], "giro": -90, "mani": {"destra": [-0.02, 0.74, 0.0], "sinistra": [-0.07, 0.98, 0.0]}}]},
+    "mocio": {"posa": "fermo", "posa_cammina": "strofina", "pezzi": [
+      {"nodo": "L24_Mocio", "dove": "corpo", "pos": [0.04, 0.0, 0.7], "rot": [20, 0, 0], "oscilla": [16, 1.4], "mani": {"destra": [0.0, 0.88, 0.0], "sinistra": [0.0, 1.16, 0.0]}},
+      {"nodo": "L24_SecchioRuote", "dove": "spinta", "pos": [0.62, 0.42], "giro": 90}]},
+
+    "carrello_casse": {"posa": "spingi_fermo", "pezzi": [
+      {"nodo": "L24_Carrello", "dove": "spinta", "pos": [0.0, 0.72], "giro": 180, "mani": {"destra": [0.17, 0.87, -0.27], "sinistra": [-0.17, 0.87, -0.27]}},
+      {"nodo": "L24_Cassa", "su": 0, "pos": [-0.02, 0.645, 0.0], "rot": [0, 3, 0]},
+      {"nodo": "L24_Cassa", "su": 0, "pos": [0.03, 0.245, 0.0], "rot": [0, -2, 0]}]},
+    "sacco_spalla": {"posa_cammina": "cammina", "pezzi": [
+      {"nodo": "L24_Sacco", "dove": "corpo", "pos": [0.2, 0.9, -0.5], "rot": [-45, 0, 0], "mani": {"destra": [0.0, 0.56, 0.0]}}]},
+    "carica_lavatrice": {"pezzi": [
+      {"nodo": "L24_Cesta", "dove": "appoggio", "pos": [0.5, 0.25], "terra": true, "giro": 80},
+      {"nodo": "L18_LenzuoloSporco", "modello": "L18-biancheria", "dove": "braccia", "avanti": 0.12, "alto": 0.95}]},
+    "stira": {"pezzi": [
+      {"nodo": "L24_Ferro", "dove": "mano", "pos": [-0.125, 0.0, -0.025], "rot": [90, 0, -90]},
+      {"nodo": "L18_Lenzuolo", "modello": "L18-biancheria", "dove": "appoggio", "pos": [0.05, 0.55], "quota": [1.2, 0.5], "alto": 0.76},
+      {"nodo": "L24_PilaLenzuola", "dove": "appoggio", "pos": [-0.6, 0.5], "quota": [1.2, 0.5], "alto": 0.76}]},
+    "pila_lenzuola": {"pezzi": [{"nodo": "L24_PilaLenzuola", "dove": "braccia"}]},
+    "pila_lenzuola_avanti": {"pezzi": [{"nodo": "L24_PilaLenzuola", "dove": "braccia", "avanti": 0.16, "alto": 1.08}]},
+
+    "registra": {"posa": "scrivi_seduto", "pezzi": [{"nodo": "L24_LibroAperto", "dove": "appoggio", "pos": [0.0, 0.55], "quota": [0.95, 0.4], "alto": 0.64}]},
+    "pila_libri": {"pezzi": [{"nodo": "L24_PilaLibri", "dove": "braccia"}]},
+    "libro_scaffale": {"gesto": "interagisci", "gesto_ogni": 2.6, "pezzi": [
+      {"nodo": "L24_Libro", "dove": "mano", "pos": [-0.04, 0.0, -0.05], "rot": [90, 0, -90]},
+      {"nodo": "L24_PilaLibri", "dove": "appoggio", "pos": [-0.45, 0.25], "terra": true, "giro": 20}]},
+    "libro": {"pezzi": [{"nodo": "L24_Libro", "dove": "mano", "pos": [-0.04, 0.0, -0.05], "rot": [90, 0, -90]}]},
+    "legge": {"posa": "scrivi_seduto", "pezzi": [{"nodo": "L24_LibroAperto", "dove": "appoggio", "pos": [0.0, 0.55], "quota": [0.95, 0.4], "alto": 0.64}]},
+
+    "pacco": {"pezzi": [{"nodo": "L24_Pacco", "dove": "braccia"}]},
+    "consegna": {"gesto": "interagisci", "pezzi": [{"nodo": "L24_Pacco", "dove": "appoggio", "pos": [0.0, 0.55], "quota": [1.3, 0.5], "alto": 0.9}]},
+    "riordina": {"gesto": "interagisci", "gesto_ogni": 3.2, "pezzi": [{"nodo": "L24_Pacco", "dove": "mano", "pos": [-0.142, 0.0, -0.05], "rot": [90, 0, -90]}]},
+
+    "listello": {"pezzi": [{"nodo": "L24_Listello", "dove": "mano", "pos": [0.0, 0.25, -0.03], "rot": [0, 0, 90]}]},
+    "taglia_listello": {"pezzi": [{"nodo": "L24_Listello", "dove": "appoggio", "pos": [0.0, 0.6], "quota": [1.3, 0.5], "alto": 0.8, "giro": 90}]},
+    "banco_falegname": {"pezzi": [
+      {"livelli": ["L24_Listello", "L24_PezzoFinito", "L24_PezzoFinito"], "dove": "appoggio", "pos": [-0.05, 0.6], "quota": [1.3, 0.5], "alto": 0.8},
+      {"livelli": ["L24_Pialla", "L24_Martello", "L24_CartaVetrata"], "dove": "mano", "pos": [0.0, 0.0, 0.0], "rot": [0, 0, 0],
+       "per_livello": [{"pos": [-0.11, 0.0, -0.02], "rot": [90, 0, -90]}, {"pos": [0.0, 0.0, 0.0], "rot": [0, 0, 0]}, {"pos": [-0.04, 0.0, -0.03], "rot": [90, 0, -90]}]}]},
+    "pezzo_finito": {"pezzi": [{"nodo": "L24_PezzoFinito", "dove": "braccia"}]},
+    "pezzo_finito_avanti": {"pezzi": [{"nodo": "L24_PezzoFinito", "dove": "braccia", "avanti": 0.16, "alto": 1.08}]},
+
+    "asciugamano": {"pezzi": [{"nodo": "L18_Asciugamano", "modello": "L18-biancheria", "dove": "mano", "pos": [-0.06, 0.0, -0.05], "rot": [90, 0, -90]}]},
+    "butta_asciugamano": {"gesto": "interagisci", "pezzi": [{"nodo": "L18_Asciugamano", "modello": "L18-biancheria", "dove": "mano", "pos": [-0.06, 0.0, -0.05], "rot": [90, 0, -90]}]}
+  },
+  "porta": {
+    "piatto": "piatto_pulito",
+    "cassetta": "cassetta_viveri",
+    "lavapiatti/piatti": "pila_piatti_sporchi",
+    "lavapiatti/carrello": "carrello_vassoi",
+    "lavanderia/carrello": "carrello_casse",
+    "pentola": "pentola",
+    "cassa": "cassa",
+    "secchio": "secchio_spinto",
+    "sacco": "sacco_spalla",
+    "pila": "pila_lenzuola",
+    "libri": "pila_libri",
+    "pacco": "pacco",
+    "listello": "listello",
+    "asciugamano": "asciugamano"
+  },
+  "passi": {
+    "cuoco": {
+      "prende un piatto pulito": {"va": "", "fa": "piatto_pulito"},
+      "lo riempie dalla pentola e lo appoggia sul banco": {"fa": "riempie_piatto"},
+      "prende gli ingredienti in dispensa": {"va": "", "fa": "cassetta_viveri"},
+      "taglia e prepara": {"fa": "taglia"},
+      "cucina sull’isola": {"va": "", "fa": "cucina"},
+      "mangia in piedi al tavolo di preparazione": {"va": "", "fa": "mangia_{pasto}_in_piedi"},
+      "pulisce l’isola": {"va": "", "fa": "pulisce"}
+    },
+    "lavapiatti": {
+      "prende una pila di vassoi sporchi (fino a 4)": {"va": "", "fa": "pila_piatti_sporchi"},
+      "lava i piatti": {"va": "pila_piatti_sporchi", "fa": "lava_piatti"},
+      "appoggia i piatti puliti sulla pila del banco": {"va": "pila_piatti_puliti", "fa": "posa_piatti"},
+      "va a prendere il carrello dei vassoi in mensa": {"va": "", "fa": "carrello_vassoi"},
+      "scarica i vassoi accanto al lavaggio": {"va": "carrello_vassoi", "fa": "carrello_vassoi"},
+      "raccoglie pentole e teglie": {"va": "", "fa": "pentola"},
+      "lava pentole e teglie": {"va": "pentola", "fa": "lava_pentola"},
+      "mangia al tavolo di preparazione": {"va": "", "fa": "mangia_{pasto}_in_piedi"}
+    },
+    "scaricatore": {
+      "prende una cassa dal furgone": {"va": "", "fa": "cassa"},
+      "porta i viveri in dispensa": {"va": "cassa", "fa": "cassa_avanti"},
+      "carica la cassa sul montacarichi e lo manda giù": {"va": "cassa", "fa": "cassa_avanti"},
+      "spazza la baia aspettando il furgone": {"fa": "scopa"},
+      "aspetta il furgone": {"va": "", "fa": ""}
+    },
+    "pulizie": {
+      "riempie il secchio e prende il mocio": {"va": "", "fa": "secchio_riempie"},
+      "passa lo straccio": {"fa": "mocio"},
+      "cambia l’acqua del secchio": {"va": "secchio_spinto", "fa": "secchio_riempie"},
+      "rimette a posto il carrello": {"va": "secchio_spinto", "fa": "secchio_riempie"}
+    },
+    "lavanderia": {
+      "carica sul carrello le casse del montacarichi (fino a 3)": {"va": "", "fa": "carrello_casse"},
+      "sistema il materiale sugli scaffali del deposito": {"va": "carrello_casse", "fa": "carrello_casse"},
+      "controlla gli essiccatoi": {"va": "", "fa": ""},
+      "prende un sacco di biancheria sporca": {"va": "", "fa": "sacco_spalla"},
+      "carica la lavatrice": {"va": "sacco_spalla", "fa": "carica_lavatrice"},
+      "sposta il bucato nell’essiccatoio": {"va": "", "fa": "carica_lavatrice"},
+      "piega e stira": {"va": "", "fa": "stira"},
+      "mette la biancheria pulita sul carrello": {"va": "pila_lenzuola", "fa": "pila_lenzuola_avanti"},
+      "stira le divise": {"va": "", "fa": "stira"}
+    },
+    "bibliotecario": {
+      "registra i prestiti al banco": {"va": "", "fa": "registra"},
+      "prende i libri resi dal carrello": {"va": "", "fa": "pila_libri"},
+      "rimette i libri sugli scaffali": {"va": "pila_libri", "fa": "libro_scaffale"}
+    },
+    "spesino": {
+      "prende la merce dallo scaffale": {"va": "", "fa": "pacco"},
+      "consegna e la scala dal conto del detenuto": {"va": "pacco", "fa": "consegna"},
+      "riordina gli scaffali": {"va": "", "fa": "riordina"},
+      "aspetta i clienti dietro la grata": {"va": "", "fa": ""}
+    },
+    "officina": {
+      "prende un listello dal deposito materiali": {"va": "", "fa": "listello"},
+      "lo taglia alla macchina": {"va": "listello", "fa": "taglia_listello"},
+      "lo monta e lo carteggia al banco": {"va": "listello", "fa": "banco_falegname"},
+      "appoggia il pezzo finito": {"va": "pezzo_finito", "fa": "pezzo_finito_avanti"}
+    },
+    "tempoLibero": {
+      "prende l’asciugamano": {"va": "", "fa": "asciugamano"},
+      "si fa la doccia": {"va": "asciugamano", "fa": ""},
+      "butta l’asciugamano nello scivolo della biancheria": {"va": "asciugamano", "fa": "butta_asciugamano"},
+      "sceglie un libro": {"va": "", "fa": "libro"},
+      "legge": {"va": "libro", "fa": "legge"}
+    },
+    "pranzoPortiere": {
+      "pranza al tavolo": {"va": "", "fa": "coperto_ristoro"}
+    }
+  },
+  "pasto": {
+    "pasti": {"colazione": "colazione", "pranzo": "pranzo", "cena": "pranzo"},
+    "prende": "prende_vassoio",
+    "porta": "vassoio_{pasto}",
+    "mangia": "mangia_{pasto}",
+    "riporta": "vassoio_{pasto}",
+    "al_carrello": "vassoio_{pasto}_al_carrello"
+  },
+  "scorte": {
+    "banco": {"nodi": {"colazione": "L24_VassoioColazione_1", "pranzo": "L24_VassoioPranzo_1"}, "piano": "pt",
+      "punti": [[5.3, 21.6, 90], [4.83, 21.6, 90], [5.77, 21.6, 90], [4.36, 21.6, 90], [6.24, 21.6, 90]], "quota": [1.0, 0.5], "alto": 0.708},
+    "piattiPuliti": {"nodo": "L24_Piatto", "piano": "pt", "punti": [[3.3, 22.2], [7.7, 22.2]], "quota": [1.0, 0.5], "alto": 0.744,
+      "spessore": 0.019, "per_pila": 24},
+    "carrello": {"arredo": "mensa_carrello_vassoi", "vuoto": "L24_PortavassoiVuoto", "nodi": {"colazione": "L24_VassoioColazione_4", "pranzo": "L24_VassoioPranzo_4"},
+      "colonne": [-0.2625, 0.2625], "perno": 0.06, "ripiani": [0.33, 0.51, 0.69, 0.87, 1.05, 1.23, 1.41], "lati": [-0.205, 0.205],
+      "per_ripiano": 2, "spessore": 0.03},
+    "sporchi": {"nodo": "L24_PilaVassoiSporchi", "piano": "pt", "punti": [[0.62, 25.72, 180], [0.62, 25.3, 180]], "quota": [1.2, 0.5], "alto": 0.76,
+      "per_pila": 4, "piano_pila": 0.096, "pile_su": 3}
+  }
+}

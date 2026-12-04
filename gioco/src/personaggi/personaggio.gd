@@ -134,6 +134,7 @@ func _init() -> void:
 	_portato.scale = Vector3.ONE / SCALA_PERSONE      # chi è portato ha già la sua statura
 	_petto.add_child(_portato)
 	_mani = _Mani.new()
+	_mani.set("corpo", self)
 
 
 func _ready() -> void:
@@ -184,6 +185,7 @@ func imposta_aspetto(nome: String) -> void:
 		_scheletro.add_child(a)
 	_mani.set("fattore", 1.0 / scala_mondo())
 	_mani.set("fattore_alto", SCALA_OGGETTI / scala_mondo())
+	_mani.set("palmo", PRESA.length() * _scala)
 	if vecchio != null:
 		vecchio.queue_free()
 	_presa.position = PRESA * _scala
@@ -238,6 +240,13 @@ func mano() -> Node3D:
 ## Il BoneAttachment3D sulla mano destra (segue l'osso RightHand).
 func osso_mano() -> BoneAttachment3D:
 	return _mano
+
+
+## Dove devono andare le mani (il centro del pugno), nel riferimento di questo nodo e in metri del mondo: Vector3 o
+## null (null = dove le mette l'animazione). Valgono in ogni posa finché non si cambiano; le braccia si piegano per
+## arrivarci (src/personaggi/mani.gd). Le usa chi mette in mano agli NPC vassoi, casse, carrelli e mocio.
+func imposta_prese(destra: Variant, sinistra: Variant) -> void:
+	_mani.call("imposta_prese", destra, sinistra)
 
 
 ## Dove va messo chi è portato in braccio (animazione "portato") da questo personaggio (animazione
