@@ -232,30 +232,44 @@ hanno in mano e le scorte della mensa li mettono `VistaInMano` e `VistaScorte` (
 
 ### `personaggi` — `scene/personaggio.tscn`, `src/personaggi/personaggio.gd` (`class_name Personaggio`)
 
-46 aspetti con scheletro (`modelli/personaggi/*.glb`) e una libreria unica di 31 animazioni (`animazioni.tres`).
-Si rifà con `python3 asset/blender/esporta_personaggi.py`.
+48 aspetti con scheletro (`modelli/personaggi/*.glb`) e una libreria unica di 31 animazioni (`animazioni.tres`).
+Si rifà con `python3 asset/blender/esporta_personaggi.py`, che scrive anche `src/personaggi/aspetti.gd` (i nomi, le
+misure di ogni aspetto e l'elenco `AGENTI`).
 
 ```gdscript
 const ASPETTI, ANIMAZIONI, AZIONI, VELOCITA_A_TERRA, SCALA_PERSONE, SEDILE, POSE_SEDUTE, POSE_SDRAIATE
+const ASPETTO_RIFERIMENTO        # "M4_Detenuto_08": il corpo delle animazioni (1,60 m nel modello)
+const ALTEZZA_NOMINALE, CIMA, SCALA, OCCHI, SPALLE, MENTO, PANCIA   # gli indici delle misure (aspetti.gd, MISURE)
 signal animazione_finita(nome)
 func imposta_aspetto(nome);  func imposta_animazione(nome, velocita := 1.0);  func imposta_andatura(nome, m_al_s)
 func mano() -> Node3D        # +Y verso il pollice, −Z verso la punta delle dita; nel mondo ha la scala SCALA_ALTEZZE
 func punto_portato() -> Node3D;  func altezza() -> float   # altezza nel mondo (misura del modello × SCALA_PERSONE)
+func misura(quale) -> float  # una misura di questo aspetto nel mondo;  static misura_di(nome, quale): nel modello
+func dal_riferimento(p) -> Vector3   # un punto pensato per il corpo di riferimento, portato su questo corpo, nel mondo
 func scala() -> float        # scala delle animazioni (motion_scale);  scala_mondo() = scala() × SCALA_PERSONE
 func alzata_per(posa, quota) -> float   # di quanto alzare il nodo per stare su un sedile / un materasso a `quota`
 func imposta_prese(destra, sinistra)    # dove vanno i pugni (Vector3 nel riferimento del nodo, o null): mani.gd
 ```
 
+I corpi sono figurine (testa grande uguale per tutti, gambe corte, braccia lunghe uguali per tutti: la mano arriva a
+0,38 m dalla spalla nel mondo). Le misure di ogni aspetto (cima del cranio, cima vera con capelli e cappello, scala
+delle animazioni, occhi, spalle, mento, pancia) stanno in `aspetti.gd`; `misura()` le dà nel mondo. `dal_riferimento()`
+porta su un corpo qualunque un punto pensato per il riferimento: le quote per le spalle di questo corpo su quelle del
+riferimento (quello che si tiene con le mani segue le spalle; quello che sta a terra resta a terra) e quello che sta
+davanti alla pancia avanti o indietro quanto questa pancia sporge più o meno di quella del riferimento.
+
 Il figlio «Modello» ha la scala `SCALA_PERSONE` (il nodo resta a 1: chi lo mette a posto con `global_transform` non
 tocca la statura). Il modificatore dello scheletro `src/personaggi/mani.gd` porta i polsi delle pose che toccano il
-mondo (`lavora_in_piedi`, `spingi`, `spingi_fermo`) dove li mette il personaggio di riferimento da 1,75 m, con banchi e
-carrelli alti `SCALA_ALTEZZE` volte il vero e fermi dove stavano in pianta: sul banco, sul manico del carrello. Lo
-stesso modificatore porta i pugni sulle prese date con `imposta_prese` (i manici del vassoio, della cassa, del
-carrello che gli NPC hanno in mano), in qualunque posa.
+mondo (`lavora_in_piedi`, `spingi`, `spingi_fermo`) dove li mette il corpo di riferimento (`alza`: le sue spalle meno
+quelle di questo corpo), con banchi e carrelli alti `SCALA_ALTEZZE` volte il vero e fermi dove stavano in pianta: sul
+banco, sul manico del carrello. Lo stesso modificatore porta i pugni sulle prese date con `imposta_prese` (i manici
+del vassoio, della cassa, del carrello che gli NPC hanno in mano), in qualunque posa.
 
 Aspetti: `M1_<Rosso|Giallo|Azzurro|Verde>_<Propri|Lavorante|Cuoco|Agente|Medico>` (i quattro giocabili), `M2_Agente`,
-`M3_<CapoDArte|Direttore|Impiegato|Medico|Tecnico|Tecnico_SenzaBorsa|Visitatrice>`, `M4_Detenuto_01..12`,
-`M5_Agente_01..05`, `M5_Portiere`.
+`M2_AgenteGiovane`, `M2_AgenteDonna`, `M3_<CapoDArte|Direttore|Impiegato|Medico|Tecnico|Tecnico_SenzaBorsa|Visitatrice>`,
+`M4_Detenuto_01..12`, `M5_Agente_01..05`, `M5_Portiere`. Gli agenti senza un aspetto loro (`Sim.scegli_aspetto`, sempre
+lo stesso per lo stesso codice) lo prendono fra quelli di `aspetti.gd`, `AGENTI`: `M5_Agente_01..05`,
+`M2_AgenteGiovane`, `M2_AgenteDonna`.
 
 ### `giocatore` e `stile` — `scene/giocatore.tscn`, `src/giocatore/`, `src/stile/`
 
@@ -353,7 +367,7 @@ Le persone della simulazione aprono da sole le porte davanti a cui camminano (so
   file di celle della sala comune e del ballatoio e sette corridoi su cui danno le inferriate; tabella in
   `foto/viste_<nome>.txt`).
 - Gli oggetti in mano agli NPC: `test/oggetti_in_mano/prova_oggetti.gd`, `bash test/oggetti_in_mano/prova_oggetti_rete.sh`,
-  le foto `foto_vetrina.tscn` e `foto_oggetti.tscn` (vedi la sezione).
+  le foto `foto_vetrina.tscn`, `foto_oggetti.tscn` e `foto_addosso.gd` (vedi la sezione).
 - La documentazione delle classi di Godot 4.7 è in `/opt/godot/doc` (XML), se in questa macchina c'è.
 
 ## Lingua
@@ -379,8 +393,9 @@ qualcuno attraverso le sbarre ne è visto.
   telecamere davanti; almeno 0,8 m dal punto della bocchetta dell'aria che `soffitti.gd` mette sul muro sul corridoio
   (così resta dov'era); e dove non scopre un passo della via (vedi `REGOLE.md`, «Le inferriate e la via»).
 - **Quote** (`Muri.quote_inferriata(alta)`): davanzale a `DAVANZALE_INFERRIATA` (0,75 m veri × `C.K`, cioè 0,63 m),
-  cima alla cima delle porte (`ALTO_PORTA`, 1,84 m): le persone, alte 1,36–1,54 m, guardano dentro comode. Quella alta
-  comincia sopra la testa della persona più alta (`PERSONA_PIU_ALTA × Mondo.SCALA_PERSONE + 15 cm`, 1,69 m, e non meno
+  cima alla cima delle porte (`ALTO_PORTA`, 1,84 m): le persone, alte 1,25–1,54 m, guardano dentro comode. Quella alta
+  comincia sopra la testa della persona più alta (`PERSONA_PIU_ALTA + 15 cm`, 1,69 m: `PERSONA_PIU_ALTA` è in metri del
+  mondo, 1,54, fisso perché l'inferriata resti dov'era, e non meno
   di `ALTO_PORTA − 0,45 × C.K`) ed è alta 30 cm. Il resto (telaio, sbarre, davanzale d'acciaio) è a misura vera, come
   i ferri dei modelli delle porte, che si scalano solo in altezza.
 - **Geometria** (`muri.gd`, `_inferriata`): il muro sotto e sopra sono blocchi come gli altri (con le loro facce, le
@@ -411,15 +426,25 @@ qualcuno attraverso le sbarre ne è visto.
 
 ## La statura delle persone e le proporzioni
 
-I modelli delle persone sono da cartone: teste grandi, corpi larghi. Alla loro misura (1,67–1,88 m) ci stavano strette
-le stanze, i tavoli e gli sgabelli, fatti a misura vera; sono quindi tutte rimpicciolite di un fattore unico,
-**`Mondo.SCALA_PERSONE`** (`src/nucleo/mondo.gd`, 0,82: statura media 1,45 m, da 1,36 a 1,54, cappelli esclusi; larghe
-0,51 m alle spalle con le braccia, quanto una persona vera di 1,75). Così le piante vanno bene; ma in altezza porte,
-arredi e oggetti erano rimasti a misura vera, cioè grandi del 20% rispetto alle persone. Ora tutto quello che si misura
-in altezza nell'ambiente è **`Mondo.SCALA_ALTEZZE`** volte la misura vera: `SCALA_PERSONE × 1,03` (0,845; 1,03 è la
-statura media dei modelli, 1,77 m, su quella di riferimento delle animazioni, 1,75, più un poco perché il cuoco col
-cappello, 2,094 × 0,82 = 1,72 m, passi sotto le porte con 5 cm di margine). Così una porta è alta 1,2 volte una persona,
-un tavolo 0,44, un sedile 0,27, un lavandino 0,47, una ringhiera 0,64, come nella realtà.
+I modelli delle persone sono figurine: teste grandi uguali per tutti, gambe corte, corpi larghi, alte nel modello
+1,45–1,72 m alla cima del cranio. Il corpo di riferimento delle animazioni (`M4_Detenuto_08`, 1,60 m) «sta per» una
+persona vera di 1,75 m: si siede sugli stessi sedili, passa sotto le stesse porte, lavora agli stessi banconi. Sono
+tutte rimpicciolite di un fattore unico, **`Mondo.SCALA_PERSONE`** (`src/nucleo/mondo.gd`, **0,86**: alte nel mondo
+1,25–1,48 m alla cima del cranio, in media 1,38; con i capelli fino a 1,54, col cappello del cuoco 1,72), scelto
+perché sedili, tavoli, banconi e porte stiano a loro come a una persona vera: la «statura in gioco» di una figurina
+(la sua altezza × 1,75 / 1,60) è in media 1,51 m. Così le piante vanno bene; in altezza porte, arredi e oggetti sono
+**`Mondo.SCALA_ALTEZZE`** volte la misura vera (0,8446, un numero fisso da prima delle figurine: per far stare le
+persone all'ambiente si cambia `SCALA_PERSONE`, non questo). Così una porta è alta 1,17 volte la statura in gioco, un
+tavolo 0,42, un sedile 0,25, un bancone 0,49–0,50, una ringhiera 0,61 (veri: 1,20, 0,43, 0,26, 0,51, 0,63; tabella e
+scostamenti in `test/proporzioni/`), e il più alto col cappello (il cuoco Giallo, 1,99 × 0,86 = 1,72 m) passa sotto la
+porta più bassa (1,77 m).
+
+**Il corpo di gioco non cambia con le figurine**: capsula, occhi delle regole, mani, petto, coni di vista, botole e
+telecamera sono quelli di una persona di 1,75 m per **`Mondo.STATURA_GIOCO`** (0,82, la statura di prima delle
+figurine: capsula alta 1,435 m, occhi a 1,30), così il gioco si gioca come prima. La figurina che si vede è fra 1,25 e
+1,54 m: la capsula sta nel mezzo. Seguono la figura che si vede, aspetto per aspetto, solo le cose dell'aspetto: il
+punto che guarda la telecamera (gli occhi della figura, `Giocatore.altezza_sguardo()`), i nomi sopra la testa (`nomi.gd`,
+13 cm sopra la cima della figura) e gli oggetti attaccati al corpo degli NPC (`Personaggio.dal_riferimento`).
 
 Restano **1:1**: le piante (stanze, muri, aperture, posizioni e ingombri degli arredi, griglie di cammino e di vista
 della simulazione, punti di seduta e di lavoro, percorsi, via di fuga), le quote dei piani e dei solai, le scale (alzate
@@ -428,7 +453,8 @@ per persone di 1,45 è come uno di 3,85 per una persona vera, cioè un carcere v
 botole, la serranda della baia (per i furgoni). I controsoffitti degli uffici e dell'infermeria invece scendono a
 `3,0 × SCALA_ALTEZZE` (`soffitti.gd`, `H_CONTROSOFFITTO`).
 
-**Come si applica** (per ritoccare basta cambiare `SCALA_PERSONE`, fra 0,75 e 0,92: le altezze la seguono):
+**Come si applica** (le altezze dell'ambiente sono `SCALA_ALTEZZE`, fisso; la statura delle figurine si ritocca con
+`SCALA_PERSONE`, e le prove dicono se porte, sedili e banconi stanno ancora a loro):
 
 - **Porte e vani** (`muri.gd`): `ALTO_PORTA`, `ALTO_PORTONE`, `ALTO_CANCELLO`, `ALTO_VARCO`, davanzali e cime di
   `FINESTRE` e `VETRO`, `H_PARAPETTO`, la targhetta delle celle: misura vera × `C.K` (`costruttore.gd`, uguale a
@@ -462,25 +488,32 @@ botole, la serranda della baia (per i furgoni). I controsoffitti degli uffici e 
 - **Telecamera**: con le porte più basse il braccio della telecamera, attraversando un vano, scende sotto l'architrave
   invece di farsi spingere addosso al personaggio (`TelecameraGiocatore._sopra_architravi`).
 
-Le persone (`SCALA_PERSONE`) ne hanno a loro volta:
+Le persone ne hanno a loro volta (l'aspetto `SCALA_PERSONE`, il corpo di gioco `STATURA_GIOCO`):
 
 - **Aspetto** (`Personaggio`): la scala del modello; `altezza()`, `scala_mondo()`; il punto del «portato» a scala 1
   (chi è portato ha già la sua statura; la borsa del tecnico, che fa parte del modello, si rimpicciolisce con lui). Le
   andature tengono la loro velocità a terra (`VELOCITA_A_TERRA`) con i passi più fitti: il giocatore suona camminata,
-  corsa e passo accovacciato alla sua velocità vera. Le mani sul banco e sul manico del carrello: `mani.gd`.
+  corsa e passo accovacciato alla sua velocità vera. Le mani sul banco e sul manico del carrello: `mani.gd`. Le misure
+  di ogni aspetto (`misura()`) e gli oggetti attaccati al corpo (`dal_riferimento()`).
 - **Appoggi** (`Popolazione`): seduti sul sedile, sdraiati sul materasso, al lavoro seduti sugli sgabelli alti.
 - **Giocatore**: `RAGGIO`, `ALTEZZA`, `ALTEZZA_ACCOVACCIATO`, `OCCHI`, `OCCHI_ACCOVACCIATO`, `MANI` (da dove arriva alle
-  cose), `PETTO` (dove lo si tocca) sono quelli di una persona di 1,75 m per il fattore (`Giocatore.STATURA`); il
-  controllo «posso rialzarmi?» e il posto dove si esce dai pioli usano l'altezza nuova. Velocità e gradino non cambiano.
+  cose), `PETTO` (dove lo si tocca) sono quelli di una persona di 1,75 m per la statura di gioco (`Giocatore.STATURA`
+  = `Mondo.STATURA_GIOCO`, 0,82); il controllo «posso rialzarmi?» e il posto dove si esce dai pioli usano l'altezza
+  della capsula. Velocità e gradino non cambiano. `altezza_sguardo()`: gli occhi della figura che si vede (aspetto per
+  aspetto, mai sopra `OCCHI`), per la telecamera.
 - **Telecamera** (`TelecameraGiocatore`): distanze (iniziale, minima, massima, passo della rotella), spalla e
-  sfumatura del corpo per il fattore: il personaggio è inquadrato come prima. Le sonde e la distanza dai soffitti sono
-  misure dell'edificio e restano quelle.
+  sfumatura del corpo per la statura di gioco; il perno guarda gli occhi della figura (`altezza_sguardo()`), così la
+  figurina è inquadrata come prima a qualunque statura. Le sonde e la distanza dai soffitti sono misure dell'edificio e
+  restano quelle.
 - **Interazioni**: le mani del giocatore (`altezza_mani()`) e il petto di giocatori e persone (`Giocatore.PETTO`). La
   distanza delle interazioni (`Regole.DISTANZA_INTERAZIONE`) non cambia. «Buttati nello scivolo» (`via1:scivolo`) ha
   priorità −0,5 invece di −1: lo sportello dello scivolo, che ha il punto a terra, gli passava avanti (una cosa posata
   a terra lì davanti viene ancora prima di «Buttati», come prima).
-- **Movimenti**: in cima ai pioli sotto una botola chiusa ci si ferma `1,85 × fattore` m sotto (la testa ci sta sotto).
-- **Nomi** sopra la testa (`nomi.gd`, `SOPRA`), **coni di debug** dello sguardo (`sguardo_coni.gd`).
+- **Movimenti**: in cima ai pioli sotto una botola chiusa ci si ferma `1,85 × STATURA_GIOCO` m sotto (la testa ci sta
+  sotto).
+- **Nomi** sopra la testa (`nomi.gd`): 13 cm sopra la cima della figura (`sopra()`), e il raggio che dice se c'è un
+  muro in mezzo va ai suoi occhi. **Coni di debug** dello sguardo (`sguardo_coni.gd`): agli occhi del corpo di gioco
+  (1,23 m, una decina di centimetri sopra gli occhi delle figurine degli agenti; sono solo un disegno di debug).
 - **Sguardo e regole**: chi vede chi lo decide la griglia di pianta della simulazione (muri e porte chiuse, niente
   quote): statura e altezze non cambiano niente; distanze, coni e tempi restano quelli di `Regole`. Anche «più di 90 cm
   sotto il pavimento non si è visti» (`Sguardo.SOTTO_IL_PAVIMENTO`) resta com'era: è una quota dei piedi.
@@ -493,7 +526,10 @@ passino sotto ogni porta, che le cose appoggiate restino appoggiate, che nessun 
 abbia cambiato che cosa ci passa sotto, e che le mesh non siano cresciute; `test/personaggi/prova_statura.tscn` le
 persone (altezze, capsula, occhi, seduti, sdraiati, al banco). Foto con le stesse inquadrature, per confrontare prima e
 dopo un ritocco: `strumenti/foto.sh res://test/proporzioni/foto_proporzioni.tscn [-- --prefisso dopo_ --solo mensa]`,
-`res://test/personaggi/foto_statura.tscn` e il copione `test/collaudo/copioni/foto_statura.gd`.
+`res://test/personaggi/foto_statura.tscn` e il copione `test/collaudo/copioni/foto_statura.gd` (con la telecamera del
+giocatore: cella, corridoio, mensa, accovacciato, accanto a un agente, pioli, carrello); tutti gli aspetti in fila fra una
+porta di cella e un tavolo della mensa con gli sgabelli, alla misura del gioco: `strumenti/foto.sh -s
+res://test/personaggi/foto_fila.gd`.
 
 ## Prestazioni, visibilità e opzioni (rifinitura)
 
@@ -635,6 +671,22 @@ e, per ogni corpo che disegna, chiede a `VistaInMano` (`src/sim/vista_in_mano.gd
 
 Nessuna animazione nuova: le pose sono quelle che c'erano (`porta_in_braccio`, `mangia_seduto`, `scrivi_seduto`,
 `spingi_fermo`, `lavora_in_piedi`, `interagisci`); le braccia le mettono a posto le prese.
+
+**Sulle figurine** le braccia sono corte (la mano arriva a 0,38 m dalla spalla nel mondo, uguale per tutti) e le pance
+diverse. Le posizioni «braccia», «corpo» e «spinta» del JSON sono nelle misure del corpo di riferimento
+(`Personaggio.ASPETTO_RIFERIMENTO`, 1,60 m nel modello, spalle a 0,907, pancia a 0,201) e `VistaInMano` le porta su
+ogni corpo con `Personaggio.dal_riferimento()`: le quote seguono le spalle, quello che sta davanti segue la pancia. In
+braccio l'oggetto sta col bordo vicino a `pancia + 0,025 + avanti` e le mani ai suoi fianchi all'altezza `alto` (0,74
+del riferimento se non è detto); le varianti «avanti» e «al carrello» lo alzano (`alto` 0,79–0,84) invece di
+allungare le braccia. Scopa e mocio stanno di traverso davanti al corpo, con la mano sinistra in cima al manico; il
+sacco sta sulla schiena con la mano dietro la spalla; il secchio col mocio si porta con la destra, camminando.
+
+La prova (`prova_oggetti.gd`, punto 4, anche da solo con `-- --corpo`) mette ogni allestimento «braccia», «corpo» e
+«spinta» su tutti i 48 aspetti, nelle pose in cui lo si porta, e controlla sui vertici veri del modello (che seguono le
+ossa) che nessun pezzo entri nella testa (un ellissoide preso dai vertici sopra il mento) o nel busto (quattro fasce
+ellittiche dal bacino alle spalle, 1,5 cm di tolleranza) e che i pugni arrivino alle prese (entro 3 cm). Foto da vicino
+su tre corpi (il più basso e largo, il riferimento, il più alto e stretto): `strumenti/foto.sh -s
+res://test/oggetti_in_mano/foto_addosso.gd [-- --solo cassa,mocio --fermi]`.
 
 `VistaScorte` (`src/sim/vista_scorte.gd`, figlio di Popolazione) disegna le scorte: un `MultiMeshInstance3D` per
 gruppo (una chiamata di disegno) con tutte le copie già al loro posto; cambiare un numero cambia solo

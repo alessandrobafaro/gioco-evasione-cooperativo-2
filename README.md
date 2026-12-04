@@ -124,7 +124,7 @@ leggano da lontano.
 | H1–H6 | Cortile con il campo e la sbarra, tetti, altana con il faro, strada |
 | I1–I7 | Elementi che si ripetono: telecamere, lettori di badge, luci, estintori e cartelli; I5 i cartelli della via di fuga 1, I6 la traccia sul pavimento, I7 il corredo dei soffitti (plafoniere, condotti dell'aria, ventole) |
 | L1–L24 | Oggetti da raccogliere per l'inventario (anche corda calata, mazzi di chiavi, pranzi al sacco, cibo scaduto e biancheria); L19 piede di porco, L20 fermaporta, L21 lassativo, L22 i pranzi nel frigorifero, L23 borsa del ghiaccio; L24 gli oggetti che i detenuti hanno in mano mentre lavorano e mangiano (vassoi della mensa nei quattro stati del pasto, piatti, casse, attrezzi di cucina, pulizie, lavanderia e officina, libri, il portavassoi vuoto: li mostra il gioco, non si raccolgono) |
-| M1–M5 | Personaggi in stile figurina-giocattolo (testone, corpo a fagiolo, gambe corte): i 4 detenuti giocabili con i travestimenti, 3 agenti, 6 personaggi non giocanti; M4 dodici detenuti e M5 cinque agenti e il portiere, per popolare il carcere |
+| M1–M5 | Personaggi in stile figurina-giocattolo (testone, corpo a fagiolo, gambe corte), tutti nello stesso stile: i 4 detenuti giocabili con i travestimenti (abiti propri, lavorante, cuoco, agente, medico); M2 tre agenti (l'agente, il giovane, la donna); M3 sei personaggi non giocanti; M4 dodici detenuti e M5 cinque agenti e il portiere, per popolare il carcere, diversi per età, corporatura, pelle, capelli, barba e abiti. Alti 1,45–1,72 m alla cima del cranio; nel gioco hanno scheletro e animazioni (`blender/esporta_personaggi.py`) e la statura `Mondo.SCALA_PERSONE` (0,86: 1,25–1,48 m) |
 
 | Cartella | Che cosa c'è |
 |---|---|
