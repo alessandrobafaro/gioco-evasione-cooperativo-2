@@ -731,5 +731,7 @@ Misurate a pranzo in mensa, prima (il commit di partenza) e dopo, sulla stessa m
 - `test/sim/prova_istantanea.gd`: codifica e decodifica con oggetti e scorte.
 - Foto: `strumenti/foto.sh res://test/oggetti_in_mano/foto_vetrina.tscn` (ogni allestimento da vicino, in 25
   inquadrature degli ambienti veri, `foto/vetrina_*.png`) e `strumenti/foto.sh
-  res://test/oggetti_in_mano/foto_oggetti.tscn [-- --solo mensa|mansioni] [--misura]` (la partita vera,
-  `foto/oggetti_*.png`).
+  res://test/oggetti_in_mano/foto_oggetti.tscn [-- --solo mensa|mansioni|<inizio del nome>] [--misura]` (la partita
+  vera, `foto/oggetti_*.png`: per le mansioni fa correre la simulazione finché qualcuno non fa quella cosa con
+  l'oggetto, mette i corpi all'ultimo stato con `Popolazione.salta()` e sceglie un punto di vista nella stessa stanza,
+  senza muri, porte o altre persone davanti).
