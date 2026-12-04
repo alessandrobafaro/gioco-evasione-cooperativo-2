@@ -7,7 +7,9 @@ simulatore), i **modelli 3D** di oggetti e personaggi e, in `gioco/`, il **gioco
 ## Giocare
 
 Il gioco è in `gioco/`, fatto con **Godot 4.7** (gratuito, [godotengine.org](https://godotengine.org)). È un MVP: c'è
-tutto il carcere, con detenuti e agenti che seguono le loro routine, e una via di fuga, «Il cunicolo».
+tutto il carcere, con detenuti e agenti che seguono le loro routine, e una via di fuga, «Il cunicolo». Chi lavora ha in
+mano quello che serve (il cuoco il mestolo e la pentola, il lavapiatti le pile di piatti, il falegname il listello), e
+in mensa ognuno prende il suo vassoio dal banco, lo porta al tavolo, lo svuota e lo riporta al carrello.
 
 1. Apri Godot, **Importa**, scegli `gioco/project.godot`. La prima apertura importa i modelli e ci mette qualche minuto.
 2. Premi **F5** (o il triangolo in alto a destra) per avviare.
@@ -105,7 +107,7 @@ node strumenti/gen2.js && node strumenti/gen3.js && node strumenti/gen4.js && no
 
 ### `asset/` — gli oggetti 3D, fatti in Blender
 
-Tutti gli oggetti dell'elenco più quelli aggiunti per il gioco, 148 voci in 11 categorie, con lo stile approvato sulle prime quattro: grafica
+Tutti gli oggetti dell'elenco più quelli aggiunti per il gioco, 149 voci in 11 categorie, con lo stile approvato sulle prime quattro: grafica
 da cartone, forme semplici e arrotondate, colori pieni, niente texture. Le misure sono quelle vere delle
 planimetrie, in metri; gli oggetti da raccogliere più piccoli di 15 cm sono ingranditi (fino al doppio) perché si
 leggano da lontano.
@@ -121,7 +123,7 @@ leggano da lontano.
 | G1–G10 | Sotterraneo: centrale termica, quadro generale, lavanderia, deposito, gruppo elettrogeno, pompe del cunicolo; G9 quadro di scambio, G10 borsa del tecnico |
 | H1–H6 | Cortile con il campo e la sbarra, tetti, altana con il faro, strada |
 | I1–I7 | Elementi che si ripetono: telecamere, lettori di badge, luci, estintori e cartelli; I5 i cartelli della via di fuga 1, I6 la traccia sul pavimento, I7 il corredo dei soffitti (plafoniere, condotti dell'aria, ventole) |
-| L1–L23 | Oggetti da raccogliere per l'inventario (anche corda calata, mazzi di chiavi, pranzi al sacco, cibo scaduto e biancheria); L19 piede di porco, L20 fermaporta, L21 lassativo, L22 i pranzi nel frigorifero, L23 borsa del ghiaccio |
+| L1–L24 | Oggetti da raccogliere per l'inventario (anche corda calata, mazzi di chiavi, pranzi al sacco, cibo scaduto e biancheria); L19 piede di porco, L20 fermaporta, L21 lassativo, L22 i pranzi nel frigorifero, L23 borsa del ghiaccio; L24 gli oggetti che i detenuti hanno in mano mentre lavorano e mangiano (vassoi della mensa nei quattro stati del pasto, piatti, casse, attrezzi di cucina, pulizie, lavanderia e officina, libri, il portavassoi vuoto: li mostra il gioco, non si raccolgono) |
 | M1–M5 | Personaggi: i 4 detenuti giocabili con i travestimenti, l'agente, 6 personaggi non giocanti; M4 dodici detenuti e M5 cinque agenti e il portiere, per popolare il carcere |
 
 | Cartella | Che cosa c'è |

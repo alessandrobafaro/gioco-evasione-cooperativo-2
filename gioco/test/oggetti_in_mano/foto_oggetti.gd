@@ -131,24 +131,34 @@ func _foto_mansione(nome: String, ruolo: String, testo: String) -> void:
 	var meta := piede + avanti * 0.3
 	var scelto := Vector2.ZERO
 	var trovato := false
-	for prova in [[-1.7, 1.0], [-1.7, -1.0], [-0.6, 1.9], [-0.6, -1.9], [1.2, 1.6], [1.2, -1.6], [-1.2, 0.0], [0.0, 1.4], [0.0, -1.4]]:
+	# prima davanti, di lato (quello che ha in mano o sul banco si vede), poi di lato e da dietro
+	for prova in [[1.3, 1.3], [1.3, -1.3], [0.2, 1.8], [0.2, -1.8], [-1.0, 1.6], [-1.0, -1.6], [1.8, 0.0], [-1.6, 0.0]]:
 		var occhio: Vector2 = piede + avanti * prova[0] + lato * prova[1]
-		if Sim.linea_libera(p["piano"], occhio.x, occhio.y, meta.x, meta.y):
+		if Sim.linea_libera(p["piano"], occhio.x, occhio.y, meta.x, meta.y) and _libero(p["piano"], occhio):
 			scelto = occhio
 			trovato = true
 			break
 	if not trovato:
 		scelto = piede - avanti * 1.2
-	await _foto_da(nome, p["piano"], Vector3(scelto.x, scelto.y, 1.75), Vector3(meta.x, meta.y, 0.75), false)
-	print("   %s: %s (%s) «%s» alle %s" % [nome, p["codice"], ruolo, p["attivita"], Sim.ora()])
+	await _foto_da(nome, p["piano"], Vector3(scelto.x, scelto.y, 1.95), Vector3(meta.x, meta.y, 0.8), false)
+	print("   %s: %s (%s) «%s» con «%s» alle %s" % [nome, p["codice"], ruolo, p["attivita"], p.get("oggetto", ""), Sim.ora()])
 
 
+## Chi ha quel ruolo e fa quella cosa, e ha già qualcosa in mano o davanti (non chi ci sta ancora andando).
 func _cerca(ruolo: String, testo: String) -> Dictionary:
 	for p in Sim.persone:
 		if p.get("ruolo", "") == ruolo and p.get("visibile", false) and String(p.get("attivita", "")).contains(testo) \
-				and p.get("collegamento", "") == "":
+				and p.get("collegamento", "") == "" and String(p.get("oggetto", "")) != "":
 			return p
 	return {}
+
+
+## Il punto di vista non è dentro un arredo alto (scaffali, armadi, macchine): niente davanti all'obiettivo.
+func _libero(piano: String, occhio: Vector2) -> bool:
+	var arredi: Node = _partita.get_node_or_null("Arredi")
+	if arredi == null or not arredi.has_method("quota_appoggio"):
+		return true
+	return is_nan(float(arredi.call("quota_appoggio", piano, occhio.x, occhio.y, 0.3, 2.4)))
 
 
 func _foto_da(nome: String, piano: String, occhio: Vector3, guarda: Vector3, misura: bool) -> void:
