@@ -323,7 +323,7 @@ func aggiorna(dt: float) -> void:
 		_nascosta = dt_occhi < (RIAPPARE_OLTRE if _nascosta else NASCONDI_SOTTO) or sf >= 0.65
 		g.imposta_sfumatura(1.0 if _nascosta else 0.0)
 	else:
-		# poco sfumato non serve (e un corpo appena trasparente mostra i contorni di quello che ha dietro)
+		# poco sfumato non serve
 		g.imposta_sfumatura(0.0 if sf < 0.25 else sf * 0.92)
 	# arredi fra telecamera e personaggio
 	_conta_ostacoli -= dt

@@ -313,7 +313,7 @@ func in_mano(nodo);  func oggetto_in_mano();  func figura() -> Personaggio;  fun
 ```
 
 Autoload `Stile`: `applica(radice)`, `modello(nome)`, `materiale(colore, luce, opacita)`, `materiale_palette(nome)`,
-`ambiente()` (porta con sé i contorni a schermo intero), `sole()`, `lampada(portata, energia)`, `imposta_buio(si)`,
+`ambiente()`, `sole()`, `lampada(portata, energia)`, `imposta_buio(si)`,
 `buio()`, `PALETTA`. Chiunque aggiunga un modello al mondo chiama `Stile.applica` (o usa `Stile.modello`).
 
 ### `rete` — autoload `Rete`, `scene/principale.tscn`, `src/rete/`, `src/ui/menu/`

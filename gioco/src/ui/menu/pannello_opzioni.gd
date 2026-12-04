@@ -9,9 +9,9 @@ const Tema := preload("res://src/ui/menu/tema_menu.gd")
 const QUALITA := ["alta", "media", "bassa"]
 const SCALE := [0.0, 1.0, 0.85, 0.7, 0.5]
 const SPIEGA_QUALITA := {
-	"alta": "Contorni pieni, ombre del sole fino a 30 m, antialiasing MSAA 4×, risoluzione piena.",
-	"media": "Contorni più leggeri, ombre fino a 20 m, antialiasing FXAA, scena 3D all'85 %, oggetti lontani più semplici.",
-	"bassa": "Niente contorni né ombre del sole, niente antialiasing, scena 3D al 70 %, oggetti lontani molto semplici.",
+	"alta": "Ombre del sole fino a 30 m, antialiasing MSAA 4×, risoluzione piena.",
+	"media": "Ombre del sole fino a 20 m, antialiasing FXAA, scena 3D all'85 %, oggetti lontani più semplici.",
+	"bassa": "Niente ombre del sole, niente antialiasing, scena 3D al 70 %, oggetti lontani molto semplici.",
 }
 
 var _qualita: OptionButton

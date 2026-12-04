@@ -43,8 +43,6 @@ func _ready() -> void:
 			_modo = "interno"
 		elif a == "--buio":
 			_modo = "buio"
-		elif a == "--diagnosi":
-			Stile.contorni().material_override.set_shader_parameter("diagnosi", true)
 		elif a == "--senza-msaa":
 			get_viewport().msaa_3d = Viewport.MSAA_DISABLED
 		else:

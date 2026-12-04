@@ -132,8 +132,8 @@ leggano da lontano.
 | `modelli/` | Per ogni voce il `.blend` da aprire in Blender e il `.glb` (glTF 2.0) da importare nel motore di gioco. In `personaggi/` un `.fbx` per ogni personaggio, da dare all'auto-rig di Mixamo. |
 | `blender/` | Gli script che costruiscono gli oggetti, uno per voce; `comune.py` con la palette e gli attrezzi; `personaggi.py` con il corpo dei personaggi; `STILE.md` con le regole da seguire per farne di nuovi. |
 
-I contorni neri e l'ombra a bande delle anteprime imitano lo shader del gioco: nei `.glb` ci sono solo forme e
-colori, l'effetto cartone lo farà il motore. Le parti che si muovono (porte, ante, cassetti, sportelli, coperchi,
+L'ombra a bande delle anteprime imita lo shader del gioco: nei `.glb` ci sono solo forme e colori, l'effetto
+cartone lo fa il motore. I contorni neri si vedono solo nelle anteprime: nel gioco non ci sono. Le parti che si muovono (porte, ante, cassetti, sportelli, coperchi,
 leve, pulsanti, volantini, la testa delle telecamere e del faro) sono oggetti separati con il perno già al posto
 giusto, e dietro ogni anta c'è un vano vero; in testa a ogni script c'è scritto come si muovono. Lenzuola, coperte,
 asciugamani e divise sono oggetti separati che si possono prendere. I personaggi sono in T-pose, senza scheletro.

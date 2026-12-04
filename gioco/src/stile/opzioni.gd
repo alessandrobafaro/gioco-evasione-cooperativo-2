@@ -2,7 +2,7 @@ extends Node
 ## Opzioni — le opzioni grafiche e di controllo, salvate in user://opzioni.cfg e applicate all'avvio. È un figlio
 ## dell'autoload Stile (Stile.opzioni()), così c'è da subito anche nel menu, prima della partita.
 ##
-##   qualita          "alta" | "media" | "bassa" (vedi QUALITA: contorni, ombre del sole, antialiasing, scala 3D,
+##   qualita          "alta" | "media" | "bassa" (vedi QUALITA: ombre del sole, antialiasing, scala 3D,
 ##                    dettaglio degli oggetti lontani)
 ##   scala_3d         0 = quella della qualità; oppure 0,5–1,0 (la scena 3D si disegna più piccola e si allarga;
 ##                    l'interfaccia resta nitida)
@@ -31,16 +31,16 @@ const PREDEFINITE := {
 	"contatore_fps": false,
 	"minimappa": true,
 }
-## contorni: 2 pieni, 1 leggeri (meno campioni), 0 niente; ombre: 2 sole con due fasce fino a 30 m, 1 una fascia fino
+## ombre: 2 sole con due fasce fino a 30 m, 1 una fascia fino
 ## a 20 m, 0 niente (nel renderer compatibility il sole non ha mai ombre); msaa: Viewport.MSAA (2 = 4×, quello che
 ## il progetto aveva già);
 ## fxaa: antialiasing a schermo (economico; nel renderer Compatibility non c'è: lì al suo posto l'MSAA 2×, vedi
 ## MSAA_INVECE_DI_FXAA); scala: risoluzione della scena 3D; lod: soglia dei livelli di dettaglio (più alta = gli oggetti
 ## lontani si semplificano prima).
 const QUALITA := {
-	"alta": {"contorni": 2, "ombre": 2, "msaa": 2, "fxaa": false, "scala": 1.0, "lod": 1.0},
-	"media": {"contorni": 1, "ombre": 1, "msaa": 0, "fxaa": true, "scala": 0.85, "lod": 1.5},
-	"bassa": {"contorni": 0, "ombre": 0, "msaa": 0, "fxaa": false, "scala": 0.7, "lod": 3.0},
+	"alta": {"ombre": 2, "msaa": 2, "fxaa": false, "scala": 1.0, "lod": 1.0},
+	"media": {"ombre": 1, "msaa": 0, "fxaa": true, "scala": 0.85, "lod": 1.5},
+	"bassa": {"ombre": 0, "msaa": 0, "fxaa": false, "scala": 0.7, "lod": 3.0},
 }
 const NOMI_QUALITA := {"alta": "Alta", "media": "Media", "bassa": "Bassa"}
 ## L'antialiasing a schermo (FXAA) c'è solo nei renderer Forward+ e Mobile: chiederlo nel Compatibility fa scrivere a
@@ -160,8 +160,7 @@ func _applica_qualita() -> void:
 		vp.scaling_3d_mode = Viewport.SCALING_3D_MODE_BILINEAR if _compatibility() or vp.scaling_3d_scale >= 0.999 else Viewport.SCALING_3D_MODE_FSR
 		vp.mesh_lod_threshold = float(q["lod"])
 	var stile := get_parent()
-	if stile and stile.has_method("imposta_contorni"):
-		stile.imposta_contorni(int(q["contorni"]))
+	if stile and stile.has_method("imposta_ombre"):
 		stile.imposta_ombre(int(q["ombre"]))
 
 

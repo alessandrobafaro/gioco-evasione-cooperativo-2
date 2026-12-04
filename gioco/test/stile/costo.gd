@@ -1,15 +1,13 @@
 extends Node3D
 ## Quanto costa lo stile: tutti i 131 modelli più 60 personaggi in una griglia, 16 lampade e il sole, visti da una
 ## telecamera che li ha quasi tutti in quadro. Si fa girare una volta per modo e si confrontano i tempi.
-##   ... costo.tscn -- importati          materiali importati (StandardMaterial3D), niente contorno
-##   ... costo.tscn -- cartone            materiali di Stile, niente contorno
-##   ... costo.tscn -- cartone+contorni   come nel gioco
-##   ... costo.tscn -- guscio             materiali di Stile + contorno col guscio rovesciato (l'alternativa scartata)
+##   ... costo.tscn -- importati          materiali importati (StandardMaterial3D)
+##   ... costo.tscn -- cartone            materiali di Stile, come nel gioco
 ## Scrive una riga in foto/stile/costo.txt e una foto in foto/stile/costo-<modo>.png.
 
 const FOTOGRAMMI := 150
 
-var _modo := "cartone+contorni"
+var _modo := "cartone"
 
 
 func _ready() -> void:
@@ -30,10 +28,7 @@ func _ready() -> void:
 		we.environment = env
 		add_child(we)
 	else:
-		var we := Stile.ambiente()
-		add_child(we)
-		if _modo != "cartone+contorni":
-			we.get_node("Contorni").visible = false
+		add_child(Stile.ambiente())
 	add_child(Stile.sole())
 	# modelli
 	var nomi: Array[String] = []
@@ -70,17 +65,6 @@ func _ready() -> void:
 		p.position = Vector3(-6.0 + (k % 10) * 1.2, 0, -4.0 - (k / 10) * 1.5)
 		add_child(p)
 	var carica_ms := (Time.get_ticks_usec() - t0) / 1000.0
-	# guscio: una seconda passata su ogni materiale di Stile
-	if _modo == "guscio":
-		var g := ShaderMaterial.new()
-		g.shader = load("res://test/stile/guscio_confronto.gdshader")
-		var visti := {}
-		for mi in find_children("*", "MeshInstance3D", true, false):
-			for s in (mi as MeshInstance3D).get_surface_override_material_count():
-				var mat := (mi as MeshInstance3D).get_surface_override_material(s)
-				if mat and not visti.has(mat):
-					visti[mat] = true
-					mat.next_pass = g
 	# lampade
 	for k in 16:
 		var l := Stile.lampada(8.0)

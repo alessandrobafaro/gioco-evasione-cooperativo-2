@@ -103,7 +103,7 @@ func _esegui() -> void:
 	var sole := Stile.sole()
 	add_child(sole)
 	var env := we.environment
-	_verifica(we.get_node_or_null("Contorni") is MeshInstance3D, "l'ambiente porta con sé i contorni")
+	_verifica(we.get_node_or_null("Contorni") == null, "l'ambiente non disegna contorni neri")
 	_verifica(is_equal_approx(env.ambient_light_energy, Stile.AMBIENTE_GIORNO) and env.tonemap_mode == Environment.TONE_MAPPER_LINEAR,
 			"luce ambiente %.2f, tono lineare" % env.ambient_light_energy)
 	Stile.imposta_buio(true)

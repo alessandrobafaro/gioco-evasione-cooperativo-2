@@ -13,7 +13,8 @@ Regole comuni per tutti gli oggetti di `asset/`. Gli esempi da copiare sono i pr
   plastica morbida anche il 20–35 % del lato più corto, con `seg=3` o `4`. Tubi, maniglie e bulloni un po' più
   grossi del vero.
 - **Colori pieni dalla palette** di `comune.py`, niente texture. Le scritte, poche, in rilievo con `C.testo`.
-- **Il contorno nero sottile e l'ombra a bande** li fa l'anteprima (e nel gioco lo shader): non vanno modellati.
+- **Il contorno nero sottile e l'ombra a bande** li fa l'anteprima: non vanno modellati. Nel gioco l'ombra a bande la
+  fa lo shader e i contorni non ci sono.
 - **Misure vere**, in metri, prese dalle planimetrie quando ci sono (`strumenti/gen3.js` ha le stanze in dettaglio,
   `strumenti/gen2.js` il carcere intero: cercare il nome della stanza). L'ingombro è quello vero; i particolari
   possono essere esagerati.

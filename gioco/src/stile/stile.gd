@@ -1,23 +1,17 @@
 extends Node
-## Stile — l'aspetto da cartone di tutto il gioco: colori pieni, ombra a bande, contorno nero sottile.
+## Stile — l'aspetto da cartone di tutto il gioco: colori pieni e ombra a bande, senza contorni neri.
 ##
 ## Contratto (ARCHITETTURA.md): chiunque aggiunga al mondo un modello 3D chiama Stile.applica(radice) una volta, dopo
 ## averlo istanziato (oppure usa Stile.modello(nome), che lo fa da sé). Chi genera geometria (i muri dell'Edificio)
-## prende i materiali da Stile.materiale(...). La scena di gioco mette Stile.ambiente() (cielo, luce ambiente, tono e
-## contorni) e, all'aperto, Stile.sole().
+## prende i materiali da Stile.materiale(...). La scena di gioco mette Stile.ambiente() (cielo, luce ambiente e tono)
+## e, all'aperto, Stile.sole().
 ##
 ## Come è fatto l'effetto:
 ## - ombra a bande: uno shader con la sua funzione di luce (cartone.gdshaderinc). Luce ambiente piatta dall'Environment
 ##   (il lato in ombra è il colore della palette scurito) più la luce diretta a bande nette; le luci non si sommano,
 ##   vince la più forte, così i colori non si bruciano dove le lampade si incrociano;
-## - contorno: un passaggio a schermo intero (contorni.gdshader) che cerca i salti di profondità e gli spigoli vivi.
-##   Costa uguale con 10 o 10.000 oggetti, ha lo stesso spessore in pixel a ogni distanza e funziona da sé sui
-##   personaggi con lo scheletro. In compatibility le normali della scena non ci sono: gli spigoli si ricavano dalla
-##   profondità.
 ## - materiali condivisi: uno solo per ogni combinazione (colore, luce propria, opacità), tenuto in una cache.
 
-## Colore del contorno (LINEA di asset/blender/comune.py).
-const COLORE_CONTORNO := Color("#1E2126")
 ## Luce ambiente: il lato in ombra è il colore della palette per questo fattore (lineare), come nell'anteprima.
 const AMBIENTE_GIORNO := 0.56
 ## Quanta luce diretta serve, sopra l'ambiente, per arrivare al colore pieno della palette.
@@ -62,7 +56,6 @@ const PALETTA := {
 const _SHADER_OPACO := preload("res://src/stile/cartone.gdshader")
 const _SHADER_TRASPARENTE := preload("res://src/stile/cartone_trasparente.gdshader")
 const _SHADER_COLORI := preload("res://src/stile/cartone_colori.gdshader")
-const _SHADER_CONTORNI := preload("res://src/stile/contorni.gdshader")
 const _SHADER_CIELO := preload("res://src/stile/cielo.gdshader")
 const _Unione := preload("res://src/stile/unione.gd")
 const _Opzioni := preload("res://src/stile/opzioni.gd")
@@ -72,12 +65,9 @@ var _per_sorgente: Dictionary = {}     # Material importato → ShaderMaterial (
 var _miei: Dictionary = {}             # ShaderMaterial di Stile → true
 var _ambienti: Array[WorldEnvironment] = []
 var _soli: Array[DirectionalLight3D] = []
-var _materiale_contorni: ShaderMaterial
 var _materiale_colori: ShaderMaterial
 var _unite: Dictionary = {}            # "mesh|materiali" → [mesh di partenza, mesh unita o null]
 var _buio := false
-var _quadri_contorni: Array[MeshInstance3D] = []
-var _livello_contorni := 2
 var _livello_ombre := 2
 var _opzioni: Node
 var _maschera_ombre := 0xFFFFFFFF      # chi fa ombra al sole (Visibilita toglie i piani nascosti)
@@ -256,10 +246,10 @@ func _applica_mesh(mi: MeshInstance3D) -> void:
 			mi.set_surface_override_material(i, m)
 
 
-# ---------------------------------------------------------------- ambiente, sole, contorni
+# ---------------------------------------------------------------- ambiente e sole
 
 ## Il WorldEnvironment del gioco: cielo da cartone, luce ambiente piatta, tono lineare (i colori della palette escono
-## uguali), niente riflessi. Ha come figlio il quadrato dei contorni: chi mette l'ambiente ha anche i contorni.
+## uguali), niente riflessi.
 func ambiente() -> WorldEnvironment:
 	var we := WorldEnvironment.new()
 	we.name = "Ambiente"
@@ -275,7 +265,6 @@ func ambiente() -> WorldEnvironment:
 	env.reflected_light_source = Environment.REFLECTION_SOURCE_DISABLED
 	env.tonemap_mode = Environment.TONE_MAPPER_LINEAR
 	we.environment = env
-	we.add_child(contorni())
 	# al buio una luce fioca e fredda dall'alto (come la luna dalle finestre): senza, tutto prende la stessa luce
 	# ambiente e le forme spariscono. Niente ombre: attraversa i muri, ma al buio non si nota.
 	var luna := DirectionalLight3D.new()
@@ -306,36 +295,6 @@ func sole() -> DirectionalLight3D:
 	_imposta_ombre_sole(s)
 	_aggiorna_sole(s)
 	return s
-
-
-## Il quadrato a schermo intero che disegna i contorni (è già dentro ambiente(); serve a chi non usa l'ambiente).
-func contorni() -> MeshInstance3D:
-	var q := MeshInstance3D.new()
-	q.name = "Contorni"
-	var mesh := QuadMesh.new()
-	mesh.size = Vector2(2, 2)
-	q.mesh = mesh
-	q.material_override = _contorni_materiale()
-	q.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	q.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
-	q.custom_aabb = AABB(Vector3(-1e5, -1e5, -1e5), Vector3(2e5, 2e5, 2e5))     # mai scartato
-	q.visible = _livello_contorni > 0
-	_quadri_contorni.append(q)
-	q.tree_exiting.connect(_quadri_contorni.erase.bind(q))
-	return q
-
-
-## Qualità dei contorni (dalle opzioni): 2 pieni, 1 leggeri (metà dei campioni, niente diagonali), 0 spenti.
-func imposta_contorni(livello: int) -> void:
-	_livello_contorni = clampi(livello, 0, 2)
-	_contorni_materiale().set_shader_parameter("economico", _livello_contorni == 1)
-	for q in _quadri_contorni:
-		if is_instance_valid(q):
-			q.visible = _livello_contorni > 0
-
-
-func livello_contorni() -> int:
-	return _livello_contorni
 
 
 ## Ombre del sole (dalle opzioni): 2 due fasce fino a 30 m, 1 una fascia fino a 20 m, 0 niente. Nel renderer
@@ -385,8 +344,7 @@ func lampada(portata: float = 5.0, energia: float = 1.0) -> OmniLight3D:
 	return l
 
 
-## Il buio (nella via di fuga salta la luce in tutto il carcere): scena scura e bluastra ma leggibile, contorni ancora
-## visibili, le luci proprie (schermi, LED, uscite di sicurezza) restano accese. Le lampade le spegne l'Edificio.
+## Il buio (nella via di fuga salta la luce in tutto il carcere): scena scura e bluastra ma leggibile, le luci proprie (schermi, LED, uscite di sicurezza) restano accese. Le lampade le spegne l'Edificio.
 func imposta_buio(si: bool) -> void:
 	_buio = si
 	for we in _ambienti:
@@ -399,18 +357,9 @@ func buio() -> bool:
 	return _buio
 
 
-## true se il gioco gira con il renderer «compatibility» (OpenGL): niente ombre, contorni ricavati dalla sola profondità.
+## true se il gioco gira con il renderer «compatibility» (OpenGL): lì il sole non ha ombre.
 func compatibility() -> bool:
 	return RenderingServer.get_current_rendering_method() == "gl_compatibility"
-
-
-func _contorni_materiale() -> ShaderMaterial:
-	if _materiale_contorni == null:
-		_materiale_contorni = ShaderMaterial.new()
-		_materiale_contorni.shader = _SHADER_CONTORNI
-		_materiale_contorni.render_priority = Material.RENDER_PRIORITY_MAX
-		_materiale_contorni.set_shader_parameter("colore", COLORE_CONTORNO)
-	return _materiale_contorni
 
 
 func _aggiorna_ambiente(we: WorldEnvironment) -> void:

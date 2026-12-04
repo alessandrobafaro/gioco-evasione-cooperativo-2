@@ -1,5 +1,5 @@
 extends Node3D
-## Partita — la radice della scena di gioco: mette cielo, luce e contorni (Stile) e crea i sistemi delle regole
+## Partita — la radice della scena di gioco: mette cielo e luce (Stile) e crea i sistemi delle regole
 ## (nodi figli di `Regole`, uno per script di SISTEMI che esiste) e le interfacce (scene di INTERFACCE che esistono).
 ## Ogni sistema si iscrive da sé in Gioco (vedi src/gioco/gioco.gd).
 
