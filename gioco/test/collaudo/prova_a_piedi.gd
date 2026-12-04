@@ -580,6 +580,11 @@ func _fase_tecnico() -> void:
 	att.ok(_saracinesca_chiusa == 1, "l'acqua chiusa una volta sola (%d)" % _saracinesca_chiusa)
 	att.ok(Gioco.giornata.in_corso(), "nessun allarme")
 	att.ok(await _aspetta(_tecnico_al_posto, "13:00"), "il tecnico torna a piedi al suo posto in officina (alle %s)" % Sim.ora())
+	# B torna al suo posto di lavoro, in lavanderia, e lì aspetta la fuga, lontano dal giro delle pattuglie. Fuori dalla
+	# centrale, accanto alle sbarre dell'isolamento, gli passano a meno di 3 m la ronda del sotterraneo (A12) e il giro
+	# dell'isolamento (A5); dalle 12:00 (controllo degli attrezzi) una pattuglia così vicina perquisisce. Con le chiavi del
+	# tecnico che ora chiedono più tempo la fuga arriva a cavallo di mezzogiorno, e B, fermo lì da ore, veniva perquisito.
+	att.ok(await _vai("B", "s", 4.0, 20.3), "B torna a lavorare in lavanderia, lontano dal giro delle pattuglie")
 
 
 # =====================================================================================================================
