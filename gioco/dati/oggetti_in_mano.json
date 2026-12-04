@@ -29,19 +29,19 @@
     "mangia_colazione": {"posa": "mangia_seduto", "pezzi": [
       {"livelli": ["L24_VassoioColazione_1", "L24_VassoioColazione_2", "L24_VassoioColazione_3", "L24_VassoioColazione_4"], "dove": "appoggio", "pos": [0.0, 0.62], "quota": [0.95, 0.4], "alto": 0.634}]},
     "mangia_pranzo_in_piedi": {"pezzi": [
-      {"livelli": ["L24_VassoioPranzo_1", "L24_VassoioPranzo_2", "L24_VassoioPranzo_3", "L24_VassoioPranzo_4"], "dove": "appoggio", "pos": [0.0, 0.55], "quota": [1.2, 0.5], "alto": 0.76},
+      {"livelli": ["L24_VassoioPranzo_1", "L24_VassoioPranzo_2", "L24_VassoioPranzo_3", "L24_VassoioPranzo_4"], "dove": "appoggio", "pos": [0.0, 0.75], "quota": [1.2, 0.5], "alto": 0.76},
       {"nodo": "L24_Forchetta", "dove": "mano", "pos": [0.0, -0.02, 0.0], "rot": [0, 0, 0]}]},
     "mangia_colazione_in_piedi": {"pezzi": [
-      {"livelli": ["L24_VassoioColazione_1", "L24_VassoioColazione_2", "L24_VassoioColazione_3", "L24_VassoioColazione_4"], "dove": "appoggio", "pos": [0.0, 0.55], "quota": [1.2, 0.5], "alto": 0.76}]},
+      {"livelli": ["L24_VassoioColazione_1", "L24_VassoioColazione_2", "L24_VassoioColazione_3", "L24_VassoioColazione_4"], "dove": "appoggio", "pos": [0.0, 0.75], "quota": [1.2, 0.5], "alto": 0.76}]},
     "prende_vassoio": {"gesto": "interagisci", "pezzi": []},
     "coperto_ristoro": {"pezzi": [{"nodo": "L24_Piatto", "dove": "appoggio", "pos": [0.05, 0.55], "quota": [0.95, 0.4], "alto": 0.634}]},
 
     "piatto_pulito": {"pezzi": [{"nodo": "L24_Piatto", "dove": "braccia"}]},
     "riempie_piatto": {"pezzi": [
-      {"livelli": ["L24_Piatto", "L24_PiattoPieno", "L24_PiattoPieno"], "dove": "appoggio", "pos": [-0.12, 0.62], "quota": [1.2, 0.5], "alto": 0.74},
+      {"livelli": ["L24_Piatto", "L24_PiattoPieno", "L24_PiattoPieno"], "dove": "appoggio", "pos": [-0.12, 0.7], "quota": [1.2, 0.5], "alto": 0.74},
       {"nodo": "L24_Mestolo", "dove": "mano"}]},
     "pila_piatti_puliti": {"pezzi": [{"nodo": "L24_PilaPiatti", "dove": "braccia"}]},
-    "posa_piatti": {"pezzi": [{"nodo": "L24_PilaPiatti", "dove": "appoggio", "pos": [0.0, 0.6], "quota": [1.2, 0.5], "alto": 0.74}]},
+    "posa_piatti": {"pezzi": [{"nodo": "L24_PilaPiatti", "dove": "appoggio", "pos": [0.0, 0.7], "quota": [1.2, 0.5], "alto": 0.74}]},
     "pila_piatti_sporchi": {"pezzi": [{"nodo": "L24_PilaPiattiSporchi", "dove": "braccia"}]},
     "lava_piatti": {"pezzi": [
       {"livelli": ["L24_PilaPiattiSporchi", "L24_PilaPiattiSporchi", "L24_PilaPiatti"], "dove": "appoggio", "pos": [0.0, 0.62], "quota": [1.2, 0.3], "alto": 0.62},
@@ -52,11 +52,11 @@
       {"nodo": "L24_Spugna", "dove": "mano", "pos": [-0.035, 0.0, -0.03], "rot": [90, 0, -90]}]},
     "cassetta_viveri": {"pezzi": [{"nodo": "L24_Cassetta", "dove": "braccia"}]},
     "taglia": {"pezzi": [
-      {"nodo": "L24_Tagliere", "dove": "appoggio", "pos": [0.0, 0.55], "quota": [1.2, 0.5], "alto": 0.76},
-      {"nodo": "L24_Cassetta", "dove": "appoggio", "pos": [-0.55, 0.5], "quota": [1.2, 0.5], "alto": 0.76, "giro": 15},
+      {"nodo": "L24_Tagliere", "dove": "appoggio", "pos": [0.0, 0.78], "quota": [1.2, 0.5], "alto": 0.76},
+      {"nodo": "L24_Cassetta", "dove": "appoggio", "pos": [-0.55, 0.75], "quota": [1.2, 0.5], "alto": 0.76, "giro": 15},
       {"nodo": "L24_Coltello", "dove": "mano"}]},
     "cucina": {"pezzi": [
-      {"nodo": "L24_Pentola", "dove": "appoggio", "pos": [0.05, 0.62], "quota": [1.2, 0.5], "alto": 0.76},
+      {"nodo": "L24_Pentola", "dove": "appoggio", "pos": [0.05, 0.8], "quota": [1.2, 0.5], "alto": 0.76},
       {"nodo": "L24_Mestolo", "dove": "mano"}]},
     "pulisce": {"pezzi": [{"nodo": "L24_Straccio", "dove": "mano", "pos": [-0.045, 0.0, -0.03], "rot": [90, 0, -90]}]},
     "carrello_vassoi": {"posa": "spingi_fermo", "pezzi": [
@@ -81,7 +81,7 @@
       {"nodo": "L24_Cassa", "su": 0, "pos": [-0.02, 0.645, 0.0], "rot": [0, 3, 0]},
       {"nodo": "L24_Cassa", "su": 0, "pos": [0.03, 0.245, 0.0], "rot": [0, -2, 0]}]},
     "sacco_spalla": {"posa_cammina": "cammina", "pezzi": [
-      {"nodo": "L24_Sacco", "dove": "corpo", "pos": [0.2, 0.9, -0.5], "rot": [-45, 0, 0], "mani": {"destra": [0.0, 0.56, 0.0]}}]},
+      {"nodo": "L24_Sacco", "dove": "corpo", "pos": [0.13, 0.95, -0.36], "rot": [-44, 0, 0], "mani": {"destra": [0.0, 0.56, 0.0]}}]},
     "carica_lavatrice": {"pezzi": [
       {"nodo": "L24_Cesta", "dove": "appoggio", "pos": [0.5, 0.25], "terra": true, "giro": 80},
       {"nodo": "L18_LenzuoloSporco", "modello": "L18-biancheria", "dove": "braccia", "avanti": 0.12, "alto": 0.95}]},
@@ -104,7 +104,8 @@
     "consegna": {"gesto": "interagisci", "pezzi": [{"nodo": "L24_Pacco", "dove": "appoggio", "pos": [0.0, 0.55], "quota": [1.3, 0.5], "alto": 0.9}]},
     "riordina": {"gesto": "interagisci", "gesto_ogni": 3.2, "pezzi": [{"nodo": "L24_Pacco", "dove": "mano", "pos": [-0.142, 0.0, -0.05], "rot": [90, 0, -90]}]},
 
-    "listello": {"pezzi": [{"nodo": "L24_Listello", "dove": "mano", "pos": [0.0, 0.25, -0.03], "rot": [0, 0, 90]}]},
+    "listello": {"posa_cammina": "cammina", "pezzi": [
+      {"nodo": "L24_Listello", "dove": "corpo", "pos": [0.17, 1.3, 0.1], "rot": [0, 90, -8], "mani": {"destra": [0.3, 0.0, 0.0]}}]},
     "taglia_listello": {"pezzi": [{"nodo": "L24_Listello", "dove": "appoggio", "pos": [0.0, 0.6], "quota": [1.3, 0.5], "alto": 0.8, "giro": 90}]},
     "banco_falegname": {"pezzi": [
       {"livelli": ["L24_Listello", "L24_PezzoFinito", "L24_PezzoFinito"], "dove": "appoggio", "pos": [-0.05, 0.6], "quota": [1.3, 0.5], "alto": 0.8},
