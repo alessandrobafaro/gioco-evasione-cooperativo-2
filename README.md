@@ -18,6 +18,11 @@ Sono pagine normali: si scaricano e si aprono con un doppio clic.
 Le misure sono quelle vere di un carcere. Con la telecamera in terza persona e quattro personaggi conviene
 ingrandire tutto di 1,3–1,5 volte, o almeno portare i corridoi a 2,5 m e le porte a 1,2 m.
 
+### `suoni/` — dove trovare i suoni
+
+`FONTI.md` elenca siti e pacchetti di suoni gratuiti (passi, porte, oggetti, voci dei personaggi, rumori del
+carcere stanza per stanza) con la licenza di ciascuno. Per ora ci sono solo i link, nessun file audio.
+
 ### `strumenti/` — i programmi che disegnano le piante
 
 Servono solo a chi vuole cambiare le piante. Ogni stanza è descritta in metri dentro questi file:
