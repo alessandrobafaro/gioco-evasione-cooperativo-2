@@ -172,7 +172,9 @@ func segnale(nome: String, secondi: float = 600.0) -> bool:
 
 ## Parla con un agente fermo (o che si ferma) nella zona, al piano terra: gli si mette davanti e preme E «Parla».
 func parla_con_agente(p: String, zona: Rect2, escludi: Array = ["A1", "A2", "A3", "A4", "A6", "A7"]) -> bool:
-	for tentativo in 12:
+	# (fino a una quarantina di secondi: con certi semi per una decina di secondi in sala comune non c'è nessun agente
+	# fermo)
+	for tentativo in 40:
 		var scelto := {}
 		for pe in Sim.persone:
 			if pe.get("tipo") != "agente" or not pe.get("visibile", false) or pe.get("piano") != "pt" or pe.get("codice") in escludi:
