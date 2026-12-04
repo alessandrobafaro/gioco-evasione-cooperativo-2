@@ -1,0 +1,64 @@
+{
+  "_nota": "Le cose di tutti i giorni (src/gioco/scena.gd, REGOLE.md «Le cose di tutti i giorni» e «Il rimprovero»). Gli oggetti di scena sono in oggetti.json (i tipi con il blocco «scena», le staffe, gli armadietti, i cestini); qui: dove può stare ogni oggetto (zone), da dove si prendono (distributori, fonti), gli arredi che si usano (sedili, letti, lavabi…), le frasi degli agenti e la cella dove si torna dopo un rimprovero.",
+  "zone": {
+    "_come_si_legge": "Gruppo → piano → stanze di piante.json. «celle»: tutte le celle del piano. «*»: tutto il piano. I gruppi speciali: «ovunque» (sempre al suo posto) e «nessuna» (mai: chi lo ha in mano è sempre in infrazione).",
+    "mensa": {"pt": ["mensa"]},
+    "lavanderia": {"s": ["lavanderia", "corr_serv", "scivolo", "disimpegno_s", "deposito"]},
+    "pulizie": {"pt": ["pulizie", "docce", "disimpegno_o", "biancheria", "nodo_ovest", "nodo_est", "sala_comune", "corr_b", "corr_c", "corr_d", "mensa", "biblioteca", "spaccio", "posta", "disimpegno_e", "pian_s4"],
+                "p1": ["ballatoi", "sala_comune_p1", "nodo_ovest_p1", "disimpegno_p1o", "deposito_p1"]},
+    "asciugamano": {"pt": ["celle", "sala_comune", "docce", "disimpegno_o", "nodo_ovest", "biancheria"],
+                    "p1": ["celle", "ballatoi", "sala_comune_p1", "nodo_ovest_p1", "disimpegno_p1o", "biancheria_p1"],
+                    "s": ["lavanderia", "corr_serv", "scivolo", "disimpegno_s"]},
+    "libri": {"pt": ["biblioteca", "celle", "sala_comune", "corr_c", "nodo_est", "nodo_ovest", "corr_b", "corr_d", "disimpegno_e", "cortile"],
+              "p1": ["celle", "ballatoi", "sala_comune_p1", "nodo_ovest_p1", "disimpegno_p1o"]}
+  },
+  "cella": {
+    "_nota": "Dove torna chi viene rimproverato: la cella dei quattro personaggi (C4), un posto ciascuno, girato verso la porta.",
+    "id": "C4", "piano": "pt",
+    "posti": {"A": [25.1, 2.0], "B": [25.8, 2.0], "C": [25.1, 2.8], "D": [25.8, 2.8]}, "dir": 90
+  },
+  "distributori": {
+    "_nota": "Gli arredi con l'etichetta «distributore»: che cosa dà ognuno (nodo del modello → tipi, nell'ordine della scelta).",
+    "E8_DistributoreSnack": ["bottiglia_acqua", "merendina", "caffe"],
+    "E8_DistributoreCaffe": ["caffe", "bottiglia_acqua", "merendina"]
+  },
+  "fonti": [
+    {"id": "asciugamani", "nome": "Scaffale degli asciugamani", "arredi": ["docce_scaffale_asciugamani", "biancheria_scaffale", "lavanderia_scaffale_pulito_1", "lavanderia_scaffale_pulito_2"],
+     "tipo": "asciugamano", "prendi": "Prendi un asciugamano", "rimetti": "Rimetti %s sullo scaffale", "accetta": ["asciugamano"], "alza": 1.0},
+    {"id": "libri", "nome": "Scaffale dei libri", "arredi": ["biblioteca_scaffale_1_1", "biblioteca_scaffale_1_2", "biblioteca_scaffale_2_1", "biblioteca_scaffale_2_2",
+     "biblioteca_scaffale_3_1", "biblioteca_scaffale_3_2", "biblioteca_scaffale_4_1", "biblioteca_scaffale_4_2"],
+     "tipo": "libro", "prendi": "Prendi un libro", "rimetti": "Rimetti %s nello scaffale", "accetta": ["libro"], "alza": 1.1},
+    {"id": "vassoi", "nome": "Banco della distribuzione", "arredi": ["cucina_banco_distribuzione_1", "cucina_banco_distribuzione_2"],
+     "tipo": {"colazione": "vassoio_colazione", "pranzo": "vassoio", "cena": "vassoio"}, "quando": "pasto",
+     "prendi": "Prendi il vassoio", "chiuso": "Il banco è chiuso: i vassoi si danno a colazione, a pranzo e a cena.", "alza": 1.0, "davanti": 0.55}
+  ],
+  "libri": [
+    ["Il conte di Montecristo", "«Tutta la saggezza umana sarà racchiusa in queste due parole: attendere e sperare.»"],
+    ["I promessi sposi", "«Quel ramo del lago di Como, che volge a mezzogiorno, tra due catene non interrotte di monti…»"],
+    ["Manuale del bravo giardiniere", "Capitolo terzo: come si potano le rose. Qualcuno ha sottolineato «pazienza» tre volte."],
+    ["Atlante stradale d'Italia", "Una pagina è stata strappata via. Sul margine, a matita: «non questa».",
+     "Le pagine sono ingiallite e profumano di polvere."],
+    ["Ventimila leghe sotto i mari", "«Il mare è tutto. Copre i sette decimi del globo terrestre.»"]
+  ],
+  "arredi": {
+    "_nota": "Gli arredi che si usano. «nodi»: i nodi dei modelli in arredi.json (per i sedili: l'etichetta «sedia»). Un solo interagibile per tipo: vale l'arredo più vicino.",
+    "lavabo": {"nodi": ["B4_Lavabo", "B11_Lavabo"], "nome": "Lavandino", "alza": 0.85, "davanti": 0.25,
+               "azioni": [{"testo": "Lavati le mani", "durata": 1.5, "anim": "lavora_in_piedi", "messaggio": "Ti sei lavato le mani."},
+                          {"testo": "Bevi un sorso d'acqua", "durata": 1.0, "anim": "lavora_in_piedi", "messaggio": "Acqua fresca dal rubinetto."}]},
+    "wc": {"nodi": ["B4_WC"], "nome": "Gabinetto", "alza": 0.45, "davanti": 0.3,
+           "azioni": [{"testo": "Usa il gabinetto", "durata": 2.0, "anim": "interagisci", "messaggio": "Hai tirato lo sciacquone."}]},
+    "doccia": {"nodi": ["B8_Doccia"], "nome": "Doccia", "alza": 1.1, "davanti": 0.4,
+               "azioni": [{"testo": "Fatti la doccia", "durata": 3.0, "anim": "lavora_in_piedi", "messaggio": "Doccia fatta: l'acqua era tiepida, come sempre."}]},
+    "tv": {"nodi": ["B15_TV"], "nome": "Televisore", "alza": 0.0, "davanti": 0.2, "raggio": 2.6}
+  },
+  "frasi": {
+    "_nota": "Quello che dice l'agente che rimprovera (il fumetto sopra di lui e il messaggio a chi è ripreso): una per infrazione; %s è l'oggetto con l'articolo.",
+    "vietato": "Ehi! Giù le mani da %s! Fila in cella, subito!",
+    "estintore": "Ehi! L'estintore non è un giocattolo! In cella, subito!",
+    "altrui": "Quella roba non è tua! Rimettila a posto e fila in cella!",
+    "fuori_posto": "E %s cosa ci fa qui? Non deve uscire da dove sta! In cella!",
+    "rifiuto": "Per terra no! C'è il cestino apposta. In cella, e la prossima volta usalo!",
+    "frugare": "Giù le mani dall'armadietto degli altri! In cella!",
+    "letto": "Quello non è il tuo letto! Torna nella tua cella!"
+  }
+}

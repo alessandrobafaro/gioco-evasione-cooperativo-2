@@ -23,5 +23,14 @@ const PORTA_SI_RICHIUDE_DOPO := 4.0       # secondi
 const RUMORE_FERRO_NEL_CARRELLO := 15.0   # raggio in metri
 const RUMORE_BOTOLA := 22.0
 
+## Le cose di tutti i giorni e il rimprovero (REGOLE.md, «Le cose di tutti i giorni» e «Il rimprovero»).
+const RIMPROVERO_SECONDI := 2.0           # fermo davanti all'agente che lo rimprovera, prima di tornare in cella
+const DISSOLVENZA_SECONDI := 0.8          # lo schermo che si oscura e si riaccende (il ritorno in cella sta a metà)
+const TREGUA_RIMPROVERO_SECONDI := 10.0   # dopo un rimprovero niente richiami né rimproveri (gli allarmi sì)
+const RIFIUTO_SECONDI := 10.0             # chi ha appena buttato un rifiuto per terra è in infrazione per tanto…
+const RIFIUTO_METRI := 3.0                # …finché gli resta così vicino
+const FRUGARE_METRI := 1.8                # così vicino all'armadietto di un altro, aperto da lui, sta frugando
+const ABBANDONATO_SECONDI := 1.2          # un oggetto fuori posto visto da un agente per tanto torna al suo posto
+
 ## Il lavoro di ogni personaggio (decide divisa e luoghi permessi).
 const LAVORO := {"A": "lavanderia", "B": "lavanderia", "C": "officina", "D": "pulizie"}

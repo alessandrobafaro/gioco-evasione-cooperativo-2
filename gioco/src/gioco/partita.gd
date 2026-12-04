@@ -6,7 +6,7 @@ extends Node3D
 const SISTEMI := [
 	"res://src/gioco/giornata.gd", "res://src/gioco/zone.gd", "res://src/gioco/oggetti.gd", "res://src/gioco/porte.gd",
 	"res://src/gioco/interazioni.gd", "res://src/gioco/movimenti.gd", "res://src/gioco/sguardo.gd",
-	"res://src/gioco/taccuino.gd", "res://src/gioco/via1/via1.gd",
+	"res://src/gioco/taccuino.gd", "res://src/gioco/via1/via1.gd", "res://src/gioco/scena.gd",
 ]
 const INTERFACCE := ["res://src/ui/hud.tscn", "res://src/ui/schermate.tscn", "res://src/ui/mappa.tscn", "res://src/ui/taccuino.tscn"]
 

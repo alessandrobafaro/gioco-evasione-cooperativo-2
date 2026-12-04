@@ -68,6 +68,7 @@
     "I4-estintore-cartelli|I4_CartelloUscita": {"modo": "uniforme", "perche": "cartello appeso"},
     "I4-estintore-cartelli|I4_Cestino": {"modo": "uniforme", "perche": "cestino tondo, libero"},
     "I4-estintore-cartelli|I4_Estintore": {"modo": "uniforme", "perche": "estintore tondo, appeso"},
+    "I8-oggetti-di-scena|I8_StaffaEstintore": {"modo": "uniforme", "perche": "staffa appesa: ci sta l'estintore, che è un oggetto (scala K come lui)"},
     "I5-cartelli-via1|I5_CartelloLavoranti": {"modo": "uniforme", "perche": "cartello appeso"},
     "I5-cartelli-via1|I5_CartelloPausa": {"modo": "uniforme", "perche": "cartello appeso"},
     "I5-cartelli-via1|I5_FoglioGuasti": {"modo": "uniforme", "perche": "foglio appeso"},

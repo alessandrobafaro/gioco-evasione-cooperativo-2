@@ -1,5 +1,6 @@
 {
   "_nota": "Catalogo degli oggetti, contenitori e oggetti della mattina (lo legge src/gioco/oggetti.gd). Un tipo nuovo è una voce in «tipi». Coordinate: «posti» e «pos» dei contenitori e degli arredi sono nel riferimento del modello (.glb importato: davanti +Z, alto +Y), come le stampa test/gioco_base/albero_modelli.gd. «presa»: posizione e rotazione (gradi) dell'oggetto rispetto a Personaggio.mano() (+Y verso il pollice, −Z verso la punta delle dita). «a_terra»: alza (m) e rotazione (gradi) quando è posato.",
+  "_nota_scena": "Gli oggetti di scena (src/gioco/scena.gd, REGOLE.md «Le cose di tutti i giorni»): il blocco «scena» dice se prenderli è lecito («lecito»), dove possono stare («dove»: un gruppo di dati/scena.json → zone), se sono rifiuti («rifiuto»: per terra no, nel cestino sì) e che cosa ci si fa in mano («usa»: testo, durata in secondi da tenere premuto, animazione, «diventa» un altro tipo, «leggi» un testo, «pulisci» toglie i rifiuti attorno).",
   "tipi": {
     "piede_di_porco": {
       "nome": "Piede di porco", "con_articolo": "il piede di porco",
@@ -62,6 +63,111 @@
     "pranzo_tofu": {
       "nome": "Tofu e burger vegetale", "con_articolo": "il tofu con il burger vegetale", "descrizione": "Il pranzo di qualcuno, in una vaschetta.",
       "modello": "L22-pranzi-frigo", "nodo": "L22_PranzoTofu", "grande": false, "rubato": false, "prendibile": false
+    },
+    "estintore": {
+      "nome": "Estintore", "con_articolo": "l'estintore", "descrizione": "Pesante, rosso. Non è roba da portarsi in giro.",
+      "modello": "I4-estintore-cartelli", "nodo": "I4_Estintore", "grande": true, "rubato": false, "etichette": ["estintore"],
+      "presa": {"pos": [0.0, 0.0, -0.58], "rot": [90, 0, 0]},
+      "a_terra": {"alza": 0.0, "rot": [0, 0, 0]},
+      "scena": {"lecito": false, "dove": "nessuna", "frase": "estintore"}
+    },
+    "bottiglia_acqua": {
+      "nome": "Bottiglia d'acqua", "con_articolo": "la bottiglia d'acqua", "descrizione": "Mezzo litro, dal distributore.",
+      "modello": "L16-pranzi-al-sacco", "nodo": "L16_Bottiglietta", "grande": false, "rubato": false, "etichette": ["bevanda"],
+      "presa": {"pos": [0.0, 0.0, -0.1], "rot": [90, 0, 0]},
+      "a_terra": {"alza": 0.0, "rot": [0, 0, 0]},
+      "scena": {"lecito": true, "dove": "ovunque", "usa": {"testo": "Bevi", "durata": 1.2, "anim": "interagisci", "diventa": "bottiglia_vuota", "messaggio": "Hai bevuto. La bottiglia è vuota: va nel cestino."}}
+    },
+    "bottiglia_vuota": {
+      "nome": "Bottiglia vuota", "con_articolo": "la bottiglia vuota", "descrizione": "Va nel cestino.",
+      "modello": "I8-oggetti-di-scena", "nodo": "I8_BottigliaVuota", "grande": false, "rubato": false, "etichette": ["rifiuto"],
+      "presa": {"pos": [0.0, 0.0, -0.1], "rot": [90, 0, 0]},
+      "a_terra": {"alza": 0.0, "rot": [0, 0, 90]},
+      "scena": {"lecito": true, "dove": "ovunque", "rifiuto": true}
+    },
+    "merendina": {
+      "nome": "Merendina", "con_articolo": "la merendina", "descrizione": "Pan di Spagna e cioccolato, dal distributore.",
+      "modello": "I8-oggetti-di-scena", "nodo": "I8_Merendina", "grande": false, "rubato": false, "etichette": ["cibo"],
+      "presa": {"pos": [0.0, 0.0, -0.03], "rot": [90, 0, 0]},
+      "a_terra": {"alza": 0.0, "rot": [0, 0, 0]},
+      "scena": {"lecito": true, "dove": "ovunque", "usa": {"testo": "Mangia la merendina", "durata": 1.5, "anim": "interagisci", "diventa": "cartaccia", "messaggio": "Buona. Resta la carta: va nel cestino."}}
+    },
+    "cartaccia": {
+      "nome": "Cartaccia", "con_articolo": "la cartaccia", "descrizione": "L'incarto della merendina. Va nel cestino.",
+      "modello": "I8-oggetti-di-scena", "nodo": "I8_Cartaccia", "grande": false, "rubato": false, "etichette": ["rifiuto"],
+      "presa": {"pos": [0.0, 0.0, -0.03], "rot": [90, 0, 0]},
+      "a_terra": {"alza": 0.0, "rot": [0, 0, 0]},
+      "scena": {"lecito": true, "dove": "ovunque", "rifiuto": true}
+    },
+    "caffe": {
+      "nome": "Caffè", "con_articolo": "il caffè", "descrizione": "Un bicchierino di caffè del distributore, bollente.",
+      "modello": "I8-oggetti-di-scena", "nodo": "I8_Bicchierino", "grande": false, "rubato": false, "etichette": ["bevanda"],
+      "presa": {"pos": [0.0, 0.0, -0.05], "rot": [90, 0, 0]},
+      "a_terra": {"alza": 0.0, "rot": [0, 0, 0]},
+      "scena": {"lecito": true, "dove": "ovunque", "usa": {"testo": "Bevi il caffè", "durata": 1.2, "anim": "interagisci", "diventa": "bicchierino", "messaggio": "Caffè bevuto. Il bicchierino va nel cestino."}}
+    },
+    "bicchierino": {
+      "nome": "Bicchierino vuoto", "con_articolo": "il bicchierino vuoto", "descrizione": "Va nel cestino.",
+      "modello": "I8-oggetti-di-scena", "nodo": "I8_BicchierinoVuoto", "grande": false, "rubato": false, "etichette": ["rifiuto"],
+      "presa": {"pos": [0.0, 0.0, -0.04], "rot": [90, 0, 0]},
+      "a_terra": {"alza": 0.0, "rot": [0, 0, 0]},
+      "scena": {"lecito": true, "dove": "ovunque", "rifiuto": true}
+    },
+    "asciugamano": {
+      "nome": "Asciugamano", "con_articolo": "l'asciugamano", "descrizione": "Arancio, con la balza bianca.",
+      "modello": "L18-biancheria", "nodo": "L18_Asciugamano", "grande": false, "rubato": false, "etichette": ["asciugamano"],
+      "presa": {"pos": [0.0, -0.04, -0.08], "rot": [90, 0, 0]},
+      "a_terra": {"alza": 0.0, "rot": [0, 0, 0]},
+      "scena": {"lecito": true, "dove": "asciugamano"}
+    },
+    "foto": {
+      "nome": "Foto di casa", "con_articolo": "la foto di casa", "descrizione": "Una casa al mare. Qualcuno la guarda tutte le sere.",
+      "modello": "I8-oggetti-di-scena", "nodo": "I8_Foto", "grande": false, "rubato": false, "etichette": ["effetti_personali"],
+      "presa": {"pos": [0.0, 0.0, -0.02], "rot": [90, 0, 0]},
+      "a_terra": {"alza": 0.0, "rot": [0, 0, 0]},
+      "scena": {"lecito": true, "dove": "ovunque", "usa": {"testo": "Guarda la foto", "leggi": ["Foto di casa", "Una casetta bianca col tetto rosso, il mare, il sole. Dietro, a penna: «Ti aspettiamo. Torna presto.»"]}}
+    },
+    "vassoio": {
+      "nome": "Vassoio del pranzo", "con_articolo": "il vassoio", "descrizione": "Pasta al sugo, carne e piselli, pane, acqua.",
+      "modello": "L24-oggetti-lavoro", "nodo": "L24_VassoioPranzo_1", "grande": true, "rubato": false, "etichette": ["vassoio"],
+      "presa": {"pos": [0.0, 0.0, -0.03], "rot": [90, 0, 0]},
+      "a_terra": {"alza": 0.0, "rot": [0, 0, 0]},
+      "scena": {"lecito": true, "dove": "mensa", "usa": {"testo": "Mangia", "durata": 2.5, "anim": "interagisci", "diventa": "vassoio_sporco", "messaggio": "Hai mangiato. Il vassoio va riportato sul carrello dei vassoi."}}
+    },
+    "vassoio_colazione": {
+      "nome": "Vassoio della colazione", "con_articolo": "il vassoio", "descrizione": "Caffellatte, pane e marmellata, una mela.",
+      "modello": "L24-oggetti-lavoro", "nodo": "L24_VassoioColazione_1", "grande": true, "rubato": false, "etichette": ["vassoio"],
+      "presa": {"pos": [0.0, 0.0, -0.03], "rot": [90, 0, 0]},
+      "a_terra": {"alza": 0.0, "rot": [0, 0, 0]},
+      "scena": {"lecito": true, "dove": "mensa", "usa": {"testo": "Fai colazione", "durata": 2.5, "anim": "interagisci", "diventa": "vassoio_sporco", "messaggio": "Hai fatto colazione. Il vassoio va riportato sul carrello dei vassoi."}}
+    },
+    "vassoio_sporco": {
+      "nome": "Vassoio sporco", "con_articolo": "il vassoio sporco", "descrizione": "Va riportato sul carrello dei vassoi della mensa.",
+      "modello": "L24-oggetti-lavoro", "nodo": "L24_VassoioPranzo_4", "grande": true, "rubato": false, "etichette": ["vassoio"],
+      "presa": {"pos": [0.0, 0.0, -0.03], "rot": [90, 0, 0]},
+      "a_terra": {"alza": 0.0, "rot": [0, 0, 0]},
+      "scena": {"lecito": true, "dove": "mensa"}
+    },
+    "cesta": {
+      "nome": "Cesta del bucato", "con_articolo": "la cesta del bucato", "descrizione": "Panni bagnati. Resta in lavanderia.",
+      "modello": "L24-oggetti-lavoro", "nodo": "L24_Cesta", "grande": true, "rubato": false, "etichette": ["cesta"],
+      "presa": {"pos": [0.0, 0.0, -0.3], "rot": [90, 0, 0]},
+      "a_terra": {"alza": 0.0, "rot": [0, 0, 0]},
+      "scena": {"lecito": true, "dove": "lavanderia"}
+    },
+    "mocio": {
+      "nome": "Mocio", "con_articolo": "il mocio", "descrizione": "Per i pavimenti. Sta sul carrello delle pulizie.",
+      "modello": "L24-oggetti-lavoro", "nodo": "L24_Mocio", "grande": true, "rubato": false, "etichette": ["mocio"],
+      "presa": {"pos": [0.0, 0.0, -0.85], "rot": [90, 0, 0]},
+      "a_terra": {"alza": 0.0, "rot": [0, 0, 90]},
+      "scena": {"lecito": true, "dove": "pulizie", "usa": {"testo": "Passa il mocio", "durata": 2.0, "anim": "strofina", "pulisci": 2.0, "messaggio": "Il pavimento luccica."}}
+    },
+    "libro": {
+      "nome": "Libro della biblioteca", "con_articolo": "il libro", "descrizione": "Ha il timbro della biblioteca del carcere.",
+      "modello": "L24-oggetti-lavoro", "nodo": "L24_Libro", "grande": false, "rubato": false, "etichette": ["libro"],
+      "presa": {"pos": [0.0, 0.0, -0.03], "rot": [90, 0, 0]},
+      "a_terra": {"alza": 0.0, "rot": [0, 0, 0]},
+      "scena": {"lecito": true, "dove": "libri", "usa": {"testo": "Leggi", "libro": true}}
     }
   },
   "contenitori": {
@@ -136,9 +242,48 @@
       "apribile": {"parte": "F17_Porta", "proprieta": "rotation:y", "corsa": -105},
       "posti": [[-0.12, 1.23, 0.0], [0.12, 1.23, 0.0], [-0.12, 1.52, 0.0], [0.12, 1.52, 0.0], [-0.12, 1.06, 0.05], [0.12, 1.06, 0.05], [-0.12, 1.36, 0.05], [0.12, 1.36, 0.05]],
       "punto": [0, 1.3, 0.3]
+    },
+    "pulizie_carrello": {
+      "nome": "Carrello delle pulizie", "con_articolo": "il carrello delle pulizie", "metti": "Rimetti %s sul carrello", "arredo": "pulizie_carrello",
+      "capienza": 1, "accetta": ["mocio"], "contenuto": "sempre", "parti": {"mocio": "B12_Mocio"}, "punto": [0, 0.9, 0.3], "priorita": -1
+    },
+    "mensa_portavassoi": {
+      "nome": "Carrello dei vassoi", "con_articolo": "il carrello dei vassoi", "metti": "Rimetti %s sul carrello", "arredo": "mensa_carrello_vassoi",
+      "raccolta": true, "accetta": ["vassoio"], "contenuto": "mai", "prendi": false, "punto": [0, 1.0, 0.4], "priorita": -1
+    }
+  },
+  "serie": {
+    "_nota": "Un contenitore per ogni arredo con quel nodo (oggetti.gd, _espandi_serie; l'id è quello dell'arredo): le staffe degli estintori, ognuna con il suo estintore ogni mattina; gli armadietti delle celle, privati (di chi abita la cella: quelli della C4 sono dei quattro personaggi); i cestini.",
+    "staffe_estintore": {
+      "nodo": "I8_StaffaEstintore", "mattina": "estintore",
+      "contenitore": {
+        "nome": "Staffa dell'estintore", "con_articolo": "la staffa", "metti": "Riappendi %s alla staffa", "capienza": 1, "accetta": ["estintore"],
+        "contenuto": "sempre", "posti": [[0, 0, 0.15]], "punto": [0, 0.5, 0.2], "priorita": -1
+      }
+    },
+    "armadietti": {
+      "nodo": "B2_Armadietto", "proprietari": {"C4": ["A", "B", "C", "D"]},
+      "contenitore": {
+        "nome": "Armadietto", "con_articolo": "l'armadietto", "metti": "Metti %s nell'armadietto", "capienza": 6,
+        "accetta": ["asciugamano", "bevanda", "rifiuto", "cibo", "effetti_personali", "libro"], "contenuto": "aperto",
+        "apribile": {"parte": "B2_Anta", "proprieta": "rotation:y", "corsa": -100}, "privato": true,
+        "dotazione": ["asciugamano", "bottiglia_acqua", "foto"], "parti": {"asciugamano": "B2_Asciugamano"},
+        "posti": [[0.19, 1.432, 0.0], [-0.16, 0.365, 0.06], [-0.12, 0.09, 0.0], [0.12, 0.09, 0.0], [0.0, 1.49, 0.08]],
+        "punto": [0.1, 1.0, 0.3], "priorita": -1
+      }
+    },
+    "cestini": {
+      "nodo": "I4_Cestino",
+      "contenitore": {
+        "nome": "Cestino", "con_articolo": "il cestino", "metti": "Butta %s nel cestino", "raccolta": true, "accetta": ["rifiuto"],
+        "contenuto": "mai", "prendi": false, "punto": [0, 0.45, 0], "priorita": -0.5
+      }
     }
   },
   "mattina": [
+    {"id": "mocio", "tipo": "mocio", "posto": {"a": "dentro", "in": "pulizie_carrello"}, "origine": {"a": "dentro", "in": "pulizie_carrello"}},
+    {"id": "cesta_1", "tipo": "cesta", "posto": {"a": "terra", "pos": [0.85, -3.5, 12.45], "rot": 0.0}, "origine": {"a": "terra", "pos": [0.85, -3.5, 12.45], "rot": 0.0}},
+    {"id": "cesta_2", "tipo": "cesta", "posto": {"a": "terra", "pos": [1.55, -3.5, 12.45], "rot": 0.3}, "origine": {"a": "terra", "pos": [1.55, -3.5, 12.45], "rot": 0.3}},
     {"id": "piede_di_porco", "tipo": "piede_di_porco", "posto": {"a": "dentro", "in": "officina_pannello"}},
     {"id": "fermaporta", "tipo": "fermaporta", "posto": {"a": "porta", "porta": "pt:33"}},
     {"id": "lenzuola_1", "tipo": "lenzuola_sporche", "posto": {"a": "dentro", "in": "biancheria_carrello_1"}},
