@@ -1195,6 +1195,8 @@ func passo_persona(a: SimPersona) -> void:
 	a.px_prima = a.x
 	a.py_prima = a.y
 	a.piano_prima = a.piano
+	if a.trattenuto_fino > 0.0 and _passo_trattenuto(a):
+		return
 	var guardia := 0
 	while not a.stack.is_empty() and guardia < 4:
 		guardia += 1
@@ -1357,6 +1359,118 @@ func annulla(a: SimPersona, etichetta: String) -> bool:
 			tolto = true
 		i -= 1
 	return tolto
+
+
+# ================================================================================================ soste (Sim.trattieni)
+
+## Quanto svelto si gira chi si ferma a parlare (verso chi gli parla, e poi indietro): ~400°/s, non di scatto.
+const GIRO_SOSTA := 7.0
+## Chi è seduto (o sdraiato) resta com'è: non si alza e non si gira sulla sedia.
+const POSE_SOSTA_SEDUTE: Array[String] = ["seduto", "mangia_seduto", "scrivi_seduto", "sdraiato", "dorme"]
+const DESC_SOSTA := "si è fermato a parlare"
+
+
+## Che cosa tiene impegnata la persona, per chi la vuole fermare (trattieni): "" se è nella sua routine e si può
+## fermare; se no il motivo: "assente" (fuori scena, andata via), "scale", "steso" (a terra, portato a braccia),
+## "inseguimento" (l'ordine «richiamo» dello sguardo), "perquisizione", "conta", "scorta" (porta o accompagna
+## qualcuno), "visita" (servizio visite, visitatori), "rumore" (controlla un rumore o si gira a guardare), "servizio"
+## (un altro ordine della regia o un comportamento sopra la routine).
+func impegno(a: SimPersona) -> String:
+	if a == null or a.via or a.fuori_scena:
+		return "assente"
+	if a.transito != null or not a.ordini_in_attesa.is_empty():
+		return "scale"
+	if not a.visibile:
+		return "assente"
+	var top := a.top()
+	if top == null:
+		return "assente"
+	if top.nome == "steso" or top.nome == "portato" or a.anim in ["a_terra", "portato"]:
+		return "steso"
+	if a.tipo == "visitatore" or top.nome == "accompagnato" or top.prio == 4:
+		return "visita"
+	if top.etichetta == "richiamo":
+		return "inseguimento"
+	if top.etichetta == "perquisizione":
+		return "perquisizione"
+	if a.carry == "persona":
+		return "scorta"
+	for c in top.chiamate:
+		if c is SimComportamenti.Ordine and not (c as SimComportamenti.Ordine).legati.is_empty():
+			return "scorta"
+	if top.nome == "indagine" or top.nome == "curiosita":
+		return "rumore"
+	if top.prio > 0:
+		return "servizio"
+	if top.chiave.begins_with("conta") or top.chiave.begins_with("ronda:conta"):
+		return "conta"
+	return ""
+
+
+## Ferma la persona dov'è per `secondi` (di simulazione), girata verso (x, y) di pianta: vedi Sim.trattieni.
+## false se adesso non si può (impegno() non vuoto). Una nuova chiamata rinnova la sosta e il punto verso cui guarda.
+func trattieni(a: SimPersona, x: float, y: float, secondi: float) -> bool:
+	if a == null or secondi <= 0.0 or impegno(a) != "":
+		return false
+	if a.trattenuto_fino <= 0.0:
+		a.trattenuto_dir = a.dir
+		a.trattenuto_anim = a.anim
+		a.trattenuto_desc = a.desc
+		a.trattenuto_verso = a.dir
+	a.trattenuto_fino = t + secondi
+	a.trattenuto_rigira = false
+	if SimMat.ipot(x - a.x, y - a.y) > 0.05:
+		a.trattenuto_verso = atan2(y - a.y, x - a.x)
+	return true
+
+
+## La sosta finisce subito: si rigira com'era e riparte (Sim.rilascia).
+func rilascia(a: SimPersona) -> void:
+	if a != null and a.trattenuto_fino > 0.0:
+		a.trattenuto_rigira = true
+
+
+## La sosta in un passo (da passo_persona): true se la persona resta ferma. La pila non va avanti: niente percorsi
+## nuovi, niente numeri casuali, le attese non scorrono, il percorso a metà resta quello. Finita la sosta si rigira
+## com'era e riparte da dove era (o con il compito nuovo, se nel frattempo è cambiato l'orario). Se in cima alla pila
+## arriva qualcosa di più importante (un rumore, un ordine, uno «steso», la conta) la sosta finisce subito: posa e
+## attività tornano quelle di prima prima che parta il comportamento nuovo (un ordine se le segna per rimetterle).
+func _passo_trattenuto(a: SimPersona) -> bool:
+	if impegno(a) != "":
+		_fine_sosta(a)
+		return false
+	var seduto := a.trattenuto_anim in POSE_SOSTA_SEDUTE
+	if not a.trattenuto_rigira and t < a.trattenuto_fino - 1e-6:
+		if not seduto:
+			a.anim = "parla"
+			_gira_sosta(a, a.trattenuto_verso)
+		a.desc = DESC_SOSTA
+		return true
+	a.trattenuto_rigira = true
+	if seduto or _gira_sosta(a, a.trattenuto_dir):
+		_fine_sosta(a)
+		return false
+	return true
+
+
+func _fine_sosta(a: SimPersona) -> void:
+	if a.anim == "parla":
+		a.anim = a.trattenuto_anim
+	if a.desc == DESC_SOSTA:
+		a.desc = a.trattenuto_desc
+	a.trattenuto_fino = 0.0
+	a.trattenuto_rigira = false
+
+
+## Gira di un passo verso `verso` (radianti); true quando ci è arrivata.
+func _gira_sosta(a: SimPersona, verso: float) -> bool:
+	var diff := wrapf(verso - a.dir, -PI, PI)
+	var giro := GIRO_SOSTA * dt
+	if absf(diff) <= giro:
+		a.dir = verso
+		return true
+	a.dir = wrapf(a.dir + signf(diff) * giro, -PI, PI)
+	return false
 
 
 ## Chiude o riapre un tratto di griglia; chi stava camminando attraverso quel tratto ricalcola il percorso.
