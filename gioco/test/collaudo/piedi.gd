@@ -48,6 +48,9 @@ func tratti(p: String, piano: String, x: float, y: float, profili: Array = ["det
 		if r.is_empty():
 			continue
 		var t := _tratti(r, pi, q)
+		for tr in t:
+			if tr["tipo"] == "c":
+				tr["punti"] = _senza_ghirigori(String(tr["piano"]), tr["punti"])
 		ultimo["profilo"] = prof
 		# il profilo «agente» passa da porte che il personaggio non apre (chiuse a chiave, grate fisse): si scarta
 		var chiuse := _porte_che_non_apre(p, t)
@@ -57,6 +60,33 @@ func tratti(p: String, piano: String, x: float, y: float, profili: Array = ["det
 		if primo.is_empty():
 			primo = t
 	return primo
+
+
+## Il percorso della simulazione, accanto a una porta, passa a volte da un nodo della griglia contro il muro e poi
+## torna indietro al punto davanti alla porta (uno zig-zag di meno di un metro: le persone della simulazione non
+## hanno collisioni, un giocatore lì si incastra nello stipite). Chi cammina davvero taglia: si toglie il punto
+## quando subito dopo si torna indietro di poco e fra il punto prima e quello dopo c'è strada libera, anche ai lati.
+func _senza_ghirigori(piano: String, punti: Array) -> Array:
+	var out: Array = punti.duplicate()
+	var i := 1
+	while i < out.size() - 1:
+		var a: Vector2 = out[i - 1]
+		var b: Vector2 = out[i]
+		var c: Vector2 = out[i + 1]
+		var torna := (b - a).dot(c - b) < 0.0 and b.distance_to(c) < 1.0 and a.distance_to(c) > 0.3
+		if torna and _strada_larga(piano, a, c):
+			out.remove_at(i)
+		else:
+			i += 1
+	return out
+
+
+func _strada_larga(piano: String, a: Vector2, c: Vector2) -> bool:
+	var lato := (c - a).normalized().orthogonal() * 0.3
+	for d in [Vector2.ZERO, lato, -lato]:
+		if not Sim.linea_libera(piano, a.x + d.x, a.y + d.y, c.x + d.x, c.y + d.y):
+			return false
+	return true
 
 
 ## Le porte sul cammino dei tratti che il personaggio non può aprire (e non sono già aperte).
