@@ -7,8 +7,9 @@ extends Node
 ##     cestino accanto a ogni gruppo di distributori
 ##  2. l'estintore: si stacca (la staffa resta, vuota) e si riappende
 ##  3. il distributore (si sceglie), la merendina mangiata, la cartaccia nel cestino
-##  4. la cartaccia per terra davanti a un agente → rimprovero: fumetto, fermo, in cella, la cartaccia sparisce, la
-##     cesta spostata torna al suo posto, gli oggetti della via restano in tasca; tregua
+##  4. la cartaccia per terra davanti a un agente → rimprovero: la frase nel riquadro (il fumetto no: è per gli altri),
+##     fermo, in cella, la cartaccia sparisce, la cesta spostata torna al suo posto, gli oggetti della via restano in
+##     tasca; tregua
 ##  5. non visto → niente; un rifiuto lasciato in giro, visto da un agente, torna al suo posto; il personale e le
 ##     telecamere non rimproverano
 ##  6. l'estintore in mano davanti a un agente → rimprovero, l'estintore torna sulla staffa; la tregua
@@ -375,8 +376,11 @@ func _rifiuto_visto() -> void:
 	ok(await finche(func() -> bool: return fase("A") == "rimprovero", 3.0), "per terra: l'indicatore si riempie, rimprovero")
 	ok(rimproveri.size() == n + 1 and rimproveri[-1][1] == ag, "lo fa l'agente che l'ha visto (%s)" % [rimproveri.slice(n)])
 	var corpo: Node3D = partita.get_node("Popolazione").corpo(ag)
-	var f: Node = corpo.get_node_or_null("Fumetto") if corpo else null
-	ok(f is Label3D and (f as Label3D).text.contains("cestino"), "sopra l'agente il fumetto: «%s»" % ((f as Label3D).text if f is Label3D else "niente"))
+	ok(corpo != null and corpo.get_node_or_null("Fumetto") == null, "A è il rimproverato: sopra l'agente, sul suo computer, niente fumetto")
+	var hud: Node = Gioco.interfaccia
+	var riquadro: Dictionary = hud.contenuto().get("frase", {}) if hud else {}
+	ok(String(riquadro.get("testo", "")).contains("cestino") and String(riquadro.get("chi", "")) == String(Sim.persona_id(ag).get("nome", "?")),
+		"la frase nel riquadro: %s" % riquadro)
 	ok(Gioco.movimenti.movimento("A").get("tipo") == "fermo" and Gioco.giocatore("A").bloccato, "A è fermo")
 	var pe: Dictionary = Sim.persona_id(ag)
 	var verso := rad_to_deg(Vector2(24.0 - float(pe["x"]), 6.0 - float(pe["y"])).angle())

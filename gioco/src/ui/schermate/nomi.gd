@@ -77,27 +77,53 @@ func controlla_subito() -> void:
 	_controlla_muri()
 
 
+## Dove stanno sullo schermo i nomi che si disegnano adesso (pallino e contorno compresi): i fumetti (fumetti.gd) li
+## evitano.
+func rettangoli(cam: Camera3D) -> Array[Rect2]:
+	var r: Array[Rect2] = []
+	for g in Gioco.giocatori():
+		var e := _etichetta(g, cam)
+		if not e.is_empty():
+			r.append(e["rett"])
+	return r
+
+
+## Il nome di `g` com'è da disegnare ({} se non si disegna): base della scritta, testo, misura, trasparenza, colore,
+## e il rettangolo che occupa.
+func _etichetta(g: Giocatore, cam: Camera3D) -> Dictionary:
+	var p := g.personaggio
+	if _grassetto == null or not si_vede(g, cam):
+		return {}
+	var punto := g.global_position + Vector3.UP * sopra(g)
+	var d := cam.global_position.distance_to(punto)
+	var s := cam.unproject_position(punto)
+	var vicino := clampf(1.0 - (d - 4.0) / (DISTANZA_MAX - 4.0), 0.0, 1.0)
+	var misura := int(lerpf(15.0, 21.0, vicino))
+	var chi := Rete.peer_di(p)
+	var nome := "libero" if chi == 0 else Rete.nome_di(chi)
+	var testo := "%s · %s" % [p, nome] if nome != "" else p
+	var larg := _grassetto.get_string_size(testo, HORIZONTAL_ALIGNMENT_LEFT, -1, misura).x
+	var base := s + Vector2(-larg * 0.5 + 8.0, 0)
+	var raggio := misura * 0.33
+	var sinistra := base.x - 14.0 - raggio - 3.0
+	var rett := Rect2(sinistra, base.y - misura * 0.95, base.x + larg + 3.0 - sinistra, misura * 1.25)
+	return {"base": base, "testo": testo, "misura": misura, "rett": rett, "colore": COLORI.get(p, Tema.ACCENTO),
+		"alfa": lerpf(0.55, 1.0, vicino) * (0.55 if _vista.get(p, false) else 1.0)}
+
+
 func _draw() -> void:
 	var cam := get_viewport().get_camera_3d()
 	if cam == null:
 		return
 	for g in Gioco.giocatori():
-		var p := g.personaggio
-		if not si_vede(g, cam):
+		var e := _etichetta(g, cam)
+		if e.is_empty():
 			continue
-		var punto := g.global_position + Vector3.UP * sopra(g)
-		var d := cam.global_position.distance_to(punto)
-		var s := cam.unproject_position(punto)
-		var vicino := clampf(1.0 - (d - 4.0) / (DISTANZA_MAX - 4.0), 0.0, 1.0)
-		var alfa := lerpf(0.55, 1.0, vicino) * (0.55 if _vista.get(p, false) else 1.0)
-		var misura := int(lerpf(15.0, 21.0, vicino))
-		var chi := Rete.peer_di(p)
-		var nome := "libero" if chi == 0 else Rete.nome_di(chi)
-		var testo := "%s · %s" % [p, nome] if nome != "" else p
-		var larg := _grassetto.get_string_size(testo, HORIZONTAL_ALIGNMENT_LEFT, -1, misura).x
-		var base := s + Vector2(-larg * 0.5 + 8.0, 0)
-		var colore: Color = COLORI.get(p, Tema.ACCENTO)
-		draw_circle(base + Vector2(-14.0, -misura * 0.34), misura * 0.33, Color(colore, alfa))
+		var base: Vector2 = e["base"]
+		var misura: int = e["misura"]
+		var alfa: float = e["alfa"]
+		var testo: String = e["testo"]
+		draw_circle(base + Vector2(-14.0, -misura * 0.34), misura * 0.33, Color(e["colore"], alfa))
 		draw_circle(base + Vector2(-14.0, -misura * 0.34), misura * 0.33, Color(0.1, 0.12, 0.16, alfa), false, 2.0, true)
 		draw_string_outline(_grassetto, base, testo, HORIZONTAL_ALIGNMENT_LEFT, -1, misura, 6, Color(0.08, 0.1, 0.14, 0.85 * alfa))
 		draw_string(_grassetto, base, testo, HORIZONTAL_ALIGNMENT_LEFT, -1, misura, Color(Tema.TESTO, alfa))

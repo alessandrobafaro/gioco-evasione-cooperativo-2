@@ -354,7 +354,8 @@ Regole in `REGOLE.md` («Le cose di tutti i giorni», «Il rimprovero»); l'inte
 - **Il rimprovero** (`rimprovera`, server): ferma l'agente con `Sim.trattieni(codice, verso, secondi)` /
   `Sim.rilascia(codice)` se la simulazione li ha (li fa chi lavora alla simulazione), se no con un ordine della regia
   (`Sim.ordina` con `guarda` e la posa `parla`, priorità 7); blocca il giocatore girato verso l'agente; manda gli
-  eventi `&"scena_fumetto"` (tutti: un `Label3D` sopra la testa dell'agente) e, dopo `Regole.RIMPROVERO_SECONDI`,
+  eventi `&"scena_fumetto"` (tutti tranne il rimproverato, `per`, che ha la frase nel riquadro del HUD: un nodo
+  «Fumetto» attaccato al corpo dell'agente, che le schermate disegnano, vedi «Fumetti») e, dopo `Regole.RIMPROVERO_SECONDI`,
   `&"scena_dissolvenza"` (solo il computer del rimproverato: un `CanvasLayer` nero); a metà della dissolvenza
   `rimetti_a_posto(p)` e `Gioco.movimenti.libera(p, cella)` (il posto in `dati/scena.json` → `cella`). Un giorno nuovo
   annulla i rimproveri a metà (`_gen`).
@@ -620,6 +621,14 @@ res://test/personaggi/foto_fila.gd`.
   un compagno su un altro piano ha il nome solo se fra la telecamera e lui non c'è niente sullo strato della vista
   (dal vuoto della sala comune sì, attraverso un solaio no); sullo stesso piano dietro un muro il nome resta, sbiadito.
   La regola è `si_vede(g, cam)`; prova: `test/rifinitura/prova_nomi.tscn`.
+- **Fumetti** sopra la testa delle persone (`src/ui/schermate/fumetti.gd`, accanto ai nomi): i nodi del gruppo
+  «scena_fumetti» che `Gioco.scena` attacca ai corpi di Popolazione (la frase nella meta «testo») diventano un riquadro
+  di carta con la punta verso la testa, di misura fissa sullo schermo (14–17 px, righe di 250 px al massimo, a capo
+  in righe uguali). Si vede se la telecamera disegna il corpo di chi parla (il suo strato del piano), sbiadito se c'è
+  un muro in mezzo. Non copre i nomi: fra qualche decina di posti vicini a quello giusto (sopra la testa) prende il
+  più vicino che non tocca i rettangoli dei nomi (`Nomi.rettangoli(cam)`) né i fumetti già messi; la punta, se deve
+  passare sotto un nome, ci passa sotto (i fumetti si disegnano prima dei nomi). Prova: `prova_nomi.tscn`; foto:
+  `foto_scena.tscn -- --solo rimprovero`.
 - **Minimappa** (`src/ui/hud/minimappa.gd`, `Gioco.interfaccia.minimappa`): in basso a destra, il pezzo del piano in
   cui sono (`Giocatore.piano()`, come la mappa) per 18 m attorno al mio personaggio, col nord in alto come la mappa
   (`M`). Il foglio è `src/ui/mappa/pianta.gd`, lo stesso della mappa (stanze colorate per classe, muri, aperture,

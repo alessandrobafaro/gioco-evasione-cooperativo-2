@@ -11,7 +11,8 @@ extends Node
 ##   di porco), da davanti e di fianco, e A accovacciato (più un foglio con tutte)
 ## - tv: la tv della sala comune spenta e accesa, quella della C4
 ## - pose: A seduto a tavola in mensa con il vassoio, A sdraiato sul suo letto
-## - rimprovero: l'agente fermo con il fumetto, A fermo davanti a lui
+## - rimprovero: con la telecamera del giocatore, A rimproverato (la frase nel riquadro, niente fumetto) e A che guarda
+##   B rimproverato (il fumetto sopra l'agente, senza coprire i nomi)
 ## Le foto vanno in foto/scena_<nome>.png (la cartella foto/ non va nel repository). Esce con 0 se le ha fatte tutte.
 
 const VICINE := ["staffa_estintore_mensa", "staffa_estintore_corr_b_1", "staffa_estintore_lavanderia"]
@@ -284,27 +285,73 @@ func _pose() -> void:
 	await _attendi(0.3)
 
 
-## Il rimprovero: l'agente fermo con il fumetto, A fermo con l'estintore in mano.
+## Il rimprovero, con la telecamera del giocatore. A con l'estintore in mano davanti all'agente: A, il rimproverato,
+## legge la frase nel riquadro e il fumetto non ce l'ha (rimprovero_rimproverato). Poi B con l'estintore, C poco
+## dietro l'agente, e A che guarda di lato: il fumetto sopra l'agente, senza coprire i nomi (rimprovero_visto).
 func _rimprovero() -> void:
 	var O: Node = Gioco.oggetti
 	_altri_via()
 	await _metti("pt", 24.0, 6.0, 0.0)
-	var ag: int = Sim.aggiungi_persona({"tipo": "agente", "nome": "Ag. Rossi", "piano": "pt", "x": 27.0, "y": 6.0, "dir": 180.0})
+	var ag: int = Sim.aggiungi_persona({"tipo": "agente", "nome": "Ag. Rossi", "piano": "pt", "x": 26.6, "y": 6.0, "dir": 180.0})
 	var t0 := Time.get_ticks_msec()
 	while (Sim.persona_id(ag).is_empty() or not Sim.persona_id(ag).get("visibile", false)) and Time.get_ticks_msec() - t0 < 3000:
 		await get_tree().process_frame
+	var rig := TelecameraGiocatore.di()
+	rig.set_process(true)
+	rig.set_physics_process(true)
+	rig.camera.make_current()
+	rig.imbardata = Mondo.rot_y(0.0) + 0.5
+	rig.beccheggio = -0.12
+	rig.salta_al_bersaglio()
 	Gioco.sguardo.filtro_osservatori = func(o: Dictionary) -> bool: return o["tipo"] != "telecamera" and int(o["id"]) == ag
 	O.prendi_da("A", "staffa_estintore_mensa")
 	t0 = Time.get_ticks_msec()
-	while get_tree().get_nodes_in_group("scena_fumetti").is_empty() and Time.get_ticks_msec() - t0 < 5000:
+	while Gioco.sguardo.indicatore("A")["fase"] != "rimprovero" and Time.get_ticks_msec() - t0 < 6000:
 		await get_tree().process_frame
-	await _attendi(0.6)
-	if get_tree().get_nodes_in_group("scena_fumetti").is_empty():
-		_mancate.append("rimprovero (nessun fumetto)")
-	await _foto("rimprovero", Mondo.a_mondo("pt", 25.3, 8.0, 1.75), Mondo.a_mondo("pt", 25.6, 6.0, 1.45), 70.0)
+	await _attendi(0.8)
+	if Gioco.sguardo.indicatore("A")["fase"] != "rimprovero":
+		_mancate.append("rimprovero (A non è stato rimproverato)")
+	if not get_tree().get_nodes_in_group("scena_fumetti").is_empty():
+		_mancate.append("rimprovero (il rimproverato ha il fumetto)")
+	await _foto_gioco("rimprovero_rimproverato")
 	t0 = Time.get_ticks_msec()
-	while Gioco.sguardo.indicatore("A")["fase"] == "rimprovero" and Time.get_ticks_msec() - t0 < 10000:
+	while Gioco.sguardo.indicatore("A")["fase"] != "" and Time.get_ticks_msec() - t0 < 12000:
 		await get_tree().process_frame
+	# B rimproverato, visto da A
+	Gioco.sguardo.filtro_osservatori = func(_o: Dictionary) -> bool: return false
+	await _metti("pt", 23.2, 7.6, 0.0)
+	var b := Gioco.giocatore("B")
+	var c := Gioco.giocatore("C")
+	b.teletrasporta(Mondo.a_mondo("pt", 25.0, 6.0, 0.02), Mondo.rot_y(0.0))
+	c.teletrasporta(Mondo.a_mondo("pt", 27.4, 6.5, 0.02), Mondo.rot_y(180.0))
+	O.prendi_da("B", "staffa_estintore_mensa")
+	await _attendi(0.5)
+	Gioco.scena.rimprovera("B", ag, Gioco.scena.infrazione("B"))
+	rig.imbardata = Mondo.rot_y(0.0) + 0.45
+	rig.salta_al_bersaglio()
+	await _attendi(0.8)
+	if get_tree().get_nodes_in_group("scena_fumetti").is_empty():
+		_mancate.append("rimprovero (chi guarda non ha il fumetto)")
+	await _foto_gioco("rimprovero_visto")
+	t0 = Time.get_ticks_msec()
+	while Gioco.sguardo.indicatore("B")["fase"] != "" and Time.get_ticks_msec() - t0 < 12000:
+		await get_tree().process_frame
+	rig.set_process(false)
+	rig.set_physics_process(false)
+	_cam.make_current()
+
+
+## Una foto dalla telecamera del giocatore, così com'è.
+func _foto_gioco(nome: String) -> void:
+	for k in 4:
+		await get_tree().process_frame
+	await RenderingServer.frame_post_draw
+	await RenderingServer.frame_post_draw
+	var img := get_viewport().get_texture().get_image()
+	img.save_png("res://foto/scena_%s.png" % nome)
+	_immagini[nome] = img
+	_fatte.append(nome)
+	print("foto: scena_%s" % nome)
 
 
 ## Il centro dell'estintore appeso (o della staffa, se è vuota).
