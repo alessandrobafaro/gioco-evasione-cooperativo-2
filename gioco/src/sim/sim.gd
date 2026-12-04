@@ -27,7 +27,8 @@ extends Node
 ##     piano, x, y, dir (gradi di pianta), andatura: 0 fermo | 1 passo | 2 corsa, posa: un nome di
 ##     Personaggio.ANIMAZIONI (già comprensiva del camminare: "cammina", "corri", "spingi", "porta_in_braccio"…),
 ##     visibile: bool, attivita: che cosa sta facendo (testo), collegamento: "" o l'id della scala su cui sta
-##     salendo/scendendo, progresso: 0–1, piano_da, piano_a }
+##     salendo/scendendo, progresso: 0–1, piano_da, piano_a, oggetto: "" o l'allestimento di quello che ha in mano o
+##     davanti (una chiave di dati/oggetti_in_mano.json, vedi oggetti_in_mano.gd), oggetto_stato: 0–255 }
 ##   Sulle scale la persona è visibile e x, y sono quelli del punto di partenza della scala (Popolazione la fa salire).
 ##   Solo sul server ci sono anche `categoria` (lavoro, pasto, aria, cella, pattuglia, posto, pausa, indagine, visita,
 ##   visitatore, civile, libero) e `pila` (le etichette dei comportamenti, dal fondo).
@@ -99,7 +100,10 @@ extends Node
 ## RETE
 ##   anagrafe() / applica_anagrafe(a): la parte fissa (id, codice, tipo, nome, ruolo, aspetto). Il server la mette anche
 ##   in Rete.stato["sim/anagrafe"] ogni volta che cambia (arriva un visitatore): i client la prendono da lì.
-##   istantanea() / applica_istantanea(b): 24 byte + 9 a persona (vedi istantanea.gd), ~550 byte per 60 persone.
+##   istantanea() / applica_istantanea(b): 30 byte + 9 a persona, 2 in più per chi ha qualcosa in mano (vedi
+##   istantanea.gd), ~600 byte per 60 persone.
+##   scorte_viste() -> { banco, piattiPuliti, carrello, sporchi, pasto: 0–3 } (server e client): le scorte che si
+##   vedono nel mondo (i vassoi sul banco, le pile di piatti, il carrello dei vassoi), dall'ultima pubblicazione.
 
 signal registro(minuto: float, testo: String, tipo: String)
 signal ordine_finito(id: int, etichetta: String)
@@ -153,6 +157,7 @@ var _eventi: Array = []
 var _anag_sporca := true
 var _tempi_passo := PackedFloat64Array()   # durata degli ultimi passi (ms), per le misure
 var finto_client := false       # solo per le prove: si comporta da client anche se Rete dice server
+var _scorte_viste := {}         # SimOggetti.SCORTE → valore, dall'ultima pubblicazione o istantanea
 var _ostacoli_extra := {}       # piano → [[x, y, w, h], …], da aggiungi_ostacoli
 var ostacoli_presunti: Array = []   # arredi con collisione ma senza misure: messi come quadrati da 50 cm (vedi avvia)
 
@@ -198,6 +203,7 @@ func avvia(seme: int = 1, opz: Dictionary = {}) -> void:
 		motore = null
 	var Mo := _mondo()
 	var R: Dictionary = Mo.routine
+	SimOggetti.dati()            # qui, sul thread principale: poi il thread della simulazione li legge soltanto
 	var fedele: bool = opz.get("fedele", false)
 	if not fedele:
 		R = SimVariante.applica(R, Mo.piante)
@@ -526,7 +532,7 @@ func _fotografa() -> Array:
 				a.aspetto = scegli_aspetto(a)
 			l.append({"id": a.idn, "codice": a.codice, "tipo": a.tipo, "nome": a.nome, "ruolo": a.ruolo, "aspetto": a.aspetto})
 		anag = l
-	return [motore.t, motore.minuto(), motore.spm, lista, anag]
+	return [motore.t, motore.minuto(), motore.spm, lista, anag, SimOggetti.scorte(motore)]
 
 
 func _stato_persona(a: SimPersona) -> Array:
@@ -546,8 +552,9 @@ func _stato_persona(a: SimPersona) -> Array:
 		pa = a.transito.a
 		andatura = 1
 	var vis := not a.via and not a.fuori_scena and (a.visibile or a.transito != null)
+	var ogg: Array = SimOggetti.di(motore, a) if vis else ["", 0]
 	return [a.idn, a.piano, a.x, a.y, fposmod(rad_to_deg(a.dir), 360.0), andatura, posa_di(a, andatura), vis, a.desc,
-		coll, prog, da, pa, motore.categoria(a), a.stack.map(func(b: SimLivello) -> String: return b.etichetta)]
+		coll, prog, da, pa, motore.categoria(a), a.stack.map(func(b: SimLivello) -> String: return b.etichetta), ogg[0], ogg[1]]
 
 
 ## La posa da mostrare (un nome di Personaggio.ANIMAZIONI) per l'animazione interna del motore e l'andatura.
@@ -638,6 +645,9 @@ func _applica_pubblicazione(pub: Array) -> void:
 		p["piano_a"] = s[12]
 		p["categoria"] = s[13]
 		p["pila"] = s[14]
+		p["oggetto"] = s[15]
+		p["oggetto_stato"] = s[16]
+	_scorte_viste = _scorte_da(pub[5])
 	for p in persone:
 		if not visti.has(p["id"]):
 			p["visibile"] = false
@@ -655,7 +665,7 @@ func _imposta_anagrafe(anag: Array) -> void:
 		var p: Dictionary = _per_id.get(id, {})
 		if p.is_empty():
 			p = {"id": id, "piano": "pt", "x": 0.0, "y": 0.0, "dir": 0.0, "andatura": 0, "posa": "fermo", "visibile": false,
-				"attivita": "", "collegamento": "", "progresso": 0.0, "piano_da": "", "piano_a": ""}
+				"attivita": "", "collegamento": "", "progresso": 0.0, "piano_da": "", "piano_a": "", "oggetto": "", "oggetto_stato": 0}
 		p["codice"] = e["codice"]
 		p["tipo"] = e["tipo"]
 		p["nome"] = e["nome"]
@@ -700,7 +710,10 @@ func istantanea() -> PackedByteArray:
 	var stato := []
 	for p in persone:
 		stato.append(p)
-	return SimIstantanea.codifica(_t, _minuto, _spm, stato, _collegamenti)
+	var scorte := []
+	for nome in SimOggetti.SCORTE:
+		scorte.append(_scorte_viste.get(nome, 0))
+	return SimIstantanea.codifica(_t, _minuto, _spm, stato, _collegamenti, scorte)
 
 
 func applica_istantanea(b: PackedByteArray) -> void:
@@ -711,6 +724,7 @@ func applica_istantanea(b: PackedByteArray) -> void:
 	_minuto = d["minuto"]
 	_spm = d["spm"]
 	_minuto_ricevuto_a = Time.get_ticks_msec() / 1000.0
+	_scorte_viste = _scorte_da(d["scorte"])
 	var visti := {}
 	for s in d["persone"]:
 		var p: Dictionary = _per_id.get(int(s["id"]), {})
@@ -723,6 +737,18 @@ func applica_istantanea(b: PackedByteArray) -> void:
 		if not visti.has(p["id"]):
 			p["visibile"] = false
 	aggiornato.emit()
+
+
+## Le scorte che si vedono nel mondo, dall'ultima pubblicazione (server) o istantanea (client): SimOggetti.SCORTE.
+func scorte_viste() -> Dictionary:
+	return _scorte_viste
+
+
+static func _scorte_da(valori: Array) -> Dictionary:
+	var out := {}
+	for i in mini(valori.size(), SimOggetti.SCORTE.size()):
+		out[SimOggetti.SCORTE[i]] = int(valori[i])
+	return out
 
 
 func _su_stato_cambiato(chiave: String, valore: Variant) -> void:

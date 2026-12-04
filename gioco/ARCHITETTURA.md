@@ -101,7 +101,8 @@ Rete spedisce anche, senza che gli altri moduli se ne occupino:
 - lo stato dei giocatori: chiama `Giocatore.stato_rete()` su chi controlla il personaggio e
   `Giocatore.applica_stato_rete(a)` sugli altri, circa 20 volte al secondo;
 - la simulazione: sul server chiama `Sim.istantanea()` circa 10 volte al secondo e sui client
-  `Sim.applica_istantanea(bytes)`; quando un client entra gli manda `Sim.anagrafe()` → `Sim.applica_anagrafe(a)`.
+  `Sim.applica_istantanea(bytes)` (posizioni, pose, quello che le persone hanno in mano e le scorte della mensa);
+  quando un client entra gli manda `Sim.anagrafe()` → `Sim.applica_anagrafe(a)`.
 
 ## La scena di gioco
 
@@ -203,10 +204,12 @@ func avvia(seme := 1, opz := {})   # opz: { ora: "HH:MM", fedele, arredi }
 func ferma();  func minuto() -> float;  func ora() -> String
 func persona(codice) -> Dictionary;  func persona_da_codice(codice) -> int;  func persona_id(id) -> Dictionary
 func istantanea() / applica_istantanea(b);  func anagrafe() / applica_anagrafe(a)
+func scorte_viste() -> Dictionary      # le scorte della mensa che si vedono (vedi «Gli oggetti in mano agli NPC»)
 ```
 
 **Persona**: `{ id, codice, tipo: "detenuto"|"agente"|"visitatore"|"civile", nome, ruolo, aspetto, piano, x, y, dir,
-andatura: 0|1|2, posa (un nome di Personaggio.ANIMAZIONI), visibile, attivita }`.
+andatura: 0|1|2, posa (un nome di Personaggio.ANIMAZIONI), visibile, attivita, oggetto: "" o l'allestimento di quello
+che ha in mano, oggetto_stato: 0–255 }` (gli ultimi due: «Gli oggetti in mano agli NPC»).
 
 **Regia** (solo server; firme e passi in testa a `sim.gd`): `rumore(piano, x, y, tipo)`, `aggiungi_persona(def)`,
 `togli_persona(id)`, `ordina(id, passi, priorita, etichetta)` (passi: `vai`, `aspetta`, `fino`, `posa`, `guarda`,
@@ -220,7 +223,8 @@ andatura: 0|1|2, posa (un nome di Personaggio.ANIMAZIONI), visibile, attivita }`
 La simulazione dà solo il punto a terra: Popolazione alza chi è seduto fino al sedile vero e chi è sdraiato fino al
 materasso (`Arredi.quota_appoggio`, `Personaggio.alzata_per`); dei due punti `letti` di una cella, quello verso i piedi
 del letto è il letto di sopra del letto a castello; chi «lavora» dove c'è uno sgabello alto (i banchi dell'officina) ci
-lavora seduto sopra (`scrivi_seduto`). È solo l'aspetto: posizioni e pose della simulazione non cambiano.
+lavora seduto sopra (`scrivi_seduto`). È solo l'aspetto: posizioni e pose della simulazione non cambiano. Quello che
+hanno in mano e le scorte della mensa li mettono `VistaInMano` e `VistaScorte` (vedi «Gli oggetti in mano agli NPC»).
 
 ### `personaggi` — `scene/personaggio.tscn`, `src/personaggi/personaggio.gd` (`class_name Personaggio`)
 
@@ -235,12 +239,15 @@ func mano() -> Node3D        # +Y verso il pollice, −Z verso la punta delle di
 func punto_portato() -> Node3D;  func altezza() -> float   # altezza nel mondo (misura del modello × SCALA_PERSONE)
 func scala() -> float        # scala delle animazioni (motion_scale);  scala_mondo() = scala() × SCALA_PERSONE
 func alzata_per(posa, quota) -> float   # di quanto alzare il nodo per stare su un sedile / un materasso a `quota`
+func imposta_prese(destra, sinistra)    # dove vanno i pugni (Vector3 nel riferimento del nodo, o null): mani.gd
 ```
 
 Il figlio «Modello» ha la scala `SCALA_PERSONE` (il nodo resta a 1: chi lo mette a posto con `global_transform` non
 tocca la statura). Il modificatore dello scheletro `src/personaggi/mani.gd` porta i polsi delle pose che toccano il
 mondo (`lavora_in_piedi`, `spingi`, `spingi_fermo`) dove li mette il personaggio di riferimento da 1,75 m, con banchi e
-carrelli alti `SCALA_ALTEZZE` volte il vero e fermi dove stavano in pianta: sul banco, sul manico del carrello.
+carrelli alti `SCALA_ALTEZZE` volte il vero e fermi dove stavano in pianta: sul banco, sul manico del carrello. Lo
+stesso modificatore porta i pugni sulle prese date con `imposta_prese` (i manici del vassoio, della cassa, del
+carrello che gli NPC hanno in mano), in qualunque posa.
 
 Aspetti: `M1_<Rosso|Giallo|Azzurro|Verde>_<Propri|Lavorante|Cuoco|Agente|Medico>` (i quattro giocabili), `M2_Agente`,
 `M3_<CapoDArte|Direttore|Impiegato|Medico|Tecnico|Tecnico_SenzaBorsa|Visitatrice>`, `M4_Detenuto_01..12`,
@@ -341,6 +348,8 @@ Le persone della simulazione aprono da sole le porte davanti a cui camminano (so
   --etichetta <nome>` (chiamate di disegno, primitive, oggetti e ms per fotogramma da 28 punti di vista, fra cui le
   file di celle della sala comune e del ballatoio e sette corridoi su cui danno le inferriate; tabella in
   `foto/viste_<nome>.txt`).
+- Gli oggetti in mano agli NPC: `test/oggetti_in_mano/prova_oggetti.gd`, `bash test/oggetti_in_mano/prova_oggetti_rete.sh`,
+  le foto `foto_vetrina.tscn` e `foto_oggetti.tscn` (vedi la sezione).
 - La documentazione delle classi di Godot 4.7 è in `/opt/godot/doc` (XML), se in questa macchina c'è.
 
 ## Lingua
@@ -540,3 +549,189 @@ dopo un ritocco: `strumenti/foto.sh res://test/proporzioni/foto_proporzioni.tscn
 - **`Giocatore.applica_stato_rete`** sul proprio personaggio vale solo per 3 s dopo averne preso il controllo (chi entra
   a partita iniziata riparte da dov'è il personaggio sul server); dopo si ignora come prima.
 - **Chiusura della finestra**: `Rete` tiene `auto_accept_quit` spento; chi ospita saluta i client e poi esce.
+
+## Gli oggetti in mano agli NPC
+
+Le persone della simulazione hanno in mano (o davanti, sul banco) quello che serve per quello che stanno facendo. In
+mensa chi è in testa alla fila prende il vassoio pieno dal banco con un gesto, lo porta a due mani al suo posto, mangia
+(il piatto si svuota in quattro livelli: pieno, a metà, quasi finito, vuoto), riporta il vassoio vuoto al portavassoi
+ed esce a mani vuote; colazione e pranzo hanno vassoi diversi (a cena quello del pranzo). I cuochi riempiono i piatti
+dalla pentola e li posano sul banco, i lavapiatti portano pile di piatti sporchi, pentole e il carrello dei vassoi; e
+così scaricatori, addetti alle pulizie e alla lavanderia, bibliotecario, spesino, officina, chi va alle docce o legge
+in biblioteca, il portiere che pranza in ristoro. In mensa e in cucina si vedono anche le scorte: i vassoi pronti sul
+banco, le pile dei piatti puliti che calano e crescono, i vassoi sporchi sul portavassoi e accanto al lavaggio.
+
+È **solo grafica**: la simulazione non cambia comportamento (stessi percorsi, stessi tempi: `test/sim/prova_giornata.gd`
+e `node strumenti/routine/prova.js` danno gli stessi risultati), gli oggetti non hanno corpi fisici né ostacoli nelle
+griglie, lo sguardo degli NPC non li vede. La via 1 non cambia: il tofu del portiere resta quello di `via1.gd`, e
+nel ristoro il portiere ha davanti solo il suo coperto (piatto, posate, bicchiere).
+
+### Chi decide che cosa (server) e il contratto
+
+`SimOggetti` (`src/sim/oggetti_in_mano.gd`) legge, senza cambiarlo, il comportamento in corso di una persona e ne fa un
+**allestimento** (una chiave di «allestimenti» in `dati/oggetti_in_mano.json`, o "") e uno **stato** 0–255. Lo chiama
+`Sim._stato_persona` nel thread della simulazione, a ogni fotografia, solo per chi è visibile. Dall'alto della pila
+dei comportamenti:
+
+- `EseguiPasso` (un passo di mansione o di tempo libero): la regola del suo testo «fai» (`passi`): `va` mentre ci va (e
+  aspetta), `fa` mentre lo fa (`pc ≥ 13`). `Percorri` (i passi che si fanno camminando, come il mocio) e le `Soste` del
+  portiere (`pc` 2 e 3) valgono come «fa». Un passo **senza regola non mostra niente**: il carico di un'attività
+  interrotta (l'asciugamano di una doccia lasciata a metà) non resta in mano mentre si gioca a carte.
+- `Pasto` (in mensa), dal suo `pc` mentre il figlio gira: 1–2 a mani vuote (va in mensa, fila); 4 `prende_vassoio` (il
+  gesto al banco, l'attesa di 0,8 s); 5 `vassoio_<pasto>` (lo porta al posto); 7 `mangia_<pasto>` (seduto, sul tavolo
+  davanti a sé); 8 `vassoio_<pasto>` vuoto (stato 255, lo riporta); 9 `vassoio_<pasto>_al_carrello` (lo infila nel
+  portavassoi); da 10 in poi niente. `{pasto}` vale `colazione` o `pranzo` (la cena come il pranzo).
+- altrimenti il carico (`a.carry`) con la tabella `porta` (prima «mansione/carico», poi «carico»).
+
+Lo stato è quanto è andata avanti l'attesa (`Aspetta`) che il passo sta facendo: il pasto mangiato, il pezzo lavorato.
+La prima volta che la si vede si segna quanto doveva durare (meta `t0` sull'attesa) e da lì **cresce soltanto**.
+
+Per persona (`Sim.persone`, server e client) ci sono due campi in più, e Sim dà le scorte che si vedono:
+
+```gdscript
+oggetto: String         # "" oppure l'allestimento (chiave di «allestimenti» in dati/oggetti_in_mano.json)
+oggetto_stato: int      # 0–255
+func scorte_viste() -> Dictionary   # { pasto: 0–3, banco, piattiPuliti, carrello, sporchi } (0–255 ciascuna)
+```
+
+`SimOggetti.scorte(M)` mette nella fotografia le scorte del motore che si vedono (`SimOggetti.SCORTE`, in
+quest'ordine; `pasto`: 0 nessuno, 1 colazione, 2 pranzo, 3 cena); `Sim.scorte_viste()` le dà sul server
+dall'ultima pubblicazione e sul client dall'ultima istantanea.
+
+### In rete
+
+L'istantanea è alla **versione 2** (`SimIstantanea.VERSIONE`): dopo l'intestazione (25 byte) un byte per scorta (5),
+poi per persona i 9 byte di prima (12 sulle scale) e, se ha qualcosa (bit 6 delle bandierine), **2 byte**:
+l'allestimento come indice in `SimOggetti.elenco()` (le chiavi in ordine: server e client leggono lo stesso file,
+quindi contano allo stesso modo) e lo stato. Un'istantanea di un'altra versione si scarta. Il peso è in
+«Prestazioni», qui sotto.
+
+### Quello che si vede (ogni computer)
+
+`Popolazione` (`src/sim/popolazione.gd`) mette `oggetto` e `oggetto_stato` nei suoi campioni (interpolati con il resto)
+e, per ogni corpo che disegna, chiede a `VistaInMano` (`src/sim/vista_in_mano.gd`) la posa e poi i pezzi:
+
+- `posa()`: un allestimento può cambiare la posa della simulazione, da fermi (`posa`) e camminando (`posa_cammina`):
+  chi mangia resta `mangia_seduto` anche quando la simulazione gli dà un'andatura, chi spinge un carrello sta in
+  `spingi_fermo`, chi legge o registra i prestiti in `scrivi_seduto`;
+- `aggiorna()`: ogni pezzo è un nodo di un modello (`L24-oggetti-lavoro` se non è detto altro), copiato da un
+  prototipo preso una volta con `Stile.modello` (le copie condividono mesh e materiali) e riusato quando si posa:
+  niente `load()` né nodi nuovi a ogni fotogramma;
+- `dove`: **braccia** (davanti al petto, le due mani sui fianchi), **mano** (in `Personaggio.mano()`), **corpo**
+  (attaccato al corpo: il listello in spalla, il sacco sulla schiena, il mocio), **spinta** (a terra davanti: il
+  carrello, il secchio), **appoggio** (sul piano davanti: il vassoio sul tavolo, il tagliere sull'isola; la quota si
+  cerca sugli arredi con `Arredi.quota_appoggio`, una volta per posto); `su`: sopra un altro pezzo (le casse sul
+  carrello); `livelli`: i nodi da mostrare secondo lo stato (il vassoio pieno, a metà, quasi finito, vuoto);
+- le **prese delle mani**: `Personaggio.imposta_prese(destra, sinistra)` → `src/personaggi/mani.gd` piega le braccia
+  (cinematica inversa a due ossa) perché i pugni vadano sui manici, in qualunque posa;
+- `gesto`: un'azione di `Personaggio.AZIONI` (`interagisci`) quando l'allestimento comincia (prendere il vassoio,
+  rimettere un libro), `gesto_ogni` per ripeterla; `oscilla`: il mocio che va avanti e indietro;
+- niente ombre, nessun `CollisionObject3D`, lo strato di resa del corpo (`Visibilita`: spariscono con lui); oltre una
+  distanza che dipende dalla grandezza (`DISTANZE`) non si disegnano.
+
+Nessuna animazione nuova: le pose sono quelle che c'erano (`porta_in_braccio`, `mangia_seduto`, `scrivi_seduto`,
+`spingi_fermo`, `lavora_in_piedi`, `interagisci`); le braccia le mettono a posto le prese.
+
+`VistaScorte` (`src/sim/vista_scorte.gd`, figlio di Popolazione) disegna le scorte: un `MultiMeshInstance3D` per
+gruppo (una chiamata di disegno) con tutte le copie già al loro posto; cambiare un numero cambia solo
+`visible_instance_count`. Ogni gruppo ha una scatola fissa (`custom_aabb`), così l'occlusione non lo perde quando le
+copie visibili sono poche. Banco: fino a 5 vassoi del pasto in corso; piatti puliti: due pile da 24 (fino a 48);
+portavassoi: il `C11_Portavassoi` dell'arredo si nasconde e al suo posto c'è `L24_PortavassoiVuoto` con i vassoi
+sporchi infilati nelle guide dai due lati aperti (fino a 56); vassoi sporchi accanto al lavaggio: pile da 4 (fino a
+6 pile). Le misure sono in `oggetti_in_mano.json`, «scorte».
+
+### I dati: `dati/oggetti_in_mano.json`
+
+Lo schema completo è nella sua `_nota`. In breve: `modello` (quello predefinito dei pezzi), `allestimenti` (50: pezzi,
+pose, gesti), `porta` (carico → allestimento), `passi` (per mansione, «fai» → `{va, fa}`), `pasto` (le fasi del pasto
+in mensa), `scorte`. Per dare un oggetto a un lavoro nuovo: un nodo in `asset/blender/l24_oggetti_lavoro.py` (o in un
+altro modello), un allestimento e la riga del passo; `test/oggetti_in_mano/prova_oggetti.gd` dice se manca qualcosa
+(ogni «fai» delle mansioni deve avere la sua regola).
+
+| Mansione | Passo («fai») | Mentre ci va | Mentre lo fa | Come lo tiene |
+|---|---|---|---|---|
+| mensa | il pasto (vedi sopra) | — | `prende_vassoio`, `vassoio_<pasto>`, `mangia_<pasto>`, `vassoio_<pasto>_al_carrello` | braccia, appoggio, gesto |
+| cuoco | prende un piatto pulito | — | `piatto_pulito` (pila di piatti) | braccia |
+| cuoco | lo riempie dalla pentola e lo appoggia sul banco | pila di piatti | `riempie_piatto` (mestolo, pentola, piatto pieno) | mano + appoggio |
+| cuoco | prende gli ingredienti in dispensa | — | `cassetta_viveri` | braccia |
+| cuoco | taglia e prepara | cassetta | `taglia` (coltello, tagliere, cassetta) | mano + appoggio |
+| cuoco | cucina sull'isola | — | `cucina` (mestolo, pentola) | mano + appoggio |
+| cuoco | pulisce l'isola | — | `pulisce` (straccio) | mano |
+| cuoco, lavapiatti | mangia (in piedi) al tavolo di preparazione | — | `mangia_<pasto>_in_piedi` | appoggio |
+| lavapiatti | prende una pila di vassoi sporchi (fino a 4) | — | `pila_piatti_sporchi` | braccia |
+| lavapiatti | lava i piatti | pila sporca | `lava_piatti` (spugna, pila) | mano + appoggio |
+| lavapiatti | appoggia i piatti puliti sulla pila del banco | pila pulita | `posa_piatti` | appoggio |
+| lavapiatti | va a prendere il carrello dei vassoi / scarica i vassoi | carrello | `carrello_vassoi` | spinta, `spingi_fermo` |
+| lavapiatti | raccoglie / lava pentole e teglie | pentola | `pentola` / `lava_pentola` | braccia / mano + appoggio |
+| scaricatore | prende una cassa dal furgone | — | `cassa` | braccia |
+| scaricatore | porta i viveri in dispensa / carica la cassa sul montacarichi | cassa | `cassa_avanti` | braccia |
+| scaricatore | spazza la baia aspettando il furgone | — | `scopa` | corpo |
+| pulizie | riempie il secchio e prende il mocio / cambia l'acqua / rimette a posto il carrello | secchio | `secchio_riempie` | appoggio |
+| pulizie | passa lo straccio | — | `mocio` (mocio e secchio spinto) | corpo + spinta |
+| lavanderia | carica sul carrello le casse del montacarichi / le sistema sugli scaffali | carrello | `carrello_casse` | spinta, `spingi_fermo` |
+| lavanderia | prende un sacco di biancheria sporca | — | `sacco_spalla` | corpo |
+| lavanderia | carica la lavatrice / sposta il bucato nell'essiccatoio | sacco | `carica_lavatrice` (cesta) | braccia + appoggio |
+| lavanderia | piega e stira / stira le divise | — | `stira` (ferro, lenzuola) | mano + appoggio |
+| lavanderia | mette la biancheria pulita sul carrello | lenzuola | `pila_lenzuola_avanti` | braccia |
+| bibliotecario | registra i prestiti al banco | — | `registra` (libro aperto) | appoggio, `scrivi_seduto` |
+| bibliotecario | prende i libri resi dal carrello | — | `pila_libri` | braccia |
+| bibliotecario | rimette i libri sugli scaffali | pila di libri | `libro_scaffale` | mano + appoggio, gesto |
+| spesino | prende la merce dallo scaffale | — | `pacco` | braccia |
+| spesino | consegna e la scala dal conto del detenuto | pacco | `consegna` | appoggio, gesto |
+| spesino | riordina gli scaffali | — | `riordina` (pacco) | mano, gesto |
+| officina | prende un listello dal deposito materiali | — | `listello` (in spalla) | corpo |
+| officina | lo taglia alla macchina | listello | `taglia_listello` | appoggio |
+| officina | lo monta e lo carteggia al banco | listello | `banco_falegname` (martello, pialla, carta vetrata) | mano + appoggio |
+| officina | appoggia il pezzo finito | pezzo finito | `pezzo_finito_avanti` | braccia |
+| tempo libero | prende l'asciugamano / si fa la doccia / lo butta nello scivolo | asciugamano | `asciugamano` / — / `butta_asciugamano` | mano, gesto |
+| tempo libero | sceglie un libro / legge | libro | `libro` / `legge` (libro aperto) | mano / appoggio, `scrivi_seduto` |
+| portiere | pranza al tavolo (ristoro) | — | `coperto_ristoro` (piatto, posate, bicchiere) | appoggio |
+
+A mani vuote: «aspetta il furgone», «aspetta i clienti dietro la grata», «controlla gli essiccatoi». Nella partita la
+lavanderia la fanno i giocatori (la variante del gioco non ci manda NPC): le sue regole servono alla simulazione
+fedele.
+
+### Prestazioni
+
+Misurate a pranzo in mensa, prima (il commit di partenza) e dopo, sulla stessa macchina e alternando le due versioni
+(il carico della macchina cambia i numeri più della differenza fra le versioni).
+
+- **Disegno** (`strumenti/foto.sh res://test/oggetti_in_mano/foto_oggetti.tscn -- --solo mensa --misura --etichetta
+  <nome>`, partita vera, seme 3, 12:42, disegno via software: i millisecondi valgono solo per il confronto; media di
+  due giri). Le scorte sono un `MultiMesh` per gruppo, gli oggetti in mano copie che condividono mesh e materiali:
+
+  | Vista | Chiamate di disegno | Oggetti | ms per fotogramma |
+  |---|---|---|---|
+  | `mensa_tavoli` | 246 → 268 | 414 → 436 | 293,7 → 303,0 |
+  | `mensa_banco` | 193 → 216 | 361 → 384 | 277,3 → 294,0 |
+  | `mensa_carrello` | 212 → 225 | 422 → 435 | 334,8 → 340,5 |
+  | `mensa_tavolo_vicino` | 168 → 183 | 336 → 351 | 214,5 → 215,5 |
+
+- **Script** (senza disegno: `Popolazione._process` dalle 12:42 alle 12:52, 56 persone, 20 con qualcosa, 1200
+  fotogrammi, media di tre giri): 0,50 → 0,68 ms per fotogramma. I prototipi si preparano tutti quando si costruisce
+  Popolazione (ogni modello si istanzia una volta) e si liberano con lei, insieme alle copie messe da parte; a ogni
+  fotogramma non si creano nodi, stringhe né array: in 1200 fotogrammi il numero degli oggetti di Godot resta lo
+  stesso, i nodi crescono di 15 (copie che poi si riusano). Il fotogramma più lento di `VistaInMano` è di 1,7 ms: la prima ricerca della quota d'appoggio in un posto
+  nuovo (`Arredi.quota_appoggio`), che poi resta in memoria.
+- **Rete** (seme 3, dalle 06:50 alle 21:30, un campione ogni 5 s): l'istantanea pesa in media 560 byte invece di 534
+  (+26: 6 per le scorte, 2 per ognuna delle 10 persone che in media hanno qualcosa), al massimo 595 (+56, con 25
+  persone con qualcosa a cena); a 10 istantanee al secondo sono 0,26 kB/s in più per client.
+
+### Prove e foto
+
+- `godot --headless -s res://test/oggetti_in_mano/prova_oggetti.gd [-- --veloce]`: i dati (ogni passo delle mansioni
+  ha la sua regola; nodi, pose e gesti esistono), una giornata intera di simulazione (ogni fase del pasto ha il suo
+  oggetto, lo stato non torna mai indietro, ogni pasto finisce col vassoio vuoto dopo almeno tre livelli, fuori dal
+  pasto nessuno ha un vassoio, le mansioni hanno i loro oggetti) e la vista a pranzo (i pezzi giusti, visibili, senza
+  corpi fisici né ombre, sullo strato del corpo; chi mangia è seduto col vassoio sul tavolo davanti a sé; le scorte si
+  vedono nel numero giusto).
+- `bash test/oggetti_in_mano/prova_oggetti_rete.sh`: chi ospita e chi entra, dalle 06:50 alle 08:20 con la
+  simulazione accelerata; il client annota a ogni istantanea oggetti, stati e scorte e li confronta con quelli del
+  server allo stesso tempo di simulazione (devono essere uguali), e guarda che nel suo mondo si vedano.
+- `test/sim/prova_istantanea.gd`: codifica e decodifica con oggetti e scorte.
+- Foto: `strumenti/foto.sh res://test/oggetti_in_mano/foto_vetrina.tscn` (ogni allestimento da vicino, in 25
+  inquadrature degli ambienti veri, `foto/vetrina_*.png`) e `strumenti/foto.sh
+  res://test/oggetti_in_mano/foto_oggetti.tscn [-- --solo mensa|mansioni|<inizio del nome>] [--misura]` (la partita
+  vera, `foto/oggetti_*.png`: per le mansioni fa correre la simulazione finché qualcuno non fa quella cosa con
+  l'oggetto, mette i corpi all'ultimo stato con `Popolazione.salta()` e sceglie un punto di vista nella stessa stanza,
+  senza muri, porte o altre persone davanti).
