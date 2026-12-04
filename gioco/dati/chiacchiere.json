@@ -1,0 +1,146 @@
+{
+	"_nota": [
+		"Le battute degli agenti e del personale quando un giocatore preme E «Parla» (src/gioco/chiacchiere.gd, REGOLE.md «Parlare con le guardie»).",
+		"Una battuta si sceglie fra quelle dell'agente (agenti: codice), del suo compito di adesso (compiti: pattuglia, posto, pausa, indagine, visita),",
+		"della fascia dell'orario (fasi: l'id della fascia di routine.json) e quelle generiche; ogni tanto una utile: il prossimo appuntamento",
+		"(utili.prossimo: l'id della fascia che viene dopo; {ora} è quando comincia), dove stare adesso (utili.adesso: l'id della fascia di adesso)",
+		"o il lavoro di chi parla (utili.lavoro: il lavoro di Regole.LAVORO, nelle fasce di lavoro). Lo stesso agente non ripete le sue ultime battute.",
+		"occupato: quando l'agente non si può fermare (il motivo è quello di Sim.impegno, più allarme e richiamo); pausa: quando si è già fermato",
+		"da poco (Regole.CHIACCHIERA_PAUSA_SECONDI); personale: il tecnico, il medico e il capo d'arte, che rispondono senza fermarsi",
+		"(personale_occupato quando hanno da fare). Le frasi stanno fra «»; il nome di chi parla lo mette il gioco."
+	],
+	"generiche": [
+		"«Che c'è? Fa' in fretta.»",
+		"«Tutto a posto? Allora circola.»",
+		"«Non stare lì impalato. Hai bisogno di qualcosa?»",
+		"«Se hai una lamentela, la scrivi al direttore. Io non ci posso fare niente.»",
+		"«Oggi è tranquillo. Vediamo di tenerlo così.»",
+		"«Mancano ancora tante ore alla fine del turno. Troppe.»",
+		"«Niente favori, niente sigarette, niente telefonate. Altro?»",
+		"«Ti tengo d'occhio, sai? Non è niente di personale.»",
+		"«Fai il bravo e la giornata passa per tutti e due.»",
+		"«Hai la faccia di uno che sta tramando qualcosa. Sbaglio?»"
+	],
+	"fasi": {
+		"notte": ["«A quest'ora si dorme. Fila in branda.»"],
+		"sveglia": ["«In piedi, vicino al blindo, finché non passa la conta.»", "«Buongiorno un corno. Mettiti in piedi per la conta.»"],
+		"colazione": ["«Il caffè della mensa è acqua sporca, ma è caldo. Muoviti, se lo vuoi.»", "«Colazione in due turni: non fare il furbo con la fila.»"],
+		"mattina": ["«Mattinata lunga. Chi lavora lavora, gli altri non mi fanno perdere tempo.»", "«Stamattina il cortile è chiuso fino alle dieci e mezza. Non chiedere.»"],
+		"aria": ["«È l'ora d'aria: dovresti essere in cortile, non qui a chiacchierare.»", "«Prenditi un po' di sole finché puoi. Alle undici e mezza si rientra.»"],
+		"mattina2": ["«Mezz'ora e si mangia. Si sente già l'odore dalla cucina.»"],
+		"pranzo": ["«Ho una fame che non ci vedo. E il mio cambio è in ritardo, come sempre.»", "«Pranzo in due turni. Il tuo turno non è un mio problema.»"],
+		"conta": ["«C'è la conta: in cella, subito. Non te lo ripeto.»"],
+		"pomeriggio": ["«Il pomeriggio non passa mai.»", "«Dalle due e mezza arrivano i parenti per le visite: c'è più gente in giro, e io ho più occhi addosso.»", "«Dopo pranzo la sezione si addormenta. Anch'io, se potessi.»"],
+		"sera": ["«Si chiude tutto: officina, biblioteca, spaccio. Domani è un altro giorno.»"],
+		"cena": ["«Stasera minestrone. Come ieri. Come domani.»"],
+		"serale": ["«Ancora un'oretta in sezione e poi tutti dentro.»"],
+		"chiusura": ["«Conta e chiusura. In cella, forza.»"]
+	},
+	"compiti": {
+		"pattuglia": [
+			"«Sto facendo il giro. Ogni giorno lo stesso giro, sempre le stesse porte.»",
+			"«Se mi fermo troppo, salta il giro e poi chi lo sente il capo turno.»",
+			"«Tredici anni di ronde. Le conosco a memoria, queste mura.»",
+			"«Le scarpe di servizio mi stanno uccidendo i piedi.»"
+		],
+		"posto": [
+			"«Da qui non mi muovo: è il mio posto e ci resto fino al cambio.»",
+			"«Stare fermo otto ore è peggio che camminare, credimi.»"
+		],
+		"pausa": [
+			"«Sono in pausa. Venti minuti, e me li godo tutti.»",
+			"«Nemmeno in pausa mi lasciate stare?»"
+		],
+		"indagine": ["«Ho sentito qualcosa. Fatti più in là.»"],
+		"visita": ["«Sto accompagnando una visita. Non adesso.»"]
+	},
+	"agenti": {
+		"A1": ["«Dal box vedo tutta la sala comune. Tutta, ricordatelo.»", "«Le chiavi delle celle stanno qui con me. E qui restano.»"],
+		"A2": ["«I cancelli li apro io, da qui. Bussare non serve.»"],
+		"A3": ["«Venti telecamere e un caffè freddo. Ecco la mia giornata.»", "«Sugli schermi vi vedo tutti, anche quando non ci pensate.»"],
+		"A4": ["«In portineria passa tutto: pacchi, visite, avvocati. E io segno ogni cosa.»", "«Non è il momento, ho la portineria da tenere.»"],
+		"A5": ["«In isolamento non si scherza. E neanche io.»", "«Laggiù è silenzioso. Fin troppo.»"],
+		"A6": ["«Da quassù si vede fino al fiume. E si vede anche il cortile, ricordalo.»"],
+		"A7": ["«In altana fa freddo anche d'estate. Il vento non smette mai.»"],
+		"A8": ["«Il blocco celle è mio: ogni cella, ogni porta, ogni faccia.»", "«Faccio il giro della sezione da quando eri ancora fuori.»"],
+		"A9": ["«Su e giù per i ballatoi tutto il giorno. Altro che palestra.»", "«Dal ballatoio si vede tutta la sala comune, sotto. Pensaci.»"],
+		"A10": ["«Mensa, cucina, baia di carico: un'ala intera da girare da solo.»", "«Quando arriva il furgone in baia è sempre un macello.»"],
+		"A11": ["«Ali C e D: corridoi lunghi e nessuno con cui scambiare due parole. Tranne te, a quanto pare.»", "«Sostituisco il portiere all'ora di pranzo. Un'ora seduto: la parte migliore della giornata.»"],
+		"A12": ["«Una volta giravo il sotterraneo. Adesso mi tengono qui alla baia di carico, a contare casse.»", "«Giù nel sotterraneo c'è solo umido e rumore di lavatrici. Meglio la baia, almeno entra un po' d'aria.»"],
+		"A13": ["«Mensa, cortile, Ala D: mi mandano dove serve. Il jolly, mi chiamano.»", "«In cortile all'ora d'aria ci sono io. Niente risse, intesi?»"]
+	},
+	"utili": {
+		"prossimo": {
+			"sveglia": "«Alle {ora} c'è la sveglia e la conta: in piedi vicino al blindo.»",
+			"colazione": "«Alle {ora} si va in mensa per la colazione.»",
+			"mattina": "«Alle {ora} si comincia: chi lavora va al lavoro, gli altri scelgono che cosa fare.»",
+			"aria": "«Alle {ora} c'è l'ora d'aria: tutti in cortile, anche i lavoranti.»",
+			"mattina2": "«Alle {ora} si rientra dal cortile e si riprende il lavoro.»",
+			"pranzo": "«Alle {ora} si pranza. Mensa in due turni: guarda quando tocca a te.»",
+			"conta": "«Alle {ora} c'è la conta: tutti in cella. Non farti cercare.»",
+			"pomeriggio": "«Alle {ora} si torna al lavoro. E dalle due e mezza ci sono le visite.»",
+			"sera": "«Alle {ora} si chiude tutto: officina, biblioteca, spaccio. Poi solo sezione.»",
+			"cena": "«Alle {ora} c'è la cena, in mensa.»",
+			"serale": "«Alle {ora} si rientra in sezione per la serata.»",
+			"chiusura": "«Alle {ora} conta e chiusura: tutti in cella.»",
+			"notte": "«Alle {ora} si spengono le luci. Domani si ricomincia.»"
+		},
+		"adesso": {
+			"sveglia": "«Adesso si sta in cella, in piedi, finché non passa la conta.»",
+			"colazione": "«Adesso è la colazione: o in mensa o in sezione. Niente giri.»",
+			"mattina": "«Chi lavora sta al suo posto di lavoro. Gli altri in sezione, in biblioteca, in palestra: dove avete il permesso.»",
+			"aria": "«Adesso tutti in cortile. Chi resta dentro deve avere un buon motivo.»",
+			"mattina2": "«Chi lavora torni al lavoro, gli altri in sezione. Fra poco si mangia.»",
+			"pranzo": "«Adesso si mangia: in mensa, o in sezione ad aspettare il turno.»",
+			"conta": "«Adesso c'è la conta: in cella e basta.»",
+			"pomeriggio": "«Pomeriggio: i lavoranti al lavoro, gli altri in sezione o dove avete il permesso. Le visite in sala visite.»",
+			"sera": "«Adesso si sta in sezione: il lavoro è finito.»",
+			"cena": "«Adesso è la cena: in mensa o in sezione.»",
+			"serale": "«Solo sezione, adesso: sala comune, docce, telefoni, cella.»",
+			"chiusura": "«In cella, adesso. La porta si chiude dopo la conta.»",
+			"notte": "«È notte. In cella, in branda.»"
+		},
+		"lavoro": {
+			"lavanderia": "«Tu sei della lavanderia, no? Il tuo posto è giù nel sotterraneo, con le lavatrici. Scendi dalla scala di servizio.»",
+			"officina": "«Tu lavori in officina. Il capo d'arte ti cerca, se non ti vede al banco.»",
+			"pulizie": "«Tu fai le pulizie: secchio e straccio, i corridoi non si lavano da soli.»"
+		}
+	},
+	"occupato": {
+		"inseguimento": ["«Togliti di mezzo!»", "«Non adesso!»"],
+		"perquisizione": ["«Sto perquisendo. Aspetta il tuo turno, o sparisci.»"],
+		"conta": ["«Sto contando. Zitto, che perdo il conto.»", "«Durante la conta non si parla. In cella!»"],
+		"scorta": ["«Non vedi che ho da fare? Largo!»"],
+		"visita": ["«Ho una visita da seguire. Dopo.»"],
+		"rumore": ["«Ho sentito un rumore. Stai indietro.»", "«Zitto un momento. Che cos'era?»"],
+		"servizio": ["«Ho da fare. Dopo.»", "«Non adesso, mi hanno chiamato.»"],
+		"allarme": ["«Fermo dove sei!»"],
+		"richiamo": ["«Tu adesso fai quello che ti hanno detto. Niente chiacchiere.»"],
+		"altro": ["«Non adesso.»"]
+	},
+	"pausa": [
+		"«Non ho tempo, circola.»",
+		"«Abbiamo già parlato abbastanza. Circola.»",
+		"«Di nuovo tu? Ho da fare, circola.»"
+	],
+	"personale": {
+		"T1": [
+			"«Ho le mani sporche di grasso fino ai gomiti. Che vuoi?»",
+			"«Se si rompe qualcosa in questo posto, chiamano me. E si rompe sempre qualcosa.»",
+			"«Le caldaie, le pompe, il generatore: qui sotto tutto ha più anni di me.»"
+		],
+		"M1": [
+			"«Se non ti senti male, non hai motivo di stare qui.»",
+			"«Un'aspirina e un bicchiere d'acqua: la cura per tutto, qua dentro.»",
+			"«Ho una pila di cartelle da compilare. Sbrigati.»"
+		],
+		"K1": [
+			"«Gli attrezzi si prendono e si restituiscono. Li conto tutti, sai?»",
+			"«Al banco, si lavora. Le chiacchiere fuori dall'officina.»",
+			"«A mezzogiorno controllo il pannello. Se manca qualcosa, sono guai per tutti.»"
+		],
+		"altro": ["«Ho da fare.»"]
+	},
+	"personale_occupato": ["«Adesso no, ho da fare.»", "«Dopo, dopo. Non vedi che vado di fretta?»"],
+	"personale_titoli": {"T1": "Il tecnico", "M1": "Il medico", "K1": "Il capo d'arte"}
+}

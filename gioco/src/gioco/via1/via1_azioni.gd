@@ -162,9 +162,12 @@ func _ferito() -> void:
 
 
 func _persone() -> void:
+	# Solo quando la via ha qualcosa da dire (la scelta del ferito, la lamentela sul frigorifero finché non è nel
+	# taccuino); se no si chiacchiera (Gioco.chiacchiere, "chiacchiere:agenti", priorità più bassa).
 	_ia().aggiungi("via1:agenti", {
 		"persone": func(pe: Dictionary) -> bool:
 			return pe.get("tipo") == "agente" and not String(pe.get("posa", "")) in ["a_terra", "portato", "sdraiato"],
+		"visibile": func(chi: String) -> bool: return via.dialogo_agente(chi),
 		"nome": "Agente", "raggio": 1.8,
 		"azioni": [{"testo": "Parla", "anim": "parla", "fai": func(chi: String, ctx: Dictionary) -> void: via.parla_agente(chi, int(ctx["persona"]))}],
 	})

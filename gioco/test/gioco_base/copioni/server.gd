@@ -103,6 +103,23 @@ func esegui(a: Object) -> void:
 		6.0, "liberato, B è giù")
 	await a.barriera("posato_giu", 2)
 
+	# --- parlare con una guardia: un agente di ronda in sala comune; Bruno gli parla e qui (server) si ferma --------
+	# (lo sguardo è spento: qui si guarda solo la chiacchierata)
+	Gioco.sguardo.filtro_osservatori = func(_o: Dictionary) -> bool: return false
+	var ronda: int = Sim.aggiungi_persona({"tipo": "agente", "nome": "Chiacchierone", "piano": "pt", "x": 16.0, "y": 6.6, "dir": 0.0,
+		"base": {"tipo": "ronda", "percorso": "celle_pt"}})
+	await a.aspetta(func() -> bool: return int(Sim.persona_id(ronda).get("andatura", 0)) > 0, 10.0, "l'agente di ronda cammina")
+	await a.barriera("chiacchiere", 2)
+	await a.aspetta(func() -> bool: return not Gioco.chiacchiere.in_corso(ronda).is_empty(), 30.0, "Bruno gli parla: si ferma (Gioco.chiacchiere)")
+	a.controlla(Sim.persona_id(ronda).get("trattenuto", false) and String(Gioco.chiacchiere.in_corso(ronda).get("chi", "")) == "B",
+		"trattenuto dalla simulazione, la chiacchierata è con B")
+	await a.barriera("chiacchierato", 2)
+	await a.aspetta(func() -> bool: return Gioco.chiacchiere.in_corso(ronda).is_empty() and not Sim.persona_id(ronda).get("trattenuto", false),
+		6.0, "Bruno se ne va: la chiacchierata finisce, l'agente riparte")
+	await a.barriera("ripartito", 2)
+	Sim.togli_persona(ronda)
+	Gioco.sguardo.filtro_osservatori = Callable()
+
 	# --- lo stato per chi entra a metà ----------------------------------------------------------------------------
 	o.crea("piede_di_porco", {"a": "mano", "chi": "A"}, "leva_tardi")
 	o.sposta("fermaporta", {"a": "porta", "porta": "s:7"})

@@ -658,9 +658,25 @@ func stenditi(chi: String) -> void:
 	Gioco.movimenti.blocca(chi, "sdraiato", Mondo.a_mondo("pt", LETTINO.x, LETTINO.z, LETTINO.y), Mondo.rot_y(270.0))
 
 
+## La via ha qualcosa da dire con gli agenti («via1:agenti»): la scelta del ferito alle docce, o la lamentela sul
+## frigorifero della sala ristoro finché non è nel taccuino. Se no, con gli agenti si chiacchiera (Gioco.chiacchiere).
+## Su tutti i computer (legge solo lo stato condiviso).
+func dialogo_agente(chi: String) -> bool:
+	if ferito_fase() == "steso" and chi != ferito():
+		return true
+	return Gioco.chiacchiere == null or Gioco.taccuino == null or not Gioco.taccuino.e_scoperto("frigo_ristoro")
+
+
+## Anche nei dialoghi della via l'agente si ferma a parlare (con i limiti delle chiacchiere).
+func _ferma_agente(chi: String, pid: int) -> void:
+	if Gioco.chiacchiere and pid >= 0:
+		Gioco.chiacchiere.ferma(chi, pid)
+
+
 func parla_agente(chi: String, pid: int) -> void:
 	var pe: Dictionary = Sim.persona_id(pid)
 	var nome := String(pe.get("nome", "L'agente"))
+	_ferma_agente(chi, pid)
 	if ferito_fase() == "steso" and chi != ferito():
 		Gioco.interazioni.scegli(chi, "%s: «Che c'è?»" % nome, ["Niente, scusi.", T.FRASE_DOCCIA], func(i: int) -> void:
 			if i == 1:
@@ -788,6 +804,7 @@ func parla_portineria(chi: String) -> void:
 	var pe := in_portineria()
 	if pe.is_empty():
 		return
+	_ferma_agente(chi, int(pe.get("id", -1)))
 	if String(pe.get("codice", "")) == "A4":
 		_frase(chi, "portiere", "Il portiere", T.PORTIERE, ["portiere_vegano"])
 	else:

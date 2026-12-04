@@ -223,6 +223,26 @@ che ha in mano, oggetto_stato: 0–255 }` (gli ultimi due: «Gli oggetti in mano
 `stendi(id, secondi)`, `rialza(id)`, `imposta_orario` / `aggiungi_orario` / `ripristina_orario`, `scorta(nome)` /
 `imposta_scorta`, `aggiungi_ostacoli(piano, rettangoli)`.
 
+**Trattenere** (solo server; contratto completo in testa a `sim.gd`, «TRATTENERE»; chi lo usa lo cerca con
+`Sim.has_method("trattieni")`):
+
+```gdscript
+func trattieni(id_persona: String, verso: Vector2, secondi: float) -> bool
+func rilascia(id_persona: String) -> void
+func impegno(id_persona: String) -> String   # "" = si può trattenere; se no il motivo
+```
+
+`id_persona` è l'id di `Sim.persone` scritto come testo ("12") o il codice ("A8"). La persona si ferma dov'è, si gira
+(svelta, non di scatto) verso il punto di pianta `verso` dello stesso piano e resta ferma `secondi` (della
+simulazione: a velocità normale secondi veri) in posa `parla`; chi è seduto resta seduto. La sua pila di
+comportamenti resta congelata (`SimMotore._passo_trattenuto`: le attese non scorrono, il percorso a metà resta quello,
+nessun A* e nessun numero casuale in più), così alla fine si rigira e riprende da dove era, senza salti; se intanto
+è cambiato l'orario comincia il compito nuovo. Una nuova chiamata rinnova; `false` se adesso non si può (`impegno`:
+fuori scena, scale, a terra, inseguimento, perquisizione, conta, scorta, visita, rumore, ordine della regia). La sosta
+finisce da sola se in cima alla pila arriva qualcosa di più importante. Nessun limite anti-trucco qui: lo mette chi
+chiama (le chiacchiere, sotto). In `Sim.persone` (solo server) `trattenuto` è vero durante la sosta. Senza nessuno
+trattenuto il motore è identico al JS (`prova_giornata`); la prova è `test/sim/prova_trattieni.gd`.
+
 `Popolazione` (su ogni computer) tiene un `Personaggio` per ogni persona visibile e lo muove fra un'istantanea e l'altra.
 La simulazione dà solo il punto a terra: Popolazione alza chi è seduto fino al sedile vero e chi è sdraiato fino al
 materasso (`Arredi.quota_appoggio`, `Personaggio.alzata_per`); dei due punti `letti` di una cella, quello verso i piedi
@@ -307,6 +327,7 @@ all'autoload `Gioco` (`src/gioco/gioco.gd`), che è il perno: segnali comuni (`g
 | `porte` | `porte.gd`, `dati/porte.json` | permessi delle 127 porte (libera, chiusa, elettrica, con chiave, bloccata, fissa), fermaporta, corrente | `porta/<id>`, `porte` |
 | `movimenti` | `movimenti.gd` | scale a pioli, spostamenti guidati, agganci (portato, nel carrello), carrelli spinti | `mov/*` |
 | `via1` | `via1/via1.gd` | la via di fuga 1: i passi, i copioni dei PNG, gli indizi | `via1/*` |
+| `chiacchiere` | `chiacchiere.gd`, `dati/chiacchiere.json` | «Parla» con agenti e personale: l'agente si ferma (`Sim.trattieni`), si gira e dice una battuta; limiti anti-trucco in `Regole.CHIACCHIERA_*` | — (solo server) |
 | interfaccia | `src/ui/hud.tscn`, `schermate.tscn`, `mappa.tscn`, `taccuino.tscn` | orologio e personaggi, inventario, azioni a tiro, minimappa, indicatore dello sguardo, schermate di fine giornata, mappa (`M`), taccuino (`J`) | — |
 
 Una chiave che manca dallo stato vale il suo valore della mattina (`giorno` assente = 1, `allarme` assente = "").
@@ -352,6 +373,10 @@ Le persone della simulazione aprono da sole le porte davanti a cui camminano (so
   --etichetta <nome>` (chiamate di disegno, primitive, oggetti e ms per fotogramma da 28 punti di vista, fra cui le
   file di celle della sala comune e del ballatoio e sette corridoi su cui danno le inferriate; tabella in
   `foto/viste_<nome>.txt`).
+- Parlare con le guardie: `test/sim/prova_trattieni.gd` (le soste del motore, senza partita) e
+  `test/via1/prova_chiacchiere.tscn` (la partita vera: ronda fermata e ripresa, limite, in due, occupato, personale;
+  con `foto.sh` le foto `foto/chiacchiere_*.png`, con il riquadro della frase); in rete, `test/gioco_base/prova_rete.sh`
+  (Bruno, client, parla a un agente di ronda: lo vede fermo, in posa «parla», girato verso di lui).
 - Gli oggetti in mano agli NPC: `test/oggetti_in_mano/prova_oggetti.gd`, `bash test/oggetti_in_mano/prova_oggetti_rete.sh`,
   le foto `foto_vetrina.tscn` e `foto_oggetti.tscn` (vedi la sezione).
 - La documentazione delle classi di Godot 4.7 è in `/opt/godot/doc` (XML), se in questa macchina c'è.

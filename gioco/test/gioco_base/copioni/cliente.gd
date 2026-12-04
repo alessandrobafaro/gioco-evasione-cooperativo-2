@@ -140,5 +140,50 @@ func esegui(a: Object) -> void:
 	await a.barriera("portato", 2)
 	await a.aspetta(func() -> bool: return not g_b.bloccato and mv.movimento("B").is_empty(), 6.0, "liberato")
 	await a.barriera("posato_giu", 2)
+
+	# --- parlare con una guardia (Gioco.chiacchiere, decide il server): qui l'agente si ferma e si gira verso B -------
+	await a.barriera("chiacchiere", 2)
+	var trovato := {"id": -1}
+	await a.aspetta(func() -> bool:
+		for pe in Sim.persone:
+			if String(pe.get("nome", "")) == "Chiacchierone" and pe.get("visibile", false) and int(pe.get("andatura", 0)) > 0:
+				trovato["id"] = int(pe["id"])
+				return true
+		return false, 10.0, "vedo l'agente di ronda che cammina")
+	var ag := int(trovato["id"])
+	var mira := "chiacchiere:agenti@%d" % ag
+	var preso_di_mira := false
+	for prova in 5:
+		var pa: Dictionary = Sim.persona_id(ag)
+		var d := deg_to_rad(float(pa["dir"]))
+		var q := Vector2(float(pa["x"]), float(pa["y"])) + Vector2(cos(d), sin(d)) * 1.3
+		await a.metti("B", "pt", q.x, q.y, rad_to_deg(d) + 180.0)
+		if await a.aspetta(func() -> bool: return a.a_tiro() == mira, 1.0, "l'agente è a tiro (prova %d)" % (prova + 1)):
+			preso_di_mira = true
+			break
+	a.controlla(preso_di_mira, "«Parla» sull'agente è a tiro")
+	a.messaggi.clear()
+	await a.premi("interagisci")
+	var scarto := func() -> float:
+		var pa: Dictionary = Sim.persona_id(ag)
+		var v := g_b.pianta() - Vector2(float(pa["x"]), float(pa["y"]))
+		return absf(wrapf(rad_to_deg(v.angle()) - float(pa["dir"]), -180.0, 180.0))
+	await a.aspetta(func() -> bool: return int(Sim.persona_id(ag).get("andatura", 1)) == 0 and Sim.persona_id(ag).get("posa", "") == "parla",
+		3.0, "E «Parla»: qui l'agente è fermo, in posa «parla»")
+	await a.aspetta(func() -> bool: return scarto.call() < 15.0, 3.0, "e girato verso B")
+	a.controlla(scarto.call() < 15.0, "girato verso B (scarto %.0f°)" % scarto.call())
+	await a.aspetta(func() -> bool:
+		for m in a.messaggi:
+			if m[2] == "frase" and m[3] == "Chiacchierone" and (m[1] == "" or m[1] == "B"):
+				return true
+		return false, 3.0, "la sua battuta arriva a B")
+	var fermo_qui := Vector2(float(Sim.persona_id(ag)["x"]), float(Sim.persona_id(ag)["y"]))
+	await a.pausa(1.5)
+	a.controlla(Vector2(float(Sim.persona_id(ag)["x"]), float(Sim.persona_id(ag)["y"])).distance_to(fermo_qui) < 0.02, "resta fermo mentre parla")
+	await a.barriera("chiacchierato", 2)
+	# B se ne va: l'agente riparte
+	await a.metti("B", "pt", 36.0, 6.0, 0.0)
+	await a.aspetta(func() -> bool: return int(Sim.persona_id(ag).get("andatura", 0)) > 0, 6.0, "B se ne va: qui l'agente riparte")
+	await a.barriera("ripartito", 2)
 	await a.barriera("visto", 3, 120.0)
 	await a.barriera("fine", 3)

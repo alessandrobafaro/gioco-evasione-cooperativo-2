@@ -70,6 +70,30 @@ l'aveva visto e per 8 secondi non lo vede più) è **scappato → allarme**. Se 
 **Perquisizioni** (dalle 12:00, se in officina manca il piede di porco): gli agenti di ronda fermano e perquisiscono
 ogni giocatore che vedono entro 3 m. Gli oggetti rubati sequestrati sono persi per la giornata.
 
+## Parlare con le guardie
+
+`E` «Parla» davanti a un agente (entro 1,8 m): l'agente **si ferma**, si gira verso chi gli parla e dice una battuta
+(nel riquadro delle frasi, a chi parla e ai compagni entro 3 m). Le battute cambiano con l'agente, l'ora della
+giornata e quello che sta facendo; ogni tanto ne dice una **utile**: a che ora c'è il prossimo appuntamento
+dell'orario (pranzo, conta, ora d'aria…), dove si dovrebbe stare adesso, dov'è il posto di lavoro di chi gli parla.
+
+- Resta fermo **6 secondi**, o meno se ci si allontana più di **3 m** (o si cambia piano), poi riprende la sua giornata
+  da dove l'aveva lasciata: la stessa ronda, la stessa tappa; se nel frattempo è cambiato l'orario, il compito nuovo.
+- Un'altra battuta (anche di un compagno: l'agente si gira verso l'ultimo che gli ha parlato) lo tiene fermo ancora,
+  ma una chiacchierata dura **al massimo 10 secondi**. Poi riparte e per **60 secondi** non si ferma più con nessuno:
+  «Non ho tempo, circola.» Non si tiene una guardia ferma per sempre.
+- Mentre parla **continua a guardare**: è girato verso chi gli parla, e chi è fuori posto davanti a lui viene
+  richiamato come sempre.
+- Non si ferma mai durante un allarme, un inseguimento o una perquisizione, la conta, una scorta o una visita, il
+  controllo di un rumore, un ordine della via, né con chi è stato richiamato: risponde con una battuta secca e tira
+  dritto. Se mentre parla arriva qualcosa di più importante (un rumore, un richiamo, la conta) se ne va subito.
+- Il **personale** (tecnico, medico, capo d'arte) risponde ma non si ferma.
+- I dialoghi della via restano quelli: finché la lamentela sul frigorifero della sala ristoro non è nel taccuino, la
+  prima cosa che dice un agente è quella; con un ferito alle docce, «Parla» apre la scelta. Anche lì l'agente si ferma,
+  con gli stessi limiti.
+
+I numeri stanno in `src/gioco/regole.gd` (`CHIACCHIERA_*`), le battute in `dati/chiacchiere.json`.
+
 ## Oggetti
 
 - In **mano** un oggetto alla volta, visibile a tutti; in **tasca** fino a tre oggetti piccoli, che si trovano solo

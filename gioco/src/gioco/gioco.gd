@@ -39,6 +39,7 @@ var sguardo: Node          # chi vede chi, indicatore, richiami, perquisizioni
 var taccuino: Node         # indizi scoperti
 var mappa: Node            # la pianta a schermo
 var via1: Node             # la via di fuga 1
+var chiacchiere: Node      # fermarsi a parlare con le guardie (e il personale)
 
 const PERSONAGGI: Array[String] = ["A", "B", "C", "D"]
 
