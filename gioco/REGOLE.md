@@ -167,7 +167,7 @@ Come la tabella diventa gioco (`src/gioco/via1/`). Dove questo elenco aggiunge q
   alla fine torna in officina a piedi, dalla stessa scala; fuori orario arriva camminando dall'ingresso. Non compare
   mai dal nulla.
 - **L'acqua**. I tempi sono in secondi veri (`via1.gd`, costanti `SECONDI_*`). Tre secondi dopo aver chiuso la
-  saracinesca le caldaie vanno in blocco e il tecnico parte dall'officina: è in centrale termica circa 43 s dopo la
+  saracinesca le caldaie vanno in blocco e il tecnico parte dall'officina: è in centrale termica circa 42 s dopo la
   chiusura, la apre (la tiene aperta finché c'è), posa la borsa e guarda le caldaie (6 s). Poi va ai contatori e ci
   resta circa 88 s, sempre rivolto al pannello (dalla centrale e dal corridoio non vede niente): riapre la
   saracinesca (6 s), spurga l'aria dal tubo (14 s), aspetta che torni la pressione (42 s), annota la lettura (20 s).
@@ -186,8 +186,9 @@ Come la tabella diventa gioco (`src/gioco/via1/`). Dove questo elenco aggiunge q
   è ancora in giro, viene fino in fondo; quando è tornato al suo posto la seconda leva la forza.
 - **Il buio**: rimettere il quadro sulla rete riporta la luce (senza allarme) e ferma il generatore partito per
   l'ordine sbagliato: si può riprovare nell'ordine giusto. 18 secondi dopo il buio il tecnico corre giù
-  dall'officina per la scala S4 e arriva alla porta del generatore circa 35 s dopo il buio (prima arrivava dal
-  corridoio in circa 34 s); lo si può colpire (`E`, con il piede di porco in mano) solo quando scende al generatore.
+  dall'officina per la scala S4 e arriva alla porta del generatore circa 33 s dopo il buio (quanto prima, quando
+  compariva dal nulla: 11 minuti di gioco); lo si può colpire (`E`, con il piede di porco in mano) solo quando
+  scende al generatore.
 - **Carrelli**: chi spinge un carrello apre da sé le porte che potrebbe aprire a mano (la porta della lavanderia).
 - **La portineria vuota** (passo 17). Nelle routine portineria e atrio sono un passaggio del personale: dalla scala S3
   e dall'atrio alla matricola e al corridoio dell'Ala D (la simulazione passava anche dalla grata dell'inferriata).

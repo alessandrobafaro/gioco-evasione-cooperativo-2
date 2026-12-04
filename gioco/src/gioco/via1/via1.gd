@@ -93,7 +93,7 @@ const POSE_STESE := ["a_terra", "sdraiato"]
 # --- Il tecnico (passi 5–8 e 16): durate in SECONDI VERI (un minuto di gioco ne dura Regole.SECONDI_PER_MINUTO).
 # Il tecnico lavora in officina (variante.gd, «officina.tecnico») e scende a piedi dalla scala S4. Misure (REGOLE.md,
 # «L'acqua» e «Il buio»; test/collaudo/prova_a_piedi.gd le stampa): dalla saracinesca chiusa al tecnico in centrale
-# circa 43 s; ai contatori resta circa 88 s per visita, rivolto al pannello; dal buio alla porta del generatore circa 35 s.
+# circa 42 s; ai contatori resta circa 88 s per visita, rivolto al pannello; dal buio alla porta del generatore circa 33 s.
 const SECONDI_BLOCCO_CALDAIE := 3.0    # dalla saracinesca chiusa alle caldaie in blocco: il tecnico parte dall'officina
 const VELOCITA_TECNICO := 1.5          # m/s: scende alle caldaie di buon passo (il passo è 1,3, la corsa 2,1)
 const SECONDI_CALDAIE_GUARDA := 6.0    # in centrale guarda le caldaie ferme, poi va ai contatori
