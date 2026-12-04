@@ -63,6 +63,12 @@ GINOCCHIO_RIF = _RIF.z_gin
 CAVIGLIA_RIF = _RIF.z_cav
 PIEDE_Y_RIF = 0.01                       # la caviglia sta un dito dietro l'asse della gamba
 DITA_RIF = (-0.10, 0.055)                # la piega della scarpa sotto le dita: (y, z)
+# e di lato: anca, ginocchio e caviglia del riferimento. Le gambe di tutti sono quelle del riferimento in scala anche
+# di lato: con il bacino che gira camminando, un piede più largo o più stretto di quello delle animazioni scivolerebbe
+# (le gambe vere stanno a pochi centimetri da lì; i perni delle pieghe avanti e indietro non cambiano)
+X_ANCA_RIF = _RIF.x_anca
+X_GINOCCHIO_RIF = _RIF.x_gamba(GINOCCHIO_RIF)
+X_CAVIGLIA_RIF = _RIF.x_cav
 
 
 def _liscio(t):
@@ -104,10 +110,10 @@ class Misure:
             G[L + 'UpperArm'] = (sg * self.x_spalla, 0, k.z_br + 0.004)
             G[L + 'LowerArm'] = (sg * k.x_go, 0, k.z_br)
             G[L + 'Hand'] = (sg * k.x_po, 0, k.z_br)
-            G[L + 'UpperLeg'] = (sg * k.x_anca, 0, k.z_anca)
-            G[L + 'LowerLeg'] = (sg * k.x_gamba(self.z_ginocchio), 0, self.z_ginocchio)
-            G[L + 'Foot'] = (sg * k.x_cav, s * PIEDE_Y_RIF, self.z_caviglia)
-            G[L + 'Toes'] = (sg * k.x_cav, s * DITA_RIF[0], s * DITA_RIF[1])
+            G[L + 'UpperLeg'] = (sg * s * X_ANCA_RIF, 0, k.z_anca)
+            G[L + 'LowerLeg'] = (sg * s * X_GINOCCHIO_RIF, 0, self.z_ginocchio)
+            G[L + 'Foot'] = (sg * s * X_CAVIGLIA_RIF, s * PIEDE_Y_RIF, self.z_caviglia)
+            G[L + 'Toes'] = (sg * s * X_CAVIGLIA_RIF, s * DITA_RIF[0], s * DITA_RIF[1])
         self.giunture = {n: Vector(p) for n, p in G.items()}
 
     def zt(self, t):

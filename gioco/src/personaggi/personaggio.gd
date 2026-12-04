@@ -8,25 +8,32 @@ extends Node3D
 ##
 ## Statura: il modello (il figlio «Modello», non il nodo) è rimpicciolito di Mondo.SCALA_PERSONE, uguale per tutti.
 ## Il nodo resta a scala 1, così chi lo mette a posto con global_transform (Giocatore, Movimenti, Popolazione) non
-## tocca la statura. Le misure qui sotto sono quelle del modello: nel mondo valgono SCALA_PERSONE volte tanto
-## (scala_mondo() = scala() × SCALA_PERSONE). mano() ha nel mondo la scala delle altezze (Mondo.SCALA_ALTEZZE): un
-## oggetto in mano è grande come quelli posati e sta alla mano come nella realtà; punto_portato() ha scala 1 (chi è
-## portato ha già la sua statura). Le andature mantengono la loro velocità a terra: con i corpi più piccoli i passi
-## sono più fitti.
+## tocca la statura. Le misure qui sotto sono quelle del modello: nel mondo valgono SCALA_PERSONE volte tanto.
+## mano() ha nel mondo la scala delle altezze (Mondo.SCALA_ALTEZZE): un oggetto in mano è grande come quelli posati;
+## punto_portato() ha scala 1 (chi è portato ha già la sua statura). Le andature mantengono la loro velocità a terra.
+##
+## I corpi sono figurine-giocattolo (asset/blender/personaggi.py): testa grande uguale per tutti, gambe corte, braccia
+## lunghe uguali per tutti (0,52 m dalla spalla alla punta delle dita). Le misure di ogni aspetto (cima, occhi, spalle,
+## mento, pancia) sono in aspetti.gd: misura() le dà nel mondo, dal_riferimento() porta su questo corpo un punto
+## pensato per il corpo di riferimento (chi mette oggetti in mano o davanti).
 ##
 ## Animazioni: una sola AnimationLibrary per tutti (res://modelli/personaggi/animazioni.tres, fatta da
-## asset/blender/animazioni.py). Tutti i personaggi hanno le stesse 22 ossa con la stessa rotazione di riposo; le
-## tracce sono di sola rotazione, più la posizione del bacino, che Skeleton3D.motion_scale moltiplica per la scala del
-## personaggio (altezza / 1,75). Così un alto e un basso, un magro e un tondo usano le stesse animazioni.
+## asset/blender/animazioni.py) sul corpo di riferimento (ASPETTO_RIFERIMENTO: 1,60 m, corporatura media). Tutti i
+## personaggi hanno le stesse 22 ossa con la stessa rotazione di riposo; le tracce sono di sola rotazione, più la
+## posizione del bacino, che Skeleton3D.motion_scale moltiplica per la scala del personaggio (l'altezza dell'anca
+## sull'anca del riferimento, fra 0,97 e 1,11: le gambe di tutti sono quelle del riferimento in scala, così i piedi
+## restano a terra). Così un alto e un basso, un magro e un tondo usano le stesse animazioni.
 ##
-## Pose a terra e sedute, rispetto all'origine del nodo (misure del modello a scala 1: nel mondo × scala_mondo()):
-##   seduto, mangia_seduto, scrivi_seduto   sedile alto 45 cm centrato sull'origine, schienale dietro (+Z);
-##                                          tavolo o scrivania (piano a 76 cm) davanti, a partire da 30 cm
+## Pose a terra e sedute, rispetto all'origine del nodo (misure del modello: nel mondo × SCALA_PERSONE):
+##   seduto, mangia_seduto, scrivi_seduto   sedile alto SEDILE (44 cm) centrato sull'origine, seduti sul davanti
+##                                          (bacino 10 cm avanti) con le punte dei piedi (quasi) a terra; tavolo o
+##                                          scrivania (piano a 76 cm veri) davanti, a partire da 29 cm
 ##   sdraiato, dorme                        bacino sull'origine, appoggiato alla quota del nodo (mettere il nodo
 ##                                          sul materasso); testa dietro (+Z), piedi davanti (-Z)
-##   a_terra (e la fine di cade)            steso sul pavimento all'indietro: bacino 25 cm dietro l'origine, testa
+##   a_terra (e la fine di cade)            steso sul pavimento all'indietro: bacino 15 cm dietro l'origine, testa
 ##                                          dietro (+Z), piedi poco davanti all'origine
-##   lavora_in_piedi                        banco alto 88–95 cm, bordo a 30 cm davanti
+##   lavora_in_piedi                        banco alto 88 cm del modello (90 veri), bordo a 29 cm davanti: le mani
+##                                          sul piano (Mani le mette lì per ogni corpo)
 ##   sali_scala_a_pioli                     pioli a 30 cm davanti all'origine, uno ogni 29 cm; il nodo va fatto salire
 ##                                          di VELOCITA_A_TERRA["sali_scala_a_pioli"] m/s per la velocità data
 ##   portato                                il nodo va messo in punto_portato() di chi porta (porta_in_braccio)
@@ -43,8 +50,10 @@ const _Mani = preload("res://src/personaggi/mani.gd")
 const SCALA_PERSONE: float = _Mondo.SCALA_PERSONE
 ## La scala degli oggetti in mano nel mondo (Mondo.SCALA_ALTEZZE, come gli arredi e gli oggetti posati).
 const SCALA_OGGETTI: float = _Mondo.SCALA_ALTEZZE
-## Sedile delle pose sedute (seduto, mangia_seduto, scrivi_seduto) a scala 1: nel mondo è SEDILE × scala_mondo().
-const SEDILE := 0.45
+## Sedile delle pose sedute (seduto, mangia_seduto, scrivi_seduto) per il corpo di riferimento: nel mondo è
+## SEDILE × scala_mondo() (0,38 m per il riferimento, il sedile vero di 45 cm per la scala delle altezze). Il bacino
+## e le gambe di ogni corpo sono quelli del riferimento in scala (scala()), quindi la posa seduta scala con loro.
+const SEDILE := 0.44
 ## Le pose sedute: chi le mette su un sedile vero alza il nodo di quota_sedile − SEDILE × scala_mondo().
 const POSE_SEDUTE: Array[String] = ["seduto", "mangia_seduto", "scrivi_seduto"]
 ## Le pose sdraiate sul nodo (il nodo va messo sul materasso).
@@ -85,10 +94,24 @@ const ASPETTO_PREDEFINITO := "M4_Detenuto_01"
 const SFUMATURA := 0.2
 const SFUMATURE := {"seduto": 0.45, "mangia_seduto": 0.45, "scrivi_seduto": 0.45, "sdraiato": 0.6, "dorme": 0.6,
 	"a_terra": 0.5, "portato": 0.4, "accovacciato": 0.3, "sali_scala_a_pioli": 0.3}
-## Dove sta la presa della mano destra nel riferimento dell'osso (scala 1): il centro del pugno.
-const PRESA := Vector3(-0.068, -0.004, 0.0)
-## Dove va il bacino di chi è portato, nel riferimento del petto (UpperChest) di chi porta (scala 1).
-const PUNTO_PORTATO := Vector3(0.0, -0.16, 0.30)
+## Dove sta la presa della mano destra nel riferimento dell'osso, nel modello: il centro del pugno (le mani sono
+## grandi uguali per tutti).
+const PRESA := Vector3(-0.078, -0.006, 0.0)
+## Dove va il bacino di chi è portato, nel riferimento del petto (UpperChest) di chi porta, nel modello (le braccia
+## sono corte e la pancia grande: il portato sta alto, davanti alla faccia).
+const PUNTO_PORTATO := Vector3(0.0, 0.05, 0.36)
+
+## L'aspetto che ha il corpo di riferimento delle animazioni (RIFERIMENTO in asset/blender/scheletro.py: 1,60 m,
+## corporatura media) e le sue misure: dal_riferimento() porta i punti pensati per lui sugli altri corpi.
+const ASPETTO_RIFERIMENTO := "M4_Detenuto_08"
+## Gli indici delle misure di un aspetto in aspetti.gd (MISURE[nome]), per misura().
+const ALTEZZA_NOMINALE := 0     # cima del cranio
+const CIMA := 1                 # cima vera, capelli e cappello compresi
+const SCALA := 2                # scala delle animazioni (motion_scale)
+const OCCHI := 3
+const SPALLE := 4               # l'asse delle braccia
+const MENTO := 5
+const PANCIA := 6               # fin dove arriva il davanti del corpo (abiti compresi), fra il cavallo e le spalle
 
 var aspetto := ""
 var animazione := "fermo"
@@ -176,20 +199,20 @@ func imposta_aspetto(nome: String) -> void:
 	aspetto = nome
 	_stile(nuovo)
 	_scheletro = nuovo.get_node("Armatura/Skeleton3D")
-	_scala = _Aspetti.MISURE[nome][2]
+	_scala = _Aspetti.MISURE[nome][SCALA]
 	_scheletro.motion_scale = _scala
 	# gli agganci (con quello che c'è attaccato) e il modificatore delle mani passano allo scheletro nuovo
 	for a in [_mano, _petto, _mani]:
 		if a.get_parent() != null:
 			a.get_parent().remove_child(a)
 		_scheletro.add_child(a)
-	_mani.set("fattore", 1.0 / scala_mondo())
-	_mani.set("fattore_alto", SCALA_OGGETTI / scala_mondo())
-	_mani.set("palmo", PRESA.length() * _scala)
+	# le pose che toccano il mondo sono fatte per le spalle del riferimento: le mani salgono o scendono di tanto
+	_mani.set("alza", float(_Aspetti.MISURE[ASPETTO_RIFERIMENTO][SPALLE]) - float(_Aspetti.MISURE[nome][SPALLE]))
+	_mani.set("palmo", PRESA.length())
 	if vecchio != null:
 		vecchio.queue_free()
-	_presa.position = PRESA * _scala
-	_portato.position = PUNTO_PORTATO * _scala
+	_presa.position = PRESA
+	_portato.position = PUNTO_PORTATO
 	_animatore.root_node = _animatore.get_path_to(_modello)
 	if _corrente != "":
 		_animatore.speed_scale = _velocita_di(_corrente, velocita if not _in_azione else 1.0)
@@ -259,15 +282,43 @@ func punto_portato() -> Node3D:
 ## Altezza del personaggio nel mondo, in metri, dalla pianta dei piedi alla cima (capelli e cappello compresi), in
 ## piedi: la misura del modello per SCALA_PERSONE.
 func altezza() -> float:
-	return (_Aspetti.MISURE[aspetto][1] if aspetto != "" else 1.75) * SCALA_PERSONE
+	return misura(CIMA)
 
 
-## Scala delle animazioni di questo aspetto (altezza nominale del modello / 1,75): è la motion_scale dello scheletro.
+## Una misura di questo aspetto (ALTEZZA_NOMINALE, CIMA, OCCHI, SPALLE, MENTO, PANCIA: quote sopra i piedi in piedi,
+## e la pancia davanti all'origine) nel mondo, in metri.
+func misura(quale: int) -> float:
+	return misura_di(aspetto if aspetto != "" else ASPETTO_PREDEFINITO, quale) * SCALA_PERSONE
+
+
+## La stessa misura di un aspetto qualunque, nel modello (senza SCALA_PERSONE).
+static func misura_di(nome: String, quale: int) -> float:
+	var m: Array = _Aspetti.MISURE.get(nome, _Aspetti.MISURE[ASPETTO_RIFERIMENTO])
+	return float(m[quale])
+
+
+## Un punto pensato per il corpo di riferimento (nelle misure del modello e nel riferimento del nodo: x a sinistra,
+## y in su dai piedi, -Z davanti) portato su questo corpo, nel mondo: le quote sono moltiplicate per le spalle di
+## questo corpo su quelle del riferimento (le braccia sono lunghe uguali per tutti: quello che si tiene con le mani
+## segue le spalle; quello che sta a terra resta a terra) e quello che sta davanti alla pancia va avanti o indietro
+## quanto la pancia di questo corpo sporge più o meno di quella del riferimento. Per gli oggetti in mano agli NPC.
+func dal_riferimento(p: Vector3) -> Vector3:
+	var nome := aspetto if aspetto != "" else ASPETTO_PREDEFINITO
+	var y := p.y * misura_di(nome, SPALLE) / misura_di(ASPETTO_RIFERIMENTO, SPALLE)
+	var z := p.z
+	if p.z < 0.0:
+		z -= misura_di(nome, PANCIA) - misura_di(ASPETTO_RIFERIMENTO, PANCIA)
+	return Vector3(p.x, y, z) * SCALA_PERSONE
+
+
+## Scala delle animazioni di questo aspetto (l'anca del modello su quella del riferimento): è la motion_scale dello
+## scheletro, e la scala delle gambe e del bacino rispetto al riferimento.
 func scala() -> float:
 	return _scala
 
 
-## Scala nel mondo: scala() × SCALA_PERSONE. Una misura delle animazioni (fatte per 1,75 m) nel mondo è tanto.
+## Scala nel mondo: scala() × SCALA_PERSONE. Una misura delle gambe nelle animazioni (fatte sul riferimento) nel
+## mondo è tanto; il passo e la posa seduta scalano così.
 func scala_mondo() -> float:
 	return _scala * SCALA_PERSONE
 

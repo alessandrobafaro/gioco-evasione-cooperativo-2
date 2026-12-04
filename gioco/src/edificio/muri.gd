@@ -723,9 +723,10 @@ static func angolo_braccio(theta: float) -> float:
 # loro occlusore. La collisione ferma i corpi e la telecamera del giocatore, non lo sguardo (STRATI_RADI).
 # =====================================================================================================================
 
-const _Mondo = preload("res://src/nucleo/mondo.gd")
 const DAVANZALE_INFERRIATA := 0.75 * C.K   # da terra (0,75 m veri, per la scala delle altezze); la cima è ALTO_PORTA
-const PERSONA_PIU_ALTA := 1.88          # m, il modello di persona più alto, prima di Mondo.SCALA_PERSONE
+# m nel mondo, la cima della testa più alta (capelli compresi, cappelli no): con le figurine (Mondo.SCALA_PERSONE) è il
+# detenuto Giallo, 1,79 × 0,86 = 1,54 m, come il più alto di prima (1,88 × 0,82). Fisso, perché l'inferriata non cambi.
+const PERSONA_PIU_ALTA := 1.5416
 const INFERRIATA_PROFILO := 0.06        # larghezza di montanti e traversi del telaio
 const INFERRIATA_PASSO := 0.11          # da una sbarra all'altra (come A29)
 const INFERRIATA_RAGGIO := 0.016        # sbarre tonde (come A29 e A5)
@@ -735,11 +736,11 @@ const INFERRIATA_DAVANZALE := Vector2(0.08, 0.032)   # davanzale d'acciaio, dall
 
 ## Davanzale e cima (da terra) di un'inferriata sul corridoio. Quella normale va da DAVANZALE_INFERRIATA alla cima
 ## delle porte (ALTO_PORTA): chi passa vede dentro comodamente. Quella «alta» (docce, spogliatoio) comincia sopra la
-## testa della persona più alta (Mondo.SCALA_PERSONE), così non si vede dentro: entrano solo luce e aria.
+## testa della persona più alta (PERSONA_PIU_ALTA), così non si vede dentro: entrano solo luce e aria.
 static func quote_inferriata(alta: bool) -> Vector2:
 	if not alta:
 		return Vector2(DAVANZALE_INFERRIATA, ALTO_PORTA)
-	var dav := maxf(ALTO_PORTA - 0.45 * C.K, PERSONA_PIU_ALTA * _Mondo.SCALA_PERSONE + 0.15)
+	var dav := maxf(ALTO_PORTA - 0.45 * C.K, PERSONA_PIU_ALTA + 0.15)
 	return Vector2(dav, maxf(ALTO_PORTA, dav + 0.3))
 
 

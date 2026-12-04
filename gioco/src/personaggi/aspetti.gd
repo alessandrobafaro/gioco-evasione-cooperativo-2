@@ -106,3 +106,14 @@ const MISURE := {
 	"M5_Agente_05": [1.67, 1.725, 1.00848, 1.365, 0.955, 1.094, 0.234],
 	"M5_Portiere": [1.65, 1.664, 1.10303, 1.361, 0.972, 1.104, 0.189],
 }
+
+## Gli aspetti fra cui Sim sceglie quello di un agente che non ne ha uno suo (sempre lo stesso per lo stesso codice).
+const AGENTI: Array[String] = [
+	"M5_Agente_01",
+	"M5_Agente_02",
+	"M5_Agente_03",
+	"M5_Agente_04",
+	"M5_Agente_05",
+	"M2_AgenteGiovane",
+	"M2_AgenteDonna",
+]

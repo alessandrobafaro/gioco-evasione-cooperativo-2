@@ -514,8 +514,8 @@ def seduto_su_sedia(t=0.0, T=4.0, respiro_=1.0):
     c = dict(
         bacino=(0.0, SEDILE + 0.10, 0.10), bacino_r=(-6, 0, 0),
         colonna=(8, 0, 0), collo=(0, 0, 0), testa=(-3, 0, 0),
-        gs=dict(caviglia=(0.14, 0.27, 0.23), piede=(-45, 6, 0), polo=(0.1, 0, 1)),
-        gd=dict(caviglia=(-0.14, 0.27, 0.24), piede=(-45, 6, 0), polo=(-0.1, 0, 1)),
+        gs=dict(caviglia=(0.14, 0.29, 0.23), piede=(-45, 6, 0), polo=(0.1, 0, 1)),
+        gd=dict(caviglia=(-0.14, 0.29, 0.24), piede=(-45, 6, 0), polo=(-0.1, 0, 1)),
         bs=dict(polso=(0.24, SEDILE + 0.29, 0.29), mondo=1.0, polo=(1, -0.2, -0.3), mano=(0, 0, -20)),
         bd=dict(polso=(-0.24, SEDILE + 0.29, 0.30), mondo=1.0, polo=(-1, -0.2, -0.3), mano=(0, 0, -20)),
     )
@@ -555,7 +555,7 @@ def _fermo(t):
 T_CAMMINA = 0.46
 
 
-@anim('cammina', T_CAMMINA)
+@anim('cammina', T_CAMMINA, fps=60)
 def _cammina(t):
     return andatura(t, T_CAMMINA, VELOCITA['cammina'], 0.56, BACINO - 0.022, su_giu=0.008, alza=0.045,
                     braccia=braccia_oscillanti())
@@ -688,7 +688,7 @@ def _braccia_spingi(c, phi=0.0):
 T_SPINGI = 0.56
 
 
-@anim('spingi', T_SPINGI)
+@anim('spingi', T_SPINGI, fps=60)
 def _spingi(t):
     return andatura(t, T_SPINGI, VELOCITA['spingi'], 0.60, BACINO - 0.024, su_giu=0.006, alza=0.04, inclina=10, bacino_gira=3,
                     petto_gira=2, centro=-0.01, braccia=_braccia_spingi, testa=(-6, 0, 0))
@@ -715,7 +715,7 @@ def _braccia_porta(c, phi=0.0):
 T_PORTA = 0.56
 
 
-@anim('porta_in_braccio', T_PORTA)
+@anim('porta_in_braccio', T_PORTA, fps=60)
 def _porta(t):
     return andatura(t, T_PORTA, VELOCITA['porta_in_braccio'], 0.60, BACINO - 0.022, su_giu=0.006, alza=0.035, inclina=-6,
                     bacino_gira=3, petto_gira=2, largo=0.14, braccia=_braccia_porta, testa=(6, 0, 0), centro=0.0)
@@ -894,7 +894,7 @@ def _dorme(t):
     return respiro(c, t, 5.0, 1.2)
 
 
-@anim('porta_borsa', T_CAMMINA)
+@anim('porta_borsa', T_CAMMINA, fps=60)
 def _porta_borsa(t):
     """Cammina con una borsa pesante nella mano destra: braccio destro teso, scostato dal fianco, che dondola appena;
     il corpo pende un po' a sinistra per fare contrappeso. La borsa si attacca a mano()."""

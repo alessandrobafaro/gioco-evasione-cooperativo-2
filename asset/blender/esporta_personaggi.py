@@ -140,6 +140,12 @@ def scrivi_aspetti(info):
     righe += [f'\t"{n}": [{d["altezza"]}, {d["cima"]}, {round(d["scala"], 5)}, {d["occhi"]}, {d["spalle"]}, {d["mento"]}, '
               f'{d["pancia"]}],' for n, d in info.items()]
     righe += ['}', '']
+    # le comparse degli agenti (Sim.scegli_aspetto): gli agenti di M5 (non il portiere) e le varianti di M2
+    agenti = [n for n in info if n.startswith('M5_Agente_')] + [n for n in M2.AGENTI if n != 'M2_Agente' and n in info]
+    righe += ['## Gli aspetti fra cui Sim sceglie quello di un agente che non ne ha uno suo (sempre lo stesso per lo stesso codice).',
+              'const AGENTI: Array[String] = [']
+    righe += [f'\t"{n}",' for n in agenti]
+    righe += [']', '']
     with open(ASPETTI_GD, 'w') as f:
         f.write('\n'.join(righe))
 

@@ -1,13 +1,13 @@
 extends SkeletonModifier3D
 ## Mani — le pose che toccano una cosa del mondo (il banco di «lavora_in_piedi», il manico del carrello di «spingi»)
-## sono fatte per il personaggio di riferimento, alto 1,75 m, con banchi e carrelli a misura vera. Con la statura delle
-## persone (Mondo.SCALA_PERSONE) i corpi sono più piccoli; banchi e carrelli sono alti Mondo.SCALA_ALTEZZE volte il
-## vero ma stanno dove stavano (le piante non cambiano): le mani resterebbero un poco più in basso e più indietro,
-## dentro il piano del banco o sotto il manico. Questo modificatore dello scheletro mette i polsi dove li mette il
-## riferimento: la posizione animata (nello spazio dello scheletro, con l'origine fra i piedi) moltiplicata per
-## 1 / scala_mondo() in orizzontale e per SCALA_ALTEZZE / scala_mondo() in altezza; le braccia si piegano di conseguenza (cinematica inversa a due ossa, spalla–gomito–polso, con il gomito nel piano dove
-## l'animazione lo teneva). La mano resta girata come sull'avambraccio; quello che c'è in mano la segue.
-## Lo accende Personaggio nelle pose di POSE; si accende e si spegne in SFUMATURA secondi (influence).
+## sono fatte per il corpo di riferimento (Personaggio.ASPETTO_RIFERIMENTO, 1,60 m), con banchi e carrelli alti come
+## nel mondo (Mondo.SCALA_ALTEZZE). Le braccia sono lunghe uguali per tutti, ma le spalle di un corpo alto stanno più
+## in alto di quelle del riferimento e quelle di un corpo basso più in basso: le mani finirebbero sopra il piano del
+## banco o dentro. Questo modificatore dello scheletro mette i polsi dove li mette il riferimento: la posizione animata
+## (nello spazio dello scheletro, con l'origine fra i piedi) alzata di `alza` (le spalle del riferimento meno quelle di
+## questo corpo); le braccia si piegano di conseguenza (cinematica inversa a due ossa, spalla–gomito–polso, con il
+## gomito nel piano dove l'animazione lo teneva). La mano resta girata come sull'avambraccio; quello che c'è in mano
+## la segue. Lo accende Personaggio nelle pose di POSE; si accende e si spegne in SFUMATURA secondi (influence).
 ##
 ## Prese: chi dà un oggetto in mano a un NPC (src/sim/vista_in_mano.gd, con Personaggio.imposta_prese) può dire dove
 ## vanno le mani, una o tutte e due: il centro del pugno va lì e il polso resta un palmo indietro, verso la spalla. Le
@@ -18,18 +18,16 @@ const POSE: Array[String] = ["lavora_in_piedi", "spingi", "spingi_fermo"]
 const BRACCIA := [["RightUpperArm", "RightLowerArm", "RightHand"], ["LeftUpperArm", "LeftLowerArm", "LeftHand"]]
 const SFUMATURA := 0.25
 
-## Di quanto allontanare i polsi dai piedi, in orizzontale: 1 / Personaggio.scala_mondo().
-var fattore := 1.0
-## E in altezza: Mondo.SCALA_ALTEZZE / Personaggio.scala_mondo().
-var fattore_alto := 1.0
+## Di quanto alzare i polsi nelle POSE, nelle misure dello scheletro: le spalle del riferimento meno quelle del corpo.
+var alza := 0.0
 ## Se la posa che suona adesso ne ha bisogno.
 var voluto := false
 ## Dove vanno le mani, nel riferimento di `corpo`: [destra, sinistra], ognuna Vector3 o null (vedi sopra).
 var prese: Array = [null, null]
 ## Il Personaggio (per passare dal suo riferimento a quello dello scheletro).
 var corpo: Node3D = null
-## Dal polso al centro del pugno, nelle misure dello scheletro (Personaggio lo mette per la statura dell'aspetto).
-var palmo := 0.075
+## Dal polso al centro del pugno, nelle misure dello scheletro (Personaggio.PRESA).
+var palmo := 0.078
 
 var _ossa: Array = []          # [[spalla, gomito, polso], ...] (indici nello scheletro)
 var _scheletro: Skeleton3D = null
@@ -44,7 +42,7 @@ func _init() -> void:
 
 ## La posa `nome` (un'animazione di Personaggio) comincia: si accende se serve.
 func per_posa(nome: String) -> void:
-	voluto = nome in POSE and (absf(fattore - 1.0) > 0.01 or absf(fattore_alto - 1.0) > 0.01)
+	voluto = nome in POSE and absf(alza) > 0.005
 	if voluto or _con_prese():
 		active = true
 
@@ -95,7 +93,7 @@ func _process_modification_with_delta(delta: float) -> void:
 			_piega(sk, o[0], o[1], o[2], meta + (spalla - meta).normalized() * palmo)
 		elif voluto:
 			var polso := sk.get_bone_global_pose(o[2]).origin
-			_piega(sk, o[0], o[1], o[2], Vector3(polso.x * fattore, polso.y * fattore_alto, polso.z * fattore))
+			_piega(sk, o[0], o[1], o[2], polso + Vector3(0.0, alza, 0.0))
 
 
 ## Cinematica inversa a due ossa: ruota spalla e gomito (archi più corti, senza torcere) perché il polso vada in
