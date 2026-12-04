@@ -23,10 +23,10 @@
     "vassoio_colazione": {"pezzi": [{"livelli": ["L24_VassoioColazione_1", "L24_VassoioColazione_2", "L24_VassoioColazione_3", "L24_VassoioColazione_4"], "dove": "braccia"}]},
     "vassoio_pranzo_al_carrello": {"pezzi": [{"nodo": "L24_VassoioPranzo_4", "dove": "braccia", "avanti": 0.18, "alto": 1.08}]},
     "vassoio_colazione_al_carrello": {"pezzi": [{"nodo": "L24_VassoioColazione_4", "dove": "braccia", "avanti": 0.18, "alto": 1.08}]},
-    "mangia_pranzo": {"posa": "mangia_seduto", "pezzi": [
+    "mangia_pranzo": {"posa": "mangia_seduto", "posa_cammina": "mangia_seduto", "pezzi": [
       {"livelli": ["L24_VassoioPranzo_1", "L24_VassoioPranzo_2", "L24_VassoioPranzo_3", "L24_VassoioPranzo_4"], "dove": "appoggio", "pos": [0.0, 0.62], "quota": [0.95, 0.4], "alto": 0.634},
       {"nodo": "L24_Forchetta", "dove": "mano", "pos": [0.0, -0.02, 0.0], "rot": [0, 0, 0]}]},
-    "mangia_colazione": {"posa": "mangia_seduto", "pezzi": [
+    "mangia_colazione": {"posa": "mangia_seduto", "posa_cammina": "mangia_seduto", "pezzi": [
       {"livelli": ["L24_VassoioColazione_1", "L24_VassoioColazione_2", "L24_VassoioColazione_3", "L24_VassoioColazione_4"], "dove": "appoggio", "pos": [0.0, 0.62], "quota": [0.95, 0.4], "alto": 0.634}]},
     "mangia_pranzo_in_piedi": {"pezzi": [
       {"livelli": ["L24_VassoioPranzo_1", "L24_VassoioPranzo_2", "L24_VassoioPranzo_3", "L24_VassoioPranzo_4"], "dove": "appoggio", "pos": [0.0, 0.75], "quota": [1.2, 0.5], "alto": 0.76},
