@@ -854,10 +854,11 @@ func _fase_fuga() -> void:
 		att.ok(await _usa("carrello:" + nascondigli[p], "Esci", 2.0), "%s esce dal carrello" % p)
 		att.ok(await _al_generatore(p, 6.0, 39.5 - ["C", "D"].find(p) * 1.0), "%s entra nel locale del generatore" % p)
 	att.ok(via.fatto(14), "passo 14: C e D in fondo al corridoio senza farsi vedere")
-	# 17 (prima parte) · C e D sollevano la botola (C tiene premuto, D accanto) e scendono nel pozzo PRIMA del buio: al
-	# buio il tecnico parte subito e arriva alla porta in circa 20 s, meno di quanto due persone, una alla volta, ci
-	# mettano a sollevare il chiusino e scendere (la nota del passo 16). Il chiusino è dietro la telecamera in fondo al
-	# corridoio, che guarda verso nord.
+	# 17 (prima parte) · C e D sollevano la botola (C tiene premuto, D accanto) e scendono nel pozzo PRIMA del buio. Qui
+	# si comanda un personaggio alla volta e A deve essere alla porta, comandato, quando arriva il tecnico: al buio lui
+	# parte subito e arriva in circa 20 s, meno di quanto ci mettono C e D comandati uno dopo l'altro (la nota del passo
+	# 16). In quattro, C e D possono scendere anche dopo il buio, mentre A aspetta (test/collaudo/prova_rete_intera.sh).
+	# Il chiusino è dietro la telecamera in fondo al corridoio, che guarda verso nord.
 	_passo(17, "CD")
 	var t_cd: float = Sim.tempo()
 	att.ok(await _al_chiusino("D", 11.2, 34.3), "D va accanto al chiusino")

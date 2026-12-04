@@ -358,9 +358,21 @@ func _fase_indizi() -> void:
 	if cuoco.is_empty():
 		att.nota("nessun cuoco fermo da trovare adesso: salto il cuoco")
 	else:
-		var dc := deg_to_rad(float(cuoco["dir"]))
-		var qc := Vector2(float(cuoco["x"]), float(cuoco["y"])) + Vector2(cos(dc), sin(dc)) * 1.1
-		await att.metti("A", "pt", qc.x, qc.y, rad_to_deg(dc) + 180.0)
+		# davanti a lui, o di lato se davanti c'è uno scaffale (in dispensa spesso è girato verso i ripiani): solo dove si
+		# può stare e senza niente in mezzo, finché il cuoco è a tiro
+		var cc := Vector2(float(cuoco["x"]), float(cuoco["y"]))
+		var qc := cc
+		for giro in [0.0, 90.0, -90.0, 180.0, 45.0, -45.0, 135.0, -135.0]:
+			var dc := deg_to_rad(float(cuoco["dir"]) + giro)
+			var q := cc + Vector2(cos(dc), sin(dc)) * 1.1
+			var strada: Array = Sim.percorso("pt", cc.x, cc.y, "pt", q.x, q.y, "detenuto")
+			if not Sim.linea_libera("pt", cc.x, cc.y, q.x, q.y) or strada.is_empty() or strada.size() > 4:
+				continue
+			qc = q
+			await att.metti("A", "pt", q.x, q.y, rad_to_deg(dc) + 180.0)
+			await att.guarda("A", cc.x, cc.y)
+			if att.a_tiro().begins_with("via1:cuoco@"):
+				break
 		att.ok(await att.usa("via1:cuoco@", "Parla", 3.0), "A parla con il cuoco (%s, %s)" % [cuoco.get("nome", ""), Mondo.stanza("pt", qc.x, qc.y).get("id", "")])
 		att.ok(t.e_scoperto("cuoco"), "taccuino: la frase del cuoco")
 	att.ok(via.fatto(11), "passo 11: il portiere è vegano, il pranzo è nel frigo")
@@ -557,6 +569,19 @@ func _fase_fuga() -> void:
 		var giro: Array = [[qui.x, dietro], [12.4, dietro], [12.4, 35.6], [10.85, 35.6], [9.6, 35.2], [7.6, 35.2], [6.0, 39.5]]
 		att.ok(await att.cammina(p, giro), "%s entra nel locale del generatore" % p)
 	att.ok(via.fatto(14), "passo 14: C e D in fondo al corridoio senza farsi vedere")
+	# 17 (prima parte) · C e D sollevano la botola (C tiene premuto, D libero accanto fa da secondo) e scendono nel pozzo
+	# PRIMA del buio: qui si comanda un personaggio alla volta, e al buio il tecnico parte subito e arriva alla porta in
+	# circa 20 s, quando A deve essere lì comandato (il chiusino è alle spalle della telecamera in fondo al corridoio,
+	# che guarda verso nord)
+	await att.controlla("C")
+	await att.metti("C", "s", 11.75, 34.1, 90.0)
+	await att.metti("D", "s", 11.2, 34.35, 0.0)
+	await att.controlla("D")
+	await att.controlla("C")
+	att.ok(await att.usa("via1:botola_forzata", "Solleva"), "C tiene premuto «Solleva il chiusino (in due)», D (libero) accanto fa da secondo")
+	att.ok(Gioco.porte.aperta("s:botola"), "la botola è aperta")
+	for p in ["C", "D"]:
+		await _giu_nel_cunicolo(p, false)
 	# 15 · prima la valvola (B), poi il quadro (A)
 	await att.controlla("B")
 	await att.metti("B", "s", 4.15, 41.6, 180.0)
@@ -575,17 +600,6 @@ func _fase_fuga() -> void:
 	att.ok(await att.usa("ogg:piede_di_porco", "Prendi"), "A riprende la leva")
 	await att.metti("A", "s", 7.2, 34.6, 0.0)
 	await att.metti("B", "s", 2.0, 40.0, 0.0)
-	# 17 (prima parte) · subito, prima che arrivi il tecnico: C e D sollevano la botola (C tiene premuto, D libero accanto fa
-	# da secondo) e scendono nel pozzo
-	await att.controlla("C")
-	await att.metti("C", "s", 11.75, 34.1, 90.0)
-	await att.metti("D", "s", 11.2, 34.35, 0.0)
-	await att.controlla("D")
-	await att.controlla("C")
-	att.ok(await att.usa("via1:botola_forzata", "Solleva"), "C tiene premuto «Solleva il chiusino (in due)», D (libero) accanto fa da secondo")
-	att.ok(Gioco.porte.aperta("s:botola"), "la botola è aperta")
-	for p in ["C", "D"]:
-		await _giu_nel_cunicolo(p, false)
 	# 16 · A aspetta il tecnico accanto alla porta, con la leva
 	await att.controlla("A")
 	await att.guarda("A", 9.0, 35.2)

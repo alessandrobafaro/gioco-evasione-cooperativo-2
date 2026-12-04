@@ -213,11 +213,12 @@ Come la tabella diventa gioco (`src/gioco/via1/`). Dove questo elenco aggiunge q
   generatore non è partito (1 secondo) e scende subito a piedi, al suo passo (1,5 m/s, come quando va alle caldaie),
   per la scala S4: alla porta del generatore arriva circa 20 s dopo il buio, senza altre attese (prima aspettava 18 s
   e poi correva: circa 33 s). Lo si può colpire (`E`, con il piede di porco in mano) solo quando scende al
-  generatore. In 20 s A fa in tempo a riprendere la leva e mettersi accanto alla porta (4–5 s). C e D no: aprire il
-  chiusino in due e scendere la scala a pioli uno alla volta richiede circa 23 s, e il tecnico li troverebbe ancora
-  sulla scala. Conviene che scendano nel cunicolo prima del buio, appena arrivati nel locale del generatore (passo
-  14: lì non li vede nessuno), oppure che aspettino in fondo al locale, a più di 2 m dalla porta (al buio si vede a
-  2 m), finché il tecnico è a terra.
+  generatore. In 20 s A fa in tempo a riprendere la leva e mettersi accanto alla porta (4–5 s). C e D, che aprono il
+  chiusino in due e scendono la scala a pioli uno alla volta (circa 23 s in tutto), quando arriva il tecnico possono
+  essere ancora al chiusino o sulla scala: il chiusino è a circa 2,6 m dalla sua strada (dalla scala S4 alla porta
+  del locale) e al buio si vede a 2 m, così non li vede; basta che a quel punto siano fuori dal locale e lontani dalla
+  porta. Possono anche scendere prima del buio, appena arrivati in fondo al corridoio: il chiusino è alle spalle della
+  telecamera, che guarda verso nord.
 - **Carrelli**: chi spinge un carrello apre da sé le porte che potrebbe aprire a mano (la porta della lavanderia).
 - **La portineria vuota** (passo 17). Nelle routine portineria e atrio sono un passaggio del personale: dalla scala S3
   e dall'atrio alla matricola e al corridoio dell'Ala D (la simulazione passava anche dalla grata dell'inferriata).
