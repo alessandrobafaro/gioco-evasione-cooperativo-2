@@ -3,11 +3,15 @@
 #
 #   python asset/blender/animazioni.py      → gioco/modelli/personaggi/animazioni.tres (e la copia in asset/modelli/personaggi/)
 #
-# Le animazioni sono fatte sullo scheletro del personaggio di riferimento (corporatura media, 1,75 m: scala 1) e
-# valgono per tutti, perché tutti hanno le stesse ossa con la stessa rotazione di riposo (vedi scheletro.py):
+# Le animazioni sono fatte sullo scheletro del personaggio di riferimento (scheletro.RIFERIMENTO: corporatura media,
+# 1,60 m, scala 1) e valgono per tutti, perché tutti hanno le stesse ossa con la stessa rotazione di riposo (vedi
+# scheletro.py):
 #   - per ogni osso una traccia di sola rotazione (rotazione locale, nelle assi del modello);
 #   - per il bacino (Hips) anche la posizione, che in Godot si moltiplica per Skeleton3D.motion_scale = scala del
-#     personaggio (altezza / 1,75): un personaggio più basso ha anche il bacino più basso e i piedi restano a terra.
+#     personaggio (anca / anca del riferimento: la scala delle gambe, fra 0,97 e 1,11): bacino, ginocchia e caviglie
+#     di ognuno stanno a scala volte quelli del riferimento, così i piedi restano a terra.
+# Figurine-giocattolo: gambe corte (anca a 41 cm), braccia di 0,52 m, testa grande, pancia larga. Le braccia stanno
+# scostate dal corpo (a riposo una quarantina di gradi) per non entrare nella pancia; i passi sono corti e fitti.
 # Le andature sono sul posto (il nodo lo sposta chi lo usa). Con la scala s un ciclo percorre s volte la strada del
 # riferimento: Personaggio lo suona a velocità 1/s, così i piedi non scivolano e la velocità a terra è quella scritta
 # in VELOCITA (passo più svelto per i bassi, più lento per gli alti).
@@ -35,15 +39,16 @@ RADICE = os.path.dirname(os.path.dirname(QUI))
 USCITE = [os.path.join(RADICE, 'gioco', 'modelli', 'personaggi', 'animazioni.tres'),
           os.path.join(RADICE, 'asset', 'modelli', 'personaggi', 'animazioni.tres')]
 
-# velocità a terra dei cicli che si spostano (m/s, per il personaggio di riferimento a velocità 1)
+# velocità a terra dei cicli che si spostano (m/s, per il personaggio di riferimento a velocità 1): le stesse della
+# simulazione (routine.json, «velocita»: passo 1,3, corsa 2,1, straccio 0,45…), che suona le andature a velocità 1
 VELOCITA = {
     'cammina': 1.3, 'corri': 2.1, 'accovacciato_cammina': 0.7, 'spingi': 1.0, 'porta_in_braccio': 1.0,
     'strofina': 0.45, 'corri_urgente': 2.1, 'sali_scala_a_pioli': 0.43, 'porta_borsa': 1.3,
 }
-PASSO_PIOLI = 0.29          # come la scala alla marinara A16
+PASSO_PIOLI = 0.29          # come la scala alla marinara A16 (0,29 m veri per la scala delle altezze, nel modello)
 
 # ---------------------------------------------------------------- scheletro di riferimento, in assi di Godot
-_M = S.Misure(P.Corpo(1.75, 'media', 'pelle_2'))
+_M = S.Misure(P.Corpo(S.RIFERIMENTO['altezza'], S.RIFERIMENTO['corporatura'], 'pelle_2'))
 
 
 def _g(v):
@@ -53,6 +58,10 @@ def _g(v):
 POS = {b: _g(_M.giunture[b]) for b in S.NOMI_OSSA}
 PADRE = dict(S.OSSA)
 OFF = {b: POS[b] - (POS[PADRE[b]] if PADRE[b] else Vector()) for b in S.NOMI_OSSA}
+BACINO = POS['Hips'].y                  # il bacino in piedi, a gambe tese (0,4625)
+CAVIGLIA = POS['LeftFoot'].copy()       # la caviglia sinistra a riposo (0,136; 0,13; -0,01)
+SPALLA = POS['LeftUpperArm'] - POS['UpperChest']    # il perno del braccio sinistro nel riferimento del petto
+BRACCIO = OFF['LeftLowerArm'].length + OFF['LeftHand'].length     # dalla spalla al polso (0,366)
 LATI = (('Left', 1), ('Right', -1))
 LATO = {'Left': 's', 'Right': 'd'}      # i comandi usano s (sinistra) e d (destra): gs, gd, bs, bd, clav_s, clav_d
 X, Y, Z = Vector((1, 0, 0)), Vector((0, 1, 0)), Vector((0, 0, 1))
@@ -167,7 +176,7 @@ def _ik(A, W, L1, L2, polo, nome):
 def _tronco(c):
     """La posa del solo tronco (bacino, colonna, testa, clavicole) dai comandi c."""
     p = Posa()
-    p.bacino = Vector(c.get('bacino', (0, 0.85, 0)))
+    p.bacino = Vector(c.get('bacino', (0, BACINO, 0)))
     p.r['Hips'] = c.get('bacino_q', Quaternion()) @ eul(*c.get('bacino_r', (0, 0, 0)))
     col = c.get('colonna', (0, 0, 0))
     for b, f in (('Spine', 0.34), ('Chest', 0.36), ('UpperChest', 0.30)):
@@ -265,8 +274,9 @@ def costruisci(c, nome='?'):
     return p
 
 
-def appeso(s, apertura=16.0, avanti=4.0, gomito=18.0, mano=(0, 0, 0)):
-    """Braccio a riposo lungo il fianco (per direzioni, nel riferimento del petto)."""
+def appeso(s, apertura=44.0, avanti=8.0, gomito=24.0, mano=(0, 0, 0)):
+    """Braccio a riposo lungo il fianco (per direzioni, nel riferimento del petto): scostato quanto basta perché la
+    pancia della figurina ci passi in mezzo."""
     a = math.radians(apertura)
     om = Vector((math.sin(a) * s, -math.cos(a), math.sin(math.radians(avanti))))
     g = math.radians(gomito)
@@ -287,11 +297,12 @@ def in_ik(c_braccio, s, polo=None):
 
 
 # ---------------------------------------------------------------- piedi: rotolare sul tallone e sulla pianta
-# nel riferimento del piede (dalla caviglia): il tallone a terra e la pianta (sotto le dita) a terra
-TALLONE = Vector((0, -0.10, -0.095))
-PIANTA = Vector((0, -0.10, 0.13))
-PUNTA = Vector((0, -0.085, 0.205))       # la punta della scarpa
-DITA = OFF['LeftToes'] * 1.0             # la giuntura delle dita (alta 3,5 cm da terra)
+# nel riferimento del piede (dalla caviglia): il tallone a terra e la pianta (sotto le dita) a terra; scarpe grandi e
+# tonde, lunghe 37 cm
+TALLONE = Vector((0, -0.13, -0.10))
+PIANTA = Vector((0, -0.13, 0.11))
+PUNTA = Vector((0, -0.11, 0.225))        # la punta della scarpa
+DITA = OFF['LeftToes'] * 1.0             # la giuntura delle dita (alta 5,5 cm da terra)
 DITA.x = 0.0
 
 
@@ -309,8 +320,8 @@ def piede_a_terra(x, z_tallone, beccheggio, yaw=0.0):
 
 
 # ---------------------------------------------------------------- andature
-def andatura(t, T, v, beta, quota, su_giu=0.02, ondeggia=0.012, alza=0.11, tallone=16.0, punta=28.0, largo=0.105,
-             inclina=4.0, bacino_gira=5.0, bacino_rolla=4.0, petto_gira=7.0, centro=0.02, fase_bassa=None,
+def andatura(t, T, v, beta, quota, su_giu=0.008, ondeggia=0.014, alza=0.045, tallone=16.0, punta=28.0, largo=0.125,
+             inclina=4.0, bacino_gira=5.0, bacino_rolla=4.0, petto_gira=7.0, centro=0.01, fase_bassa=None,
              braccia=None, testa=(0, 0, 0), collo=(0, 0, 0), extra=None, piedi_yaw=6.0, ginocchia_fuori=0.0, colonna=None,
              calcio=0.0, ginocchio_su=0.0):
     """Comandi di un ciclo di passi sul posto. φ = 0: tallone sinistro a terra davanti.
@@ -328,7 +339,7 @@ def andatura(t, T, v, beta, quota, su_giu=0.02, ondeggia=0.012, alza=0.11, tallo
     c['colonna'] = (col[0], col[1] + petto_gira * math.cos(2 * math.pi * phi), col[2] - bacino_rolla * 0.7 * math.cos(2 * math.pi * (phi - beta / 2)))
     c['collo'] = collo
     c['testa'] = (testa[0] - inclina * 0.5, testa[1] - petto_gira * 0.3 * math.cos(2 * math.pi * phi), testa[2] - bacino_rolla * 0.3 * math.cos(2 * math.pi * (phi - beta / 2)))
-    zh0 = centro - 0.095 + D / 2           # z del tallone quando appoggia
+    zh0 = centro + TALLONE.z + D / 2       # z del tallone quando appoggia
     for L, s in LATI:
         f = (phi + (0 if s > 0 else 0.5)) % 1.0
         xf = largo * s
@@ -369,7 +380,7 @@ def andatura(t, T, v, beta, quota, su_giu=0.02, ondeggia=0.012, alza=0.11, tallo
             # la punta non deve strisciare né entrare nel pavimento
             r = q(Y, yaw) @ q(X, -b)
             basso = min((A + r @ P_).y for P_ in (TALLONE, PIANTA, PUNTA))
-            minimo = 0.025 * math.sin(math.pi * min(1.0, sig * 1.5)) ** 0.5
+            minimo = 0.015 * math.sin(math.pi * min(1.0, sig * 1.5)) ** 0.5
             if basso < minimo:
                 A.y += minimo - basso
             dita = punta * (1 - liscio(sig / 0.3))
@@ -382,7 +393,7 @@ def andatura(t, T, v, beta, quota, su_giu=0.02, ondeggia=0.012, alza=0.11, tallo
     return c
 
 
-def braccia_oscillanti(ampiezza=22.0, gomito=(18, 40), apertura=14.0, avanti=4.0):
+def braccia_oscillanti(ampiezza=24.0, gomito=(24, 46), apertura=43.0, avanti=8.0):
     def f(c, phi):
         for L, s in LATI:
             a = -ampiezza * math.cos(2 * math.pi * phi) * s       # avanti (+) / indietro (-)
@@ -395,14 +406,14 @@ def braccia_oscillanti(ampiezza=22.0, gomito=(18, 40), apertura=14.0, avanti=4.0
     return f
 
 
-def braccia_corsa(ampiezza=42.0, centro=-10.0, gomito=(88.0, 118.0), dentro=0.12):
+def braccia_corsa(ampiezza=40.0, centro=-6.0, gomito=(84.0, 110.0), dentro=-0.08, apertura=42.0):
     """Braccia della corsa: gomiti piegati, il braccio va più indietro che avanti; davanti il gomito si chiude e la
     mano sale verso il petto, un po' verso il mezzo."""
     def f(c, phi):
         for L, s in LATI:
             k = -math.cos(2 * math.pi * phi) * s                  # +1 tutto avanti, -1 tutto indietro
             av = math.radians(centro + ampiezza * k)
-            ap = math.radians(12)
+            ap = math.radians(apertura)
             om = Vector((math.sin(ap) * s, -math.cos(ap) * math.cos(av), math.cos(ap) * math.sin(av)))
             g = math.radians(gomito[0] + (gomito[1] - gomito[0]) * (0.5 + 0.5 * k))
             perp = Vector((0, om.z, -om.y))          # perpendicolare all'omero, verso il davanti
@@ -414,18 +425,18 @@ def braccia_corsa(ampiezza=42.0, centro=-10.0, gomito=(88.0, 118.0), dentro=0.12
 
 # ---------------------------------------------------------------- pose fisse e azioni
 def in_piedi(t=0.0, T=4.0, respiro=1.0):
-    """Posa del fermo: peso un po' su una gamba, braccia lungo i fianchi, respiro e sguardo che si muove."""
+    """Posa del fermo: peso un po' su una gamba, braccia scostate dai fianchi, respiro e sguardo che si muove."""
     w = 2 * math.pi * t / T
     c = dict(
-        bacino=(0.008 * math.sin(w), 0.848 + 0.002 * math.sin(2 * w), 0.0),
+        bacino=(0.006 * math.sin(w), BACINO - 0.006 + 0.001 * math.sin(2 * w), 0.0),
         bacino_r=(2.0, 1.5 * math.sin(w), 1.2 * math.sin(w)),
-        colonna=(2.0 + 0.8 * respiro * math.sin(2 * w), -1.0 * math.sin(w), -1.0 * math.sin(w)),
+        colonna=(1.0 + 0.8 * respiro * math.sin(2 * w), -1.0 * math.sin(w), -1.0 * math.sin(w)),
         collo=(0, 0, 0),
-        testa=(-2.0 + respiro * math.sin(2 * w + 1), 5.0 * math.sin(w + 1.2) * respiro, 0.6 * math.sin(w)),
-        gs=dict(caviglia=(0.125, 0.10, -0.005), piede=(0, 8, 0), polo=(0.15, 0, 1)),
-        gd=dict(caviglia=(-0.125, 0.10, 0.01), piede=(0, 8, 0), polo=(-0.15, 0, 1)),
-        bs=appeso(1, 16 + 1.5 * math.sin(2 * w) * respiro, 4, 18),
-        bd=appeso(-1, 16 + 1.5 * math.sin(2 * w) * respiro, 4, 18),
+        testa=(-1.0 + respiro * math.sin(2 * w + 1), 5.0 * math.sin(w + 1.2) * respiro, 0.6 * math.sin(w)),
+        gs=dict(caviglia=(0.14, CAVIGLIA.y, -0.005), piede=(0, 8, 0), polo=(0.15, 0, 1)),
+        gd=dict(caviglia=(-0.14, CAVIGLIA.y, 0.008), piede=(0, 8, 0), polo=(-0.15, 0, 1)),
+        bs=appeso(1, 44 + 1.5 * math.sin(2 * w) * respiro),
+        bd=appeso(-1, 44 + 1.5 * math.sin(2 * w) * respiro),
     )
     return c
 
@@ -464,54 +475,62 @@ def respiro(c, t, T, ampiezza=1.0, colonna=True):
 
 # a terra, steso sulla schiena: la testa verso la schiena del personaggio (-Z del modello), i piedi verso il davanti
 STESO = q(X, -90)
-A_TERRA_DIETRO = 0.25       # a terra (dopo una caduta all'indietro) il bacino sta 25 cm dietro l'origine
+A_TERRA_DIETRO = 0.15       # a terra (dopo una caduta all'indietro) il bacino sta 15 cm dietro l'origine
+SCHIENA = 0.17              # da steso sulla schiena il bacino sta tanto sopra il piano (mezza pancia)
 
 
 def steso_a_terra(t=0.0, T=4.0):
+    d = A_TERRA_DIETRO
     c = dict(
-        bacino=(0.0, 0.125, -A_TERRA_DIETRO), bacino_q=STESO, bacino_r=(0, 0, 4),
-        colonna=(-6, 0, 6), collo=(10, 0, 0), testa=(4, -38, 8),
-        gs=dict(caviglia=(0.24, 0.085, 0.70 - A_TERRA_DIETRO), piede_q=STESO @ q(Y, 0) @ q(Z, 25) @ q(X, 30), polo=(0.6, 1, 0)),
-        gd=dict(caviglia=(-0.32, 0.10, 0.52 - A_TERRA_DIETRO), piede_q=STESO @ q(Z, -55) @ q(X, 20), polo=(-1, 0.7, 0)),
-        bs=dict(polso=(0.55, 0.06, -0.18 - A_TERRA_DIETRO), mondo=1.0, polo=(0.4, 1.0, 0.2), mano=(-80, 0, 0)),
-        bd=dict(polso=(-0.42, 0.06, -0.75 - A_TERRA_DIETRO), mondo=1.0, polo=(-1.0, 0.6, 0.4), mano=(-70, 0, 0)),
+        bacino=(0.0, SCHIENA, -d), bacino_q=STESO, bacino_r=(0, 0, 4),
+        colonna=(-4, 0, 6), collo=(20, 0, 0), testa=(6, -34, 8),
+        gs=dict(caviglia=(0.20, 0.11, 0.30 - d), piede_q=STESO @ q(Z, 25) @ q(X, 30), polo=(0.6, 1, 0)),
+        gd=dict(caviglia=(-0.24, 0.14, 0.22 - d), piede_q=STESO @ q(Z, -55) @ q(X, 20), polo=(-1, 0.7, 0)),
+        bs=dict(polso=(0.42, 0.07, -0.40 - d), mondo=1.0, polo=(0.4, 1.0, 0.2), mano=(-80, 0, 0)),
+        bd=dict(polso=(-0.42, 0.08, -0.66 - d), mondo=1.0, polo=(-1.0, 0.6, 0.4), mano=(-70, 0, 0)),
     )
     return respiro(c, t, T, 0.8)
 
 
 def sdraiato_a_letto(t=0.0, T=5.0):
     c = dict(
-        bacino=(0.0, 0.125, 0.0), bacino_q=STESO,
-        colonna=(0, 0, 0), collo=(22, 0, 0), testa=(0, 4, 0),
-        gs=dict(caviglia=(0.11, 0.105, 0.74), piede_q=STESO @ q(Z, 12) @ q(X, 18), polo=(0.3, 1, 0)),
-        gd=dict(caviglia=(-0.11, 0.105, 0.74), piede_q=STESO @ q(Z, -12) @ q(X, 18), polo=(-0.3, 1, 0)),
-        bs=dict(polso=(0.08, 0.30, -0.10), mondo=1.0, polo=(1, 0.3, 0), mano=(0, 0, -60)),
-        bd=dict(polso=(-0.05, 0.31, -0.02), mondo=1.0, polo=(-1, 0.3, 0), mano=(0, 0, -60)),
+        bacino=(0.0, SCHIENA, 0.0), bacino_q=STESO,
+        colonna=(0, 0, 0), collo=(26, 0, 0), testa=(4, 4, 0),
+        gs=dict(caviglia=(0.13, 0.10, 0.31), piede_q=STESO @ q(Z, 12) @ q(X, 18), polo=(0.3, 1, 0)),
+        gd=dict(caviglia=(-0.13, 0.10, 0.31), piede_q=STESO @ q(Z, -12) @ q(X, 18), polo=(-0.3, 1, 0)),
+        bs=dict(polso=(0.31, 0.24, -0.22), mondo=1.0, polo=(1, 0.3, 0), mano=(0, 0, -60)),
+        bd=dict(polso=(-0.31, 0.25, -0.20), mondo=1.0, polo=(-1, 0.3, 0), mano=(0, 0, -60)),
     )
     return respiro(c, t, T, 1.2)
 
 
+# seduto: sedile alto SEDILE centrato sull'origine. Le gambe sono corte: la figurina si siede sul davanti del sedile,
+# con le cosce in giù e le punte dei piedi che arrivano (quasi) a terra
+SEDILE = 0.44
+
+
 def seduto_su_sedia(t=0.0, T=4.0, respiro_=1.0):
-    """Seduto su una sedia o una panca alta 45 cm, con il sedile centrato sull'origine."""
+    """Seduto su una sedia o una panca alta SEDILE, con il sedile centrato sull'origine."""
     c = dict(
-        bacino=(0.0, 0.625, -0.06), bacino_r=(-6, 0, 0),
-        colonna=(10, 0, 0), collo=(0, 0, 0), testa=(-4, 0, 0),
-        gs=dict(caviglia=(0.14, 0.10, 0.31), piede=(0, 6, 0), polo=(0.1, 0, 1)),
-        gd=dict(caviglia=(-0.14, 0.10, 0.33), piede=(0, 6, 0), polo=(-0.1, 0, 1)),
-        bs=dict(polso=(0.17, 0.625, 0.17), mondo=1.0, polo=(1, -0.2, -0.6), mano=(0, 0, -20)),
-        bd=dict(polso=(-0.17, 0.625, 0.18), mondo=1.0, polo=(-1, -0.2, -0.6), mano=(0, 0, -20)),
+        bacino=(0.0, SEDILE + 0.10, 0.10), bacino_r=(-6, 0, 0),
+        colonna=(8, 0, 0), collo=(0, 0, 0), testa=(-3, 0, 0),
+        gs=dict(caviglia=(0.14, 0.27, 0.23), piede=(-45, 6, 0), polo=(0.1, 0, 1)),
+        gd=dict(caviglia=(-0.14, 0.27, 0.24), piede=(-45, 6, 0), polo=(-0.1, 0, 1)),
+        bs=dict(polso=(0.24, SEDILE + 0.29, 0.29), mondo=1.0, polo=(1, -0.2, -0.3), mano=(0, 0, -20)),
+        bd=dict(polso=(-0.24, SEDILE + 0.29, 0.30), mondo=1.0, polo=(-1, -0.2, -0.3), mano=(0, 0, -20)),
     )
     return respiro(c, t, T, respiro_)
 
 
 def accovacciato_fermo(t=0.0, T=3.0):
+    """Accovacciato per passare sotto le cose basse: ginocchia piegate e busto molto in avanti, la testa (grande) giù."""
     c = dict(
-        bacino=(0.0, 0.50, -0.10), bacino_r=(24, 0, 0),
-        colonna=(16, 0, 0), collo=(-14, 0, 0), testa=(-22, 0, 0),
-        gs=dict(caviglia=(0.15, 0.10, 0.10), piede=(0, 10, 0), polo=(0.35, 0, 1)),
-        gd=dict(caviglia=(-0.15, 0.10, -0.06), piede=(-8, 10, 0), dita=0, polo=(-0.35, 0, 1)),
-        bs=dict(polso=(0.25, -0.33, 0.22), polo=(0.6, -0.2, -1), mano=(0, 0, -10)),
-        bd=dict(polso=(-0.23, -0.35, 0.19), polo=(-0.6, -0.2, -1), mano=(0, 0, -10)),
+        bacino=(0.0, 0.30, -0.07), bacino_r=(36, 0, 0),
+        colonna=(26, 0, 0), collo=(-6, 0, 0), testa=(-10, 0, 0),
+        gs=dict(caviglia=(0.16, CAVIGLIA.y, 0.07), piede=(0, 10, 0), polo=(0.35, 0, 1)),
+        gd=dict(caviglia=(-0.16, CAVIGLIA.y, -0.04), piede=(-8, 10, 0), dita=0, polo=(-0.35, 0, 1)),
+        bs=dict(polso=(0.28, -0.14, 0.24), polo=(1, -0.2, -0.5), mano=(0, 0, -10)),
+        bd=dict(polso=(-0.27, -0.15, 0.23), polo=(-1, -0.2, -0.5), mano=(0, 0, -10)),
     )
     return respiro(c, t, T, 1.2)
 
@@ -532,23 +551,25 @@ def _fermo(t):
     return in_piedi(t, 4.0)
 
 
-T_CAMMINA = 0.80
+# passi corti e fitti: un ciclo (due passi) fa 0,6 m
+T_CAMMINA = 0.46
 
 
 @anim('cammina', T_CAMMINA)
 def _cammina(t):
-    return andatura(t, T_CAMMINA, VELOCITA['cammina'], 0.58, 0.825, su_giu=0.018, alza=0.10, braccia=braccia_oscillanti())
+    return andatura(t, T_CAMMINA, VELOCITA['cammina'], 0.56, BACINO - 0.022, su_giu=0.008, alza=0.045,
+                    braccia=braccia_oscillanti())
 
 
-T_CORRI = 0.62
+T_CORRI = 0.44
 
 
 @anim('corri', T_CORRI, fps=60)
 def _corri(t):
-    c = andatura(t, T_CORRI, VELOCITA['corri'], 0.36, 0.785, su_giu=0.03, ondeggia=0.01, alza=0.0, tallone=8,
-                 punta=32, largo=0.09, inclina=20, bacino_gira=9, petto_gira=14, centro=-0.05,
-                 fase_bassa=0.18, braccia=braccia_corsa(), testa=(2, 0, 0), calcio=0.30, ginocchio_su=0.16,
-                 colonna=(15, 0, 0))
+    c = andatura(t, T_CORRI, VELOCITA['corri'], 0.34, BACINO - 0.035, su_giu=0.014, ondeggia=0.01, alza=0.0, tallone=8,
+                 punta=32, largo=0.11, inclina=14, bacino_gira=9, petto_gira=12, centro=-0.02,
+                 fase_bassa=0.18, braccia=braccia_corsa(), testa=(0, 0, 0), calcio=0.13, ginocchio_su=0.07,
+                 colonna=(10, 0, 0))
     return c
 
 
@@ -557,7 +578,7 @@ def _accovacciato(t):
     return accovacciato_fermo(t, 3.0)
 
 
-T_ACC = 1.10
+T_ACC = 0.80
 
 
 @anim('accovacciato_cammina', T_ACC)
@@ -565,13 +586,13 @@ def _acc_cammina(t):
     def braccia(c, phi):
         for L, s in LATI:
             w = math.sin(2 * math.pi * phi) * s
-            c['b' + LATO[L]] = dict(polso=(0.25 * s, -0.33 + 0.02 * w, 0.21 + 0.04 * w), polo=(0.6 * s, -0.2, -1), mano=(0, 0, -10))
-    c = andatura(t, T_ACC, VELOCITA['accovacciato_cammina'], 0.65, 0.53, su_giu=0.012, ondeggia=0.02, alza=0.12,
-                 tallone=10, punta=22, largo=0.14, inclina=0, bacino_gira=4, petto_gira=4, centro=0.0,
-                 braccia=braccia, ginocchia_fuori=0.35, colonna=(16, 0, 0), collo=(-14, 0, 0), testa=(-22, 0, 0))
-    c['bacino_r'] = (24 + c['bacino_r'][0], c['bacino_r'][1], c['bacino_r'][2])
+            c['b' + LATO[L]] = dict(polso=(0.28 * s, -0.14 + 0.02 * w, 0.23 + 0.02 * w), polo=(1 * s, -0.2, -0.5), mano=(0, 0, -10))
+    c = andatura(t, T_ACC, VELOCITA['accovacciato_cammina'], 0.62, 0.32, su_giu=0.006, ondeggia=0.016, alza=0.05,
+                 tallone=10, punta=22, largo=0.16, inclina=0, bacino_gira=4, petto_gira=4, centro=0.0,
+                 braccia=braccia, ginocchia_fuori=0.35, colonna=(26, 0, 0), collo=(-6, 0, 0), testa=(-10, 0, 0))
+    c['bacino_r'] = (36 + c['bacino_r'][0], c['bacino_r'][1], c['bacino_r'][2])
     x, y, z = c['bacino']
-    c['bacino'] = (x, y, -0.08)
+    c['bacino'] = (x, y, -0.06)
     return c
 
 
@@ -581,48 +602,51 @@ BASE = in_piedi_ik(0.0, 4.0, respiro=0.0)
 
 @anim('interagisci', 1.0, ciclo=False)
 def _interagisci(t):
-    tocca = con(BASE, colonna=(7, -8, 0), testa=(6, -10, 0), bacino_r=(2, -4, 0),
-                bd=dict(polso=(-0.13, 0.04, 0.39), polo=(-1, -0.6, -0.4), mano=(0, 0, 10)))
-    preme = con(tocca, bd=dict(polso=(-0.12, 0.04, 0.43), polo=(-1, -0.6, -0.4), mano=(0, 0, 18)))
+    tocca = con(BASE, colonna=(6, -8, 0), testa=(4, -10, 0), bacino_r=(2, -4, 0),
+                bd=dict(polso=(-0.11, 0.17, 0.30), polo=(-1, -0.6, -0.4), mano=(0, 0, 10)))
+    preme = con(tocca, bd=dict(polso=(-0.10, 0.17, 0.33), polo=(-1, -0.6, -0.4), mano=(0, 0, 18)))
     return azione([(0.0, BASE), (0.35, tocca), (0.47, preme), (0.62, tocca), (1.0, BASE)], t)
 
 
 @anim('raccogli', 1.3, ciclo=False)
 def _raccogli(t):
-    giu = con(BASE, bacino=(0.0, 0.33, -0.22), bacino_r=(50, -6, 0), colonna=(34, -10, 0), collo=(-18, 0, 0), testa=(-16, -6, 0),
-              gs=dict(caviglia=(0.15, 0.10, 0.08), piede=(0, 10, 0), polo=(0.45, 0, 1)),
-              gd=dict(caviglia=(-0.14, 0.10, -0.10), piede=(0, 10, 0), polo=(-0.45, 0, 1)),
-              bs=dict(polso=(0.22, -0.32, 0.28), polo=(0.8, 0, -1), mano=(0, 0, -20)),
-              bd=dict(polso=(-0.14, 0.11, 0.30), mondo=1.0, polo=(-1, 0.2, -0.6), mano=(0, 0, 35)))
-    preso = con(giu, bd=dict(polso=(-0.14, 0.12, 0.29), mondo=1.0, polo=(-1, 0.2, -0.6), mano=(0, 0, 15)))
-    su = con(BASE, bd=dict(polso=(-0.10, -0.30, 0.25), polo=(-1, -0.6, -0.6), mano=(0, 0, 0), mondo=0.0))
+    giu = con(BASE, bacino=(0.0, 0.25, -0.10), bacino_r=(48, -6, 0), colonna=(32, -10, 0), collo=(-10, 0, 0), testa=(-8, -6, 0),
+              gs=dict(caviglia=(0.16, CAVIGLIA.y, 0.05), piede=(0, 10, 0), polo=(0.45, 0, 1)),
+              gd=dict(caviglia=(-0.15, CAVIGLIA.y, -0.05), piede=(0, 10, 0), polo=(-0.45, 0, 1)),
+              bs=dict(polso=(0.27, -0.12, 0.22), polo=(1, 0, 0), mano=(0, 0, -20)),
+              bd=dict(polso=(-0.14, 0.12, 0.30), mondo=1.0, polo=(-1, 0.2, 0), mano=(0, 0, 35)))
+    preso = con(giu, bd=dict(polso=(-0.14, 0.13, 0.29), mondo=1.0, polo=(-1, 0.2, 0), mano=(0, 0, 15)))
+    su = con(BASE, bd=dict(polso=(-0.14, -0.12, 0.27), polo=(-1, -0.6, -0.6), mano=(0, 0, 0), mondo=0.0))
     return azione([(0.0, BASE), (0.48, giu), (0.62, preso), (1.05, su), (1.3, BASE)], t)
 
 
-GUARDIA = con(BASE, bacino=(0.0, 0.82, -0.02), bacino_r=(4, -10, 0), colonna=(8, -6, 0), testa=(-6, 14, 0),
-              gs=dict(caviglia=(0.13, 0.10, 0.14), piede=(0, 18, 0), polo=(0.2, 0, 1)),
-              gd=dict(caviglia=(-0.14, 0.10, -0.12), piede=(0, 22, 0), polo=(-0.2, 0, 1)),
-              bs=dict(polso=(0.12, 0.02, 0.32), polo=(0.8, -0.8, -0.3), mano=(0, 0, 0)),
-              bd=dict(polso=(-0.10, -0.02, 0.28), polo=(-0.8, -0.8, -0.3), mano=(0, 0, 0)))
+GUARDIA = con(BASE, bacino=(0.0, BACINO - 0.02, -0.01), bacino_r=(4, -10, 0), colonna=(6, -6, 0), testa=(-4, 14, 0),
+              gs=dict(caviglia=(0.14, CAVIGLIA.y, 0.07), piede=(0, 18, 0), polo=(0.2, 0, 1)),
+              gd=dict(caviglia=(-0.15, CAVIGLIA.y, -0.06), piede=(0, 22, 0), polo=(-0.2, 0, 1)),
+              bs=dict(polso=(0.12, 0.06, 0.29), polo=(1, -0.3, 0), mano=(0, 0, 0)),
+              bd=dict(polso=(-0.11, 0.03, 0.28), polo=(-1, -0.3, 0), mano=(0, 0, 0)))
 
 
 @anim('pugno', 0.7, ciclo=False)
 def _pugno(t):
-    carica = con(GUARDIA, bacino_r=(4, -22, 0), colonna=(6, -18, 0), testa=(-6, 34, 0),
-                 bd=dict(polso=(-0.20, -0.02, 0.05), polo=(-0.6, -0.8, -0.6), mano=(0, 0, 0)))
-    colpo = con(GUARDIA, bacino=(0.0, 0.81, 0.02), bacino_r=(8, 10, 0), colonna=(12, 14, 0), testa=(-14, -20, 0),
-                bd=dict(polso=(-0.30, 0.08, 0.40), polo=(-1, -0.4, -0.3), mano=(0, 0, 0)))
+    carica = con(GUARDIA, bacino_r=(4, -22, 0), colonna=(6, -18, 0), testa=(-4, 34, 0),
+                 bd=dict(polso=(-0.26, 0.02, 0.10), polo=(-1, -0.4, -0.3), mano=(0, 0, 0)))
+    colpo = con(GUARDIA, bacino=(0.0, BACINO - 0.025, 0.01), bacino_r=(8, 10, 0), colonna=(10, 14, 0), testa=(-10, -20, 0),
+                bd=dict(polso=(-0.20, 0.09, 0.34), polo=(-1, -0.3, 0), mano=(0, 0, 0)))
     return azione([(0.0, BASE), (0.12, GUARDIA), (0.22, carica), (0.32, colpo), (0.40, colpo), (0.58, GUARDIA), (0.7, BASE)], t)
 
 
 @anim('colpo_con_attrezzo', 1.0, ciclo=False)
 def _colpo(t):
-    pronto = con(GUARDIA, bs=dict(polso=(0.30, -0.27, 0.16), polo=(0.8, -0.4, -0.6), mano=(0, 0, -10)))
-    alza = con(pronto, bacino_r=(0, -14, 0), colonna=(-8, -16, 0), testa=(4, 22, 0),
-               clav_d=(20, -4), bd=dict(polso=(-0.31, 0.47, -0.12), polo=(-1, 0.2, -0.5), mano=(0, 0, 35)))
-    colpo = con(pronto, bacino=(0.0, 0.79, 0.03), bacino_r=(12, 4, 0), colonna=(26, 4, 0), testa=(-26, 0, 0),
-                bd=dict(polso=(-0.10, -0.22, 0.38), polo=(-1, -0.2, -0.3), mano=(0, 0, -20)))
-    return azione([(0.0, BASE), (0.12, pronto), (0.42, alza), (0.55, colpo), (0.66, colpo), (1.0, BASE)], t)
+    pronto = con(GUARDIA, bs=dict(polso=(0.27, -0.12, 0.20), polo=(0.8, -0.4, -0.6), mano=(0, 0, -10)))
+    alza = con(pronto, bacino_r=(0, -14, 0), colonna=(-6, -16, 0), testa=(2, 22, 0),
+               clav_d=(20, -4), bd=dict(polso=(-0.34, 0.30, -0.04), polo=(-1, 0.2, -0.5), mano=(0, 0, 35)))
+    colpo = con(pronto, bacino=(0.0, BACINO - 0.03, 0.015), bacino_r=(12, 4, 0), colonna=(22, 4, 0), testa=(-18, 0, 0),
+                bd=dict(polso=(-0.09, -0.10, 0.32), polo=(-1, -0.2, -0.3), mano=(0, 0, -20)))
+    # a metà del colpo il braccio passa di fianco, fuori dalla testa e dalla pancia
+    mezzo = con(colpo, bacino_r=(6, -4, 0), colonna=(8, -6, 0), testa=(-6, 10, 0),
+                bd=dict(polso=(-0.36, 0.12, 0.18), polo=(-1, 0, -0.3), mano=(0, 0, 10)))
+    return azione([(0.0, BASE), (0.12, pronto), (0.42, alza), (0.49, mezzo), (0.55, colpo), (0.66, colpo), (1.0, BASE)], t)
 
 
 @anim('a_terra', 4.0, fps=8)
@@ -640,64 +664,66 @@ def _sdraiato(t):
     return sdraiato_a_letto(t, 5.0)
 
 
+# banco da lavoro alto 0,88 m nel modello (0,90 veri per la scala delle altezze), bordo a 0,29 m davanti
 @anim('lavora_in_piedi', 2.4, fps=15)
 def _lavora(t):
     w = 2 * math.pi * t / 2.4
-    c = con(BASE, bacino=(0.0, 0.835, -0.04), bacino_r=(6, 0, 0), colonna=(20 + 1.5 * math.sin(2 * w), 3 * math.sin(w), 0),
-            collo=(6, 0, 0), testa=(14, 4 * math.sin(w), 0),
-            gs=dict(caviglia=(0.14, 0.10, 0.0), piede=(0, 10, 0), polo=(0.2, 0, 1)),
-            gd=dict(caviglia=(-0.14, 0.10, -0.02), piede=(0, 10, 0), polo=(-0.2, 0, 1)),
-            bs=dict(polso=(0.15, 0.96 + 0.015 * math.sin(2 * w), 0.37 + 0.05 * math.sin(w)), mondo=1.0, polo=(1, -0.5, -0.5), mano=(0, 0, -15)),
-            bd=dict(polso=(-0.13, 0.96 + 0.015 * math.sin(2 * w + 1), 0.38 - 0.05 * math.sin(w)), mondo=1.0, polo=(-1, -0.5, -0.5), mano=(0, 0, -15)))
+    c = con(BASE, bacino=(0.0, BACINO - 0.012, -0.02), bacino_r=(5, 0, 0), colonna=(12 + 1.5 * math.sin(2 * w), 3 * math.sin(w), 0),
+            collo=(4, 0, 0), testa=(12, 4 * math.sin(w), 0),
+            gs=dict(caviglia=(0.15, CAVIGLIA.y, 0.0), piede=(0, 10, 0), polo=(0.2, 0, 1)),
+            gd=dict(caviglia=(-0.15, CAVIGLIA.y, -0.01), piede=(0, 10, 0), polo=(-0.2, 0, 1)),
+            bs=dict(polso=(0.16, 0.92 + 0.012 * math.sin(2 * w), 0.35 + 0.03 * math.sin(w)), mondo=1.0, polo=(1, -0.5, -0.5), mano=(0, 0, -15)),
+            bd=dict(polso=(-0.14, 0.92 + 0.012 * math.sin(2 * w + 1), 0.36 - 0.03 * math.sin(w)), mondo=1.0, polo=(-1, -0.5, -0.5), mano=(0, 0, -15)))
     return c
 
 
-MANIGLIA_SPINGI = 0.38
+MANIGLIA_SPINGI = 0.30
 
 
 def _braccia_spingi(c, phi=0.0):
     for L, s in LATI:
-        c['b' + LATO[L]] = dict(polso=(0.21 * s, -0.22, MANIGLIA_SPINGI), polo=(0.9 * s, -0.6, -0.4), mano=(-80, 0, 0))
+        c['b' + LATO[L]] = dict(polso=(0.19 * s, -0.05, MANIGLIA_SPINGI), polo=(0.9 * s, -0.6, -0.4), mano=(-80, 0, 0))
 
 
-T_SPINGI = 0.90
+T_SPINGI = 0.56
 
 
 @anim('spingi', T_SPINGI)
 def _spingi(t):
-    return andatura(t, T_SPINGI, VELOCITA['spingi'], 0.62, 0.815, su_giu=0.012, alza=0.09, inclina=14, bacino_gira=3,
-                    petto_gira=2, centro=-0.02, braccia=_braccia_spingi, testa=(-8, 0, 0))
+    return andatura(t, T_SPINGI, VELOCITA['spingi'], 0.60, BACINO - 0.024, su_giu=0.006, alza=0.04, inclina=10, bacino_gira=3,
+                    petto_gira=2, centro=-0.01, braccia=_braccia_spingi, testa=(-6, 0, 0))
 
 
 @anim('spingi_fermo', 3.0, fps=10)
 def _spingi_fermo(t):
-    c = con(in_piedi(t, 3.0, 0.6), bacino_r=(6, 0, 0), colonna=(10, 0, 0), testa=(-8, 0, 0))
+    c = con(in_piedi(t, 3.0, 0.6), bacino_r=(5, 0, 0), colonna=(7, 0, 0), testa=(-6, 0, 0))
     _braccia_spingi(c)
     return respiro(c, t, 3.0, 0.8)
 
 
-# portare in braccio: chi porta tiene le braccia davanti, all'altezza dei gomiti; chi è portato ci sta sopra.
-# PUNTO_PORTATO è dove va l'origine (il bacino) di chi è portato, nel riferimento del petto (UpperChest) di chi porta.
-PUNTO_PORTATO = Vector((0.0, -0.16, 0.30))
+# portare in braccio: chi porta tiene le braccia davanti, alte; chi è portato ci sta sopra.
+# PUNTO_PORTATO è dove va l'origine (il bacino) di chi è portato, nel riferimento del petto (UpperChest) di chi porta:
+# le braccia sono corte e la pancia è grande, quindi il portato sta alto, davanti alla faccia
+PUNTO_PORTATO = Vector((0.0, 0.05, 0.36))
 
 
 def _braccia_porta(c, phi=0.0):
-    c['bs'] = dict(polso=(0.30, -0.20, 0.32), polo=(0.6, -0.8, -0.5), mano=(-70, 0, 20))
-    c['bd'] = dict(polso=(-0.27, -0.13, 0.34), polo=(-0.6, -0.8, -0.5), mano=(-70, 0, 20))
+    c['bs'] = dict(polso=(0.22, -0.02, 0.30), polo=(0.6, -0.8, -0.5), mano=(-70, 0, 20))
+    c['bd'] = dict(polso=(-0.20, 0.03, 0.31), polo=(-0.6, -0.8, -0.5), mano=(-70, 0, 20))
 
 
-T_PORTA = 0.95
+T_PORTA = 0.56
 
 
 @anim('porta_in_braccio', T_PORTA)
 def _porta(t):
-    return andatura(t, T_PORTA, VELOCITA['porta_in_braccio'], 0.62, 0.815, su_giu=0.010, alza=0.08, inclina=-6,
-                    bacino_gira=3, petto_gira=2, largo=0.12, braccia=_braccia_porta, testa=(10, 0, 0), centro=0.0)
+    return andatura(t, T_PORTA, VELOCITA['porta_in_braccio'], 0.60, BACINO - 0.022, su_giu=0.006, alza=0.035, inclina=-6,
+                    bacino_gira=3, petto_gira=2, largo=0.14, braccia=_braccia_porta, testa=(6, 0, 0), centro=0.0)
 
 
 @anim('porta_in_braccio_fermo', 3.0, fps=10)
 def _porta_fermo(t):
-    c = con(in_piedi(t, 3.0, 0.6), bacino_r=(-3, 0, 0), colonna=(-5, 0, 0), testa=(10, 0, 0))
+    c = con(in_piedi(t, 3.0, 0.6), bacino_r=(-3, 0, 0), colonna=(-5, 0, 0), testa=(6, 0, 0))
     _braccia_porta(c)
     return respiro(c, t, 3.0, 0.8)
 
@@ -712,31 +738,32 @@ def _portato(t):
     w = 2 * math.pi * t / 3.0
     c = dict(
         bacino=(0.0, 0.0, 0.0), bacino_q=q(Z, 22) @ _TRAVERSO, bacino_r=(-10, 0, 0),
-        colonna=(-14 + 0.6 * math.sin(w), 0, 0), collo=(-30, 0, 0), testa=(-22, 18, 6),
+        colonna=(-14 + 0.6 * math.sin(w), 0, 0), collo=(-24, 0, 0), testa=(-16, 18, 6),
         gs=dict(coscia=(-0.8, 0.45, -0.12), stinco=(-0.25, -1, -0.1), piede_q=q(X, 30) @ q(Y, -90), polo=(0, 1, 0)),
         gd=dict(coscia=(-0.8, 0.45, 0.10), stinco=(-0.30, -1, 0.05), piede_q=q(X, 25) @ q(Y, -90), polo=(0, 1, 0)),
-        bs=dict(polso=(0.34, -0.33, 0.24), mondo=1.0, polo=(0.3, 0, 1), mano=(0, 0, -30)),
-        bd=dict(polso=(0.06, 0.16, -0.03), mondo=1.0, polo=(0, 1, -0.5), mano=(0, 0, -20)),
+        bs=dict(polso=(0.24, -0.22, 0.16), mondo=1.0, polo=(0.3, 0, 1), mano=(0, 0, -30)),
+        bd=dict(polso=(0.15, 0.22, -0.06), mondo=1.0, polo=(0, 1, -0.5), mano=(0, 0, -20)),
     )
     return c
 
 
-T_SCALA = 2 * PASSO_PIOLI / VELOCITA['sali_scala_a_pioli']
+# un piolo per ciclo per ogni mano e ogni piede (le gambe corte non ne saltano uno): si sale di un piolo a ciclo
+T_SCALA = PASSO_PIOLI / VELOCITA['sali_scala_a_pioli']
 
 
 @anim('sali_scala_a_pioli', T_SCALA)
 def _scala(t):
-    """Sul posto, di fronte alla scala: i pioli stanno a 30 cm davanti all'origine e scendono di 2 pioli a ciclo."""
+    """Sul posto, di fronte alla scala: i pioli stanno a 30 cm davanti all'origine e scendono di un piolo a ciclo."""
     phi = t / T_SCALA
-    v = 2 * PASSO_PIOLI / T_SCALA
+    v = PASSO_PIOLI / T_SCALA
     tiene = 0.62
     corsa = v * tiene * T_SCALA
-    c = dict(bacino=(0.02 * math.cos(2 * math.pi * phi), 1.0, 0.0), bacino_r=(4, 3 * math.cos(2 * math.pi * phi), 0),
-             colonna=(-2, -3 * math.cos(2 * math.pi * phi), 0), collo=(-6, 0, 0), testa=(-12, 0, 0))
+    c = dict(bacino=(0.015 * math.cos(2 * math.pi * phi), 0.56, 0.08), bacino_r=(4, 3 * math.cos(2 * math.pi * phi), 0),
+             colonna=(-2, -3 * math.cos(2 * math.pi * phi), 0), collo=(-4, 0, 0), testa=(-8, 0, 0))
     for L, s in LATI:
         f = (phi + (0 if s > 0 else 0.5)) % 1.0
         # mano: afferra in alto e scende col piolo, poi lascia e risale
-        alto_m, alto_p = 1.73, 0.55
+        alto_m, alto_p = 1.14, 0.30
         if f < tiene:
             ym = alto_m - corsa * f / tiene
             stacco = 0.0
@@ -744,7 +771,7 @@ def _scala(t):
             sg = (f - tiene) / (1 - tiene)
             ym = alto_m - corsa + corsa * liscio(sg)
             stacco = math.sin(math.pi * sg)
-        c['b' + LATO[L]] = dict(polso=(0.20 * s, ym + 0.04, 0.27 - 0.08 * stacco), mondo=1.0, polo=(0.8 * s, -0.6, -0.4),
+        c['b' + LATO[L]] = dict(polso=(0.19 * s, ym + 0.04, 0.27 - 0.06 * stacco), mondo=1.0, polo=(0.8 * s, -0.6, -0.4),
                                      mano=(-80 - 20 * stacco, 0, 10))
         # piede opposto: in fase con la mano dell'altro lato
         g = (f + 0.5) % 1.0
@@ -755,7 +782,7 @@ def _scala(t):
             sg = (g - tiene) / (1 - tiene)
             yp = alto_p - corsa + corsa * liscio(sg)
             st = math.sin(math.pi * sg)
-        c['g' + LATO[L]] = dict(caviglia=(0.11 * s, yp + 0.10, 0.17 - 0.10 * st), piede=(-10 * st, 4, 0), polo=(0.2 * s, 0, 1))
+        c['g' + LATO[L]] = dict(caviglia=(0.12 * s, yp + CAVIGLIA.y, 0.19 - 0.06 * st), piede=(-10 * st, 4, 0), polo=(0.2 * s, 0, 1))
     return c
 
 
@@ -765,8 +792,8 @@ def _parla(t):
     c = in_piedi_ik(t, 3.2, 0.6)
     g = 0.5 + 0.5 * math.sin(w)
     c = con(c, colonna=(3, 4 * math.sin(w), 0), testa=(-3 + 4 * math.sin(2 * w), -6 * math.sin(w), 2 * math.sin(w)),
-            bd=dict(polso=lerp((-0.24, -0.40, 0.10), (-0.13, -0.17, 0.30), g), polo=(-1, -0.6, -0.5), mano=(0, 0, lerp(0, 20, g))),
-            bs=dict(polso=lerp((0.24, -0.40, 0.08), (0.16, -0.27, 0.24), 0.5 + 0.5 * math.sin(w + 2.2)), polo=(1, -0.6, -0.5), mano=(0, 0, 10)))
+            bd=dict(polso=lerp((-0.30, -0.20, 0.12), (-0.16, -0.04, 0.28), g), polo=(-1, -0.6, -0.5), mano=(0, 0, lerp(0, 20, g))),
+            bs=dict(polso=lerp((0.30, -0.20, 0.10), (0.20, -0.10, 0.26), 0.5 + 0.5 * math.sin(w + 2.2)), polo=(1, -0.6, -0.5), mano=(0, 0, 10)))
     return c
 
 
@@ -775,29 +802,28 @@ def _parla(t):
 def _guarda(t):
     w = 2 * math.pi * t / 6.0
     c = in_piedi_ik(t, 6.0, 0.6)
-    return con(c, testa=(-4, 40 * math.sin(w), 0), colonna=(0, 10 * math.sin(w - 0.4), 0),
-               bs=dict(polso=(0.08, -0.36, -0.19), polo=(1, 0, 0.3), mano=(0, 0, 0)),
-               bd=dict(polso=(-0.06, -0.35, -0.20), polo=(-1, 0, 0.3), mano=(0, 0, 0)))
+    # le braccia restano scostate dai fianchi: corte come sono, dietro la schiena non ci arrivano
+    return con(c, testa=(-3, 40 * math.sin(w), 0), colonna=(0, 10 * math.sin(w - 0.4), 0))
 
 
 @anim('in_guardia', 2.0, fps=15)
 def _in_guardia(t):
     w = 2 * math.pi * t / 2.0
-    c = con(GUARDIA, bacino=(0.0, 0.79 + 0.006 * math.sin(w), -0.02), bacino_r=(6, -6, 0), colonna=(10 + math.sin(w), -4, 0),
-            testa=(-8, 10 + 4 * math.sin(w / 2), 0),
-            gs=dict(caviglia=(0.15, 0.10, 0.12), piede=(0, 14, 0), polo=(0.3, 0, 1)),
-            gd=dict(caviglia=(-0.16, 0.10, -0.12), piede=(0, 20, 0), polo=(-0.3, 0, 1)),
-            bs=dict(polso=(0.16, -0.12, 0.30), polo=(0.8, -0.8, -0.3), mano=(0, 0, 10)),
-            bd=dict(polso=(-0.16, -0.14, 0.28), polo=(-0.8, -0.8, -0.3), mano=(0, 0, 10)))
+    c = con(GUARDIA, bacino=(0.0, BACINO - 0.03 + 0.004 * math.sin(w), -0.01), bacino_r=(6, -6, 0), colonna=(8 + math.sin(w), -4, 0),
+            testa=(-6, 10 + 4 * math.sin(w / 2), 0),
+            gs=dict(caviglia=(0.16, CAVIGLIA.y, 0.06), piede=(0, 14, 0), polo=(0.3, 0, 1)),
+            gd=dict(caviglia=(-0.17, CAVIGLIA.y, -0.06), piede=(0, 20, 0), polo=(-0.3, 0, 1)),
+            bs=dict(polso=(0.16, -0.02, 0.28), polo=(1, -0.3, 0), mano=(0, 0, 10)),
+            bd=dict(polso=(-0.16, -0.04, 0.27), polo=(-1, -0.3, 0), mano=(0, 0, 10)))
     return c
 
 
 @anim('perquisito', 3.0, fps=10)
 def _perquisito(t):
     c = con(in_piedi(t, 3.0, 0.6),
-            gs=dict(caviglia=(0.26, 0.10, 0.0), piede=(0, 10, 0), polo=(0.3, 0, 1)),
-            gd=dict(caviglia=(-0.26, 0.10, 0.0), piede=(0, 10, 0), polo=(-0.3, 0, 1)),
-            bacino=(0.0, 0.83, 0.0), testa=(-4, 0, 0))
+            gs=dict(caviglia=(0.22, CAVIGLIA.y, 0.0), piede=(0, 10, 0), polo=(0.3, 0, 1)),
+            gd=dict(caviglia=(-0.22, CAVIGLIA.y, 0.0), piede=(0, 10, 0), polo=(-0.3, 0, 1)),
+            bacino=(0.0, BACINO - 0.028, 0.0), testa=(-3, 0, 0))
     for L, s in LATI:
         c['b' + LATO[L]] = dict(omero=(s, -0.22, 0.05), avambraccio=(s, -0.10, 0.12), mano=(0, 0, 0))
     return respiro(c, t, 3.0, 1.0)
@@ -805,33 +831,33 @@ def _perquisito(t):
 
 @anim('perquisisce', 2.4, fps=15)
 def _perquisisce(t):
-    """Perquisisce qualcuno che sta in piedi 55 cm davanti: le mani scendono dalle spalle alle ginocchia, a colpetti."""
+    """Perquisisce qualcuno che sta in piedi mezzo metro davanti: le mani scendono dai fianchi alle ginocchia, a colpetti."""
     ph = (t / 2.4) % 1.0
     k = liscio(ph / 0.7) if ph < 0.7 else 1 - liscio((ph - 0.7) / 0.3)      # 0 in alto, 1 in basso
-    pacca = 0.025 * max(0.0, math.sin(2 * math.pi * ph * 7))
-    y = lerp(1.22, 0.64, k)
-    c = con(BASE, bacino=(0.0, 0.83 - 0.12 * k, -0.06 - 0.10 * k), bacino_r=(6 + 26 * k, 0, 0), colonna=(8 + 34 * k, 0, 0),
-            collo=(-6 * k, 0, 0), testa=(4 - 10 * k, 0, 0),
-            gs=dict(caviglia=(0.17, 0.10, 0.02), piede=(0, 12, 0), polo=(0.4, 0, 1)),
-            gd=dict(caviglia=(-0.17, 0.10, -0.02), piede=(0, 12, 0), polo=(-0.4, 0, 1)),
-            bs=dict(polso=(0.21 + pacca, y, 0.42), mondo=1.0, polo=(1, -0.4, -0.5), mano=(0, 0, -60)),
-            bd=dict(polso=(-0.21 - pacca, y, 0.42), mondo=1.0, polo=(-1, -0.4, -0.5), mano=(0, 0, -60)))
+    pacca = 0.02 * max(0.0, math.sin(2 * math.pi * ph * 7))
+    y = lerp(0.80, 0.34, k)
+    c = con(BASE, bacino=(0.0, BACINO - 0.015 - 0.10 * k, -0.04 - 0.05 * k), bacino_r=(6 + 26 * k, 0, 0), colonna=(10 + 30 * k, 0, 0),
+            collo=(-4 * k, 0, 0), testa=(2 - 8 * k, 0, 0),
+            gs=dict(caviglia=(0.17, CAVIGLIA.y, 0.02), piede=(0, 12, 0), polo=(0.4, 0, 1)),
+            gd=dict(caviglia=(-0.17, CAVIGLIA.y, -0.02), piede=(0, 12, 0), polo=(-0.4, 0, 1)),
+            bs=dict(polso=(0.24 + pacca, y, 0.34), mondo=1.0, polo=(1, -0.4, -0.5), mano=(0, 0, -60)),
+            bd=dict(polso=(-0.24 - pacca, y, 0.34), mondo=1.0, polo=(-1, -0.4, -0.5), mano=(0, 0, -60)))
     return c
 
 
-T_STRACCIO = 1.4
+T_STRACCIO = 0.80
 
 
 @anim('strofina', T_STRACCIO)
 def _strofina(t):
     def braccia(c, phi):
         sw = math.sin(4 * math.pi * phi)
-        c['bd'] = dict(polso=(-0.04 + 0.10 * sw, -0.30, 0.24), polo=(-1, -0.5, -0.5), mano=(0, 0, 0))
-        c['bs'] = dict(polso=(0.05 + 0.08 * sw, -0.04, 0.24), polo=(1, -0.5, -0.5), mano=(0, 0, 0))
+        c['bd'] = dict(polso=(-0.10 + 0.07 * sw, -0.09, 0.28), polo=(-1, -0.2, 0.2), mano=(0, 0, 0))
+        c['bs'] = dict(polso=(0.07 + 0.06 * sw, 0.05, 0.27), polo=(1, -0.3, -0.2), mano=(0, 0, 0))
         col = c['colonna']
         c['colonna'] = (col[0], col[1] - 8 * sw, col[2])
-    return andatura(t, T_STRACCIO, VELOCITA['strofina'], 0.72, 0.83, su_giu=0.008, alza=0.06, inclina=12, bacino_gira=3,
-                    petto_gira=0, braccia=braccia, testa=(10, 0, 0), centro=0.0)
+    return andatura(t, T_STRACCIO, VELOCITA['strofina'], 0.72, BACINO - 0.012, su_giu=0.004, alza=0.03, inclina=8, bacino_gira=3,
+                    petto_gira=0, braccia=braccia, testa=(8, 0, 0), centro=0.0)
 
 
 @anim('mangia_seduto', 3.0, fps=15)
@@ -839,65 +865,65 @@ def _mangia(t):
     ph = (t / 3.0) % 1.0
     k = liscio(ph / 0.3) if ph < 0.5 else 1 - liscio((ph - 0.5) / 0.3)
     c = seduto_su_sedia(t, 3.0, 0.4)
-    return con(c, colonna=(14 + 6 * k, 0, 0), testa=(-4 + 6 * k, 0, 0),
-               bs=dict(polso=(0.15, 0.79, 0.33), mondo=1.0, polo=(1, -0.2, -0.5), mano=(0, 0, -10)),
-               bd=dict(polso=lerp((-0.12, 0.79, 0.36), (-0.05, 1.07, 0.25), k), mondo=1.0, polo=(-1, -0.6, -0.3), mano=(0, 0, 30 * k)))
+    return con(c, colonna=(12 + 5 * k, 0, 0), testa=(-2 + 5 * k, 0, 0),
+               bs=dict(polso=(0.18, 0.79, 0.38), mondo=1.0, polo=(1, -0.2, -0.2), mano=(0, 0, -10)),
+               bd=dict(polso=lerp((-0.15, 0.79, 0.38), (-0.08, 1.10, 0.36), k), mondo=1.0, polo=(-1, -0.4, 0), mano=(0, 0, 30 * k)))
 
 
 @anim('scrivi_seduto', 2.5, fps=15)
 def _scrivi(t):
     w = 2 * math.pi * t / 2.5
     c = seduto_su_sedia(t, 2.5, 0.4)
-    return con(c, colonna=(16, -4, 0), testa=(14, 4, 0),
-               bs=dict(polso=(0.14, 0.79, 0.34), mondo=1.0, polo=(1, -0.3, -0.5), mano=(0, 0, -10)),
-               bd=dict(polso=(-0.08 + 0.03 * math.sin(w), 0.795 + 0.006 * abs(math.sin(4 * w)), 0.32 + 0.012 * math.sin(3 * w)), mondo=1.0,
-                       polo=(-1, -0.3, -0.5), mano=(0, 0, -10)))
+    return con(c, colonna=(14, -4, 0), testa=(12, 4, 0),
+               bs=dict(polso=(0.17, 0.79, 0.40), mondo=1.0, polo=(1, -0.3, -0.2), mano=(0, 0, -10)),
+               bd=dict(polso=(-0.09 + 0.025 * math.sin(w), 0.795 + 0.005 * abs(math.sin(4 * w)), 0.39 + 0.01 * math.sin(3 * w)), mondo=1.0,
+                       polo=(-1, -0.2, 0.1), mano=(0, 0, -10)))
 
 
 @anim('dorme', 5.0, fps=8)
 def _dorme(t):
     # sul fianco destro, rannicchiato
     c = dict(
-        bacino=(0.0, 0.17, 0.0), bacino_q=q(Z, 90) @ STESO, bacino_r=(-25, 0, 0),
-        colonna=(20, 0, 0), collo=(15, 0, -12), testa=(10, 0, -10),
-        gs=dict(caviglia=(0.30, 0.20, 0.42), piede_q=q(Z, 90) @ STESO @ q(X, 30), polo=(0, 0.2, 1)),
-        gd=dict(caviglia=(0.24, 0.07, 0.52), piede_q=q(Z, 90) @ STESO @ q(X, 25), polo=(0, -0.2, 1)),
-        bs=dict(polso=(0.12, 0.30, -0.34), mondo=1.0, polo=(0, 1, 1), mano=(0, 0, -20)),
-        bd=dict(polso=(0.10, 0.06, -0.48), mondo=1.0, polo=(0, -0.5, 1), mano=(0, 0, -20)),
+        bacino=(0.0, 0.22, 0.0), bacino_q=q(Z, 90) @ STESO, bacino_r=(-25, 0, 0),
+        colonna=(16, 0, 0), collo=(12, 0, -10), testa=(8, 0, -10),
+        gs=dict(caviglia=(0.17, 0.27, 0.20), piede_q=q(Z, 90) @ STESO @ q(X, 30), polo=(0, 0.2, 1)),
+        gd=dict(caviglia=(0.13, 0.14, 0.25), piede_q=q(Z, 90) @ STESO @ q(X, 25), polo=(0, -0.2, 1)),
+        bs=dict(polso=(0.32, 0.30, -0.30), mondo=1.0, polo=(0, 1, 1), mano=(0, 0, -20)),
+        bd=dict(polso=(0.30, 0.12, -0.40), mondo=1.0, polo=(0, -0.5, 1), mano=(0, 0, -20)),
     )
     return respiro(c, t, 5.0, 1.2)
 
 
 @anim('porta_borsa', T_CAMMINA)
 def _porta_borsa(t):
-    """Cammina con una borsa pesante nella mano destra: braccio destro teso lungo il fianco, un po' scostato,
-    che dondola appena; il corpo pende un po' a sinistra per fare contrappeso. La borsa si attacca a mano()."""
+    """Cammina con una borsa pesante nella mano destra: braccio destro teso, scostato dal fianco, che dondola appena;
+    il corpo pende un po' a sinistra per fare contrappeso. La borsa si attacca a mano()."""
     def braccia(c, phi):
         braccia_oscillanti()(c, phi)
         dondola = 4.0 * math.cos(2 * math.pi * phi)
-        a = math.radians(14)
-        av = math.radians(2 + dondola)
+        a = math.radians(40)
+        av = math.radians(4 + dondola)
         om = Vector((-math.sin(a), -math.cos(a) * math.cos(av), math.cos(a) * math.sin(av)))
         c['bd'] = dict(omero=tuple(om), avambraccio=tuple(om + Vector((0.02, 0, 0.06))), mano=(0, 0, 0))
         col = c['colonna']
         c['colonna'] = (col[0], col[1], col[2] - 5)
         c['clav_d'] = (-6, 0)
-    return andatura(t, T_CAMMINA, VELOCITA['porta_borsa'], 0.58, 0.82, su_giu=0.016, alza=0.09, braccia=braccia,
+    return andatura(t, T_CAMMINA, VELOCITA['porta_borsa'], 0.56, BACINO - 0.024, su_giu=0.007, alza=0.04, braccia=braccia,
                     bacino_rolla=5.0)
 
 
-T_URGENTE = 0.50
+T_URGENTE = 0.36
 
 
 @anim('corri_urgente', T_URGENTE, fps=60)
 def _corri_urgente(t):
     def braccia(c, phi):
         w = math.sin(2 * math.pi * phi)
-        c['bs'] = dict(polso=(0.05, -0.31 + 0.01 * w, 0.21), polo=(1, -0.3, -0.5), mano=(0, 0, -30))
-        c['bd'] = dict(polso=(-0.06, -0.24 - 0.01 * w, 0.23), polo=(-1, -0.3, -0.5), mano=(0, 0, -30))
-    return andatura(t, T_URGENTE, VELOCITA['corri_urgente'], 0.42, 0.80, su_giu=0.02, ondeggia=0.03, alza=0.13, tallone=6,
-                    punta=26, largo=0.05, inclina=14, bacino_gira=4, bacino_rolla=8, petto_gira=4, centro=0.04,
-                    fase_bassa=0.21, braccia=braccia, testa=(-10, 0, 0), ginocchia_fuori=-0.3, piedi_yaw=0)
+        c['bs'] = dict(polso=(0.12, -0.08 + 0.01 * w, 0.27), polo=(1, -0.3, 0), mano=(0, 0, -30))
+        c['bd'] = dict(polso=(-0.12, -0.05 - 0.01 * w, 0.27), polo=(-1, -0.3, 0), mano=(0, 0, -30))
+    return andatura(t, T_URGENTE, VELOCITA['corri_urgente'], 0.42, BACINO - 0.05, su_giu=0.01, ondeggia=0.025, alza=0.06, tallone=6,
+                    punta=26, largo=0.08, inclina=10, bacino_gira=4, bacino_rolla=8, petto_gira=4, centro=0.02,
+                    fase_bassa=0.21, braccia=braccia, testa=(-8, 0, 0), ginocchia_fuori=-0.3, piedi_yaw=0)
 
 
 @anim('cade', 1.1, ciclo=False)
@@ -905,11 +931,11 @@ def _cade(t):
     inizio = in_piedi_ik(0.0, 4.0, 0.0)
     fine = steso_a_terra(0.0, 4.0)
     # a metà: le ginocchia cedono, si va all'indietro col bacino
-    meta = con(inizio, bacino=(0.0, 0.52, -0.22), bacino_r=(-10, 6, 4), colonna=(14, 0, 0), testa=(16, -10, 0),
-               gs=dict(caviglia=(0.16, 0.10, 0.06), piede=(10, 8, 0), polo=(0.4, 0, 1)),
-               gd=dict(caviglia=(-0.18, 0.10, 0.10), piede=(10, 8, 0), polo=(-0.4, 0, 1)),
-               bs=dict(polso=(0.40, -0.25, 0.25), polo=(1, 0, -1), mano=(0, 0, 0)),
-               bd=dict(polso=(-0.42, -0.20, 0.20), polo=(-1, 0, -1), mano=(0, 0, 0)))
+    meta = con(inizio, bacino=(0.0, 0.28, -0.12), bacino_r=(-10, 6, 4), colonna=(14, 0, 0), testa=(14, -10, 0),
+               gs=dict(caviglia=(0.16, CAVIGLIA.y, 0.04), piede=(10, 8, 0), polo=(0.4, 0, 1)),
+               gd=dict(caviglia=(-0.18, CAVIGLIA.y, 0.06), piede=(10, 8, 0), polo=(-0.4, 0, 1)),
+               bs=dict(polso=(0.36, -0.06, 0.20), polo=(1, 0, -1), mano=(0, 0, 0)),
+               bd=dict(polso=(-0.37, -0.03, 0.17), polo=(-1, 0, -1), mano=(0, 0, 0)))
     if t < 0.5:
         return azione([(0.0, inizio), (0.5, meta)], t)
     # seconda metà: si stende (le braccia passano al riferimento del mondo)
@@ -983,6 +1009,44 @@ def _n(x):
     return '0' if s in ('-0', '') else s
 
 
+# il corpo di riferimento, per controllare che gomiti, polsi e pugni non entrino nella pancia o nella testa
+_K = P.Corpo(S.RIFERIMENTO['altezza'], S.RIFERIMENTO['corporatura'], 'pelle_2')
+TESTA_C = Vector((0, _K.zc, 0))
+TESTA_R = Vector((_K.rt[0], _K.rt[2], _K.rt[1]))
+dentro = {}         # 'animazione parte' → di quanti mm al massimo entra nel corpo
+
+
+def _a_riposo(R, Pp, punto):
+    """Il punto riportato nel riferimento di riposo del tronco, dalla vertebra più vicina."""
+    b = 'Chest'
+    for _ in range(2):
+        q_ = R[b].inverted() @ (punto - Pp[b]) + POS[b]
+        b = min(('Hips', 'Spine', 'Chest', 'UpperChest'), key=lambda o: abs(POS[o].y + 0.06 - q_.y))
+    return R[b].inverted() @ (punto - Pp[b]) + POS[b]
+
+
+def controlla_corpo(p, nome):
+    R, Pp = p.globali()
+    for L, s in LATI:
+        pugno = Pp[L + 'Hand'] + R[L + 'Hand'] @ Vector((0.083 * s, -0.004, 0))
+        for parte, punto, r in (('gomito', Pp[L + 'LowerArm'], 0.062), ('polso', Pp[L + 'Hand'], 0.052), ('pugno', pugno, 0.05)):
+            q_ = _a_riposo(R, Pp, punto)
+            mm = 0
+            if _K.z_ing + 0.02 < q_.y < _K.z_mento:
+                rx, ry, cy = _K.sez(q_.y)
+                e = math.hypot(q_.x / (rx + r + 0.008), (q_.z + cy) / (ry + r + 0.008))
+                if e < 1:
+                    mm = round(1000 * (1 - e) * min(rx, ry))
+            # la testa (gira con l'osso Head)
+            h = R['Head'].inverted() @ (punto - Pp['Head']) + POS['Head'] - TESTA_C
+            e = math.sqrt(sum((h[i] / (TESTA_R[i] + r)) ** 2 for i in range(3)))
+            if e < 1:
+                mm = max(mm, round(1000 * (1 - e) * TESTA_R[2]))
+            if mm > 0:
+                k_ = f'{nome} {parte} {L}'
+                dentro[k_] = max(dentro.get(k_, 0), mm)
+
+
 def campiona(nome):
     durata, ciclo, f, fps = ANIMAZIONI[nome]
     n = max(2, round(durata * fps))
@@ -991,11 +1055,13 @@ def campiona(nome):
     for i, t in enumerate(tempi):
         tt = 0.0 if (ciclo and i == n) else t          # nei cicli l'ultima chiave è la prima
         pose.append(costruisci(f(tt), nome))
+        controlla_corpo(pose[-1], nome)
     return tempi, pose
 
 
 def scrivi(percorsi=USCITE, solo=None):
     avvisi.clear()
+    dentro.clear()
     risorse = []
     for i, nome in enumerate(ANIMAZIONI):
         if solo and nome not in solo:
@@ -1043,4 +1109,7 @@ if __name__ == '__main__':
     for a, mm in sorted(avvisi.items()):
         if mm > 3:
             print(f'attenzione: {a} fuori portata di {mm} mm')
+    for a, mm in sorted(dentro.items()):
+        if mm > 15:
+            print(f'attenzione: {a} dentro il corpo di {mm} mm')
     print(f'{len(ANIMAZIONI)} animazioni, {n // 1024} kB → {USCITE[0]}')
