@@ -1362,6 +1362,12 @@ func annulla(a: SimPersona, etichetta: String) -> bool:
 ## Chiude o riapre un tratto di griglia; chi stava camminando attraverso quel tratto ricalcola il percorso.
 func chiudi_passaggio(piano: String, x: float, y: float, w: float, h: float, chiuso: bool, profili: Array) -> void:
 	G.chiudi(piano, x, y, w, h, chiuso, profili)
+	# Le strade cambiano solo con le griglie del cammino, non con quella della vista (lo sguardo la tiene allineata
+	# alle porte che si aprono e si chiudono). Prima chi aveva quella porta lungo la strada, anche già passata,
+	# ricalcolava la strada dal centro della sua cella, con un passetto in una direzione qualunque: il tecnico,
+	# entrato in officina, per un attimo si girava verso il pannello degli attrezzi.
+	if profili.all(func(pr) -> bool: return pr == "vista"):
+		return
 	for a in agenti:
 		if a.route == null:
 			continue

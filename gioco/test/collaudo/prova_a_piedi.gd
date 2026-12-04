@@ -132,7 +132,8 @@ func _process(_dt: float) -> void:
 				continue
 			for b in PANNELLO:
 				if Gioco.sguardo.vede(o, "pt", b.x, b.y) and _tec_pannello.size() < 50:
-					_tec_pannello.append("%s: da %.2f,%.2f verso %.0f° vede %s" % [Sim.ora(), q.x, q.y, float(pe["dir"]), b])
+					_tec_pannello.append("%s: da %.2f,%.2f verso %.0f° vede %s (andatura %s, «%s»)" % [Sim.ora(), q.x, q.y, float(pe["dir"]), b,
+						pe.get("andatura", "?"), pe.get("attivita", "")])
 
 
 ## Il primo istante (tempo della simulazione) dopo t0 in cui il tecnico entra nella stanza ("s:centrale"…), o -1.
