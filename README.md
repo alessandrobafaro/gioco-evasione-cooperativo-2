@@ -50,7 +50,7 @@ leggano da lontano.
 | H1–H6 | Cortile con il campo e la sbarra, tetti, altana con il faro, strada |
 | I1–I4 | Elementi che si ripetono: telecamere, lettori di badge, luci, estintori e cartelli |
 | L1–L18 | Oggetti da raccogliere per l'inventario (anche corda calata, mazzi di chiavi, pranzi al sacco, cibo scaduto e biancheria) |
-| M1–M3 | Personaggi: i 4 detenuti giocabili con i travestimenti, l'agente, 6 personaggi non giocanti |
+| M1–M3 | Personaggi in stile figurina-giocattolo (testone, corpo a fagiolo, gambe corte): i 4 detenuti giocabili con i travestimenti, 3 agenti, 6 personaggi non giocanti |
 
 | Cartella | Che cosa c'è |
 |---|---|

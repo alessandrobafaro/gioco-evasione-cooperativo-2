@@ -1,11 +1,14 @@
 # M1 · I quattro detenuti giocabili, ognuno in abiti propri e nei quattro travestimenti (lavorante, cuoco, agente,
 # medico): 4 × 5 = 20 modelli. In Italia i detenuti vestono abiti propri: ognuno ha un colore dominante, una sagoma,
-# una testa e un segno suo, che restano riconoscibili anche sotto i travestimenti (taglia, pelle, capelli, barba,
-# occhiali, baffi). I nomi dei giocatori sono i loro colori:
-#   Rosso    grosso e alto (1,88), testa rasata e barba nera; felpa rossa col cappuccio, pantaloni della tuta grigi
-#   Giallo   magro e alto (1,80), ricci castani e occhiali neri squadrati; maglietta gialla, jeans
-#   Azzurro  basso e tondo (1,67), baffi e capelli grigi, coppola; camicia azzurra a maniche corte, pantaloni beige
-#   Verde    medio (1,76), capelli afro e berretto di lana arancione; giacca della tuta verde con la zip, tuta nera
+# una testa, una faccia con la sua espressione fissa e un segno suo, che restano riconoscibili anche sotto i
+# travestimenti (taglia, pelle, capelli, barba, occhiali, baffi). Sono figurine-giocattolo (vedi personaggi.py):
+# testa grande e tonda, corpo a fagiolo, gambe corte. I nomi dei giocatori sono i loro colori:
+#   Rosso    grosso e largo (1,68), testa rasata e barba nera, arrabbiato; felpa rossa col cappuccio, pantaloni della
+#            tuta grigi
+#   Giallo   lungo e secco (1,70), ricci castani e occhiali neri squadrati, preoccupato; maglietta gialla, jeans
+#   Azzurro  basso e tondo (1,45, testa al 41 %), baffi e capelli grigi, coppola, furbo; camicia azzurra a maniche corte,
+#            pantaloni beige
+#   Verde    medio (1,58), capelli afro e berretto di lana arancione, allegro; giacca della tuta verde con la zip, tuta nera
 # Travestimenti: lavorante (casacca e pantaloni grigi della divisa da lavoro), cuoco (giacca doppiopetto, cappello,
 # grembiule), agente (la stessa divisa di M2), medico (camice e stetoscopio sopra gli abiti propri). Il cappello
 # proprio (coppola, berretto) si toglie sotto i travestimenti.
@@ -23,24 +26,25 @@ NOME = 'M1-detenuti'
 
 GIOCATORI = {
     'Rosso': dict(
-        corpo=dict(altezza=1.88, corporatura='robusta', pelle='pelle_2', capelli=('rasati', 'm_rasato'),
-                   faccia=dict(barba='piena', peli='capelli_neri', sopracciglia='folte', naso='grosso', bocca='ghigno', mascella=0.08)),
+        corpo=dict(altezza=1.68, corporatura='robusta', pelle='pelle_2', capelli=('rasati', 'm_rasato'),
+                   faccia=dict(espressione='arrabbiato', barba='piena', peli='capelli_neri', naso='grosso', bocca='ghigno',
+                               mascella=0.02)),
         propri=dict(
             sopra=dict(colore='m_rosso', maniche='lunghe', collo='cappuccio', fascia=True, tasca='marsupio'),
             sotto=dict(colore='m_grigio_tuta', tipo='tuta'),
             scarpe=dict(colore='m_nero_tuta', tipo='ginnastica', suola='m_suola', lacci='m_suola'),
         ), accessori=[]),
     'Giallo': dict(
-        corpo=dict(altezza=1.80, corporatura='magra', pelle='pelle_1', capelli=('ricci', 'capelli_castani'),
-                   faccia=dict(occhiali='quadri', naso='lungo', sopracciglia='alte', bocca='sorriso', mascella=0.24)),
+        corpo=dict(altezza=1.70, corporatura='magra', pelle='pelle_1', capelli=('ricci', 'capelli_castani'),
+                   faccia=dict(espressione='preoccupato', occhiali='quadri', naso='lungo', mascella=0.20)),
         propri=dict(
             sopra=dict(colore='m_giallo', maniche='corte', collo='giro', orlo='fuori'),
             sotto=dict(colore='m_jeans', orlo_colore='m_jeans'),
             scarpe=dict(colore='m_cuoio', tipo='ginnastica', suola='m_suola'),
         ), accessori=['orologio']),
     'Azzurro': dict(
-        corpo=dict(altezza=1.67, corporatura='tonda', pelle='pelle_3', capelli=('calvo', 'capelli_grigi'),
-                   faccia=dict(baffi='folti', sopracciglia='folte', naso='grosso', bocca='contento', palpebre=True, mascella=0.1)),
+        corpo=dict(altezza=1.45, corporatura='tonda', pelle='pelle_3', capelli=('calvo', 'capelli_grigi'),
+                   faccia=dict(espressione='furbo', baffi='folti', naso='grosso', mascella=0.04)),
         propri=dict(
             sopra=dict(colore='m_azzurro', maniche='corte', collo='colletto', orlo='fuori', bottoni=4, tasca='petto'),
             sotto=dict(colore='m_beige'),
@@ -49,8 +53,8 @@ GIOCATORI = {
             cappello='coppola',
         ), accessori=[]),
     'Verde': dict(
-        corpo=dict(altezza=1.76, corporatura='media', pelle='pelle_4', capelli=('afro', 'capelli_neri'),
-                   faccia=dict(sopracciglia='normali', naso='tondo', bocca='contento', mascella=0.2)),
+        corpo=dict(altezza=1.58, corporatura='media', pelle='pelle_4', capelli=('afro', 'capelli_neri'),
+                   faccia=dict(espressione='allegro', naso='tondo', mascella=0.12)),
         propri=dict(
             sopra=dict(colore='m_verde', maniche='lunghe', collo='zip', zip=True, zip_colore='m_suola', fascia=True,
                        fascia_colore='m_nero_tuta', polsini='m_nero_tuta', righe='m_suola'),
