@@ -289,6 +289,12 @@ func aggiorna(dt: float) -> void:
 		_dist = limite_duro
 		_vel_dist = minf(_vel_dist, 0.0)
 	_dist = maxf(_dist, 0.0)
+	# la sfera piccola non sta mai dentro niente: di rado il motore fisico lascia passare la sonda (sotto la scatola di
+	# un solaio più basso di quello che c'è sopra il personaggio, con il braccio che sale ripido); allora si torna
+	# indietro fin dove la sfera piccola arriva davvero
+	if _dist > 0.0 and _tocca(occhio + dir * _dist, _sonda_minima):
+		_dist *= maxf(0.0, _frazione_libera(occhio, occhio + dir * _dist, _sonda_minima))
+		_vel_dist = minf(_vel_dist, 0.0)
 	# il personaggio si deve vedere dalla telecamera: niente spigoli fra lei e la testa
 	var pos := occhio + dir * _dist
 	for i in 8:
@@ -360,6 +366,15 @@ func _frazione_libera(da: Vector3, a: Vector3, forma: Shape3D) -> float:
 		if not spazio.intersect_shape(q, 1).is_empty():
 			return -1.0
 	return clampf(r[0], 0.0, 1.0)
+
+
+## La forma messa in `p` tocca qualcosa di quello che le sonde evitano?
+func _tocca(p: Vector3, forma: Shape3D) -> bool:
+	var q := PhysicsShapeQueryParameters3D.new()
+	q.shape = forma
+	q.transform = Transform3D(Basis.IDENTITY, p)
+	q.collision_mask = OSTACOLI
+	return not get_world_3d().direct_space_state.intersect_shape(q, 1).is_empty()
 
 
 ## La quota del soffitto sopra `da` (INF se non c'è entro 4 m): anche il fondo di un condotto o di un controsoffitto,

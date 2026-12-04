@@ -561,7 +561,11 @@ res://test/personaggi/foto_fila.gd`.
   pendono hanno le scatole di `STRATO_TELECAMERA` (vedi `edificio`), dal fondo del pezzo fino al solaio per dorsali e
   controsoffitti: sotto un condotto la telecamera scende come sotto un solaio basso, contro una ventola si avvicina.
   Una plafoniera attaccata al soffitto (pende meno di `SOTTO_SOFFITTO − SONDA`, 16 cm) non conta come soffitto più
-  basso, così passandoci sotto la telecamera non fa su e giù. Prova: `test/rifinitura/prova_telecamera_soffitti.tscn`
+  basso, così passandoci sotto la telecamera non fa su e giù. Dove il soffitto sopra il personaggio è più alto di
+  quello dove va la telecamera (nella baia di carico: 3,5 m sopra di lui, 3,2 m a due metri) di rado il motore fisico lascia
+  passare la sonda grande dentro la scatola del solaio più basso, con il braccio che sale ripido: alla fine di ogni
+  passo, se la sfera piccola (`SONDA_MINIMA`) tocca qualcosa, la telecamera torna indietro fin dove la sfera piccola
+  arriva davvero. Prova: `test/rifinitura/prova_telecamera_soffitti.tscn`
   (il giudice sono i triangoli disegnati, non le scatole); foto: `strumenti/foto.sh
   res://test/rifinitura/foto_soffitti.tscn [-- --prefisso prima_]`.
 - **Nomi dei compagni** (`src/ui/schermate/nomi.gd`, disegnati sopra la scena, quindi fuori dagli strati dei piani):
