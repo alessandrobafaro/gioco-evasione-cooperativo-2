@@ -64,6 +64,22 @@ func _init(popolazione: Node) -> void:
 	_prepara_prototipi()
 
 
+## Prototipi e copie messe da parte stanno fuori dall'albero: quando Popolazione se ne va (e con lei questa vista) si
+## liberano qui. (I pezzi in mano sono figli dei corpi e se ne vanno con loro.)
+func _notification(cosa: int) -> void:
+	if cosa != NOTIFICATION_PREDELETE:
+		return
+	for p: Variant in _proto.values():
+		if p != null and is_instance_valid(p):
+			(p as Node).free()
+	for l: Array in _liberi.values():
+		for n: Variant in l:
+			if n != null and is_instance_valid(n) and (n as Node).get_parent() == null:
+				(n as Node).free()
+	_proto.clear()
+	_liberi.clear()
+
+
 ## Tutti i prototipi dei pezzi e delle scorte, subito (mentre si costruisce Popolazione): ogni modello si istanzia una
 ## volta sola, e durante la partita prendere un oggetto nuovo non costa mai un modello intero.
 func _prepara_prototipi() -> void:

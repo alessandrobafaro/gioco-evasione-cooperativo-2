@@ -709,9 +709,9 @@ Misurate a pranzo in mensa, prima (il commit di partenza) e dopo, sulla stessa m
 
 - **Script** (senza disegno: `Popolazione._process` dalle 12:42 alle 12:52, 56 persone, 20 con qualcosa, 1200
   fotogrammi, media di tre giri): 0,50 → 0,68 ms per fotogramma. I prototipi si preparano tutti quando si costruisce
-  Popolazione (ogni modello si istanzia una volta); a ogni fotogramma non si creano nodi, stringhe né array: in
-  1200 fotogrammi il numero degli oggetti di Godot resta lo stesso, i nodi crescono di 15 (copie che poi si
-  riusano). Il fotogramma più lento di `VistaInMano` è di 1,7 ms: la prima ricerca della quota d'appoggio in un posto
+  Popolazione (ogni modello si istanzia una volta) e si liberano con lei, insieme alle copie messe da parte; a ogni
+  fotogramma non si creano nodi, stringhe né array: in 1200 fotogrammi il numero degli oggetti di Godot resta lo
+  stesso, i nodi crescono di 15 (copie che poi si riusano). Il fotogramma più lento di `VistaInMano` è di 1,7 ms: la prima ricerca della quota d'appoggio in un posto
   nuovo (`Arredi.quota_appoggio`), che poi resta in memoria.
 - **Rete** (seme 3, dalle 06:50 alle 21:30, un campione ogni 5 s): l'istantanea pesa in media 560 byte invece di 534
   (+26: 6 per le scorte, 2 per ognuna delle 10 persone che in media hanno qualcosa), al massimo 595 (+56, con 25
