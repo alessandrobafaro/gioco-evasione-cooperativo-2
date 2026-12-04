@@ -160,7 +160,7 @@ func _tec_esce(stanza: String, t0: float) -> float:
 
 func _tecnico_al_posto() -> bool:
 	var pe: Dictionary = att.persona("T1")
-	return pe.get("visibile", false) and pe.get("piano") == "pt" and att.dove("T1").distance_to(Vector2(13.375, 42.375)) < 0.4
+	return pe.get("visibile", false) and pe.get("piano") == "pt" and att.dove("T1").distance_to(Vector2(13.625, 42.625)) < 0.4
 
 
 # =====================================================================================================================

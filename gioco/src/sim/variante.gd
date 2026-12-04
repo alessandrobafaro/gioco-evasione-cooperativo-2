@@ -36,16 +36,14 @@ const LUOGHI := {
 	"officina.capo": ["pt", [[23.5, 42.1, 180]], "gabbia degli attrezzi"],
 	"officina.pannello": ["pt", [[24.3, 42.9, 90]], "pannello degli attrezzi"],
 	"officina.giro": ["pt", [[17.9, 40.3, 90], [21.8, 40.4, 180], [17.9, 42.9, 270], [21.8, 39.0, 0]], "banchi dell’officina"],
-	# Il tecnico: nell'angolo sud-ovest, all'angolo nord-ovest del carrello degli attrezzi (dati/arredi.json,
-	# «officina_carrello», 13,4–14,6 × 42,9–43,6), accanto alla porta del locale quadro (gli NPC non hanno collisioni:
-	# la porta resta passabile) e a 0,6 m dal punto dei «pezzi finiti» dei falegnami (14; 42,45). Guarda il carrello
-	# a 70° (verso sud-sud-est): il pannello degli attrezzi (a est, nella gabbia, a circa 5°) resta 65° di lato, fuori
-	# dal suo sguardo (±55°). Ci arriva dalla porta a sbarre (muro nord, x 14–15,2) andando verso sud-ovest, con il
-	# pannello sempre di lato: un posto più a est (sul lato est del carrello) lo farebbe entrare rivolto a sud, e
-	# sulla soglia il pannello gli cadrebbe nello sguardo (test/sim/prova_regia.gd lo controlla per tutto il giorno).
+	# Il tecnico: nell'angolo sud-ovest, davanti al lato nord del carrello degli attrezzi (dati/arredi.json,
+	# «officina_carrello», 13,4–14,6 × 42,9–43,6), a 28 cm dal bordo: le mani di chi «lavora in piedi» arrivano sul
+	# piano del carrello. Guarda a sud (90°): il pannello degli attrezzi (a est, nella gabbia, a circa 5°) gli resta
+	# di lato a 85°, fuori dal suo sguardo (±55°). Ci arriva dalla porta a sbarre (muro nord, x 14–15,2) andando verso
+	# sud-sud-ovest, con il pannello sempre di lato (test/sim/prova_regia.gd lo controlla per tutto il giorno).
 	# Il punto è il centro di una cella della griglia (0,25 m): così a ogni sosta del giro non fa il passetto dal
 	# centro della cella al punto, che lo girerebbe da un'altra parte.
-	"officina.tecnico": ["pt", [[13.375, 42.375, 70]], "carrello degli attrezzi"],
+	"officina.tecnico": ["pt", [[13.625, 42.625, 90]], "carrello degli attrezzi"],
 	"atrio.bagno": ["pt", [[52.6, 43.1, 0]], "bagno dell’atrio"],
 	"centrale.ingresso": ["s", [[10.0, 4.85, 180]], "porta della centrale termica"],
 	"centrale.caldaie": ["s", [[2.35, 3.1, 270]], "caldaie"],
