@@ -31,8 +31,9 @@ extends Node
 ##  14  C e D giù dallo scivolo (interagibile «via1:scivolo»: finiscono nascosti nel carrello d'arrivo) e nei
 ##      carrelli fino in fondo al corridoio (pianerottolo della S4 o locale del generatore)
 ##  15  valvola del gasolio chiusa, poi quadro sul generatore: buio. Al contrario il generatore parte e niente buio
-##  16  SECONDI_TECNICO_BUIO dopo il buio il tecnico corre giù dall'officina al generatore; colpito con la leva
-##      («via1:colpisci») resta steso; se arriva al quadro riaccende e dà l'allarme
+##  16  al buio il tecnico scende subito dall'officina al generatore, a piedi (SECONDI_REAZIONE_BUIO per accorgersene,
+##      poi VELOCITA_TECNICO); colpito con la leva («via1:colpisci») resta steso; se arriva al quadro riaccende e dà
+##      l'allarme
 ##  17  la botola della portineria si alza (dal cunicolo) senza agenti in portineria; se no → allarme
 ##  18  fuori dal portone (Giornata: vittoria con tutti e quattro sulla strada)
 ## Orari: 12:00 controllo attrezzi (perquisizioni se manca la leva) · 13:00 il portiere va a pranzo (prende il tofu) ·
@@ -93,9 +94,10 @@ const POSE_STESE := ["a_terra", "sdraiato"]
 # --- Il tecnico (passi 5–8 e 16): durate in SECONDI VERI (un minuto di gioco ne dura Regole.SECONDI_PER_MINUTO).
 # Il tecnico lavora in officina (variante.gd, «officina.tecnico») e scende a piedi dalla scala S4. Misure (REGOLE.md,
 # «L'acqua» e «Il buio»; test/collaudo/prova_a_piedi.gd le stampa): dalla saracinesca chiusa al tecnico in centrale
-# circa 42 s; ai contatori resta circa 88 s per visita, rivolto al pannello; dal buio alla porta del generatore circa 33 s.
+# circa 42 s; ai contatori resta circa 88 s per visita, rivolto al pannello; dal buio alla porta del generatore circa
+# 20 s: 1 s per accorgersene, poi la strada (circa 18 m in piano e la scala S4) al suo passo, senza fermarsi.
 const SECONDI_BLOCCO_CALDAIE := 3.0    # dalla saracinesca chiusa alle caldaie in blocco: il tecnico parte dall'officina
-const VELOCITA_TECNICO := 1.5          # m/s: scende alle caldaie di buon passo (il passo è 1,3, la corsa 2,1)
+const VELOCITA_TECNICO := 1.5          # m/s: scende alle caldaie e al generatore di buon passo (il passo è 1,3, la corsa 2,1)
 const SECONDI_CALDAIE_GUARDA := 6.0    # in centrale guarda le caldaie ferme, poi va ai contatori
 const SECONDI_RIAPRE := 6.0            # ai contatori: riapre la saracinesca,
 const SECONDI_SPURGO := 14.0           #   spurga l'aria dal tubo dell'acqua,
@@ -103,7 +105,7 @@ const SECONDI_PRESSIONE := 42.0        #   aspetta che torni la pressione guarda
 const SECONDI_LETTURA := 20.0          #   annota la lettura dei contatori (in tutto 82 s, più qualche passo)
 const SECONDI_CALDAIA := 12.0          # riaccende una caldaia (sono due, una alla volta)
 const SECONDI_BORSA := 1.5             # riprende la borsa
-const SECONDI_TECNICO_BUIO := 18.0     # dal buio alla discesa del tecnico (poi corre: circa 16 s fino alla porta)
+const SECONDI_REAZIONE_BUIO := 1.0     # al buio il tecnico alza la testa dal carrello, poi parte (nessun'altra attesa)
 const SECONDI_QUADRO := 3.0            # al quadro di scambio, prima di riaccendere
 
 var _azioni: RefCounted
@@ -658,9 +660,25 @@ func stenditi(chi: String) -> void:
 	Gioco.movimenti.blocca(chi, "sdraiato", Mondo.a_mondo("pt", LETTINO.x, LETTINO.z, LETTINO.y), Mondo.rot_y(270.0))
 
 
+## La via ha qualcosa da dire con gli agenti («via1:agenti»): la scelta del ferito alle docce, o la lamentela sul
+## frigorifero della sala ristoro finché non è nel taccuino. Se no, con gli agenti si chiacchiera (Gioco.chiacchiere).
+## Su tutti i computer (legge solo lo stato condiviso).
+func dialogo_agente(chi: String) -> bool:
+	if ferito_fase() == "steso" and chi != ferito():
+		return true
+	return Gioco.chiacchiere == null or Gioco.taccuino == null or not Gioco.taccuino.e_scoperto("frigo_ristoro")
+
+
+## Anche nei dialoghi della via l'agente si ferma a parlare (con i limiti delle chiacchiere).
+func _ferma_agente(chi: String, pid: int) -> void:
+	if Gioco.chiacchiere and pid >= 0:
+		Gioco.chiacchiere.ferma(chi, pid)
+
+
 func parla_agente(chi: String, pid: int) -> void:
 	var pe: Dictionary = Sim.persona_id(pid)
 	var nome := String(pe.get("nome", "L'agente"))
+	_ferma_agente(chi, pid)
 	if ferito_fase() == "steso" and chi != ferito():
 		Gioco.interazioni.scegli(chi, "%s: «Che c'è?»" % nome, ["Niente, scusi.", T.FRASE_DOCCIA], func(i: int) -> void:
 			if i == 1:
@@ -788,6 +806,7 @@ func parla_portineria(chi: String) -> void:
 	var pe := in_portineria()
 	if pe.is_empty():
 		return
+	_ferma_agente(chi, int(pe.get("id", -1)))
 	if String(pe.get("codice", "")) == "A4":
 		_frase(chi, "portiere", "Il portiere", T.PORTIERE, ["portiere_vegano"])
 	else:
@@ -1010,16 +1029,20 @@ func quadro(chi: String) -> void:
 func _fai_buio() -> void:
 	Rete.imposta_stato("buio", true)
 	_passo(15, T.M_BUIO)
-	_dopo_secondi(SECONDI_TECNICO_BUIO, _tecnico_al_generatore)
+	_tecnico_al_generatore()
 
 
-## Al buio il tecnico corre giù dall'officina (scala S4: la porta del generatore è in fondo alle scale).
+## Al buio il tecnico scende subito dall'officina al generatore (scala S4: la porta del generatore è in fondo alle
+## scale): il tempo di accorgersi che il generatore non è partito (SECONDI_REAZIONE_BUIO, dentro l'ordine: lo conta la
+## simulazione) e poi a piedi, al suo passo come quando scende alle caldaie (VELOCITA_TECNICO). Nessun'altra attesa:
+## il tempo che i giocatori hanno è quello della sua strada.
 func _tecnico_al_generatore() -> void:
 	if not buio() or String(stato("tecnico", "")) == "steso":
 		return
 	_metti("tecnico", "generatore")
 	_msg(T.M_TECNICO_SCENDE)
-	_ordina(_id("T1"), [{"vai": "generatore.fuori", "velocita": "corsa", "desc": "scende di corsa a controllare il generatore"},
+	_ordina(_id("T1"), [{"posa": "guarda", "secondi": SECONDI_REAZIONE_BUIO, "desc": "si accorge del buio: il generatore non è partito"},
+		{"vai": "generatore.fuori", "velocita": VELOCITA_TECNICO, "desc": "scende a controllare il generatore"},
 		{"vai": "generatore.dentro"}, {"vai": "generatore.quadro", "desc": "controlla il quadro di scambio"},
 		{"posa": "lavora_in_piedi", "secondi": SECONDI_QUADRO}, {"segnale": "riaccende"}] + _ritorno_in_officina(), ET_TECNICO)
 

@@ -29,8 +29,12 @@ func _initialize() -> void:
 		var l = d.get("lavoro")
 		if l:
 			lavori[l] = lavori.get(l, 0) + 1
-	print("lavoranti rimasti: ", lavori)
-	ok(not lavori.has("lavanderia"), "in lavanderia c'è ancora qualcuno")
+	print("lavoranti rimasti: ", lavori, " · colleghi di A e B in lavanderia: ", gio["colleghi_lavanderia"])
+	ok(lavori.get("lavanderia", 0) == 2 and gio["colleghi_lavanderia"] == SimVariante.COLLEGHI_LAVANDERIA,
+		"in lavanderia dovevano esserci i due colleghi di A e B (%s): %d" % [SimVariante.COLLEGHI_LAVANDERIA, lavori.get("lavanderia", 0)])
+	ok(int(R["scorteIniziali"]["addetti_lavanderia"]) == 0, "i colleghi non contano negli addetti al montacarichi")
+	ok(R["mansioni"]["lavanderia"]["turni"].all(func(t: Dictionary) -> bool: return t["ciclo"] != "montacarichi"),
+		"i colleghi non devono avere il turno del montacarichi")
 	ok(lavori.get("officina", 0) == 2 and lavori.get("pulizie", 0) == 2, "officina e pulizie dovevano perdere un lavorante ciascuna")
 
 	var M := SimMotore.new(R, P, {"seme": 5, "correzioni": true})
@@ -98,6 +102,14 @@ func _initialize() -> void:
 	var pause_caffe := {}
 	var bagno_poi_caffe := 0
 	var sotto := {}
+	# i due colleghi: dove stanno (stanza → passi) nelle fasce di lavoro, che cosa fanno, se scendono fuori turno
+	var colleghi: Array = []
+	for c in SimVariante.COLLEGHI_LAVANDERIA:
+		colleghi.append(M.persona_codice(c))
+	var col_stanze := {}
+	var col_fatto := {}
+	var col_fuori_turno := {}
+	var col_lavoro := 0
 	var passi := int(SimMat.arrotonda(((24 * 60 + 20) * M.spm) / 0.1))
 	var t0 := Time.get_ticks_msec()
 	for k in passi:
@@ -125,8 +137,19 @@ func _initialize() -> void:
 			if cap.visibile and M.stanza(cap.piano, cap.x, cap.y).get("id", "") == "officina":
 				cap_ore[h] = true
 			for a in M.agenti:
-				if a.tipo == "detenuto" and a.piano == "s":
+				if a.tipo == "detenuto" and a.piano == "s" and not (a in colleghi):
 					sotto[a.nome] = true
+			# nelle fasce di lavoro lunghe, dopo la prima mezz'ora (dal cortile o dalla cella al primo piano scendono a piedi:
+			# a 2 s per minuto sono quasi 30 minuti di gioco; nella mattina2, di mezz'ora, fanno appena in tempo ad arrivare)
+			var nel_turno: bool = M.fascia["id"] in ["mattina", "pomeriggio"] and fmod(M.minuto() - M.hhmm(M.fascia["da"]) + 1440.0, 1440.0) >= 30.0
+			for a in colleghi:
+				var st: String = String(M.stanza(a.piano, a.x, a.y).get("id", "")) if a.piano == "s" else a.piano
+				if nel_turno:
+					col_lavoro += 1
+					col_stanze[st] = col_stanze.get(st, 0) + 1
+					col_fatto[a.desc] = true
+				elif a.piano == "s" and M.fascia["id"] in ["notte", "sveglia", "conta", "chiusura", "cena", "serale"]:
+					col_fuori_turno["%s %s %s" % [a.codice, ora, st]] = true
 		if not a12.stack.is_empty() and a12.stack[0].chiave == "posto:generatore.agente":
 			a12_generatore += 1
 		if ora >= "12:58" and ora <= "14:25" and (portiere_passi.is_empty() or portiere_passi[portiere_passi.size() - 1][1] != portiere.desc):
@@ -171,7 +194,25 @@ func _initialize() -> void:
 	ok(float(M.scorte["furgone"]) == 0.0 and M.stats["casse"] >= 8, "il furgone non è stato scaricato: %s casse in dispensa, %s nel furgone" % [M.stats["casse"], M.scorte["furgone"]])
 	ok(M.stats["piattiServiti"] >= 3 * (non_cucina - 1), "piatti serviti: %s" % M.stats["piattiServiti"])
 	ok(a12_generatore == 0, "l'agente del sotterraneo è rimasto al gruppo elettrogeno per %d passi" % a12_generatore)
-	ok(sotto.is_empty(), "detenuti nel sotterraneo senza lavoranti della lavanderia: %s" % [sotto.keys()])
+	ok(sotto.is_empty(), "detenuti nel sotterraneo che non sono della lavanderia: %s" % [sotto.keys()])
+	print("i colleghi di A e B nelle fasce di lavoro (campioni ogni 5 s): ", col_stanze)
+	print("   e che cosa fanno: ", col_fatto.keys().filter(func(d: String) -> bool: return not d.begins_with("va ")))
+	var in_lavanderia: int = col_stanze.get("lavanderia", 0) + col_stanze.get("scivolo", 0)
+	ok(col_lavoro > 0 and in_lavanderia >= col_lavoro * 0.9,
+		"nelle ore di lavoro i colleghi stanno in lavanderia (o all'arrivo dello scivolo) solo %d volte su %d: %s" % [in_lavanderia, col_lavoro, col_stanze])
+	ok(not col_stanze.has("generatore") and not col_stanze.has("mc") and not col_stanze.has("deposito"),
+		"i colleghi non vanno al montacarichi, al generatore o in deposito: %s" % [col_stanze])
+	for f in ["prende un sacco di biancheria sporca", "carica la lavatrice", "sposta il bucato nell’essiccatoio", "piega e stira",
+			"mette la biancheria pulita sul carrello"]:
+		ok(col_fatto.has(f), "i colleghi non fanno mai «%s»" % f)
+	ok(col_fuori_turno.is_empty(), "i colleghi nel sotterraneo fuori dalle ore di lavoro: %s" % [col_fuori_turno.keys().slice(0, 6)])
+	var visitati := []
+	for v in M.visite:
+		if v["det"] != null:
+			visitati.append(v["det"].codice)
+	print("detenuti chiamati alle visite: ", visitati)
+	ok(not visitati.any(func(c: String) -> bool: return c in SimVariante.COLLEGHI_LAVANDERIA),
+		"un collega di A e B chiamato a una visita (l'agente scende in lavanderia): %s" % [visitati])
 	var tec_mancanti := []
 	for h in ["07", "08", "09", "10", "11", "12", "13", "14", "15", "16"]:
 		if not tec_ore.has(h):

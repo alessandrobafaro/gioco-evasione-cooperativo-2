@@ -49,7 +49,7 @@ const AGENTI := [
 const ANZIANO := [
 	["anziano_buio", "«Vent'anni che sto qui dentro. Lo sai che quando salta la luce si aprono tutte le porte elettriche? Pure il portone.»"],
 	["anziano_buio", "«Ma il buio dura poco: giù in fondo al sotterraneo c'è un generatore che riparte da solo.»"],
-	["anziano_buio", "«E se il generatore non riparte, il tecnico corre giù dall'officina a rimetterlo in moto. Sempre lui, il signor Rota.»"],
+	["anziano_buio", "«E se il generatore non riparte, il tecnico scende subito dall'officina a rimetterlo in moto. Sempre lui, il signor Rota.»"],
 	["docce_conti", "«Hai un conto da regolare con qualcuno? Fallo alle docce: lì non ci sono telecamere e gli agenti non guardano dentro. Da qualunque altra parte ti vedono.»"],
 ]
 const FRASE_DOCCIA := "Un detenuto è scivolato in doccia e ha battuto la testa."
@@ -81,7 +81,7 @@ const M_CARRELLI := "C e D sono in fondo al corridoio del sotterraneo."
 const M_BUIO := "Buio! Il generatore è a secco: luci e telecamere spente, le porte elettriche si aprono a mano."
 const M_GENERATORE_ACCESO := "Il gruppo elettrogeno si avvia: la corrente non va via."
 const M_GENERATORE_SPENTO := "Il gruppo elettrogeno si ferma."
-const M_TECNICO_SCENDE := "Il generatore non riparte: il tecnico corre giù dall'officina a controllarlo."
+const M_TECNICO_SCENDE := "Il generatore non riparte: il tecnico scende subito dall'officina a controllarlo."
 const M_TECNICO_STESO := "Il tecnico è a terra. Al buio nessuno ha visto niente."
 const M_BOTOLA_PORTINERIA := "La botola della portineria si alza: in portineria non c'è nessuno."
 const M_LASSATIVO_EFFETTO := "Il portiere si alza di corsa e si chiude nel bagno dell'atrio: ne ha per mezz'ora, fino alle 15:00. La portineria è vuota."

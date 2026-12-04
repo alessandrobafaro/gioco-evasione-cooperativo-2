@@ -20,6 +20,14 @@ const DISTANZA_INTERAZIONE := 1.6         # metri fra il giocatore e ciò con cu
 const TASCHE := 3                         # oggetti piccoli in tasca
 const PORTA_SI_RICHIUDE_DOPO := 4.0       # secondi
 
+## Parlare con le guardie (src/gioco/chiacchiere.gd, REGOLE.md «Parlare con le guardie»). Secondi della simulazione:
+## a velocità normale sono secondi veri.
+const CHIACCHIERA_SECONDI := 6.0          # dopo una battuta l'agente resta fermo tanto (o finché ci si allontana)
+const CHIACCHIERA_MASSIMO_SECONDI := 10.0 # una chiacchierata dura al più tanto, anche continuando a parlargli
+const CHIACCHIERA_PAUSA_SECONDI := 60.0   # poi quell'agente per tanto non si ferma più («Non ho tempo, circola.»)
+const CHIACCHIERA_DISTANZA := 3.0         # metri: chi si allontana di più (o cambia piano) chiude la chiacchierata
+const CHIACCHIERA_UTILI := 0.35           # la probabilità che la battuta sia una utile (orari, dove stare)
+
 const RUMORE_FERRO_NEL_CARRELLO := 15.0   # raggio in metri
 const RUMORE_BOTOLA := 22.0
 

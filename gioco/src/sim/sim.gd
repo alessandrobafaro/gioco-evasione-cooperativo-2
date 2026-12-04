@@ -31,7 +31,8 @@ extends Node
 ##     davanti (una chiave di dati/oggetti_in_mano.json, vedi oggetti_in_mano.gd), oggetto_stato: 0–255 }
 ##   Sulle scale la persona è visibile e x, y sono quelli del punto di partenza della scala (Popolazione la fa salire).
 ##   Solo sul server ci sono anche `categoria` (lavoro, pasto, aria, cella, pattuglia, posto, pausa, indagine, visita,
-##   visitatore, civile, libero) e `pila` (le etichette dei comportamenti, dal fondo).
+##   visitatore, civile, libero), `pila` (le etichette dei comportamenti, dal fondo) e `trattenuto` (true mentre è
+##   ferma per trattieni, vedi «TRATTENERE»).
 ##
 ## OSTACOLI IN PIÙ
 ##   piante.json non ha i mobili delle tavole di dettaglio (armadietti e tavolini delle celle, carrelli…). In modalità
@@ -97,6 +98,26 @@ extends Node
 ##   scorta(nome) -> float, imposta_scorta(nome, valore)   (piattiPuliti, furgone, montacarichi, addetti_lavanderia…)
 ##   avanza_subito(secondi)    fa correre la simulazione subito, senza aspettare (prove, salti di tempo)
 ##   persona_da_codice(codice) -> int, descrivi(id) -> Dictionary (pila, attività, luogo: per il debug)
+##
+## TRATTENERE (solo server: chi parla con una persona, src/gioco/chiacchiere.gd, e qualunque altro sistema)
+##   Chi la cerca: Sim.has_method("trattieni"). id_persona è l'id intero di Sim.persone scritto come testo ("12") oppure
+##   il codice ("A8").
+##   trattieni(id_persona: String, verso: Vector2, secondi: float) -> bool
+##       La persona si ferma dov'è, si gira (svelta, ~400°/s, non di scatto) verso il punto di pianta `verso` (dello
+##       stesso piano) e resta ferma per `secondi` (secondi di simulazione: a velocità normale sono secondi reali), con
+##       la posa "parla"; chi è seduto o sdraiato resta com'è e non si gira. La sua giornata resta congelata: la pila
+##       dei comportamenti non va avanti (le attese non scorrono, il percorso a metà resta quello, nessun numero casuale
+##       in più), quindi alla fine si rigira com'era e riprende da dove era, senza salti; se intanto è cambiato
+##       l'orario comincia il compito nuovo. Una nuova chiamata rinnova la sosta (`secondi` da adesso) e il punto verso
+##       cui guarda. Mentre è ferma continua a vedere (lo sguardo legge posizione e direzione come sempre).
+##       false se adesso non si può (impegno non vuoto). La sosta finisce da sé, subito, se in cima alla sua pila arriva
+##       qualcosa di più importante: un rumore, un ordine della regia (richiamo, perquisizione…), uno «steso», la conta.
+##       Nessun limite anti-trucco: lo mette chi la chiama (le chiacchiere hanno il loro, in Regole).
+##   rilascia(id_persona: String) -> void       la sosta finisce subito (si rigira e riparte); niente se non c'è
+##   impegno(id_persona: String) -> String      "" se adesso si può trattenere, se no il motivo: "assente" (fuori
+##       scena), "scale", "steso", "inseguimento" (ordine «richiamo»), "perquisizione", "conta", "scorta" (porta o
+##       accompagna qualcuno), "visita", "rumore", "servizio" (un altro ordine o comportamento sopra la routine)
+##   Quando nessuno è trattenuto il motore fa esattamente quello che faceva prima (parità con il JS).
 ##
 ## RETE
 ##   anagrafe() / applica_anagrafe(a): la parte fissa (id, codice, tipo, nome, ruolo, aspetto). Il server la mette anche
@@ -556,7 +577,8 @@ func _stato_persona(a: SimPersona) -> Array:
 	var vis := not a.via and not a.fuori_scena and (a.visibile or a.transito != null)
 	var ogg: Array = SimOggetti.di(motore, a) if vis else ["", 0]
 	return [a.idn, a.piano, a.x, a.y, fposmod(rad_to_deg(a.dir), 360.0), andatura, posa_di(a, andatura), vis, a.desc,
-		coll, prog, da, pa, motore.categoria(a), a.stack.map(func(b: SimLivello) -> String: return b.etichetta), ogg[0], ogg[1]]
+		coll, prog, da, pa, motore.categoria(a), a.stack.map(func(b: SimLivello) -> String: return b.etichetta), ogg[0], ogg[1],
+		a.trattenuto_fino > 0.0]
 
 
 ## La posa da mostrare (un nome di Personaggio.ANIMAZIONI) per l'animazione interna del motore e l'andatura.
@@ -649,6 +671,7 @@ func _applica_pubblicazione(pub: Array) -> void:
 		p["pila"] = s[14]
 		p["oggetto"] = s[15]
 		p["oggetto_stato"] = s[16]
+		p["trattenuto"] = s[17]
 	_scorte_viste = _scorte_da(pub[5])
 	for p in persone:
 		if not visti.has(p["id"]):
@@ -902,6 +925,45 @@ func annulla_ordine(id: int, etichetta: String = "") -> bool:
 	_sblocca()
 	_raccogli()
 	return ok
+
+
+## La persona da un id scritto come testo: l'id intero di Sim.persone ("12") o il codice ("A8"). Con _mx tenuto.
+func _p_testo(id_persona: String) -> SimPersona:
+	if motore == null:
+		return null
+	if id_persona.is_valid_int():
+		return motore.persona_id(int(id_persona))
+	return motore.persona_codice(id_persona)
+
+
+## Contratto in testa al file («TRATTENERE»): ferma la persona dov'è, girata verso `verso`, per `secondi`.
+func trattieni(id_persona: String, verso: Vector2, secondi: float) -> bool:
+	if motore == null or not _sono_server():
+		return false
+	_blocca()
+	var ok := motore.trattieni(_p_testo(id_persona), verso.x, verso.y, secondi)
+	_sblocca()
+	return ok
+
+
+## La sosta di trattieni finisce subito: la persona si rigira com'era e riprende da dove era.
+func rilascia(id_persona: String) -> void:
+	if motore == null:
+		return
+	_blocca()
+	motore.rilascia(_p_testo(id_persona))
+	_sblocca()
+
+
+## "" se la persona si può trattenere adesso, se no il motivo (vedi «TRATTENERE»).
+func impegno(id_persona: String) -> String:
+	if motore == null:
+		return "assente"
+	_blocca()
+	var a := _p_testo(id_persona)
+	var m := motore.impegno(a) if a else "assente"
+	_sblocca()
+	return m
 
 
 func linea_libera(piano: String, x1: float, y1: float, x2: float, y2: float) -> bool:

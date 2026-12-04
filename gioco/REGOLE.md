@@ -73,6 +73,30 @@ l'aveva visto e per 8 secondi non lo vede più) è **scappato → allarme**. Se 
 **Perquisizioni** (dalle 12:00, se in officina manca il piede di porco): gli agenti di ronda fermano e perquisiscono
 ogni giocatore che vedono entro 3 m. Gli oggetti rubati sequestrati sono persi per la giornata.
 
+## Parlare con le guardie
+
+`E` «Parla» davanti a un agente (entro 1,8 m): l'agente **si ferma**, si gira verso chi gli parla e dice una battuta
+(nel riquadro delle frasi, a chi parla e ai compagni entro 3 m). Le battute cambiano con l'agente, l'ora della
+giornata e quello che sta facendo; ogni tanto ne dice una **utile**: a che ora c'è il prossimo appuntamento
+dell'orario (pranzo, conta, ora d'aria…), dove si dovrebbe stare adesso, dov'è il posto di lavoro di chi gli parla.
+
+- Resta fermo **6 secondi**, o meno se ci si allontana più di **3 m** (o si cambia piano), poi riprende la sua giornata
+  da dove l'aveva lasciata: la stessa ronda, la stessa tappa; se nel frattempo è cambiato l'orario, il compito nuovo.
+- Un'altra battuta (anche di un compagno: l'agente si gira verso l'ultimo che gli ha parlato) lo tiene fermo ancora,
+  ma una chiacchierata dura **al massimo 10 secondi**. Poi riparte e per **60 secondi** non si ferma più con nessuno:
+  «Non ho tempo, circola.» Non si tiene una guardia ferma per sempre.
+- Mentre parla **continua a guardare**: è girato verso chi gli parla, e chi è fuori posto davanti a lui viene
+  richiamato come sempre.
+- Non si ferma mai durante un allarme, un inseguimento o una perquisizione, la conta, una scorta o una visita, il
+  controllo di un rumore, un ordine della via, né con chi è stato richiamato: risponde con una battuta secca e tira
+  dritto. Se mentre parla arriva qualcosa di più importante (un rumore, un richiamo, la conta) se ne va subito.
+- Il **personale** (tecnico, medico, capo d'arte) risponde ma non si ferma.
+- I dialoghi della via restano quelli: finché la lamentela sul frigorifero della sala ristoro non è nel taccuino, la
+  prima cosa che dice un agente è quella; con un ferito alle docce, «Parla» apre la scelta. Anche lì l'agente si ferma,
+  con gli stessi limiti.
+
+I numeri stanno in `src/gioco/regole.gd` (`CHIACCHIERA_*`), le battute in `dati/chiacchiere.json`.
+
 ## Oggetti
 
 - In **mano** un oggetto alla volta, visibile a tutti; in **tasca** fino a tre oggetti piccoli, che si trovano solo
@@ -175,7 +199,7 @@ persona che cade nel carrello senza lenzuola (15 m), il piede di porco sul chius
 ## Il buio
 
 Con il gruppo elettrogeno a secco (prima la **valvola del gasolio**, poi il **quadro di scambio**): luci e
-telecamere spente, porte elettriche aperte. Il tecnico scende di corsa dall'officina a riaccendere: se arriva al
+telecamere spente, porte elettriche aperte. Il tecnico scende subito dall'officina a riaccendere: se arriva al
 generatore, la luce torna e scatta l'allarme. Nell'ordine sbagliato il generatore parte e non succede niente.
 
 ## Indizi e taccuino
@@ -258,11 +282,23 @@ Come la tabella diventa gioco (`src/gioco/via1/`). Dove questo elenco aggiunge q
 - **La botola**: la prima leva stride e l'agente dell'isolamento viene a metà corridoio; se si fa leva di nuovo mentre
   è ancora in giro, viene fino in fondo; quando è tornato al suo posto la seconda leva la forza.
 - **Il buio**: rimettere il quadro sulla rete riporta la luce (senza allarme) e ferma il generatore partito per
-  l'ordine sbagliato: si può riprovare nell'ordine giusto. 18 secondi dopo il buio il tecnico corre giù
-  dall'officina per la scala S4 e arriva alla porta del generatore circa 33 s dopo il buio (quanto prima, quando
-  compariva dal nulla: 11 minuti di gioco); lo si può colpire (`E`, con il piede di porco in mano) solo quando
-  scende al generatore.
+  l'ordine sbagliato: si può riprovare nell'ordine giusto. Al buio il tecnico, in officina, si accorge che il
+  generatore non è partito (1 secondo) e scende subito a piedi, al suo passo (1,5 m/s, come quando va alle caldaie),
+  per la scala S4: alla porta del generatore arriva circa 20 s dopo il buio, senza altre attese (prima aspettava 18 s
+  e poi correva: circa 33 s). Lo si può colpire (`E`, con il piede di porco in mano) solo quando scende al
+  generatore. In 20 s A fa in tempo a riprendere la leva e mettersi accanto alla porta (4–5 s). C e D, che aprono il
+  chiusino in due e scendono la scala a pioli uno alla volta (circa 23 s in tutto), quando arriva il tecnico possono
+  essere ancora al chiusino o sulla scala: il chiusino è a circa 2,6 m dalla sua strada (dalla scala S4 alla porta
+  del locale) e al buio si vede a 2 m, così non li vede; basta che a quel punto siano fuori dal locale e lontani dalla
+  porta. Possono anche scendere prima del buio, appena arrivati in fondo al corridoio: il chiusino è alle spalle della
+  telecamera, che guarda verso nord.
 - **Carrelli**: chi spinge un carrello apre da sé le porte che potrebbe aprire a mano (la porta della lavanderia).
+- **I colleghi in lavanderia**: negli stessi turni di A e B (08:30–10:30, 11:30–12:00, 14:00–17:30) in lavanderia
+  lavorano due detenuti, Santoro e Vitale. Fanno il bucato: un sacco dal carrello sotto lo scivolo, la lavatrice,
+  l'essiccatoio, i tavoli di piegatura e stiro (ognuno al suo posto), la biancheria pulita sul carrello 1 (dal lato
+  nord). Come tutti i detenuti non contano per lo sguardo e non fermano nessuno; non si fermano sulla strada dei
+  carrelli 2 e 3, davanti alla bacheca o sulla scala S4, e al montacarichi non vanno. Non ricevono visite: l'agente
+  che va a prendere il detenuto per il colloquio scenderebbe in lavanderia.
 - **La portineria vuota** (passo 17). Nelle routine portineria e atrio sono un passaggio del personale: dalla scala S3
   e dall'atrio alla matricola e al corridoio dell'Ala D (la simulazione passava anche dalla grata dell'inferriata).
   Verso le 14:30 ci passava la ronda dell'Ala D che tornava dalla pausa, verso le 14:45 l'agente che scendeva dalla S3

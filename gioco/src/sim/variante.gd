@@ -22,10 +22,25 @@ extends RefCounted
 ##     del gioco: la prova di parità usa i dati veri).
 ##  6. A 2 s per minuto di gioco il portiere ci mette 17 minuti a tornare dalla sala ristoro: il sostituto (la
 ##     pattuglia delle Ali C e D) resta in portineria fino alle 14:20 invece che alle 14:00, così non resta vuota.
+##  7. In lavanderia, accanto ad A e B, lavorano due detenuti (COLLEGHI_LAVANDERIA: i compagni di cella dei due
+##     lavoranti tolti, che non avevano un lavoro). Fanno il bucato negli stessi turni dei giocatori (mattina,
+##     mattina2, pomeriggio): sacco dallo scivolo, lavatrice, essiccatoio, tavolo, carrello della biancheria pulita;
+##     con lo scivolo vuoto stirano le divise e controllano gli essiccatoi. Non svuotano il montacarichi (il turno
+##     «montacarichi» della mansione si toglie: li porterebbe nel locale del generatore, dove arriva la via 1) e non
+##     contano negli addetti del punto 2 (che restano 0: l'agente del sotterraneo non va al generatore). Non ricevono
+##     visite (motore.gd, assegna_visita: l'agente che va a prendere il detenuto scenderebbe in lavanderia). Il carrello
+##     della biancheria pulita si serve dal lato nord (LUOGHI, «lavanderia.pulito»): il punto originale, a ovest del
+##     carrello 1, sta sulla strada dei carrelli spinti verso la porta (passo 14). I due posti ai tavoli di piegatura e
+##     stiro, che erano lo stesso punto, si separano («lavanderia.piegatura»). Per lo sguardo i detenuti non
+##     contano (sguardo.gd) e i loro corpi non hanno collisioni: non cambiano chi vede che cosa né fermano nessuno.
 
 const LAVORI_GIOCATORI := [
 	{"lavoro": "lavanderia"}, {"lavoro": "lavanderia"}, {"lavoro": "officina"}, {"lavoro": "pulizie", "settore": "pulizia_bd"},
 ]
+
+## I due detenuti che lavorano in lavanderia con A e B (punto 7): Santoro (cella C18, con Riva) e Vitale (C19, con
+## Toscano). Nelle routine non hanno un lavoro: nelle ore di lavoro facevano tempo libero.
+const COLLEGHI_LAVANDERIA := ["D32", "D34"]
 
 ## Luoghi nuovi: id → [piano, punti [x, y, dir], nome]
 const LUOGHI := {
@@ -58,6 +73,15 @@ const LUOGHI := {
 	"generatore.fuori": ["s", [[9.4, 35.2, 180]], "porta del gruppo elettrogeno"],
 	"generatore.dentro": ["s", [[7.6, 35.2, 0]], "gruppo elettrogeno"],
 	"generatore.quadro": ["s", [[1.1, 35.9, 180]], "quadro di scambio"],
+	# (punto 7) Il carrello della biancheria pulita (dati/arredi.json, «lavanderia_carrello_1», 8,7–9,5 × 19,6–20,8)
+	# si serve dal lato nord, a 45 cm dal bordo come il punto originale (8,25; 20,2) lo era dal lato ovest: quello sta
+	# sulla strada dei carrelli 2 e 3 spinti verso la porta (x 7,8–8,0). Centro di una cella della griglia.
+	"lavanderia.pulito": ["s", [[9.125, 19.125, 90]], "carrello della biancheria pulita"],
+	# (punto 7) I due posti ai tavoli erano lo stesso punto (5,5; 16,6) girato a nord e a sud: i due colleghi ci
+	# stavano uno dentro l'altro. Fra il tavolo di piegatura (y 14,6–15,8) e quello da stiro (17,4–18,6), x 4–7:
+	# uno a 57 cm dal tavolo di piegatura e girato a nord, l'altro a 52 cm da quello da stiro e girato a sud, sfalsati
+	# di 75 cm (90 cm fra i due). Centri di celle della griglia.
+	"lavanderia.piegatura": ["s", [[5.125, 16.375, 270], [5.875, 16.875, 90]], "tavoli di piegatura e stiro"],
 }
 
 const CIVILI := [
@@ -140,6 +164,15 @@ static func applica(R0: Dictionary, piante: Dictionary) -> Dictionary:
 			# 6. il sostituto del portiere resta finché il portiere non è tornato (17 minuti di scale e corridoi)
 			if o.get("compito", {}).get("luogo", "") == "portineria.sedia" and o.get("a", "") == "14:00":
 				o["a"] = "14:20"
+	# --- 7. i due colleghi di A e B in lavanderia (dopo il conto degli addetti, che non li comprende)
+	var colleghi: Array[String] = []
+	for d in R["detenuti"]:
+		if d["id"] in COLLEGHI_LAVANDERIA and not d.get("lavoro"):
+			d["lavoro"] = "lavanderia"
+			colleghi.append(d["id"])
+	R["giocatori"]["colleghi_lavanderia"] = colleghi
+	var lav: Dictionary = R["mansioni"]["lavanderia"]
+	lav["turni"] = (lav["turni"] as Array).filter(func(t: Dictionary) -> bool: return t.get("ciclo", "") != "montacarichi")
 	# --- 3. luoghi e persone nuove
 	for id in LUOGHI:
 		var l: Array = LUOGHI[id]

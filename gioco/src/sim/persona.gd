@@ -58,6 +58,14 @@ var py_prima := 0.0
 var piano_prima := ""
 var pubblica: Dictionary = {}  # la voce in Sim.persone
 
+# sosta (Sim.trattieni, SimMotore.trattieni): la pila resta ferma dov'era finché la sosta non finisce
+var trattenuto_fino := 0.0     # t del motore fino a cui resta ferma (0 = nessuna sosta)
+var trattenuto_verso := 0.0    # dove guarda mentre è ferma (radianti)
+var trattenuto_rigira := false # la sosta è finita: si rigira com'era, poi riparte
+var trattenuto_dir := 0.0      # com'era prima della sosta: direzione, animazione, attività
+var trattenuto_anim := ""
+var trattenuto_desc := ""
+
 
 func top() -> SimLivello:
 	return stack[stack.size() - 1] if not stack.is_empty() else null

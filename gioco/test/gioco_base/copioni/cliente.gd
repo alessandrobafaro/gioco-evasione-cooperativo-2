@@ -140,5 +140,65 @@ func esegui(a: Object) -> void:
 	await a.barriera("portato", 2)
 	await a.aspetta(func() -> bool: return not g_b.bloccato and mv.movimento("B").is_empty(), 6.0, "liberato")
 	await a.barriera("posato_giu", 2)
+
+	# --- parlare con una guardia (Gioco.chiacchiere, decide il server): qui l'agente si ferma e si gira verso B -------
+	await a.barriera("chiacchiere", 2)
+	var dove_era: Vector2 = g_b.pianta()   # alla fine B ci torna (Carla lo cerca dove l'ha lasciato l'agente)
+	var trovato := {"id": -1}
+	await a.aspetta(func() -> bool:
+		for pe in Sim.persone:
+			if String(pe.get("nome", "")) == "Chiacchierone" and pe.get("visibile", false) and int(pe.get("andatura", 0)) > 0:
+				trovato["id"] = int(pe["id"])
+				return true
+		return false, 10.0, "vedo l'agente di ronda che cammina")
+	var ag := int(trovato["id"])
+	var mira := "chiacchiere:agenti@%d" % ag
+	var fermo := func() -> bool:
+		return int(Sim.persona_id(ag).get("andatura", 1)) == 0 and Sim.persona_id(ag).get("posa", "") == "parla"
+	# L'agente cammina (e i corpi si attraversano): B si mette 2,4 m più avanti sulla sua strada, aspetta che arrivi a
+	# tiro e gli parla subito. Qui l'agente si vede un po' in ritardo sul server: se il server lo trova già oltre B
+	# («Sei troppo lontano»), o se la ronda ha girato, B riprova.
+	var fermato := false
+	for prova in 5:
+		var pa: Dictionary = Sim.persona_id(ag)
+		var d := deg_to_rad(float(pa["dir"]))
+		var q := Vector2(float(pa["x"]), float(pa["y"])) + Vector2(cos(d), sin(d)) * 2.4
+		await a.metti("B", "pt", q.x, q.y, rad_to_deg(d) + 180.0)
+		var scade := Time.get_ticks_msec() + 3000
+		while a.a_tiro() != mira and Time.get_ticks_msec() < scade:
+			await a.process_frame
+		if a.a_tiro() != mira:
+			a.nota("prova %d: l'agente non arriva a tiro (%s)" % [prova + 1, a.a_tiro()])
+			continue
+		a.messaggi.clear()
+		await a.premi("interagisci")
+		scade = Time.get_ticks_msec() + 2000
+		while not fermo.call() and Time.get_ticks_msec() < scade:
+			await a.process_frame
+		if fermo.call():
+			fermato = true
+			break
+		a.nota("prova %d: non si è fermato (%s)" % [prova + 1, a.messaggi])
+	a.controlla(fermato, "E «Parla» su un agente di ronda: qui l'agente è fermo, in posa «parla»")
+	var scarto := func() -> float:
+		var pa: Dictionary = Sim.persona_id(ag)
+		var v := g_b.pianta() - Vector2(float(pa["x"]), float(pa["y"]))
+		return absf(wrapf(rad_to_deg(v.angle()) - float(pa["dir"]), -180.0, 180.0))
+	await a.aspetta(func() -> bool: return scarto.call() < 15.0, 3.0, "e girato verso B")
+	a.controlla(scarto.call() < 15.0, "girato verso B (scarto %.0f°)" % scarto.call())
+	await a.aspetta(func() -> bool:
+		for m in a.messaggi:
+			if m[2] == "frase" and m[3] == "Chiacchierone" and (m[1] == "" or m[1] == "B"):
+				return true
+		return false, 3.0, "la sua battuta arriva a B")
+	var fermo_qui := Vector2(float(Sim.persona_id(ag)["x"]), float(Sim.persona_id(ag)["y"]))
+	await a.pausa(1.5)
+	a.controlla(Vector2(float(Sim.persona_id(ag)["x"]), float(Sim.persona_id(ag)["y"])).distance_to(fermo_qui) < 0.02, "resta fermo mentre parla")
+	await a.barriera("chiacchierato", 2)
+	# B se ne va: l'agente riparte
+	await a.metti("B", "pt", 36.0, 6.0, 0.0)
+	await a.aspetta(func() -> bool: return int(Sim.persona_id(ag).get("andatura", 0)) > 0, 6.0, "B se ne va: qui l'agente riparte")
+	await a.metti("B", "pt", dove_era.x, dove_era.y, 90.0)
+	await a.barriera("ripartito", 2)
 	await a.barriera("visto", 3, 120.0)
 	await a.barriera("fine", 3)

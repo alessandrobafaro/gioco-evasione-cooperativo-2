@@ -42,6 +42,11 @@ var _tec_entrate: Array = []          # [tempo, stanza] a ogni cambio di stanza
 var _tec_campioni_officina := 0
 var _tec_al_passo := {}               # passo → stanza del tecnico ("piano:stanza") nell'istante in cui è stato fatto
 var _saracinesca_chiusa := 0          # quante volte A ha chiuso l'acqua
+var _t_buio := 0.0                    # quando (tempo della simulazione) è venuto il buio: il primo fotogramma che lo vede
+var _tec_partito := 0.0               # quando (tempo della simulazione) il tecnico si è mosso la prima volta al buio
+## La sua strada al buio, dalla partenza alla porta del generatore (_misura_corsa): metri e secondi sui piani, secondi
+## sulle scale, secondi da fermo fuori dalle scale (nessuna attesa nascosta: devono essere zero o quasi).
+var _tec_corsa := {"attiva": false, "metri": 0.0, "s_piano": 0.0, "s_scala": 0.0, "fermo": 0.0, "t": 0.0, "q": Vector2.ZERO, "piano": ""}
 const PANNELLO := [Vector2(25.4, 42.95), Vector2(24.3, 43.25)]   # dove sta C quando stacca la leva; il pannello
 
 
@@ -104,6 +109,12 @@ func _process(_dt: float) -> void:
 	if pe.is_empty():
 		return
 	var t: float = Sim.tempo()
+	if _t_buio <= 0.0 and Rete.leggi_stato("buio", false) == true:
+		_t_buio = t
+	if _tec_partito <= 0.0 and Rete.leggi_stato("buio", false) == true and int(pe.get("andatura", 0)) > 0:
+		_tec_partito = t
+		_tec_corsa.merge({"attiva": true, "t": t, "q": Vector2(float(pe["x"]), float(pe["y"])), "piano": pe["piano"]}, true)
+	_misura_corsa(pe, t)
 	if String(pe.get("collegamento", "")) != "":
 		_tec_scala = String(pe["collegamento"])
 		return
@@ -156,6 +167,38 @@ func _tec_esce(stanza: String, t0: float) -> float:
 		elif dentro:
 			return float(e[0])
 	return -1.0
+
+
+## Un campione della strada del tecnico al buio (vedi _tec_corsa).
+func _misura_corsa(pe: Dictionary, t: float) -> void:
+	var c := _tec_corsa
+	if not c["attiva"]:
+		return
+	var dt: float = t - float(c["t"])
+	if dt <= 0.0:
+		return
+	c["t"] = t
+	if String(pe.get("collegamento", "")) != "":
+		c["s_scala"] = float(c["s_scala"]) + dt
+		c["piano"] = ""
+		return
+	var q := Vector2(float(pe["x"]), float(pe["y"]))
+	if c["piano"] == pe["piano"]:
+		c["metri"] = float(c["metri"]) + q.distance_to(c["q"])
+		c["s_piano"] = float(c["s_piano"]) + dt
+		if int(pe.get("andatura", 0)) == 0:
+			c["fermo"] = float(c["fermo"]) + dt
+	c["q"] = q
+	c["piano"] = pe["piano"]
+
+
+## Dov'è il tecnico adesso, per le note: piano, stanza, punto, che cosa fa.
+func _dove_tecnico() -> String:
+	var pe: Dictionary = att.persona("T1")
+	if String(pe.get("collegamento", "")) != "":
+		return "sulla scala %s" % pe["collegamento"]
+	var q: Vector2 = att.dove("T1")
+	return "%s %s %.1f,%.1f «%s»" % [pe.get("piano", ""), String(Mondo.stanza(String(pe.get("piano", "pt")), q.x, q.y).get("id", "")), q.x, q.y, pe.get("attivita", "")]
 
 
 func _tecnico_al_posto() -> bool:
@@ -811,6 +854,24 @@ func _fase_fuga() -> void:
 		att.ok(await _usa("carrello:" + nascondigli[p], "Esci", 2.0), "%s esce dal carrello" % p)
 		att.ok(await _al_generatore(p, 6.0, 39.5 - ["C", "D"].find(p) * 1.0), "%s entra nel locale del generatore" % p)
 	att.ok(via.fatto(14), "passo 14: C e D in fondo al corridoio senza farsi vedere")
+	# 17 (prima parte) · C e D sollevano la botola (C tiene premuto, D accanto) e scendono nel pozzo PRIMA del buio. Qui
+	# si comanda un personaggio alla volta e A deve essere alla porta, comandato, quando arriva il tecnico: al buio lui
+	# parte subito e arriva in circa 20 s, meno di quanto ci mettono C e D comandati uno dopo l'altro (la nota del passo
+	# 16). In quattro, C e D possono scendere anche dopo il buio, mentre A aspetta (test/collaudo/prova_rete_intera.sh).
+	# Il chiusino è dietro la telecamera in fondo al corridoio, che guarda verso nord.
+	_passo(17, "CD")
+	var t_cd: float = Sim.tempo()
+	att.ok(await _al_chiusino("D", 11.2, 34.3), "D va accanto al chiusino")
+	att.ok(await _al_chiusino("C", 11.75, 34.1), "C va al chiusino")
+	att.ok(await _usa("via1:botola_forzata", "Solleva"), "C tiene premuto «Solleva il chiusino (in due)», D (libero) accanto fa da secondo")
+	att.ok(Gioco.porte.aperta("s:botola"), "la botola è aperta")
+	var t_cd_aperta: float = Sim.tempo()
+	for p in ["C", "D"]:
+		await _giu(p)
+	var cd: float = Sim.tempo() - t_cd
+	var cd_nota := "C e D, comandati uno alla volta, dal locale del generatore giù dal chiusino in %.1f s (al chiusino e sollevarlo %.1f s, scendere %.1f s)" \
+		% [cd, t_cd_aperta - t_cd, Sim.tempo() - t_cd_aperta]
+	_nota_passo(cd_nota)
 	# 15 · prima la valvola (B), poi il quadro (A)
 	_passo(15, "AB")
 	att.ok(await _al_generatore("B", 4.15, 41.6, 3.0, 41.6), "B va alla valvola del gasolio")
@@ -818,7 +879,8 @@ func _fase_fuga() -> void:
 	att.ok(await _al_generatore("A", 1.35, 35.9, 0.3, 35.9), "A va al quadro di scambio")
 	att.ok(await _usa("via1:quadro", "Sposta"), "A: E (tenuto) «Sposta il quadro sul generatore»")
 	att.ok(Rete.leggi_stato("buio", false) == true and via.fatto(15), "passo 15: buio")
-	var t_buio: float = Sim.tempo()
+	# dal fotogramma in cui è venuto il buio (non da adesso: l'azione tenuta finisce qualche decimo dopo)
+	var t_buio: float = _t_buio if _t_buio > 0.0 else Sim.tempo()
 	att.ok(_tecnico_al_posto(), "al buio il tecnico è al suo posto in officina (%s)" % att.persona("T1").get("attivita", ""))
 	await att.foto("buio")
 	# 16 (prima parte) · A riprende la leva e si mette accanto alla porta, dentro
@@ -828,28 +890,32 @@ func _fase_fuga() -> void:
 	att.ok(await _vai("A", "s", pl.x - 0.7, pl.y, pl.x, pl.y), "A va a riprendere la leva")
 	att.ok(await _usa("ogg:piede_di_porco", "Prendi"), "A riprende la leva")
 	att.ok(await _vai("A", "s", 7.2, 34.6, 9.0, 35.2), "A si mette accanto alla porta, dentro")
-	# 17 (prima parte) · C e D sollevano la botola (C tiene premuto, D accanto) e scendono nel pozzo
-	_passo(17, "CD")
-	att.ok(await _al_chiusino("D", 11.2, 34.3), "D va accanto al chiusino")
-	att.ok(await _al_chiusino("C", 11.75, 34.1), "C va al chiusino")
-	att.ok(await _usa("via1:botola_forzata", "Solleva"), "C tiene premuto «Solleva il chiusino (in due)», D (libero) accanto fa da secondo")
-	att.ok(Gioco.porte.aperta("s:botola"), "la botola è aperta")
-	for p in ["C", "D"]:
-		await _giu(p)
+	var a_pronto: float = Sim.tempo() - t_buio
+	_nota_passo("A con la leva accanto alla porta %.1f s dopo il buio (il tecnico: %s)" % [a_pronto, _dove_tecnico()])
 	# 16 · il tecnico scende: A lo colpisce sulla porta
 	await att.controlla("A")
 	await att.guarda("A", 9.0, 35.2)
-	att.ok(await _aspetta(func() -> bool: return String(via.stato("tecnico", "")) == "generatore", "14:45", 4.0), "il tecnico scende")
+	att.ok(String(via.stato("tecnico", "")) == "generatore", "il tecnico scende")
 	att.ok(await att.fino_alle("14:45", 1.0, func() -> bool:
 		return att.persona("T1").get("piano") == "s" and att.dove("T1").distance_to(att.g("A").pianta()) < 1.9), "il tecnico entra dalla porta")
 	var dal_buio: float = Sim.tempo() - t_buio
-	_nota_passo("dal buio al tecnico sulla porta del generatore: %.1f s veri" % dal_buio)
-	att.ok(dal_buio >= 25.0 and dal_buio <= 45.0, "dal buio al tecnico sulla porta: un tempo ragionevole (%.1f s veri)" % dal_buio)
+	_tec_corsa["attiva"] = false
+	var partito: float = _tec_partito - t_buio if _tec_partito > 0.0 else -1.0
+	var c := _tec_corsa
+	var v: float = float(c["metri"]) / maxf(0.001, float(c["s_piano"]))
+	_nota_passo("dal buio al tecnico sulla porta del generatore: %.1f s veri (partito %.1f s dopo il buio; %.1f m in piano in %.1f s, %.2f m/s; %.1f s sulle scale; fermo per strada %.1f s); margine: A pronto %.1f s prima"
+		% [dal_buio, partito, float(c["metri"]), float(c["s_piano"]), v, float(c["s_scala"]), float(c["fermo"]), dal_buio - a_pronto])
+	att.ok(partito >= 0.0 and partito <= via.SECONDI_REAZIONE_BUIO + 0.6, "al buio il tecnico parte subito (%.1f s dopo)" % partito)
+	att.ok(float(c["fermo"]) <= 0.5, "per strada non si ferma mai (%.1f s fermo)" % float(c["fermo"]))
+	att.ok(absf(v - via.VELOCITA_TECNICO) <= 0.15 * via.VELOCITA_TECNICO, "cammina al suo passo, %.2f m/s (VELOCITA_TECNICO %.1f)" % [v, via.VELOCITA_TECNICO])
+	att.ok(dal_buio <= partito + float(c["s_piano"]) + float(c["s_scala"]) + 1.0, "dal buio alla porta solo la reazione e la strada (%.1f s)" % dal_buio)
 	await att.guarda("A", att.dove("T1").x, att.dove("T1").y)
 	att.ok(await _usa("via1:colpisci@", "Colpisci", 1.0), "A: E «Colpisci con il piede di porco»")
 	att.ok(via.fatto(16) and Gioco.giornata.in_corso(), "passo 16: il tecnico è steso, nessun allarme")
+	_nota_passo("C e D sono scesi prima del buio in %.1f s: dopo il buio sarebbero arrivati giù %.1f s dopo il tecnico sulla porta (in fila, comandati uno alla volta)"
+		% [cd, cd - dal_buio])
 	# 17 · tutti in fondo al cunicolo
-	_passo(17, "ABCD")
+	_passo(17, "ABCD", cd_nota)
 	for p in ["C", "D"]:
 		await att.controlla(p)
 		att.ok(await _cammina(p, [[47.6 - ["C", "D", "B", "A"].find(p) * 0.8, 35.0]], true), "%s percorre il cunicolo" % p)

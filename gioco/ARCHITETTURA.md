@@ -194,7 +194,9 @@ aggiunto un modello: `godot --headless -s ../strumenti/arredi/misura-modelli.gd`
 
 Il motore delle routine in GDScript, identico al JS a parità di seme (`test/sim/prova_giornata.gd`). Sul server gira
 **in un thread a parte**; la variante del gioco (`variante.gd`) toglie i quattro detenuti dei giocatori, aggiunge
-tecnico (`T1`), medico (`M1`), capo d'arte (`K1`) e legge gli ostacoli in più da `dati/arredi.json`. I tre civili
+tecnico (`T1`), medico (`M1`), capo d'arte (`K1`), mette due detenuti a lavorare in lavanderia con A e B (Santoro
+`D32` e Vitale `D34`, nei turni di lavoro: solo il bucato, non il montacarichi) e legge gli ostacoli in più da
+`dati/arredi.json`. I tre civili
 hanno un orario (il tecnico in officina, al carrello degli attrezzi, dalle 06:55 alle 17:00): fuori orario sono fuori
 scena, arrivano a piedi dall'ingresso e la sera ci tornano; chi all'avvio è già nel suo orario parte dal suo posto,
 visibile (`motore.gd`, `crea_popolazione`). La regia della via 1 manda il tecnico giù per la scala S4 e lo fa
@@ -222,6 +224,26 @@ che ha in mano, oggetto_stato: 0–255 }` (gli ultimi due: «Gli oggetti in mano
 `percorso(...)`, `chiudi_passaggio(...)`, `chiudi_porta(id_porta, chiusa, profili)` (anche `["vista"]`),
 `stendi(id, secondi)`, `rialza(id)`, `imposta_orario` / `aggiungi_orario` / `ripristina_orario`, `scorta(nome)` /
 `imposta_scorta`, `aggiungi_ostacoli(piano, rettangoli)`.
+
+**Trattenere** (solo server; contratto completo in testa a `sim.gd`, «TRATTENERE»; chi lo usa lo cerca con
+`Sim.has_method("trattieni")`):
+
+```gdscript
+func trattieni(id_persona: String, verso: Vector2, secondi: float) -> bool
+func rilascia(id_persona: String) -> void
+func impegno(id_persona: String) -> String   # "" = si può trattenere; se no il motivo
+```
+
+`id_persona` è l'id di `Sim.persone` scritto come testo ("12") o il codice ("A8"). La persona si ferma dov'è, si gira
+(svelta, non di scatto) verso il punto di pianta `verso` dello stesso piano e resta ferma `secondi` (della
+simulazione: a velocità normale secondi veri) in posa `parla`; chi è seduto resta seduto. La sua pila di
+comportamenti resta congelata (`SimMotore._passo_trattenuto`: le attese non scorrono, il percorso a metà resta quello,
+nessun A* e nessun numero casuale in più), così alla fine si rigira e riprende da dove era, senza salti; se intanto
+è cambiato l'orario comincia il compito nuovo. Una nuova chiamata rinnova; `false` se adesso non si può (`impegno`:
+fuori scena, scale, a terra, inseguimento, perquisizione, conta, scorta, visita, rumore, ordine della regia). La sosta
+finisce da sola se in cima alla pila arriva qualcosa di più importante. Nessun limite anti-trucco qui: lo mette chi
+chiama (le chiacchiere, sotto). In `Sim.persone` (solo server) `trattenuto` è vero durante la sosta. Senza nessuno
+trattenuto il motore è identico al JS (`prova_giornata`); la prova è `test/sim/prova_trattieni.gd`.
 
 `Popolazione` (su ogni computer) tiene un `Personaggio` per ogni persona visibile e lo muove fra un'istantanea e l'altra.
 La simulazione dà solo il punto a terra: Popolazione alza chi è seduto fino al sedile vero e chi è sdraiato fino al
@@ -322,6 +344,7 @@ all'autoload `Gioco` (`src/gioco/gioco.gd`), che è il perno: segnali comuni (`g
 | `movimenti` | `movimenti.gd` | scale a pioli, spostamenti guidati, agganci (portato, nel carrello), carrelli spinti | `mov/*` |
 | `via1` | `via1/via1.gd` | la via di fuga 1: i passi, i copioni dei PNG, gli indizi | `via1/*` |
 | `scena` | `scena.gd`, `dati/scena.json` (e il blocco `scena` dei tipi in `dati/oggetti.json`) | le cose di tutti i giorni (sedersi, stendersi, lavandini, tv, distributori, scaffali, l'oggetto in mano), le infrazioni leggere e il rimprovero (vedi sotto) | `scena/tv`, `scena/posa/<A-D>` |
+| `chiacchiere` | `chiacchiere.gd`, `dati/chiacchiere.json` | «Parla» con agenti e personale: l'agente si ferma (`Sim.trattieni`), si gira e dice una battuta; limiti anti-trucco in `Regole.CHIACCHIERA_*` | — (solo server) |
 | interfaccia | `src/ui/hud.tscn`, `schermate.tscn`, `mappa.tscn`, `taccuino.tscn` | orologio e personaggi, inventario, azioni a tiro, minimappa, indicatore dello sguardo, schermate di fine giornata, mappa (`M`), taccuino (`J`) | — |
 
 Una chiave che manca dallo stato vale il suo valore della mattina (`giorno` assente = 1, `allarme` assente = "").
@@ -409,6 +432,14 @@ Regole in `REGOLE.md` («Le cose di tutti i giorni», «Il rimprovero»); l'inte
   --etichetta <nome>` (chiamate di disegno, primitive, oggetti e ms per fotogramma da 28 punti di vista, fra cui le
   file di celle della sala comune e del ballatoio e sette corridoi su cui danno le inferriate; tabella in
   `foto/viste_<nome>.txt`).
+- Parlare con le guardie: `test/sim/prova_trattieni.gd` (le soste del motore, senza partita) e
+  `test/via1/prova_chiacchiere.tscn` (la partita vera: ronda fermata e ripresa, limite, in due, occupato, personale;
+  con `foto.sh` le foto `foto/chiacchiere_*.png`, con il riquadro della frase); in rete, `test/gioco_base/prova_rete.sh`
+  (Bruno, client, parla a un agente di ronda: lo vede fermo, in posa «parla», girato verso di lui).
+- I colleghi di A e B in lavanderia: `test/sim/prova_variante.gd` (la giornata: dove stanno nei turni, che cosa
+  fanno) e `test/via1/prova_lavanderia.tscn` (la partita vera: gli oggetti in mano passo per passo, quanto si
+  fermano vicino ai posti di A e B, le azioni di A con loro accanto, il carrello spinto fino al corridoio; le foto
+  `foto/lavanderia_*.png` con `foto.sh … -- --solo-foto`, che fa ripartire la simulazione a metà turno).
 - Gli oggetti in mano agli NPC: `test/oggetti_in_mano/prova_oggetti.gd`, `bash test/oggetti_in_mano/prova_oggetti_rete.sh`,
   le foto `foto_vetrina.tscn`, `foto_oggetti.tscn` e `foto_addosso.gd` (vedi la sezione).
 - Le cose di tutti i giorni e il rimprovero: `test/scena/prova_scena.tscn` (undici parti, `-- --solo 3,4` per farne
@@ -794,8 +825,8 @@ altro modello), un allestimento e la riga del passo; `test/oggetti_in_mano/prova
 | portiere | pranza al tavolo (ristoro) | — | `coperto_ristoro` (piatto, posate, bicchiere) | appoggio |
 
 A mani vuote: «aspetta il furgone», «aspetta i clienti dietro la grata», «controlla gli essiccatoi». Nella partita la
-lavanderia la fanno i giocatori (la variante del gioco non ci manda NPC): le sue regole servono alla simulazione
-fedele.
+lavanderia la fanno A e B con due colleghi NPC (`variante.gd`, punto 7): le righe del bucato le usano loro; quelle del
+montacarichi servono solo alla simulazione fedele (nella partita il turno del montacarichi si toglie).
 
 ### Prestazioni
 
