@@ -14,7 +14,8 @@ extends Node3D
 ##   braccio passa per una porta (l'architrave è alto come quello vero, Mondo.SCALA_ALTEZZE): scende quanto basta per
 ##   passarci sotto invece di farsi spingere addosso al personaggio (_sopra_architravi);
 ## - la spalla (la telecamera sta un po' a destra) si stringe contro un muro;
-## - quando è addosso al personaggio lo sfuma, e sfuma anche gli arredi che stanno fra lei e il personaggio;
+## - quando è addosso al personaggio lo sfuma, e sfuma anche gli arredi che stanno fra lei e il personaggio; in
+##   compatibility (niente trasparenza per istanza) il personaggio sparisce, già a un passo dalla testa (NASCONDI_SOTTO);
 ## - le sonde vedono anche quello che pende dai soffitti (condotti, ventole, controsoffitti, plafoniere, bocchette …:
 ##   Mondo.STRATO_TELECAMERA, scatole che nient'altro vede): sotto un condotto la telecamera scende come sotto un
 ##   solaio basso, e niente del soffitto resta fra lei e il personaggio. Una plafoniera attaccata al soffitto (pende
@@ -41,6 +42,11 @@ const SENSIBILITA := 0.0025            # rad per pixel di mouse (per la sensibil
 const SENSIBILITA_LEVETTA := 2.6       # rad/s con la levetta destra del gamepad tutta piegata
 const SFUMA_DA := 0.85 * STATURA      # m fra telecamera e corpo: da qui il personaggio comincia a sfumare
 const SFUMA_A := 0.4 * STATURA         # m: qui è quasi invisibile
+## In compatibility la figura non sfuma (niente trasparenza per istanza: Giocatore._applica_sfumatura) e la testa
+## grande delle figurine, con la telecamera a un passo, copre mezza scena (in cella, contro un muro): la figura sparisce
+## quando la telecamera è più vicina di tanto agli occhi, e torna oltre RIAPPARE_OLTRE (così al limite non lampeggia).
+const NASCONDI_SOTTO := 1.2 * STATURA
+const RIAPPARE_OLTRE := 1.4 * STATURA
 const PIEDI_CORPO := 0.3 * STATURA     # l'asse del corpo per la sfumatura: da qui sopra i piedi…
 const SOPRA_OCCHI := 0.15 * STATURA    # …fino a tanto sopra gli occhi
 const PETTO := 1.5 * STATURA           # all'altezza delle spalle: due giocatori si vedono? (passaggio morbido)
@@ -78,6 +84,7 @@ var _vel_dist := 0.0
 var _sopra := -1.0                     # spazio libero sopra il braccio (smussato)
 var _vani: Array = []                  # le porte: [centro a terra, asse del muro, mezza luce, quota dell'architrave]
 var _perno_prima := Vector3.ZERO
+var _nascosta := false                 # compatibility: la figura è nascosta perché la telecamera le sta addosso
 
 
 ## La telecamera che segue `g`, se c'è (null altrimenti).
@@ -311,8 +318,13 @@ func aggiorna(dt: float) -> void:
 	# sfuma il personaggio quando la telecamera gli è addosso
 	var d := _distanza_dal_corpo(global_position, g)
 	var sf := clampf((SFUMA_DA - d) / (SFUMA_DA - SFUMA_A), 0.0, 1.0)
-	# poco sfumato non serve (e un corpo appena trasparente mostra i contorni di quello che ha dietro)
-	g.imposta_sfumatura(0.0 if sf < 0.25 else sf * 0.92)
+	if Stile.compatibility():
+		var dt_occhi := global_position.distance_to(testa)
+		_nascosta = dt_occhi < (RIAPPARE_OLTRE if _nascosta else NASCONDI_SOTTO) or sf >= 0.65
+		g.imposta_sfumatura(1.0 if _nascosta else 0.0)
+	else:
+		# poco sfumato non serve (e un corpo appena trasparente mostra i contorni di quello che ha dietro)
+		g.imposta_sfumatura(0.0 if sf < 0.25 else sf * 0.92)
 	# arredi fra telecamera e personaggio
 	_conta_ostacoli -= dt
 	if _conta_ostacoli <= 0.0:

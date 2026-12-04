@@ -550,7 +550,9 @@ Le persone ne hanno a loro volta (l'aspetto `SCALA_PERSONE`, il corpo di gioco `
 - **Telecamera** (`TelecameraGiocatore`): distanze (iniziale, minima, massima, passo della rotella), spalla e
   sfumatura del corpo per la statura di gioco; il perno guarda gli occhi della figura (`altezza_sguardo()`), così la
   figurina è inquadrata come prima a qualunque statura. Le sonde e la distanza dai soffitti sono misure dell'edificio e
-  restano quelle.
+  restano quelle. Con il renderer Compatibility (niente trasparenza per istanza) la propria figura sparisce del tutto
+  quando la telecamera, spinta dai muri negli spazi stretti come la cella, arriva a meno di `NASCONDI_SOTTO` (1,2 ×
+  STATURA) dagli occhi, e ricompare oltre `RIAPPARE_OLTRE` (1,4 × STATURA): l'isteresi evita che lampeggi.
 - **Interazioni**: le mani del giocatore (`altezza_mani()`) e il petto di giocatori e persone (`Giocatore.PETTO`). La
   distanza delle interazioni (`Regole.DISTANZA_INTERAZIONE`) non cambia. «Buttati nello scivolo» (`via1:scivolo`) ha
   priorità −0,5 invece di −1: lo sportello dello scivolo, che ha il punto a terra, gli passava avanti (una cosa posata
