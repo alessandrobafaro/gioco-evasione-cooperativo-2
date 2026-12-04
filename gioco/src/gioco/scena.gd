@@ -477,6 +477,7 @@ func _prepara_voci() -> void:
 	var sedili := []
 	for a: Node3D in ar.con_etichetta("sedia"):
 		var piccoli := []
+		var piani := []
 		var corpo: Node = a.get_node_or_null("Collisione")
 		if corpo and corpo.get_child_count() > 1:
 			for cs in corpo.get_children():
@@ -484,6 +485,8 @@ func _prepara_voci() -> void:
 					var s: Vector3 = ((cs as CollisionShape3D).shape as BoxShape3D).size
 					if s.x < 0.5 and s.z < 0.5:
 						piccoli.append(cs)
+					else:
+						piani.append(cs)
 		if piccoli.is_empty():
 			var rot: float = a.global_rotation.y
 			var t := _tavolo_vicino(a.global_position, tavoli, a)
@@ -493,7 +496,7 @@ func _prepara_voci() -> void:
 		else:
 			for i in piccoli.size():
 				var p: Vector3 = (piccoli[i] as Node3D).global_position
-				sedili.append(_sedile(a, Vector3(p.x, a.global_position.y, p.z), _verso(p, a.global_position), "%s:%d" % [a.name, i]))
+				sedili.append(_sedile(a, Vector3(p.x, a.global_position.y, p.z), _verso_piano(p, piani, a.global_position), "%s:%d" % [a.name, i]))
 	_voci["sedili"] = sedili
 	# il letto di sotto di ogni cella
 	var letti := []
@@ -562,6 +565,23 @@ func _tavolo_vicino(p: Vector3, tavoli: Array[Node3D], escludi: Node3D) -> Node3
 static func _verso(da: Vector3, a: Vector3) -> float:
 	var v := a - da
 	return atan2(-v.x, -v.z)
+
+
+## La rotation.y di chi siede sullo sgabello in `p` di un tavolo con gli sgabelli attaccati: dritto verso il bordo più
+## vicino del piano (`piani`: le scatole di collisione del tavolo), non verso il suo centro (dagli sgabelli in fondo a
+## un tavolo lungo si guarderebbe di sbieco, e il vassoio finirebbe sull'angolo). Senza piani, verso `centro`.
+static func _verso_piano(p: Vector3, piani: Array, centro: Vector3) -> float:
+	var meglio := centro
+	var d_min := INF
+	for cs: CollisionShape3D in piani:
+		var mezzo: Vector3 = (cs.shape as BoxShape3D).size / 2.0
+		var loc := cs.global_transform.affine_inverse() * p
+		var vicino := cs.global_transform * Vector3(clampf(loc.x, -mezzo.x, mezzo.x), loc.y, clampf(loc.z, -mezzo.z, mezzo.z))
+		var d := Vector2(vicino.x - p.x, vicino.z - p.z).length()
+		if d > 0.01 and d < d_min:
+			d_min = d
+			meglio = vicino
+	return _verso(p, meglio)
 
 
 ## Il punto davanti a un arredo (il suo davanti è −Z), a `alza` metri veri (× K) da terra.

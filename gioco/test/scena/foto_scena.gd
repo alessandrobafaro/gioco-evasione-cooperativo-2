@@ -257,6 +257,15 @@ func _pose() -> void:
 	await _attendi(0.8)
 	var lato_t := fuori.cross(Vector3.UP).normalized()
 	await _foto("seduto_mensa", ps + fuori * 1.6 + lato_t * 1.4 + Vector3.UP * 1.6, ps + Vector3.UP * 0.7, 65.0)
+	# di fianco (gambe sotto il tavolo, sgabello) e da davanti, oltre il tavolo (il vassoio davanti a lui)
+	var av_g := -g.figura().global_basis.z.slide(Vector3.UP).normalized()
+	var lato_g := av_g.cross(Vector3.UP).normalized()
+	await _foto("seduto_mensa_fianco", ps + lato_g * 1.7 + av_g * 0.2 + Vector3.UP * 0.8, ps + av_g * 0.25 + Vector3.UP * 0.45, 60.0)
+	await _foto("seduto_mensa_davanti", ps + av_g * 2.2 + Vector3.UP * 1.5, ps + av_g * 0.3 + Vector3.UP * 0.6, 60.0)
+	# mangia: il vassoio resta sul tavolo
+	SC._usa("A")
+	await _attendi(1.0)
+	await _foto("mangia_mensa", ps + fuori * 1.6 + lato_t * 1.4 + Vector3.UP * 1.6, ps + Vector3.UP * 0.7, 65.0)
 	SC._alzati("A")
 	await _attendi(0.3)
 	O.togli(O.in_mano("A"))
@@ -264,6 +273,13 @@ func _pose() -> void:
 	SC._stendi("A", SC._vicina("letti", SC._mani("A")))
 	await _attendi(0.8)
 	await _foto("sdraiato", Mondo.a_mondo("pt", 26.3, 3.2, 1.7), g.global_position + Vector3.UP * 0.2, 70.0)
+	var av_l := -g.figura().global_basis.z.slide(Vector3.UP).normalized()
+	var lato_l := av_l.cross(Vector3.UP).normalized()
+	var su_letto := g.figura().global_position
+	var occhio_l := su_letto + lato_l * 1.3 + Vector3.UP * 0.35
+	if not _libera(su_letto + Vector3.UP * 0.3, occhio_l):
+		occhio_l = su_letto - lato_l * 1.3 + Vector3.UP * 0.35
+	await _foto("sdraiato_fianco", occhio_l, su_letto + Vector3.UP * 0.25, 70.0)
 	SC._alzati("A")
 	await _attendi(0.3)
 

@@ -580,6 +580,18 @@ func _vassoio() -> void:
 	var g := Gioco.giocatore("A")
 	ok(Vector2(g.global_position.x - p.x, g.global_position.z - p.z).length() < 0.05 and g.bloccato, "sullo sgabello, fermo")
 	ok(absf(wrapf(g.rotation.y - float(sgabello["rot"]), -PI, PI)) < 0.05, "girato verso il tavolo")
+	# dritto verso il bordo del tavolo (non di sbieco verso il centro), con il vassoio sul tavolo davanti a sé
+	var av_g := Vector3(-sin(g.rotation.y), 0.0, -cos(g.rotation.y))
+	var asse_t := tavolo.global_basis.z.slide(Vector3.UP).normalized()
+	ok(absf(av_g.dot(asse_t)) > 0.99, "di fronte al bordo del tavolo (%.2f)" % absf(av_g.dot(asse_t)))
+	var vo: Node = O.get("_vista")
+	ok(await finche(func() -> bool: return vo.allestimento_in_mano("A") == "mangia_colazione", 1.0), "il vassoio sul tavolo (%s)" % vo.allestimento_in_mano("A"))
+	var pezzi: Array = vo.pezzi_in_mano("A")
+	if ok(pezzi.size() == 1, "un pezzo: il vassoio"):
+		var vp: Vector3 = (pezzi[0] as Node3D).global_position - g.global_position
+		var piano_t := tavolo.global_position.y + 0.76 * Mondo.SCALA_ALTEZZE
+		ok(absf((pezzi[0] as Node3D).global_position.y - piano_t) < 0.06 and vp.slide(Vector3.UP).dot(av_g) > 0.3,
+			"il vassoio è sul piano, davanti (quota %.2f, il piano a %.2f; %.2f m avanti)" % [(pezzi[0] as Node3D).global_position.y, piano_t, vp.slide(Vector3.UP).dot(av_g)])
 	ok(await finche(func() -> bool: return a_tiro() == "scena:se:A", 1.0), "a tiro: %s" % a_tiro())
 	ok(azioni_a_tiro() == ["E:Fai colazione", "F:Alzati"], "azioni: %s" % [azioni_a_tiro()])
 	await premi("interagisci")
