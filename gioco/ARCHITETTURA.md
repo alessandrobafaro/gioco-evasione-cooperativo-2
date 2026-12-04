@@ -313,7 +313,7 @@ func in_mano(nodo);  func oggetto_in_mano();  func figura() -> Personaggio;  fun
 ```
 
 Autoload `Stile`: `applica(radice)`, `modello(nome)`, `materiale(colore, luce, opacita)`, `materiale_palette(nome)`,
-`ambiente()`, `sole()`, `lampada(portata, energia)`, `imposta_buio(si)`,
+`ambiente()` (porta con sé l'occlusione ambientale a schermo intero), `sole()`, `lampada(portata, energia)`, `imposta_buio(si)`,
 `buio()`, `PALETTA`. Chiunque aggiunga un modello al mondo chiama `Stile.applica` (o usa `Stile.modello`).
 
 ### `rete` — autoload `Rete`, `scene/principale.tscn`, `src/rete/`, `src/ui/menu/`
@@ -628,7 +628,8 @@ res://test/personaggi/foto_fila.gd`.
 - **Occlusione**: muri e solai sono occlusori (`Piano_*/Occlusori`), con `rendering/occlusion_culling` acceso nel
   progetto; si spegne dalle opzioni.
 - **Opzioni** (`Stile.opzioni()`, `src/stile/opzioni.gd`, salvate in `user://opzioni.cfg`, applicate all'avvio):
-  qualità Alta/Media/Bassa, scala 3D, occlusione, schermo intero, sincronia verticale, sensibilità del mouse,
+  qualità Alta/Media/Bassa, scala 3D, occlusione ambientale sì/no (`occlusione_ambientale`, predefinita sì; quanto
+  fine lo decide la qualità: 16 campioni per pixel in Alta, 10 in Media, spenta in Bassa), occlusione, schermo intero, sincronia verticale, sensibilità del mouse,
   minimappa sì/no (`minimappa`, predefinita sì), contatore dei fotogrammi (F2, azione `contatore_fps`). Il pannello
   è `src/ui/menu/pannello_opzioni.gd`, nei due menu.
   Il gioco usa il renderer **Compatibility** (OpenGL; `rendering/renderer/rendering_method` in `project.godot`): è

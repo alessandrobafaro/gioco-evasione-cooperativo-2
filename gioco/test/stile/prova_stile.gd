@@ -104,6 +104,15 @@ func _esegui() -> void:
 	add_child(sole)
 	var env := we.environment
 	_verifica(we.get_node_or_null("Contorni") == null, "l'ambiente non disegna contorni neri")
+	var quadro := we.get_node_or_null("OcclusioneAmbientale") as MeshInstance3D
+	_verifica(quadro != null and quadro.visible and quadro.material_override is ShaderMaterial,
+			"l'ambiente porta con sé l'occlusione ambientale")
+	Stile.imposta_occlusione_ambientale(0)
+	_verifica(quadro != null and not quadro.visible and Stile.livello_occlusione_ambientale() == 0, "l'occlusione ambientale si spegne")
+	Stile.imposta_occlusione_ambientale(1)
+	_verifica(quadro != null and quadro.visible and int((quadro.material_override as ShaderMaterial).get_shader_parameter("campioni")) == Stile.CAMPIONI_OCCLUSIONE[1],
+			"leggera: si riaccende con meno campioni (%d)" % Stile.CAMPIONI_OCCLUSIONE[1])
+	Stile.imposta_occlusione_ambientale(2)
 	_verifica(is_equal_approx(env.ambient_light_energy, Stile.AMBIENTE_GIORNO) and env.tonemap_mode == Environment.TONE_MAPPER_LINEAR,
 			"luce ambiente %.2f, tono lineare" % env.ambient_light_energy)
 	Stile.imposta_buio(true)

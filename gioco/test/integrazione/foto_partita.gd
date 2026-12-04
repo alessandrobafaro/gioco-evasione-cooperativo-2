@@ -1,6 +1,8 @@
 extends Node
 ## Fotografie della partita intera (edificio + arredi + popolazione + giocatori), per guardare l'insieme.
-## Uso: strumenti/foto.sh res://test/integrazione/foto_partita.tscn [-- --ora 12:20]
+## Uso: strumenti/foto.sh res://test/integrazione/foto_partita.tscn [-- --ora 12:20] [--vista mensa] [--buio]
+##      [--ao raggio=0.4,intensita=0.8,diagnosi=true]   prova altri valori dell'occlusione ambientale
+##      [--prefisso ao_]                                 le foto si chiamano partita_<prefisso><vista>.png
 
 const VISTE := [
 	# nome, piano, occhio x, y, altezza, guarda x, y, altezza
@@ -44,12 +46,20 @@ func _ready() -> void:
 	print("ora di gioco %s, persone %d, %d fotogrammi in 6 s" % [Sim.ora(), Sim.persone.size(), fotogrammi])
 	if a.has("--buio"):
 		partita.imposta_buio(true)
+	var prefisso := ""
+	if a.has("--prefisso") and a.find("--prefisso") + 1 < a.size():
+		prefisso = a[a.find("--prefisso") + 1]
+	if a.has("--ao") and a.find("--ao") + 1 < a.size():
+		var quadro: MeshInstance3D = partita.find_child("OcclusioneAmbientale", true, false)
+		for coppia in a[a.find("--ao") + 1].split(","):
+			var kv := coppia.split("=")
+			(quadro.material_override as ShaderMaterial).set_shader_parameter(kv[0], str_to_var(kv[1]))
 	var solo := ""
 	if a.has("--vista") and a.find("--vista") + 1 < a.size():
 		solo = a[a.find("--vista") + 1]
 	# prima una foto dalla telecamera vera del giocatore, poi la si ferma per usare quella della prova
 	await RenderingServer.frame_post_draw
-	get_viewport().get_texture().get_image().save_png("res://foto/partita_vista_giocatore.png")
+	get_viewport().get_texture().get_image().save_png("res://foto/partita_%svista_giocatore.png" % prefisso)
 	var rig: Node = get_tree().get_first_node_in_group("telecamera_giocatore")
 	if rig:
 		rig.set_process(false)
@@ -63,5 +73,5 @@ func _ready() -> void:
 		for k in 4:
 			await get_tree().process_frame
 		await RenderingServer.frame_post_draw
-		get_viewport().get_texture().get_image().save_png("res://foto/partita_%s.png" % v[0])
+		get_viewport().get_texture().get_image().save_png("res://foto/partita_%s%s.png" % [prefisso, v[0]])
 	get_tree().quit()
