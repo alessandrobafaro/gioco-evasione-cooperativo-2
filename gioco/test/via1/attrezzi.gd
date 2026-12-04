@@ -209,13 +209,14 @@ func azioni_a_tiro() -> Array:
 
 
 ## Aspetta che `id` sia a tiro (l'id esatto, o che cominci con `id` se finisce con «@»), poi preme il tasto dell'azione
-## che si chiama `testo` (o che lo contiene), tenendolo quanto serve. false se non c'è.
-func usa(id: String, testo: String = "", secondi: float = 2.0) -> bool:
+## che si chiama `testo` (o che lo contiene), tenendolo quanto serve. false se non c'è (segna = false: senza contarlo
+## come errore, per chi poi riprova).
+func usa(id: String, testo: String = "", secondi: float = 2.0, segna: bool = true) -> bool:
 	var trovato := await finche(func() -> bool:
 		var t := a_tiro()
 		return t == id or (id.ends_with("@") and t.begins_with(id)), secondi)
 	if not trovato:
-		return ok(false, "a tiro c'è «%s» e non «%s» (azioni: %s)" % [a_tiro(), id, azioni_a_tiro()])
+		return ok(false, "a tiro c'è «%s» e non «%s» (azioni: %s)" % [a_tiro(), id, azioni_a_tiro()]) if segna else false
 	await reale(0.15)
 	var az := {}
 	for a in Gioco.interazioni.a_tiro().get("azioni", []):
@@ -223,7 +224,7 @@ func usa(id: String, testo: String = "", secondi: float = 2.0) -> bool:
 			az = a
 			break
 	if az.is_empty():
-		return ok(false, "su «%s» non c'è l'azione «%s» (%s)" % [a_tiro(), testo, azioni_a_tiro()])
+		return ok(false, "su «%s» non c'è l'azione «%s» (%s)" % [a_tiro(), testo, azioni_a_tiro()]) if segna else false
 	if not az["attiva"]:
 		return ok(false, "l'azione «%s» non si può fare: %s" % [az["testo"], az["no"]])
 	var tasto := "interagisci" if az["tasto"] == "E" else "azione_alternativa"
@@ -443,7 +444,11 @@ func parla_con_un_agente(p: String, zona: Rect2, escludi: Array = ["A1", "A2", "
 			await metti(p, "pt", q.x, q.y, rad_to_deg(d) + 180.0)
 			if await finche(func() -> bool: return a_tiro().begins_with("via1:agenti@"), 1.0):
 				nota("%s parla con %s (%s)" % [p, scelto.get("nome", ""), scelto.get("codice", "")])
-				return await usa("via1:agenti@", "Parla", 1.0)
+				if await usa("via1:agenti@", "Parla", 1.0, false):
+					return true
+				# l'agente è ripartito proprio mentre gli si parlava: come farebbe un giocatore, se ne cerca un altro
+				nota("%s: %s è ripartito prima di sentirlo, riprovo" % [p, scelto.get("codice", "")])
+				break
 		await reale(1.0)
 	return ok(false, "%s non trova un agente fermo con cui parlare" % p)
 

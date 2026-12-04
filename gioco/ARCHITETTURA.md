@@ -194,7 +194,11 @@ aggiunto un modello: `godot --headless -s ../strumenti/arredi/misura-modelli.gd`
 
 Il motore delle routine in GDScript, identico al JS a parità di seme (`test/sim/prova_giornata.gd`). Sul server gira
 **in un thread a parte**; la variante del gioco (`variante.gd`) toglie i quattro detenuti dei giocatori, aggiunge
-tecnico (`T1`), medico (`M1`), capo d'arte (`K1`) e legge gli ostacoli in più da `dati/arredi.json`.
+tecnico (`T1`), medico (`M1`), capo d'arte (`K1`) e legge gli ostacoli in più da `dati/arredi.json`. I tre civili
+hanno un orario (il tecnico in officina, al carrello degli attrezzi, dalle 06:55 alle 17:00): fuori orario sono fuori
+scena, arrivano a piedi dall'ingresso e la sera ci tornano; chi all'avvio è già nel suo orario parte dal suo posto,
+visibile (`motore.gd`, `crea_popolazione`). La regia della via 1 manda il tecnico giù per la scala S4 e lo fa
+tornare a piedi in officina (`via1.gd`, «L'acqua e il tecnico»).
 
 ```gdscript
 signal registro(minuto, testo, tipo);  signal aggiornato;  signal anagrafe_cambiata

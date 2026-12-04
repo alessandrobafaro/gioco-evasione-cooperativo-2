@@ -54,7 +54,7 @@ func _giorno_nuovo() -> void:
 	att.ok(chiavi.is_empty(), "nessuna chiave via1/… nello stato (%s)" % [chiavi])
 	att.ok(not bool(Rete.leggi_stato("buio", false)) and not Gioco.porte.aperta("s:7") and not Gioco.porte.sbloccata("s:botola"),
 		"luce accesa, porta del generatore chiusa, botola bloccata")
-	att.ok(not bool(att.persona("T1").get("visibile", true)), "il tecnico è fuori scena")
+	att.ok(not bool(att.persona("T1").get("visibile", true)), "il tecnico non è ancora arrivato (il suo orario comincia alle 06:55)")
 	for p in Gioco.PERSONAGGI:
 		if not Gioco.movimenti.movimento(p).is_empty() or att.g(p).piano() != "pt":
 			att.ok(false, "%s non è libero in sala comune" % p)

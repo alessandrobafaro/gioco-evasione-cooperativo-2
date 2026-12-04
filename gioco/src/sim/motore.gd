@@ -205,11 +205,16 @@ func crea_popolazione() -> void:
 		var a := nuova_persona({"tipo": "agente", "profilo": "agente", "codice": g["id"], "nome": g["nome"], "dati": g})
 		a.ruolo = g["ruolo"]
 		_colloca(a, posizione_compito(g["base"]))
+	# I civili partono dal compito dell'ora d'inizio: fuori scena solo se a quell'ora sono «fuori» (prima si
+	# guardava la base, e chi partiva già nel suo orario girava invisibile fino alla sera).
+	fascia_corrente()
 	for g in R.get("civili", []):
 		var a := nuova_persona({"tipo": "civile", "profilo": g.get("profilo", "agente"), "codice": g["id"], "nome": g["nome"], "dati": g})
 		a.ruolo = g.get("ruolo", "")
-		_colloca(a, posizione_compito(g["base"]))
-		if g["base"].get("tipo") == "fuori":
+		var c := compito_agente(a)
+		var pos := posizione_compito(c)
+		_colloca(a, pos if not pos.is_empty() else posizione_compito(g["base"]))
+		if c.get("tipo") == "fuori":
 			a.visibile = false
 			a.fuori_scena = true
 
@@ -252,6 +257,9 @@ func posizione_compito(c: Dictionary) -> Dictionary:
 			return {"piano": tp[0], "x": tp[1], "y": tp[2]}
 		"fuori":
 			return {"piano": c["piano"], "x": c["x"], "y": c["y"]}
+		"giro":
+			var g := punto(c["passi"][0]["luogo"], 0)
+			return {"piano": g["piano"], "x": g["x"], "y": g["y"], "dir": rad(g["dir"] if g["dir"] != null else 0.0)}
 	return {}
 
 
@@ -1354,6 +1362,12 @@ func annulla(a: SimPersona, etichetta: String) -> bool:
 ## Chiude o riapre un tratto di griglia; chi stava camminando attraverso quel tratto ricalcola il percorso.
 func chiudi_passaggio(piano: String, x: float, y: float, w: float, h: float, chiuso: bool, profili: Array) -> void:
 	G.chiudi(piano, x, y, w, h, chiuso, profili)
+	# Le strade cambiano solo con le griglie del cammino, non con quella della vista (lo sguardo la tiene allineata
+	# alle porte che si aprono e si chiudono). Prima chi aveva quella porta lungo la strada, anche già passata,
+	# ricalcolava la strada dal centro della sua cella, con un passetto in una direzione qualunque: il tecnico,
+	# entrato in officina, per un attimo si girava verso il pannello degli attrezzi.
+	if profili.all(func(pr) -> bool: return pr == "vista"):
+		return
 	for a in agenti:
 		if a.route == null:
 			continue

@@ -128,9 +128,11 @@ func esegui(attore: Object) -> void:
 	await a.aspetta(func() -> bool: return Gioco.porte.aperta("s:botola"), 120.0, "Bruno e Carla sollevano il chiusino, in due")
 	_veloce(3.0)
 	await a.aspetta(func() -> bool: return String(via.stato("tecnico", "")) == "generatore", 120.0, "il tecnico scende")
+	# dall'officina, per la scala di servizio S4: sbuca sul pianerottolo accanto alla porta del generatore
 	await a.aspetta(func() -> bool:
 		var t: Dictionary = Sim.persona_id(Sim.persona_da_codice("T1"))
-		return t.get("piano") == "s" and float(t.get("y", 0.0)) > 28.0, 200.0, "il tecnico è in fondo al corridoio")
+		return String(t.get("collegamento", "")) == "S4" or (t.get("piano") == "s"
+			and Vector2(float(t.get("x", 0.0)), float(t.get("y", 0.0))).distance_to(Vector2(10.7, 38.0)) < 3.0), 200.0, "il tecnico scende dalla scala S4")
 	_veloce(1.0)
 	await a.aspetta(func() -> bool:
 		var t: Dictionary = Sim.persona_id(Sim.persona_da_codice("T1"))

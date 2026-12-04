@@ -12,12 +12,14 @@ extends Node
 ##   3  leva (o fermaporta) giù dallo scivolo sul morbido; senza lenzuola sotto: rumore, l'agente dell'isolamento corre
 ##      al carrello e si porta via quello che trova
 ##   4  la leva nascosta in un essiccatoio
-##   5  saracinesca dell'acqua chiusa (interagibile «via1:saracinesca»): dopo un minuto le caldaie vanno in blocco e
-##      scende il tecnico, che apre la centrale termica (la tiene aperta), posa la borsa e va a vedere
+##   5  saracinesca dell'acqua chiusa (interagibile «via1:saracinesca»): dopo SECONDI_BLOCCO_CALDAIE le caldaie vanno
+##      in blocco e il tecnico scende a piedi dall'officina (scala S4), apre la centrale termica (la tiene aperta), posa
+##      la borsa, guarda le caldaie e va ai contatori: ci resta più di un minuto (riapre, spurga, aspetta la pressione,
+##      annota), rivolto al pannello; poi riaccende le caldaie una alla volta
 ##   6  le chiavi prese dalla borsa (oggetti); il tecnico che vede qualcuno in centrale (vietata) → allarme (sguardo)
 ##   7  porta del generatore aperta con le chiavi e tenuta con il fermaporta (porte)
-##   8  il tecnico riprende la borsa con le chiavi dentro e se ne va; senza le chiavi → allarme. Richiudere l'acqua
-##      mentre lui è in centrale lo rimanda ai contatori (è il momento di rimettere le chiavi)
+##   8  il tecnico riprende la borsa con le chiavi dentro e torna in officina; senza le chiavi → allarme. Richiudere
+##      l'acqua mentre lui è in centrale lo rimanda ai contatori (per chi ha perso tempo)
 ##   9  pugno alle docce (interagibile «via1:pugno:<P>»), lo si dice a un agente (scelta «Parla»), l'agente porta il
 ##      ferito in infermeria sul lettino. Il colpo visto → allarme; chi sta accanto al ferito prima che lo si dica → allarme
 ##  10  il medico va a prendere il ghiaccio; il ferito si alza, prende il lassativo e torna a stendersi; il medico lo
@@ -29,8 +31,8 @@ extends Node
 ##  14  C e D giù dallo scivolo (interagibile «via1:scivolo»: finiscono nascosti nel carrello d'arrivo) e nei
 ##      carrelli fino in fondo al corridoio (pianerottolo della S4 o locale del generatore)
 ##  15  valvola del gasolio chiusa, poi quadro sul generatore: buio. Al contrario il generatore parte e niente buio
-##  16  il tecnico scende al generatore; colpito con la leva («via1:colpisci») resta steso; se arriva al quadro
-##      riaccende e dà l'allarme
+##  16  SECONDI_TECNICO_BUIO dopo il buio il tecnico corre giù dall'officina al generatore; colpito con la leva
+##      («via1:colpisci») resta steso; se arriva al quadro riaccende e dà l'allarme
 ##  17  la botola della portineria si alza (dal cunicolo) senza agenti in portineria; se no → allarme
 ##  18  fuori dal portone (Giornata: vittoria con tutti e quattro sulla strada)
 ## Orari: 12:00 controllo attrezzi (perquisizioni se manca la leva) · 13:00 il portiere va a pranzo (prende il tofu) ·
@@ -54,8 +56,9 @@ extends Node
 ##   static chiudi_passaggi_portineria(sim, chiusi)
 ##
 ## STATO ("via1/…"; una chiave che manca vale il valore della mattina)
-##   passi [n] · acqua true (saracinesca chiusa) · tecnico fase ("" fuori scena, "scende", "caldaie", "contatori",
-##   "borsa", "via", "generatore", "steso") · borsa true (posata in centrale) · valvola true (chiusa) · scambio true
+##   passi [n] · acqua true (saracinesca chiusa) · tecnico fase ("" al suo lavoro in officina, o fuori orario;
+##   "scende", "caldaie", "contatori" (dalla centrale finché non ha finito lì), "borsa", "via" (torna in officina),
+##   "generatore", "steso") · borsa true (posata in centrale) · valvola true (chiusa) · scambio true
 ##   (quadro sul generatore) · generatore true (acceso: ordine sbagliato) · botola "smossa"|"forzata" ·
 ##   ferito personaggio · ferito_fase "steso"|"detto"|"portato"|"lettino"|"dimesso"|"cacciato" · dose tipo del pranzo ·
 ##   pranzo "preso" · effetto "portiere"|"altro" · tracce true · portiere "bagno" · controllo true (leva mancante) ·
@@ -85,9 +88,23 @@ const BOTOLA := Vector2(11.75, 35.0)
 const META_CORRIDOIO := Vector2(11.9, 19.4)
 const FONDO_CORRIDOIO := Vector2(11.9, 32.4)
 const FRIGO := Vector2(53.1, 25.05)
-const MINUTI_BLOCCO_CALDAIE := 1.0     # dalla saracinesca chiusa alla chiamata del tecnico
-const MINUTI_TECNICO_BUIO := 1.0       # dal buio alla discesa del tecnico
 const POSE_STESE := ["a_terra", "sdraiato"]
+
+# --- Il tecnico (passi 5–8 e 16): durate in SECONDI VERI (un minuto di gioco ne dura Regole.SECONDI_PER_MINUTO).
+# Il tecnico lavora in officina (variante.gd, «officina.tecnico») e scende a piedi dalla scala S4. Misure (REGOLE.md,
+# «L'acqua» e «Il buio»; test/collaudo/prova_a_piedi.gd le stampa): dalla saracinesca chiusa al tecnico in centrale
+# circa 42 s; ai contatori resta circa 88 s per visita, rivolto al pannello; dal buio alla porta del generatore circa 33 s.
+const SECONDI_BLOCCO_CALDAIE := 3.0    # dalla saracinesca chiusa alle caldaie in blocco: il tecnico parte dall'officina
+const VELOCITA_TECNICO := 1.5          # m/s: scende alle caldaie di buon passo (il passo è 1,3, la corsa 2,1)
+const SECONDI_CALDAIE_GUARDA := 6.0    # in centrale guarda le caldaie ferme, poi va ai contatori
+const SECONDI_RIAPRE := 6.0            # ai contatori: riapre la saracinesca,
+const SECONDI_SPURGO := 14.0           #   spurga l'aria dal tubo dell'acqua,
+const SECONDI_PRESSIONE := 42.0        #   aspetta che torni la pressione guardando il manometro,
+const SECONDI_LETTURA := 20.0          #   annota la lettura dei contatori (in tutto 82 s, più qualche passo)
+const SECONDI_CALDAIA := 12.0          # riaccende una caldaia (sono due, una alla volta)
+const SECONDI_BORSA := 1.5             # riprende la borsa
+const SECONDI_TECNICO_BUIO := 18.0     # dal buio alla discesa del tecnico (poi corre: circa 16 s fino alla porta)
+const SECONDI_QUADRO := 3.0            # al quadro di scambio, prima di riaccendere
 
 var _azioni: RefCounted
 var _vista: Node
@@ -283,6 +300,11 @@ func _in_ordine(id: int, etichetta: String) -> bool:
 ## Fra `minuti` minuti di gioco (si annulla con il giorno nuovo).
 func _dopo(minuti: float, cosa: Callable) -> void:
 	_attese.append({"m": Sim.minuto() + minuti, "fai": cosa})
+
+
+## Fra `secondi` secondi veri (a velocità normale): le durate del tecnico.
+func _dopo_secondi(secondi: float, cosa: Callable) -> void:
+	_dopo(secondi / maxf(0.001, Sim.secondi_per_minuto), cosa)
 
 
 func _segna(p: String, motivo: String, gravita: String, secondi: float) -> void:
@@ -515,37 +537,63 @@ func saracinesca(chi: String) -> void:
 	_msg(T.M_ACQUA_CHIUSA, chi)
 	var f := String(stato("tecnico", ""))
 	if f == "" or f == "via":
-		_dopo(MINUTI_BLOCCO_CALDAIE, _caldaie_in_blocco)
+		_dopo_secondi(SECONDI_BLOCCO_CALDAIE, _caldaie_in_blocco)
 	elif f in ["caldaie", "borsa"]:
 		_tecnico_decidi()          # le caldaie si bloccano di nuovo mentre è lì: torna ai contatori
+	# "scende" e "contatori": l'acqua chiusa la trova quando guarda le caldaie o quando ha finito ai contatori
 
 
+## Le caldaie in blocco chiamano il tecnico: parte a piedi da dov'è (il suo posto in officina; fuori orario l'ingresso)
+## e scende dalla S4 alla centrale termica, la apre, posa la borsa e guarda le caldaie.
 func _caldaie_in_blocco() -> void:
 	var f := String(stato("tecnico", ""))
 	if not acqua_chiusa() or not (f == "" or f == "via"):
 		return
 	_passo(5, T.M_TECNICO_CHIAMATO)
 	_metti("tecnico", "scende")
-	_ordina(_id("T1"), [{"vai": "centrale.ingresso", "desc": "scende alla centrale termica"}, {"segnale": "porta_centrale"},
+	_ordina(_id("T1"), [{"vai": "centrale.ingresso", "velocita": VELOCITA_TECNICO, "desc": "scende alla centrale termica: le caldaie sono in blocco"},
+		{"segnale": "porta_centrale"},
 		{"vai": "centrale.borsa", "desc": "posa la borsa"}, {"tieni": ""}, {"segnale": "borsa_posata"},
-		{"vai": "centrale.caldaie", "desc": "controlla le caldaie"}, {"posa": "lavora_in_piedi", "secondi": 5},
+		{"vai": "centrale.caldaie", "desc": "controlla le caldaie in blocco"}, {"posa": "lavora_in_piedi", "secondi": SECONDI_CALDAIE_GUARDA},
 		{"segnale": "caldaie_viste"}], ET_TECNICO)
 
 
-## In centrale il tecnico guarda le caldaie: senza acqua va ai contatori a riaprirla, poi torna a riaccenderle;
-## con l'acqua riprende la borsa e se ne va.
+## In centrale il tecnico guarda le caldaie: senza acqua va ai contatori (ci resta a lungo, rivolto al pannello),
+## poi torna a riaccenderle; con l'acqua riprende la borsa e torna in officina.
 func _tecnico_decidi() -> void:
 	var t := _id("T1")
 	if acqua_chiusa():
 		_metti("tecnico", "contatori")
-		_ordina(t, [{"vai": "contatori.saracinesca", "desc": "va a riaprire l'acqua"}, {"posa": "lavora_in_piedi", "secondi": 4},
-			{"segnale": "riapre"}, {"vai": "centrale.caldaie", "desc": "riaccende le caldaie"}, {"posa": "lavora_in_piedi", "secondi": 10},
-			{"segnale": "caldaie_fatte"}], ET_TECNICO)
+		_ordina(t, [{"vai": "contatori.saracinesca", "desc": "va ai contatori a riaprire l'acqua"},
+			{"desc": "riapre la saracinesca dell'acqua", "posa": "lavora_in_piedi", "secondi": SECONDI_RIAPRE}, {"segnale": "riapre"},
+			{"vai": "contatori.acqua", "desc": "spurga l'aria dal tubo dell'acqua"}, {"posa": "lavora_in_piedi", "secondi": SECONDI_SPURGO},
+			{"desc": "aspetta che torni la pressione, con gli occhi sul manometro", "posa": "fermo", "secondi": SECONDI_PRESSIONE},
+			{"vai": "contatori.luce", "desc": "annota la lettura dei contatori"}, {"posa": "lavora_in_piedi", "secondi": SECONDI_LETTURA},
+			{"segnale": "contatori_fatti"}], ET_TECNICO)
 	else:
 		_metti("tecnico", "borsa")
-		_ordina(t, [{"vai": "centrale.borsa", "desc": "riprende la borsa"}, {"posa": "lavora_in_piedi", "secondi": 1.5},
-			{"segnale": "riprende_borsa"}, {"tieni": "borsa"}, {"vai": "centrale.ingresso", "desc": "se ne va"},
-			{"segnale": "esce"}], ET_TECNICO)
+		_ordina(t, [{"vai": "centrale.borsa", "desc": "riprende la borsa"}, {"posa": "lavora_in_piedi", "secondi": SECONDI_BORSA},
+			{"segnale": "riprende_borsa"}, {"tieni": "borsa"}, {"vai": "centrale.ingresso", "desc": "esce dalla centrale termica"},
+			{"segnale": "esce"}] + _ritorno_in_officina(), ET_TECNICO)
+
+
+## Finito ai contatori: se l'acqua è ancora (o di nuovo) chiusa ricomincia da capo; se no torna in centrale e riaccende
+## le caldaie, una alla volta (da est a ovest: la borsa e la porta gli restano alle spalle).
+func _tecnico_contatori_fatti() -> void:
+	if acqua_chiusa():
+		_tecnico_decidi()
+		return
+	_metti("tecnico", "caldaie")
+	_ordina(_id("T1"), [{"vai": "centrale.caldaia_2", "desc": "riaccende le caldaie, una alla volta"},
+		{"desc": "riaccende la caldaia 2", "posa": "lavora_in_piedi", "secondi": SECONDI_CALDAIA},
+		{"vai": "centrale.caldaia_1", "desc": "riaccende la caldaia 1"}, {"posa": "lavora_in_piedi", "secondi": SECONDI_CALDAIA},
+		{"segnale": "caldaie_fatte"}], ET_TECNICO)
+
+
+## L'ultimo tratto di ogni chiamata: a piedi fino al suo posto in officina (lì il suo giro riprende la sosta che aveva
+## lasciato; fuori orario, dall'officina la sua routine lo porta all'ingresso).
+func _ritorno_in_officina() -> Array:
+	return [{"vai": "officina.tecnico", "desc": "torna in officina"}, {"segnale": "in_officina"}]
 
 
 func _riprende_borsa() -> void:
@@ -559,12 +607,13 @@ func _riprende_borsa() -> void:
 		_passo(8, T.M_TECNICO_VIA)
 
 
-## Il tecnico che se ne va torna disponibile quando è di nuovo fuori scena.
+## Il tecnico che se ne va ("via") torna disponibile quando è di nuovo in officina (segnale "in_officina") o, se
+## l'ordine è stato interrotto, appena non ha più ordini della via.
 func _controlla_tecnico() -> void:
 	if String(stato("tecnico", "")) != "via":
 		return
 	var t := _id("T1")
-	if t >= 0 and not bool(Sim.persona_id(t).get("visibile", false)):
+	if t >= 0 and not _in_ordine(t, ET_TECNICO):
 		_metti("tecnico", null)
 
 
@@ -761,7 +810,7 @@ func leggi(chi: String, id_testo: String) -> void:
 	Gioco.interazioni.mostra_testo(chi, String(t["titolo"]), String(t["testo"]), "via1:" + id_testo)
 
 
-const INDIZI_DEI_TESTI := {"via1:FOGLIO_GUASTI": ["foglio_guasti", "tecnico_contatori"],
+const INDIZI_DEI_TESTI := {"via1:FOGLIO_GUASTI": ["foglio_guasti", "tecnico_officina", "tecnico_contatori"],
 	"via1:TARGA_GENERATORE": ["targa_generatore"], "via1:CARTELLO_LAVORANTI": ["cartello_lavoranti"],
 	"via1:CARTELLO_PAUSA": ["portiere_vegano"], "via1:REGOLAMENTO": ["lassativo_infermeria"],
 	"via1:SCRITTA_BOTOLA": ["botola_cunicolo"]}
@@ -961,17 +1010,18 @@ func quadro(chi: String) -> void:
 func _fai_buio() -> void:
 	Rete.imposta_stato("buio", true)
 	_passo(15, T.M_BUIO)
-	_dopo(MINUTI_TECNICO_BUIO, _tecnico_al_generatore)
+	_dopo_secondi(SECONDI_TECNICO_BUIO, _tecnico_al_generatore)
 
 
+## Al buio il tecnico corre giù dall'officina (scala S4: la porta del generatore è in fondo alle scale).
 func _tecnico_al_generatore() -> void:
 	if not buio() or String(stato("tecnico", "")) == "steso":
 		return
 	_metti("tecnico", "generatore")
 	_msg(T.M_TECNICO_SCENDE)
-	_ordina(_id("T1"), [{"vai": "generatore.fuori", "velocita": "corsa", "desc": "scende a controllare il generatore"},
+	_ordina(_id("T1"), [{"vai": "generatore.fuori", "velocita": "corsa", "desc": "scende di corsa a controllare il generatore"},
 		{"vai": "generatore.dentro"}, {"vai": "generatore.quadro", "desc": "controlla il quadro di scambio"},
-		{"posa": "lavora_in_piedi", "secondi": 3}, {"segnale": "riaccende"}], ET_TECNICO)
+		{"posa": "lavora_in_piedi", "secondi": SECONDI_QUADRO}, {"segnale": "riaccende"}] + _ritorno_in_officina(), ET_TECNICO)
 
 
 func colpisci_tecnico(chi: String) -> void:
@@ -1030,11 +1080,15 @@ func _su_segnale(id: int, etichetta: String, nome: String) -> void:
 					_tecnico_decidi()
 				"riapre":
 					_metti("acqua", null)
-					_metti("tecnico", "caldaie")
+				"contatori_fatti":
+					_tecnico_contatori_fatti()
 				"riprende_borsa":
 					_riprende_borsa()
 				"esce":
 					Gioco.porte.tieni_aperta("s:0", false)
+				"in_officina":
+					if String(stato("tecnico", "")) == "via":
+						_metti("tecnico", null)
 				"riaccende":
 					if String(stato("tecnico", "")) == "generatore":
 						# trova la valvola chiusa o il quadro sul generatore: riaccende e dà l'allarme; se qualcuno ha già

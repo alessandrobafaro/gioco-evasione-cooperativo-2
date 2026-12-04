@@ -84,7 +84,8 @@ extends Node
 ##                                                   (costa un A*: decine di millisecondi; non chiamarlo a ogni fotogramma)
 ##   chiudi_passaggio(piano, x, y, w, h, chiuso, profili = ["agente", "detenuto", "visitatore"])
 ##       chiude o riapre un rettangolo della griglia (si allarga di 14 cm come i muri); chi ci stava passando
-##       ricalcola la strada. Aggiungendo "vista" ai profili il passaggio ferma anche lo sguardo.
+##       ricalcola la strada. Aggiungendo "vista" ai profili il passaggio ferma anche lo sguardo (con la sola
+##       "vista" nessuno ricalcola la strada).
 ##   chiudi_porta(id_porta, chiusa, profili = [...])  lo stesso, con l'id delle porte di Edificio ("pt:91")
 ##   stendi(id, secondi = 0)   a terra, fuori gioco (0 = finché non si chiama rialza); non sente e non reagisce
 ##   rialza(id)

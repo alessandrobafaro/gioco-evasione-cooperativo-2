@@ -44,7 +44,7 @@ func esegui(attore: Object) -> void:
 	await a.aspetta(func() -> bool: return "chiavi_tecnico" in o.contenuto("borsa_tecnico"), 60.0, "Bruno rimette le chiavi nella borsa")
 	veloce(4.0)
 	await a.aspetta(func() -> bool: return via.fatto(8), 120.0, "passo 8: il tecnico se ne va con la borsa")
-	await a.aspetta(func() -> bool: return String(via.stato("tecnico", "")) == "", 120.0, "ed è di nuovo fuori scena")
+	await a.aspetta(func() -> bool: return String(via.stato("tecnico", "")) == "" and _tecnico_in_officina(), 120.0, "ed è tornato a piedi in officina")
 	veloce(1.0)
 
 	# --- il buio: A chiude la valvola e sposta il quadro; Bruno aspetta il tecnico con la leva ---------------------
@@ -60,7 +60,7 @@ func esegui(attore: Object) -> void:
 	await a.barriera("al_varco", 2, 60.0)
 	veloce(3.0)
 	await a.aspetta(func() -> bool: return String(via.stato("tecnico", "")) == "generatore", 120.0, "il tecnico scende al generatore")
-	await a.aspetta(_tecnico_in_fondo, 120.0, "il tecnico è in fondo al corridoio")
+	await a.aspetta(_tecnico_dalla_s4, 120.0, "il tecnico scende dall'officina per la scala S4")
 	veloce(1.0)
 	await a.aspetta(func() -> bool: return String(via.stato("tecnico", "")) == "steso" or not Gioco.giornata.in_corso(), 60.0, "Bruno stende il tecnico")
 	a.controlla(via.fatto(16) and Gioco.giornata.in_corso(), "passo 16, nessun allarme (%s)" % Gioco.giornata.esito())
@@ -81,9 +81,17 @@ func veloce(k: float) -> void:
 	Engine.max_physics_steps_per_frame = int(8 * k)
 
 
-func _tecnico_in_fondo() -> bool:
+## Il tecnico arriva dall'officina (piano terra) per la scala di servizio S4, che sbuca accanto alla porta del generatore.
+func _tecnico_dalla_s4() -> bool:
 	var pe: Dictionary = Sim.persona_id(Sim.persona_da_codice("T1"))
-	return pe.get("piano") == "s" and float(pe.get("y", 0.0)) > 28.0
+	return String(pe.get("collegamento", "")) == "S4" or (pe.get("piano") == "s"
+		and Vector2(float(pe.get("x", 0.0)), float(pe.get("y", 0.0))).distance_to(Vector2(10.7, 38.0)) < 3.0)
+
+
+## Il suo posto in officina, al carrello degli attrezzi (variante.gd, luogo "officina.tecnico").
+func _tecnico_in_officina() -> bool:
+	var pe: Dictionary = Sim.persona_id(Sim.persona_da_codice("T1"))
+	return pe.get("visibile", false) and pe.get("piano") == "pt" and String(Mondo.stanza("pt", float(pe["x"]), float(pe["y"])).get("id", "")) == "officina"
 
 
 func _tecnico_in(stanza: String) -> bool:

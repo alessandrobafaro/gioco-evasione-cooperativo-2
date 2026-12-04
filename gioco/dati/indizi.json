@@ -71,6 +71,13 @@
 			"significato": "Richiudere l’acqua mentre il tecnico è in centrale lo rimanda ai contatori, e la borsa resta lì: è il momento di rimetterci le chiavi."
 		},
 		{
+			"id": "tecnico_officina",
+			"aggiunto": "dal gioco (non è in gen4.js): una riga in più sul foglio dei guasti",
+			"dove": "Lavanderia, bacheca",
+			"testo": "Sul foglio dei guasti: il tecnico, il signor Rota, sta in officina e scende dalla scala di servizio. «Ai contatori ci perdo quasi mezz’ora: riaprire, spurgare l’aria, aspettare la pressione, segnare la lettura. E intanto la borsa è giù in centrale.»",
+			"significato": "Il tecnico arriva dall’officina per la scala S4 e ai contatori resta a lungo, voltato verso il pannello: c’è il tempo di prendere le chiavi, aprire la porta del generatore e rimetterle nella borsa."
+		},
+		{
 			"id": "portiere_bagno",
 			"aggiunto": "dal gioco (non è in gen4.js): il portiere, sesta frase",
 			"dove": "Inferriata della portineria",
