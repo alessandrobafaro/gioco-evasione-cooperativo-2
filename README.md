@@ -128,7 +128,7 @@ leggano da lontano.
 
 | Cartella | Che cosa c'è |
 |---|---|
-| `anteprime/` | Le immagini degli oggetti. `tavola-A.png` … `tavola-M.png` mostrano una categoria per volta; `insieme.png` mette porta, letto, telecamera e chiave accanto a una sagoma alta 1,75 m. |
+| `anteprime/` | Le immagini degli oggetti. `tavola-A.png` … `tavola-M.png` mostrano una categoria per volta; `insieme.png` mette porta, letto, telecamera e chiave accanto a una sagoma alta 1,75 m e a tutti i personaggi M1–M5, con le braccia giù. |
 | `modelli/` | Per ogni voce il `.blend` da aprire in Blender e il `.glb` (glTF 2.0) da importare nel motore di gioco. In `personaggi/` un `.fbx` per ogni personaggio, da dare all'auto-rig di Mixamo. |
 | `blender/` | Gli script che costruiscono gli oggetti, uno per voce; `comune.py` con la palette e gli attrezzi; `personaggi.py` con il corpo dei personaggi; `STILE.md` con le regole da seguire per farne di nuovi. |
 
