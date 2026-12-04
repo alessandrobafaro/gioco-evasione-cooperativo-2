@@ -261,7 +261,7 @@ func _pose() -> void:
 	# di fianco (gambe sotto il tavolo, sgabello) e da davanti, oltre il tavolo (il vassoio davanti a lui)
 	var av_g := -g.figura().global_basis.z.slide(Vector3.UP).normalized()
 	var lato_g := av_g.cross(Vector3.UP).normalized()
-	await _foto("seduto_mensa_fianco", ps + lato_g * 1.7 + av_g * 0.2 + Vector3.UP * 0.8, ps + av_g * 0.25 + Vector3.UP * 0.45, 60.0)
+	await _foto("seduto_mensa_fianco", ps + lato_g * 2.3 + av_g * 0.2 + Vector3.UP * 1.0, ps + av_g * 0.25 + Vector3.UP * 0.6, 60.0)
 	await _foto("seduto_mensa_davanti", ps + av_g * 2.2 + Vector3.UP * 1.5, ps + av_g * 0.3 + Vector3.UP * 0.6, 60.0)
 	# mangia: il vassoio resta sul tavolo
 	SC._usa("A")

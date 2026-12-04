@@ -40,7 +40,8 @@ func _ready() -> void:
 
 func _process(dt: float) -> void:
 	_attesa -= dt
-	if _attesa <= 0.0:
+	# subito anche quando arriva un fumetto nuovo, che se no aspetterebbe il prossimo controllo per farsi vedere
+	if _attesa <= 0.0 or get_tree().get_node_count_in_group(GRUPPO) != _vista.size():
 		_attesa = 0.2
 		_controlla()
 	queue_redraw()
@@ -56,6 +57,7 @@ func _controlla() -> void:
 	for n in get_tree().get_nodes_in_group(GRUPPO):
 		var corpo := n.get_parent() as Node3D
 		if corpo == null:
+			_vista[n] = [false, false]
 			continue
 		var disegnato := false
 		for gi in corpo.find_children("*", "GeometryInstance3D", true, false):
