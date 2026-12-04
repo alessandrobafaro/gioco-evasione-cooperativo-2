@@ -126,7 +126,7 @@ persona che cade nel carrello senza lenzuola (15 m), il piede di porco sul chius
 ## Il buio
 
 Con il gruppo elettrogeno a secco (prima la **valvola del gasolio**, poi il **quadro di scambio**): luci e
-telecamere spente, porte elettriche aperte. Il tecnico scende di corsa dall'officina a riaccendere: se arriva al
+telecamere spente, porte elettriche aperte. Il tecnico scende subito dall'officina a riaccendere: se arriva al
 generatore, la luce torna e scatta l'allarme. Nell'ordine sbagliato il generatore parte e non succede niente.
 
 ## Indizi e taccuino
@@ -209,10 +209,15 @@ Come la tabella diventa gioco (`src/gioco/via1/`). Dove questo elenco aggiunge q
 - **La botola**: la prima leva stride e l'agente dell'isolamento viene a metà corridoio; se si fa leva di nuovo mentre
   è ancora in giro, viene fino in fondo; quando è tornato al suo posto la seconda leva la forza.
 - **Il buio**: rimettere il quadro sulla rete riporta la luce (senza allarme) e ferma il generatore partito per
-  l'ordine sbagliato: si può riprovare nell'ordine giusto. 18 secondi dopo il buio il tecnico corre giù
-  dall'officina per la scala S4 e arriva alla porta del generatore circa 33 s dopo il buio (quanto prima, quando
-  compariva dal nulla: 11 minuti di gioco); lo si può colpire (`E`, con il piede di porco in mano) solo quando
-  scende al generatore.
+  l'ordine sbagliato: si può riprovare nell'ordine giusto. Al buio il tecnico, in officina, si accorge che il
+  generatore non è partito (1 secondo) e scende subito a piedi, al suo passo (1,5 m/s, come quando va alle caldaie),
+  per la scala S4: alla porta del generatore arriva circa 20 s dopo il buio, senza altre attese (prima aspettava 18 s
+  e poi correva: circa 33 s). Lo si può colpire (`E`, con il piede di porco in mano) solo quando scende al
+  generatore. In 20 s A fa in tempo a riprendere la leva e mettersi accanto alla porta (4–5 s). C e D no: aprire il
+  chiusino in due e scendere la scala a pioli uno alla volta richiede circa 23 s, e il tecnico li troverebbe ancora
+  sulla scala. Conviene che scendano nel cunicolo prima del buio, appena arrivati nel locale del generatore (passo
+  14: lì non li vede nessuno), oppure che aspettino in fondo al locale, a più di 2 m dalla porta (al buio si vede a
+  2 m), finché il tecnico è a terra.
 - **Carrelli**: chi spinge un carrello apre da sé le porte che potrebbe aprire a mano (la porta della lavanderia).
 - **La portineria vuota** (passo 17). Nelle routine portineria e atrio sono un passaggio del personale: dalla scala S3
   e dall'atrio alla matricola e al corridoio dell'Ala D (la simulazione passava anche dalla grata dell'inferriata).
