@@ -225,7 +225,9 @@ func _fase_tecnico() -> void:
 		var pe: Dictionary = att.persona("T1")
 		return pe.get("visibile", false) and pe.get("piano") == "pt" and att.dove("T1").distance_to(Vector2(13.375, 42.375)) < 0.4
 	att.ok(await att.fino_alle("12:00", 6.0, in_officina), "il tecnico è tornato al suo posto in officina (alle %s)" % Sim.ora())
-	att.ok(String(via.stato("tecnico", "")) == "", "e la via lo considera di nuovo disponibile (%s)" % via.stato("tecnico", ""))
+	# a 0,4 m dal posto sta ancora facendo gli ultimi passi: il segnale «in_officina» arriva quando ci è sopra
+	att.ok(await att.finche(func() -> bool: return String(via.stato("tecnico", "")) == "", 10.0),
+		"e, arrivato, la via lo considera di nuovo disponibile (%s)" % via.stato("tecnico", ""))
 
 
 # =====================================================================================================================
