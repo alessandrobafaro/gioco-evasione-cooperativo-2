@@ -51,7 +51,8 @@ func per_posa(nome: String) -> void:
 
 ## Le prese delle due mani (null = dove le mette la posa).
 func imposta_prese(destra: Variant, sinistra: Variant) -> void:
-	prese = [destra, sinistra]
+	prese[0] = destra          # (si riusa l'array: chi oscilla, il mocio, le cambia a ogni fotogramma)
+	prese[1] = sinistra
 	for i in 2:
 		if prese[i] != null:
 			_ultime[i] = prese[i]

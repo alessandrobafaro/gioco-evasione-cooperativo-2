@@ -33,6 +33,8 @@ var _ingombri := {}     # "modello|nodo" → AABB nelle misure del modello
 var _liberi := {}       # "modello|nodo" → [copie posate]
 var _voci := {}         # id persona → Voce
 var _quote := {}        # "piano|x|y|da|a" (cm) → quota dell'appoggio (NAN se non c'è)
+var _radici := {}       # modello → la sua copia istanziata, solo mentre si preparano i prototipi
+var _preparando := false
 
 
 class Voce:
@@ -40,6 +42,7 @@ class Voce:
 	var def: Dictionary
 	var nodi: Array = []      # una copia (o null) per pezzo
 	var chiavi: Array = []    # "modello|nodo" della copia di ogni pezzo ("" = niente)
+	var livelli_ora: Array = []   # per i pezzi a livelli, l'indice del livello mostrato (-1 per gli altri)
 	var basi: Array = []      # la trasformazione di ogni pezzo prima dell'oscillazione
 	var prese: Array = [null, null]    # le prese delle mani nel riferimento del corpo (senza oscillazione)
 	var prese_pezzo: Array = [-1, -1]  # il pezzo a cui sono attaccate (per l'oscillazione), -1 = fisse
@@ -58,6 +61,36 @@ func _init(popolazione: Node) -> void:
 	_pop = popolazione
 	_mondo = popolazione.get_node_or_null("/root/Mondo")
 	_modello_base = String(SimOggetti.dati().get("modello", ""))
+	_prepara_prototipi()
+
+
+## Tutti i prototipi dei pezzi e delle scorte, subito (mentre si costruisce Popolazione): ogni modello si istanzia una
+## volta sola, e durante la partita prendere un oggetto nuovo non costa mai un modello intero.
+func _prepara_prototipi() -> void:
+	var d := SimOggetti.dati()
+	var chiavi := {}
+	for id: String in d.get("allestimenti", {}):
+		for pz: Dictionary in d["allestimenti"][id].get("pezzi", []):
+			var m := String(pz.get("modello", _modello_base))
+			for nodo in (pz["livelli"] if pz.has("livelli") else [pz.get("nodo", "")]):
+				if String(nodo) != "":
+					chiavi[m + "|" + String(nodo)] = true
+	for nome: String in d.get("scorte", {}):
+		var s: Dictionary = d["scorte"][nome]
+		var nodi: Array = (s["nodi"] as Dictionary).values() if s.get("nodi") is Dictionary else []
+		for k in ["nodo", "vuoto"]:
+			if s.has(k):
+				nodi.append(s[k])
+		for nodo in nodi:
+			chiavi[_modello_base + "|" + String(nodo)] = true
+	_preparando = true
+	for chiave: String in chiavi:
+		_prototipo(chiave)
+	_preparando = false
+	for r: Variant in _radici.values():
+		if r != null:
+			(r as Node).free()
+	_radici.clear()
 
 
 ## La posa da suonare con l'allestimento `oggetto` al posto di quella della simulazione (`posa`), da fermi o camminando.
@@ -141,6 +174,7 @@ func _monta(c: Node3D, oggetto: String, stato: int, piano: String) -> Voce:
 		v.nodi.append(null)
 		v.chiavi.append(chiave)
 		v.basi.append(Transform3D.IDENTITY)
+		v.livelli_ora.append(_indice_livello(pz, stato) if pz.has("livelli") else -1)
 		if pz.has("livelli"):
 			v.livelli = true
 		if pz.get("dove", "") == "appoggio":
@@ -235,6 +269,11 @@ func _cambia_livelli(c: Node3D, v: Voce, stato: int) -> void:
 		var pz: Dictionary = pezzi[i]
 		if not pz.has("livelli"):
 			continue
+		# (a ogni fotogramma si confronta solo l'indice del livello: la chiave si rifà quando cambia)
+		var livello := _indice_livello(pz, stato)
+		if livello == int(v.livelli_ora[i]):
+			continue
+		v.livelli_ora[i] = livello
 		var chiave := _chiave(pz, stato)
 		if chiave == v.chiavi[i]:
 			continue
@@ -298,12 +337,10 @@ func _oscilla(c: Node3D, v: Voce, cammina: bool, dt: float) -> void:
 	var giro := Transform3D(Basis(Vector3.UP, ang), Vector3.ZERO)
 	var xf := Transform3D(Basis.IDENTITY, perno) * giro * Transform3D(Basis.IDENTITY, -perno) * base
 	(n as Node3D).transform = xf
-	var prese := v.prese.duplicate()
-	for k in 2:
-		if v.prese_pezzo[k] == v.oscilla and v.prese_ogg[k] != null:
-			prese[k] = xf * (v.prese_ogg[k] as Vector3)
+	var destra: Variant = xf * (v.prese_ogg[0] as Vector3) if v.prese_pezzo[0] == v.oscilla and v.prese_ogg[0] != null else v.prese[0]
+	var sinistra: Variant = xf * (v.prese_ogg[1] as Vector3) if v.prese_pezzo[1] == v.oscilla and v.prese_ogg[1] != null else v.prese[1]
 	if c.has_method("imposta_prese"):
-		c.imposta_prese(prese[0], prese[1])
+		c.imposta_prese(destra, sinistra)
 
 
 func _chiave(pz: Dictionary, stato: int) -> String:
@@ -350,17 +387,24 @@ func _prototipo(chiave: String) -> Node3D:
 	var parti := chiave.split("|")
 	var p: Node3D = null
 	var stile: Node = _pop.get_node_or_null("/root/Stile")
-	var radice: Node3D = stile.modello(parti[0]) if stile else null
-	if radice:
-		if stile.has_method("unisci_superfici"):
+	# il modello si istanzia una volta per tutti i suoi nodi (_prepara_prototipi); fuori da lì, per un nodo che i dati
+	# non nominano, si istanzia e si butta
+	var tieni := _preparando
+	var radice: Node3D = _radici.get(parti[0])
+	if radice == null:
+		radice = stile.modello(parti[0]) if stile else null
+		if radice and stile.has_method("unisci_superfici"):
 			stile.unisci_superfici(radice)
-		p = radice.find_child(parti[1], true, false) as Node3D
-		if p:
-			p.get_parent().remove_child(p)
-			p.owner = null
+		if tieni:
+			_radici[parti[0]] = radice
+	if radice:
+		var n := radice.find_child(parti[1], true, false) as Node3D
+		if n:
+			p = n.duplicate() as Node3D
 			p.transform = Transform3D.IDENTITY
 			_prepara(p)
-		radice.free()
+		if not tieni:
+			radice.free()
 	if p == null:
 		push_warning("VistaInMano: manca il nodo %s" % chiave)
 	_proto[chiave] = p
