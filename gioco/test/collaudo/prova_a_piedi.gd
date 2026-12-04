@@ -31,6 +31,18 @@ var _segnalati: Array = []
 var _ora_passo: Dictionary = {}       # passo → ora in cui è stato fatto
 var _richiami: Array = []             # [ora, personaggio, motivo] di ogni richiamo o perquisizione di controllo
 var _allarmi: Array = []              # [ora, personaggio, motivo]
+# Il tecnico, campionato a ogni fotogramma (_process): salti, il pannello degli attrezzi nel suo sguardo mentre è in
+# officina, le stanze in cui entra (con il tempo della simulazione: secondi veri a velocità normale).
+var _tec_ultimo := {}
+var _tec_scala := ""
+var _tec_salti: Array = []
+var _tec_pannello: Array = []
+var _tec_stanza := ""
+var _tec_entrate: Array = []          # [tempo, stanza] a ogni cambio di stanza
+var _tec_campioni_officina := 0
+var _tec_al_passo := {}               # passo → stanza del tecnico ("piano:stanza") nell'istante in cui è stato fatto
+var _saracinesca_chiusa := 0          # quante volte A ha chiuso l'acqua
+const PANNELLO := [Vector2(25.4, 42.95), Vector2(24.3, 43.25)]   # dove sta C quando stacca la leva; il pannello
 
 
 func _ready() -> void:
@@ -52,6 +64,7 @@ func _ready() -> void:
 		if not n in _segnalati:
 			_segnalati.append(n)
 			_ora_passo[n] = Sim.ora()
+			_tec_al_passo[n] = _tec_stanza
 			att.nota("*** passo %d fatto" % n))
 	var args := OS.get_cmdline_user_args()
 	var fino := FASI.size() - 1
@@ -73,7 +86,80 @@ func _ready() -> void:
 	print("\npassi riusciti: ", via.passi())
 	att.ok(_richiami.is_empty(), "nessun richiamo in tutta la corsa (%s)" % [_richiami])
 	att.ok(_allarmi.is_empty(), "nessun allarme in tutta la corsa (%s)" % [_allarmi])
+	att.ok(_tec_salti.is_empty(), "il tecnico non salta mai da un punto all'altro (%s)" % [_tec_salti])
+	att.ok(_tec_pannello.is_empty() and _tec_campioni_officina > 0,
+		"dall'officina il tecnico non vede mai il pannello degli attrezzi (%d campioni in officina; %s)" % [_tec_campioni_officina, _tec_pannello.slice(0, 5)])
 	get_tree().quit(att.chiudi())
+
+
+# =====================================================================================================================
+# Il tecnico, a ogni fotogramma
+# =====================================================================================================================
+
+func _process(_dt: float) -> void:
+	if via == null or not Sim.attiva:
+		return
+	var id: int = Sim.persona_da_codice("T1")
+	var pe: Dictionary = Sim.persona_id(id)
+	if pe.is_empty():
+		return
+	var t: float = Sim.tempo()
+	if String(pe.get("collegamento", "")) != "":
+		_tec_scala = String(pe["collegamento"])
+		return
+	if not pe.get("visibile", false):
+		_tec_ultimo = {}
+		_tec_scala = ""
+		return
+	var q := Vector2(float(pe["x"]), float(pe["y"]))
+	if not _tec_ultimo.is_empty() and t > float(_tec_ultimo["t"]):
+		var d: float = q.distance_to(_tec_ultimo["q"])
+		if pe["piano"] != _tec_ultimo["piano"] and _tec_scala == "":
+			_tec_salti.append("%s: da %s a %s senza scale" % [Sim.ora(), _tec_ultimo["piano"], pe["piano"]])
+		elif pe["piano"] == _tec_ultimo["piano"] and _tec_scala == "" and d > 2.6 * (t - float(_tec_ultimo["t"])) + 0.35:
+			_tec_salti.append("%s: %.2f m in %.2f s (%s %.1f,%.1f → %.1f,%.1f)" % [Sim.ora(), d, t - float(_tec_ultimo["t"]), pe["piano"],
+				_tec_ultimo["q"].x, _tec_ultimo["q"].y, q.x, q.y])
+	_tec_ultimo = {"piano": pe["piano"], "q": q, "t": t}
+	_tec_scala = ""
+	var st := "%s:%s" % [pe["piano"], String(Mondo.stanza(pe["piano"], q.x, q.y).get("id", ""))]
+	if st != _tec_stanza:
+		_tec_stanza = st
+		_tec_entrate.append([t, st])
+	if st == "pt:officina":
+		_tec_campioni_officina += 1
+		for o in Gioco.sguardo.osservatori():
+			if int(o.get("id", -1)) != id:
+				continue
+			for b in PANNELLO:
+				if Gioco.sguardo.vede(o, "pt", b.x, b.y) and _tec_pannello.size() < 50:
+					_tec_pannello.append("%s: da %.2f,%.2f verso %.0f° vede %s" % [Sim.ora(), q.x, q.y, float(pe["dir"]), b])
+
+
+## Il primo istante (tempo della simulazione) dopo t0 in cui il tecnico entra nella stanza ("s:centrale"…), o -1.
+func _tec_entra(stanza: String, t0: float) -> float:
+	for e in _tec_entrate:
+		if float(e[0]) >= t0 and e[1] == stanza:
+			return float(e[0])
+	return -1.0
+
+
+## Il primo istante dopo t0 in cui il tecnico esce dalla stanza, o -1.
+func _tec_esce(stanza: String, t0: float) -> float:
+	var dentro := false
+	for e in _tec_entrate:
+		if float(e[0]) < t0:
+			dentro = e[1] == stanza
+			continue
+		if e[1] == stanza:
+			dentro = true
+		elif dentro:
+			return float(e[0])
+	return -1.0
+
+
+func _tecnico_al_posto() -> bool:
+	var pe: Dictionary = att.persona("T1")
+	return pe.get("visibile", false) and pe.get("piano") == "pt" and att.dove("T1").distance_to(Vector2(13.375, 42.375)) < 0.4
 
 
 # =====================================================================================================================
@@ -322,8 +408,12 @@ func _fase_leva() -> void:
 	if not Gioco.porte.aperta_qui("pt:91"):
 		att.ok(await piedi.apri_porta("C", "pt:91"), "C apre la porta della gabbia")
 	att.ok(await _vai("C", "pt", 25.4, 42.95, 25.4, 44.0), "C entra nella gabbia, davanti al pannello")
+	# il tecnico è arrivato (alle 07:12) e lavora al carrello degli attrezzi, nell'angolo opposto: non vede il pannello
+	att.ok(await att.finche(_tecnico_al_posto, 60.0), "il tecnico è al suo posto in officina (%s, alle %s)" % [att.persona("T1").get("attivita", ""), Sim.ora()])
 	att.nota("in officina adesso: %s" % [_agenti_in("pt", [Rect2(13, 34, 13, 10)])])
 	await att.finche(func() -> bool: return att.nessuno_vede("C"), 60.0)
+	att.ok(not Gioco.sguardo.chi_vede("C").any(func(o: Dictionary) -> bool: return int(o.get("id", -1)) == Sim.persona_da_codice("T1")),
+		"il tecnico non vede C al pannello")
 	att.ok(await _usa("cont:officina_pannello", "Prendi"), "C: E «Prendi il piede di porco» dal pannello")
 	att.ok(att.inv("C")["mano"] == "piede_di_porco", "C ha in mano il piede di porco")
 	await att.foto("pannello_vuoto")
@@ -410,6 +500,15 @@ func _tecnico_in(stanza: String) -> bool:
 	return pe.get("visibile", false) and pe.get("piano") == "s" and String(Mondo.stanza("s", float(pe["x"]), float(pe["y"])).get("id", "")) == stanza
 
 
+## Il giro delle chiavi di B: cammina (non corre) e somma i metri, per stimare anche quanto ci metterebbe correndo.
+var _metri_b := 0.0
+
+
+func _vai_b(x: float, y: float, gx: float, gy: float, msg: String) -> void:
+	att.ok(await _vai("B", "s", x, y, gx, gy, false), msg)
+	_metri_b += float(piedi.ultimo.get("metri", 0.0))
+
+
 func _fase_tecnico() -> void:
 	var o: Node = Gioco.oggetti
 	# 5 · A chiude la saracinesca ed esce subito dal locale contatori (vietato: il tecnico che arriva non deve vederlo)
@@ -417,54 +516,69 @@ func _fase_tecnico() -> void:
 	att.ok(await _vai("A", "s", 11.8, 1.35, 11.8, 0.3), "A va alla saracinesca, nel locale contatori")
 	att.ok(await _usa("via1:saracinesca", "Chiudi"), "A: E (tenuto) «Chiudi la saracinesca»")
 	att.ok(via.acqua_chiusa(), "l'acqua è chiusa")
+	_saracinesca_chiusa += 1
+	var t_chiusa: float = Sim.tempo()
 	att.ok(await _vai("A", "s", 11.8, 9.0), "A esce nel corridoio di servizio")
 	# B aspetta nel corridoio, accanto alla porta della centrale termica
 	att.ok(await _vai("B", "s", 11.9, 7.0), "B va nel corridoio, vicino alla centrale termica")
-	att.ok(await _aspetta(func() -> bool: return via.fatto(5), "10:30"), "passa un minuto: le caldaie in blocco, chiamano il tecnico")
-	# 6 · il tecnico posa la borsa e va ai contatori: B entra in centrale e prende le chiavi
+	att.ok(await _aspetta(func() -> bool: return via.fatto(5), "10:30"), "le caldaie in blocco: chiamano il tecnico")
+	# dov'era il tecnico nell'istante della chiamata (intanto A e B hanno camminato: adesso è già per strada)
+	att.ok(_tec_al_passo.get(5, "") == "pt:officina", "il tecnico parte a piedi dall'officina (era in «%s» alla chiamata)" % _tec_al_passo.get(5, ""))
+	# 6 · il tecnico posa la borsa e va ai contatori: B, camminando, fa tutto il giro in UNA sola assenza del tecnico
+	# (le chiavi, la porta del generatore aperta e bloccata, le chiavi rimesse), senza che A richiuda l'acqua
 	_passo(6, "B")
 	var ai_contatori := func() -> bool: return String(via.stato("tecnico", "")) == "contatori" and _tecnico_in("contatori")
 	att.ok(await _aspetta(ai_contatori, "11:00"), "il tecnico è ai contatori (%s, alle %s)" % [via.stato("tecnico", ""), Sim.ora()])
+	# le stanze del tecnico le registra _process: un fotogramma, perché registri anche l'ingresso nei contatori
+	await get_tree().process_frame
+	await get_tree().process_frame
+	var t_centrale := _tec_entra("s:centrale", t_chiusa)
+	var t_contatori := _tec_entra("s:contatori", t_chiusa)
+	att.ok(t_contatori > t_centrale and t_centrale > t_chiusa, "registrati gli ingressi del tecnico in centrale (%.1f) e nei contatori (%.1f)" % [t_centrale, t_contatori])
+	_nota_passo("dalla saracinesca chiusa al tecnico in centrale: %.1f s veri" % (t_centrale - t_chiusa))
+	att.ok(t_centrale > t_chiusa and t_centrale - t_chiusa <= 50.0, "dalla saracinesca chiusa al tecnico in centrale al massimo 50 s veri (%.1f)" % (t_centrale - t_chiusa))
 	att.ok(o.posto("borsa_tecnico").get("a") == "terra" and Gioco.porte.aperta("s:0"), "la borsa è posata in centrale, che è aperta")
 	await att.controlla("B")
-	var t_b := Time.get_ticks_msec()
-	att.ok(await _vai("B", "s", 9.3, 3.0, 9.3, 2.05), "B entra in centrale, alla borsa")
+	var t_b0: float = Sim.tempo()
+	_metri_b = 0.0
+	await _vai_b(9.3, 3.0, 9.3, 2.05, "B entra in centrale, alla borsa")
 	att.ok(await _usa("cont:borsa_tecnico", "Prendi"), "B: E «Prendi le chiavi del tecnico» dalla borsa")
 	att.ok(att.inv("B")["mano"] == "chiavi_tecnico", "B ha le chiavi")
-	att.ok(await _vai("B", "s", 11.9, 7.5), "B esce dalla centrale")
-	_nota_passo("B dentro la centrale per %.1f s veri; il tecnico intanto: %s" % [(Time.get_ticks_msec() - t_b) / 1000.0, via.stato("tecnico", "")])
 	att.ok(via.fatto(6) and Gioco.giornata.in_corso(), "passo 6, nessun allarme")
-	# 7/8 · A richiude l'acqua appena il tecnico è tornato in centrale: lui torna ai contatori, e intanto B va alla porta
-	# del generatore
-	_passo(7, "AB")
-	await att.controlla("A")
-	var in_centrale := func() -> bool: return String(via.stato("tecnico", "")) in ["caldaie", "borsa"] and _tecnico_in("centrale")
-	att.ok(await _aspetta(in_centrale, "11:30", 2.0), "il tecnico ha riaperto l'acqua ed è tornato in centrale (%s)" % via.stato("tecnico", ""))
-	att.ok(await _vai("A", "s", 11.8, 1.35, 11.8, 0.3), "A torna alla saracinesca")
-	att.ok(await _usa("via1:saracinesca", "Chiudi"), "A richiude la saracinesca: il tecnico deve tornare ai contatori")
-	att.ok(await _vai("A", "s", 11.8, 12.0), "A esce di nuovo nel corridoio")
-	att.ok(await _vai("B", "s", 9.45, 35.2, 8.4, 35.2), "B va alla porta del gruppo elettrogeno, in fondo al corridoio")
+	# 7 · camminando fino alla porta del gruppo elettrogeno, in fondo al corridoio
+	_passo(7, "B")
+	await _vai_b(9.45, 35.2, 8.4, 35.2, "B va alla porta del gruppo elettrogeno, in fondo al corridoio")
 	att.ok(await _usa("porta:s:7", "Apri"), "B: E apre la porta del gruppo elettrogeno con le chiavi")
 	att.ok(await _usa("porta:s:7", "Blocca"), "B: F «Blocca con il fermaporta»")
 	att.ok(Gioco.porte.fermaporta("s:7") == "fermaporta" and via.fatto(7), "passo 7: il fermaporta tiene aperta la porta")
-	# 8 · B torna e rimette le chiavi quando il tecnico è ai contatori (se è di nuovo in centrale, A richiude l'acqua)
-	_passo(8, "AB")
-	att.ok(await _vai("B", "s", 11.9, 7.5), "B torna davanti alla centrale")
+	# 8 · B torna e rimette le chiavi: il tecnico è ancora ai contatori
+	_passo(8, "B")
 	att.nota("il tecnico adesso: %s (%s)" % [via.stato("tecnico", ""), "in centrale" if _tecnico_in("centrale") else ("ai contatori" if _tecnico_in("contatori") else "in giro")])
-	if not ai_contatori.call():
-		if String(via.stato("tecnico", "")) in ["caldaie", "borsa"]:
-			await att.controlla("A")
-			att.ok(await _vai("A", "s", 11.8, 1.35, 11.8, 0.3), "A torna ancora alla saracinesca")
-			att.ok(await _usa("via1:saracinesca", "Chiudi"), "A richiude la saracinesca un'altra volta")
-			att.ok(await _vai("A", "s", 11.8, 12.0), "A esce nel corridoio")
-		await att.controlla("B")
-		att.ok(await _aspetta(ai_contatori, "12:00", 2.0), "il tecnico è di nuovo ai contatori")
-	await att.controlla("B")
-	att.ok(await _vai("B", "s", 9.3, 3.0, 9.3, 2.05), "B rientra in centrale")
+	await _vai_b(9.3, 3.0, 9.3, 2.05, "B rientra in centrale, alla borsa")
+	att.ok(ai_contatori.call(), "il tecnico è ancora ai contatori quando B rimette le chiavi (%s)" % via.stato("tecnico", ""))
 	att.ok(await _usa("cont:borsa_tecnico", "Rimetti"), "B: E «Rimetti le chiavi del tecnico nella borsa»")
-	att.ok(await _vai("B", "s", 11.9, 12.0), "B esce dalla centrale")
-	att.ok(await _aspetta(func() -> bool: return via.fatto(8), "12:30"), "passo 8: il tecnico riprende la borsa e se ne va")
+	await _vai_b(11.9, 7.5, NAN, NAN, "B esce dalla centrale")
+	var t_b1: float = Sim.tempo()
+	att.ok(ai_contatori.call() and _tec_esce("s:contatori", t_contatori) < 0, "il tecnico non è mai uscito dai contatori mentre B faceva il giro")
+	# quanto resta ai contatori: da quando entra nel locale a quando ne esce (70–90 s veri)
+	att.ok(await _aspetta(func() -> bool: return _tec_esce("s:contatori", t_contatori) > 0, "12:00"), "il tecnico finisce ai contatori")
+	var ai_cont := _tec_esce("s:contatori", t_contatori) - t_contatori
+	att.ok(ai_cont >= 70.0 and ai_cont <= 90.0, "ai contatori il tecnico resta fra 70 e 90 s veri (%.1f)" % ai_cont)
+	# la finestra di B: B parte quando il tecnico è entrato nei contatori e deve essere uscito dalla centrale prima che
+	# lui ci rientri (a riaccendere le caldaie): è l'assenza del tecnico dalla borsa, vista da chi la aspetta in corridoio
+	att.ok(await _aspetta(func() -> bool: return _tec_entra("s:centrale", t_contatori) > 0, "12:00"), "il tecnico rientra in centrale")
+	var t_rientro := _tec_entra("s:centrale", t_contatori)
+	var finestra := t_rientro - t_contatori
+	var giro := t_b1 - t_b0
+	var corsa := giro - _metri_b / 1.6 + _metri_b / 3.2
+	_nota_passo("ai contatori %.1f s veri; finestra (dai contatori al rientro in centrale) %.1f s; giro delle chiavi di B camminando %.1f s (%.0f m; correndo, stimato, %.1f s): margine %.0f%%"
+		% [ai_cont, finestra, giro, _metri_b, corsa, (finestra / giro - 1.0) * 100.0])
+	att.ok(t_b1 < t_rientro, "B è fuori dalla centrale prima che il tecnico ci rientri")
+	att.ok(finestra >= giro * 1.3, "il giro delle chiavi camminando sta in una sola assenza del tecnico con almeno il 30%% di margine (%.1f s su %.1f)" % [giro, finestra])
+	att.ok(await _aspetta(func() -> bool: return via.fatto(8), "12:30"), "passo 8: il tecnico riprende la borsa e torna in officina")
+	att.ok(_saracinesca_chiusa == 1, "l'acqua chiusa una volta sola (%d)" % _saracinesca_chiusa)
 	att.ok(Gioco.giornata.in_corso(), "nessun allarme")
+	att.ok(await _aspetta(_tecnico_al_posto, "13:00"), "il tecnico torna a piedi al suo posto in officina (alle %s)" % Sim.ora())
 
 
 # =====================================================================================================================
@@ -473,6 +587,14 @@ func _fase_tecnico() -> void:
 
 func _fase_infermeria() -> void:
 	_passo(9, "CD")
+	# L'agente della sezione (A8) è in pausa dalle 09:15 alle 09:35: lo sostituisce la pattuglia delle Ali C e D (A11),
+	# che gira fino all'Ala D. Con le chiavi del tecnico che ora richiedono più tempo, si arriva qui proprio in quella
+	# mezz'ora: chi gioca aspetta che A8 sia di nuovo in sezione prima di stendere D (se no C dovrebbe rincorrere A11).
+	if Sim.minuto() >= 9 * 60 + 10 and Sim.minuto() < 9 * 60 + 35:
+		att.ok(await _aspetta(func() -> bool:
+			var a8: Dictionary = att.persona("A8")
+			return Sim.minuto() >= 9 * 60 + 35 and a8.get("visibile", false) and a8.get("piano") == "pt" \
+				and Rect2(10.6, 3.8, 32.0, 8.4).has_point(att.dove("A8")), "10:15"), "A8 torna dalla pausa, in sezione (alle %s)" % Sim.ora())
 	att.ok(await _vai("D", "pt", 4.4, 4.1, 3.0, 4.1), "D va alle docce")
 	att.ok(await _vai("C", "pt", 3.3, 4.1, 4.4, 4.1), "C va alle docce, davanti a D")
 	att.ok(await _aspetta(func() -> bool: return att.nessuno_vede("C") and att.nessuno_vede("D") and _agenti_in("pt", [Rect2(0, 0, 13, 12)]).is_empty(), "11:00", 3.0),
@@ -690,6 +812,8 @@ func _fase_fuga() -> void:
 	att.ok(await _al_generatore("A", 1.35, 35.9, 0.3, 35.9), "A va al quadro di scambio")
 	att.ok(await _usa("via1:quadro", "Sposta"), "A: E (tenuto) «Sposta il quadro sul generatore»")
 	att.ok(Rete.leggi_stato("buio", false) == true and via.fatto(15), "passo 15: buio")
+	var t_buio: float = Sim.tempo()
+	att.ok(_tecnico_al_posto(), "al buio il tecnico è al suo posto in officina (%s)" % att.persona("T1").get("attivita", ""))
 	await att.foto("buio")
 	# 16 (prima parte) · A riprende la leva e si mette accanto alla porta, dentro
 	_passo(16, "A")
@@ -712,6 +836,9 @@ func _fase_fuga() -> void:
 	att.ok(await _aspetta(func() -> bool: return String(via.stato("tecnico", "")) == "generatore", "14:45", 4.0), "il tecnico scende")
 	att.ok(await att.fino_alle("14:45", 1.0, func() -> bool:
 		return att.persona("T1").get("piano") == "s" and att.dove("T1").distance_to(att.g("A").pianta()) < 1.9), "il tecnico entra dalla porta")
+	var dal_buio: float = Sim.tempo() - t_buio
+	_nota_passo("dal buio al tecnico sulla porta del generatore: %.1f s veri" % dal_buio)
+	att.ok(dal_buio >= 25.0 and dal_buio <= 45.0, "dal buio al tecnico sulla porta: un tempo ragionevole (%.1f s veri)" % dal_buio)
 	await att.guarda("A", att.dove("T1").x, att.dove("T1").y)
 	att.ok(await _usa("via1:colpisci@", "Colpisci", 1.0), "A: E «Colpisci con il piede di porco»")
 	att.ok(via.fatto(16) and Gioco.giornata.in_corso(), "passo 16: il tecnico è steso, nessun allarme")

@@ -33,35 +33,168 @@ func pila(id: int) -> Array:
 	return S.descrivi(id).get("pila", []).map(func(b): return b["nome"])
 
 
+# ---- il tecnico (via 1): il suo posto in officina, il pannello degli attrezzi che non deve vedere, i salti
+
+const POSTO_TECNICO := Vector2(13.375, 42.375)                  # officina.tecnico (variante.gd)
+const PANNELLO := [Vector2(25.4, 42.95), Vector2(24.3, 43.25)]   # dove sta C quando stacca la leva; il pannello
+const SALTO_MASSIMO := 0.7        # m in 0,2 s: la corsa (2,1 m/s) ne fa 0,42
+var _ultimo := {}                 # l'ultimo campione del tecnico fuori dalle scale
+var _sulle_scale := ""            # la scala su cui è passato dall'ultimo campione fuori dalle scale
+var tec_salti: Array[String] = []
+var tec_pannello: Array[String] = []
+var tec_scale: Array[String] = []
+var tec_campioni_officina := 0
+
+
+func stanza_di(q: Dictionary) -> String:
+	return String(S.motore.stanza(q["piano"], q["x"], q["y"]).get("id", ""))
+
+
+## Come Sguardo.vede per il personale: cono di Regole.VISTA_AGENTE_GRADI fino a Regole.VISTA_AGENTE_METRI, a meno di
+## 1 m tutt'intorno, senza muri in mezzo; chi è sulle scale o fuori scena non vede.
+func vede_come_lo_sguardo(q: Dictionary, x: float, y: float) -> bool:
+	if q.get("piano") != "pt" or not q.get("visibile", false) or String(q.get("collegamento", "")) != "":
+		return false
+	var dx: float = x - float(q["x"])
+	var dy: float = y - float(q["y"])
+	var d := sqrt(dx * dx + dy * dy)
+	if d > Regole.VISTA_AGENTE_METRI:
+		return false
+	if d > 1.0 and absf(wrapf(rad_to_deg(atan2(dy, dx)) - float(q["dir"]), -180.0, 180.0)) > Regole.VISTA_AGENTE_GRADI * 0.5:
+		return false
+	return S.linea_libera("pt", q["x"], q["y"], x, y)
+
+
+## Un campione del tecnico: niente salti (sullo stesso piano al massimo SALTO_MASSIMO fra due campioni; si cambia piano
+## solo passando da una scala) e, in officina, mai il pannello degli attrezzi nello sguardo.
+func campiona_tecnico(tec: int) -> void:
+	var q := p(tec)
+	if String(q.get("collegamento", "")) != "":
+		_sulle_scale = String(q["collegamento"])
+		return
+	if not q.get("visibile", false):
+		_ultimo = {}
+		_sulle_scale = ""
+		return
+	if not _ultimo.is_empty():
+		var d := Vector2(q["x"], q["y"]).distance_to(Vector2(_ultimo["x"], _ultimo["y"]))
+		if q["piano"] != _ultimo["piano"]:
+			if _sulle_scale == "":
+				tec_salti.append("%s: da %s a %s senza scale" % [S.ora(), _ultimo["piano"], q["piano"]])
+			else:
+				tec_scale.append("%s %s→%s" % [_sulle_scale, _ultimo["piano"], q["piano"]])
+		elif d > SALTO_MASSIMO and _sulle_scale == "":
+			tec_salti.append("%s: %.2f m da %s %.1f,%.1f a %.1f,%.1f" % [S.ora(), d, q["piano"], _ultimo["x"], _ultimo["y"], q["x"], q["y"]])
+	_ultimo = {"piano": q["piano"], "x": q["x"], "y": q["y"]}
+	_sulle_scale = ""
+	if q["piano"] == "pt" and stanza_di(q) == "officina":
+		tec_campioni_officina += 1
+		for b in PANNELLO:
+			if vede_come_lo_sguardo(q, b.x, b.y):
+				tec_pannello.append("%s: da %.2f,%.2f (verso %.0f°) vede %s" % [S.ora(), q["x"], q["y"], q["dir"], b])
+
+
+## Fa correre la simulazione a passi di 0,2 s campionando il tecnico, finché cond è vera (al massimo max_secondi).
+func segui_tecnico(tec: int, cond: Callable, max_secondi: float) -> bool:
+	for k in int(max_secondi / 0.2):
+		S.avanza_subito(0.1)
+		S.avanza_subito(0.1)
+		campiona_tecnico(tec)
+		if cond.call():
+			return true
+	return false
+
+
+func al_posto(tec: int) -> bool:
+	var q := p(tec)
+	return q.get("visibile", false) and q["piano"] == "pt" and Vector2(q["x"], q["y"]).distance_to(POSTO_TECNICO) < 0.3
+
+
 func _initialize() -> void:
 	await process_frame
 	S = root.get_node("Sim")
 	S.usa_thread = false
-	S.avvia(7, {"ora": "09:00"})
-	S.attiva = false        # il tempo lo fa correre la prova, con avanza_subito
 	S.ordine_finito.connect(func(id: int, et: String) -> void: finiti.append([id, et]))
 	S.ordine_segnale.connect(func(id: int, et: String, nome: String) -> void: segnali.append([id, et, nome]))
 	S.registro.connect(func(_m: float, testo: String, tipo: String) -> void: righe.append([S.ora(), testo, tipo]))
-	print("avvio alle ", S.ora(), ", persone: ", S.persone.size())
 
-	# ---- 1. il tecnico: fuori scena, chiamato alla centrale termica, poi torna fuori scena
+	# ---- 1. il tecnico: la mattina arriva dall'ingresso in officina, la sera se ne va; chiamato alla centrale termica,
+	# scende a piedi dalla scala, e a lavoro finito torna in officina. Mai salti, e dall'officina mai il pannello.
+	S.avvia(7, {"ora": "06:50"})
+	S.attiva = false
 	var tec: int = S.persona_da_codice("T1")
-	ok(not p(tec)["visibile"], "il tecnico è in scena prima che lo si chiami")
+	ok(not p(tec)["visibile"], "alle 06:50 il tecnico è già in scena (il suo orario comincia alle 06:55)")
+	var comparso := segui_tecnico(tec, func() -> bool: return p(tec)["visibile"], 60)
+	var q0 := p(tec)
+	print("1. il tecnico compare alle %s a %s %.1f,%.1f («%s»)" % [S.ora(), q0["piano"], q0["x"], q0["y"], stanza_di(q0)])
+	ok(comparso and q0["piano"] == "pt" and Vector2(q0["x"], q0["y"]).distance_to(Vector2(50.0, 43.5)) < 1.0, "la mattina il tecnico non compare all'ingresso")
+	var arrivato := segui_tecnico(tec, func() -> bool: return al_posto(tec) and p(tec)["attivita"] != "" and not String(p(tec)["attivita"]).begins_with("va:"), 120)
+	print("   al suo posto in officina alle %s: %.2f,%.2f verso %.0f° «%s»" % [S.ora(), p(tec)["x"], p(tec)["y"], p(tec)["dir"], p(tec)["attivita"]])
+	ok(arrivato, "la mattina il tecnico non arriva al suo posto in officina")
+	ok(stanza_di(p(tec)) == "officina", "il posto del tecnico non è in officina (%s)" % stanza_di(p(tec)))
+	# in officina per un'ora (un giro intero e più): sempre visibile, al suo posto
+	var conta := {"campioni": 0, "fuori_posto": 0}
+	var ora0: String = S.ora()
+	segui_tecnico(tec, func() -> bool:
+		conta["campioni"] += 1
+		if not al_posto(tec):
+			conta["fuori_posto"] += 1
+		return false, 60 * S.secondi_per_minuto)
+	print("   dalle %s alle %s: %d campioni su %d lontano dal suo posto o non visibile" % [ora0, S.ora(), conta["fuori_posto"], conta["campioni"]])
+	ok(conta["fuori_posto"] == 0, "durante l'orario il tecnico non sta al suo posto in officina (%d campioni su %d)" % [conta["fuori_posto"], conta["campioni"]])
+	# la sera
+	S.avvia(7, {"ora": "16:50"})
+	S.attiva = false
+	tec = S.persona_da_codice("T1")
+	ok(al_posto(tec), "alle 16:50 (avvio a ora avanzata) il tecnico non è visibile al suo posto in officina")
+	_ultimo = {}
+	var uscito := segui_tecnico(tec, func() -> bool: return not p(tec)["visibile"], 40 * S.secondi_per_minuto)
+	print("   la sera se ne va: fuori scena alle %s a %s %.1f,%.1f" % [S.ora(), p(tec)["piano"], p(tec)["x"], p(tec)["y"]])
+	ok(uscito and Vector2(p(tec)["x"], p(tec)["y"]).distance_to(Vector2(50.0, 43.5)) < 1.0, "la sera il tecnico non esce dall'ingresso")
+	# chiamato giù
+	S.avvia(7, {"ora": "09:00"})
+	S.attiva = false        # il tempo lo fa correre la prova, con avanza_subito
+	print("avvio alle ", S.ora(), ", persone: ", S.persone.size())
+	tec = S.persona_da_codice("T1")
+	_ultimo = {}
+	ok(al_posto(tec), "alle 09:00 il tecnico non è al suo posto in officina")
+	for b in PANNELLO:
+		ok(not vede_come_lo_sguardo(p(tec), b.x, b.y), "dal suo posto il tecnico vede il pannello degli attrezzi (%s)" % b)
 	S.ordina(tec, [
-		{"vai": "centrale.borsa", "desc": "scende alla centrale termica"}, {"tieni": "borsa"},
+		{"vai": "centrale.borsa", "velocita": 1.5, "desc": "scende alla centrale termica"}, {"tieni": "borsa"},
 		{"posa": "lavora_in_piedi", "secondi": 4}, {"vai": "contatori.saracinesca", "desc": "va a riaprire l'acqua"},
 		{"posa": "lavora_in_piedi", "secondi": 4}, {"segnale": "acqua_riaperta"},
-		{"vai": "centrale.caldaie"}, {"aspetta": 3}, {"tieni": ""}], 5, "caldaie")
-	var sceso := avanza_fino(func() -> bool: return p(tec)["piano"] == "s" and p(tec)["visibile"], 120)
-	print("1. tecnico nel sotterraneo alle %s (%s)" % [S.ora(), p(tec)["attivita"]])
+		{"vai": "centrale.caldaie"}, {"aspetta": 3}, {"tieni": ""},
+		{"vai": "officina.tecnico", "desc": "torna in officina"}, {"segnale": "in_officina"}], 5, "caldaie")
+	S.avanza_subito(0.2)
+	ok(p(tec)["visibile"] and p(tec)["piano"] == "pt", "chiamato, il tecnico non parte a piedi dall'officina")
+	var sceso := segui_tecnico(tec, func() -> bool: return p(tec)["piano"] == "s" and p(tec)["visibile"] and String(p(tec)["collegamento"]) == "", 120)
+	print("   tecnico nel sotterraneo alle %s (%s), dalla scala %s" % [S.ora(), p(tec)["attivita"], tec_scale])
 	ok(sceso, "il tecnico non è sceso nel sotterraneo")
-	var finito := avanza_fino(func() -> bool: return finiti.has([tec, "caldaie"]), 240)
+	ok(tec_scale.size() == 1 and String(tec_scale[0]).begins_with("S4"), "il tecnico non scende dalla scala S4: %s" % [tec_scale])
+	var finito := segui_tecnico(tec, func() -> bool: return finiti.has([tec, "caldaie"]), 300)
 	ok(finito, "l'ordine del tecnico non è finito")
-	ok(segnali.has([tec, "caldaie", "acqua_riaperta"]), "manca il segnale acqua_riaperta: %s" % [segnali])
-	print("   ordine finito alle %s, segnali %s" % [S.ora(), segnali])
-	var sparito := avanza_fino(func() -> bool: return not p(tec)["visibile"], 240)
-	ok(sparito, "finito l'ordine il tecnico non torna fuori scena")
-	print("   di nuovo fuori scena alle %s (%s %s)" % [S.ora(), p(tec)["piano"], [p(tec)["x"], p(tec)["y"]]])
+	ok(segnali.has([tec, "caldaie", "acqua_riaperta"]) and segnali.has([tec, "caldaie", "in_officina"]), "mancano segnali: %s" % [segnali])
+	print("   ordine finito alle %s, segnali %s; di nuovo a %s %.2f,%.2f" % [S.ora(), segnali, p(tec)["piano"], p(tec)["x"], p(tec)["y"]])
+	ok(al_posto(tec) and stanza_di(p(tec)) == "officina", "a lavoro finito il tecnico non è tornato al suo posto in officina")
+	ok(tec_scale.size() == 2, "il tecnico non è risalito per una scala: %s" % [tec_scale])
+	segui_tecnico(tec, func() -> bool: return false, 10)
+	print("   e riprende il suo giro: «%s»" % p(tec)["attivita"])
+	ok(al_posto(tec) and String(p(tec)["attivita"]) in ["ripara una pompa sul carrello degli attrezzi", "riordina i ricambi nei cassetti del carrello", "aggiorna il foglio dei guasti"],
+		"tornato in officina, il tecnico non riprende il suo giro: «%s»" % p(tec)["attivita"])
+	print("   campioni in officina: %d; salti: %s; il pannello nello sguardo: %s" % [tec_campioni_officina, tec_salti, tec_pannello])
+	ok(tec_salti.is_empty(), "il tecnico salta: %s" % [tec_salti])
+	ok(tec_pannello.is_empty(), "dall'officina il tecnico vede il pannello degli attrezzi: %s" % [tec_pannello])
+	ok(tec_campioni_officina > 600, "troppo pochi campioni in officina (%d)" % tec_campioni_officina)
+	# Le sezioni che seguono vogliono un'ora precisa: la 2 dopo la pausa di A8 (09:15–09:35, se no la sua routine cambia
+	# mentre ha gli ordini), la 3 prima dell'ora d'aria (chi è in cortile non va a vedere il rumore). Prima ci si
+	# arrivava con la sezione 1 di allora; ora la chiamata del tecnico dura un'ora: si riparte dalle 09:00 e si lascia
+	# correre fino alle 09:40.
+	S.avvia(7, {"ora": "09:00"})
+	S.attiva = false
+	S.avanza_subito(80.0)
+	finiti.clear()
+	segnali.clear()
 
 	# ---- 2. ordini impilati su una pattuglia, e ripresa della routine
 	var a8: int = S.persona_da_codice("A8")

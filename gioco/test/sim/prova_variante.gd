@@ -89,7 +89,8 @@ func _initialize() -> void:
 	var a12 := M.persona_codice("A12")
 	var mangiato := {"colazione": {}, "pranzo": {}, "cena": {}}
 	var conta := {}
-	var tec_visto := false
+	var tec_ore := {}
+	var tec_visibile_ore := {}
 	var med_ore := {}
 	var cap_ore := {}
 	var a12_generatore := 0
@@ -111,10 +112,14 @@ func _initialize() -> void:
 				var cat := M.categoria(a)
 				c[cat] = c.get(cat, 0) + 1
 			conta[ora] = c
-		if tec.visibile:
-			tec_visto = true
 		if k % 50 == 0:
 			var h := ora.substr(0, 2)
+			# Il tecnico lavora in officina (piano terra) dalle 06:55 alle 17:00:
+			# arriva a piedi dall'ingresso e la sera se ne va.
+			if tec.visibile:
+				tec_visibile_ore[h] = true
+				if M.stanza(tec.piano, tec.x, tec.y).get("id", "") == "officina":
+					tec_ore[h] = true
 			if med.visibile and M.stanza(med.piano, med.x, med.y).get("id", "") in ["infermeria", "degenza"]:
 				med_ore[h] = true
 			if cap.visibile and M.stanza(cap.piano, cap.x, cap.y).get("id", "") == "officina":
@@ -149,6 +154,7 @@ func _initialize() -> void:
 		print("   ", p)
 	print("medico in infermeria nelle ore: ", med_ore.keys())
 	print("capo d'arte in officina nelle ore: ", cap_ore.keys())
+	print("tecnico in officina nelle ore: ", tec_ore.keys(), " · visibile nelle ore: ", tec_visibile_ore.keys())
 	print("agenti passati dal bagno e poi al caffè in questa giornata: ", bagno_poi_caffe)
 
 	var detenuti: int = R["detenuti"].size()
@@ -166,7 +172,12 @@ func _initialize() -> void:
 	ok(M.stats["piattiServiti"] >= 3 * (non_cucina - 1), "piatti serviti: %s" % M.stats["piattiServiti"])
 	ok(a12_generatore == 0, "l'agente del sotterraneo è rimasto al gruppo elettrogeno per %d passi" % a12_generatore)
 	ok(sotto.is_empty(), "detenuti nel sotterraneo senza lavoranti della lavanderia: %s" % [sotto.keys()])
-	ok(not tec_visto, "il tecnico è comparso senza che nessuno lo chiamasse")
+	var tec_mancanti := []
+	for h in ["07", "08", "09", "10", "11", "12", "13", "14", "15", "16"]:
+		if not tec_ore.has(h):
+			tec_mancanti.append(h)
+	ok(tec_mancanti.is_empty(), "il tecnico non è in officina nelle ore del suo orario: %s" % [tec_mancanti])
+	ok(not tec_visibile_ore.has("05") and not tec_visibile_ore.has("19") and not tec_visibile_ore.has("22") and not tec_visibile_ore.has("02"), "il tecnico è in giro fuori orario: %s" % [tec_visibile_ore.keys()])
 	ok(med_ore.has("08") and med_ore.has("15") and not med_ore.has("06") and not med_ore.has("22"), "orario del medico sbagliato: %s" % [med_ore.keys()])
 	ok(cap_ore.has("09") and cap_ore.has("16") and not cap_ore.has("07") and not cap_ore.has("19"), "orario del capo d'arte sbagliato: %s" % [cap_ore.keys()])
 	ok(conta.get("13:40", {}).get("portiere") == "ristoro" and conta.get("13:40", {}).get("sostituto") == "portineria", "pranzo del portiere: %s" % conta.get("13:40"))

@@ -102,8 +102,8 @@ persona che cade nel carrello senza lenzuola (15 m), il piede di porco sul chius
 ## Il buio
 
 Con il gruppo elettrogeno a secco (prima la **valvola del gasolio**, poi il **quadro di scambio**): luci e
-telecamere spente, porte elettriche aperte. Il tecnico scende a riaccendere: se arriva al generatore, la luce torna
-e scatta l'allarme. Nell'ordine sbagliato il generatore parte e non succede niente.
+telecamere spente, porte elettriche aperte. Il tecnico scende di corsa dall'officina a riaccendere: se arriva al
+generatore, la luce torna e scatta l'allarme. Nell'ordine sbagliato il generatore parte e non succede niente.
 
 ## Indizi e taccuino
 
@@ -120,10 +120,10 @@ mattina arriva anche come messaggio.
 | 2 | Prendere il **fermaporta** della porta del cortile | corridoio Ala B, pt | D | — (la porta si richiude) |
 | 3 | Nello scivolo: prima le **lenzuola**, poi leva e fermaporta | locale biancheria, pt | D | senza lenzuola il ferro fa rumore: l'agente dell'isolamento va al carrello e sequestra tutto |
 | 4 | Raccogliere dal carrello, **nascondere la leva** in un essiccatoio; B tiene il fermaporta | sotterraneo | A, B | — |
-| 5 | **Chiudere la saracinesca** dell'acqua: le caldaie si bloccano e arriva il tecnico | locale contatori, s | A | — |
+| 5 | **Chiudere la saracinesca** dell'acqua: le caldaie si bloccano e il tecnico scende dall'officina | locale contatori, s | A | — |
 | 6 | Il tecnico posa la borsa in centrale termica e va ai contatori: **prendere le chiavi** dalla borsa | centrale termica, s | B | il tecnico vede B in centrale → allarme |
 | 7 | Aprire la **porta del generatore** con le chiavi e bloccarla con il fermaporta | fondo del corridoio, s | B | — (la telecamera vede B, ma ha la divisa) |
-| 8 | A richiude l'acqua, il tecnico torna ai contatori, B **rimette le chiavi** | s | A, B | se il tecnico riprende la borsa senza chiavi → allarme |
+| 8 | B **rimette le chiavi** prima che il tecnico torni dai contatori (chi è in ritardo: A richiude l'acqua e il tecnico ci torna) | s | B (A) | se il tecnico riprende la borsa senza chiavi → allarme |
 | 9 | C **stende D** con un pugno alle docce; C lo dice a un agente; D viene portato in infermeria | docce → infermeria, pt | C, D | pugno visto → allarme |
 | 10 | Mentre il medico va a prendere il ghiaccio, D prende il **lassativo** e torna a stendersi | infermeria | D | il medico vede D in piedi → richiamo |
 | 11 | (indizi) il portiere è vegano, pranza alle 13; il suo pranzo è nel frigo della sala ristoro | portineria, cucina | chiunque | — |
@@ -159,9 +159,22 @@ Come la tabella diventa gioco (`src/gioco/via1/`). Dove questo elenco aggiunge q
   sotto non ci sono lenzuola. L'agente dell'isolamento corre al carrello: si porta via il ferro e gli oggetti rubati che
   ci trova, e chi ci trova nascosto è scoperto. Ci si butta nello scivolo a mani vuote (`E`, «Buttati nello scivolo»)
   e si finisce nascosti nel carrello d'arrivo; senza lenzuola, rumore anche così.
-- **L'acqua**: un minuto dopo aver chiuso la saracinesca le caldaie vanno in blocco e chiamano il tecnico. Il tecnico
-  tiene aperta la centrale termica finché c'è. Se si richiude l'acqua mentre lui è in centrale, torna ai contatori:
-  è il momento di rimettere le chiavi. Riprende la borsa quando le caldaie ripartono; se mancano le chiavi, allarme.
+- **Il tecnico** (aggiunta: nella via non si dice da dove arriva). Lavora in officina dalle 06:55 alle 17:00:
+  arriva a piedi dall'ingresso, sta nell'angolo sud-ovest, al carrello degli attrezzi (ripara una pompa, riordina i
+  cassetti, aggiorna il foglio dei guasti), e la sera se ne va dall'ingresso. Da lì, e mentre entra dalla porta a
+  sbarre, il pannello degli attrezzi gli resta di lato, fuori dal suo sguardo: il passo 1 non cambia. Quando lo
+  chiamano scende a piedi dalla scala di servizio S4 (che sbuca nel sotterraneo accanto alla porta del generatore) e
+  alla fine torna in officina a piedi, dalla stessa scala; fuori orario arriva camminando dall'ingresso. Non compare
+  mai dal nulla.
+- **L'acqua**. I tempi sono in secondi veri (`via1.gd`, costanti `SECONDI_*`). Tre secondi dopo aver chiuso la
+  saracinesca le caldaie vanno in blocco e il tecnico parte dall'officina: è in centrale termica circa 43 s dopo la
+  chiusura, la apre (la tiene aperta finché c'è), posa la borsa e guarda le caldaie (6 s). Poi va ai contatori e ci
+  resta circa 88 s, sempre rivolto al pannello (dalla centrale e dal corridoio non vede niente): riapre la
+  saracinesca (6 s), spurga l'aria dal tubo (14 s), aspetta che torni la pressione (42 s), annota la lettura (20 s).
+  Poi torna in centrale e riaccende le due caldaie, una alla volta (12 s l'una), riprende la borsa ed esce; se
+  mancano le chiavi, allarme. In una sola assenza, camminando, B fa tutto il giro (le chiavi, la porta del generatore
+  con il fermaporta, le chiavi rimesse: circa 60–70 s) con margine. Chi ha perso tempo può ancora richiudere l'acqua
+  mentre il tecnico riaccende le caldaie o riprende la borsa: lui torna ai contatori e ricomincia da capo.
 - **Il pugno** si dà solo alle docce (`F` su un compagno). Chi colpisce resta «segnato» per un secondo e mezzo; chi è
   visto accanto al ferito prima che lo si dica a un agente fa scattare l'allarme. Il ferito può rialzarsi (`E`).
   Lo si dice a un agente parlandogli (`E`, «Parla»: una scelta). L'agente porta il ferito sul lettino; finché il medico
@@ -172,8 +185,9 @@ Come la tabella diventa gioco (`src/gioco/via1/`). Dove questo elenco aggiunge q
 - **La botola**: la prima leva stride e l'agente dell'isolamento viene a metà corridoio; se si fa leva di nuovo mentre
   è ancora in giro, viene fino in fondo; quando è tornato al suo posto la seconda leva la forza.
 - **Il buio**: rimettere il quadro sulla rete riporta la luce (senza allarme) e ferma il generatore partito per
-  l'ordine sbagliato: si può riprovare nell'ordine giusto. Il tecnico scende un minuto dopo il buio; lo si può colpire
-  (`E`, con il piede di porco in mano) solo quando scende al generatore.
+  l'ordine sbagliato: si può riprovare nell'ordine giusto. 18 secondi dopo il buio il tecnico corre giù
+  dall'officina per la scala S4 e arriva alla porta del generatore circa 35 s dopo il buio (prima arrivava dal
+  corridoio in circa 34 s); lo si può colpire (`E`, con il piede di porco in mano) solo quando scende al generatore.
 - **Carrelli**: chi spinge un carrello apre da sé le porte che potrebbe aprire a mano (la porta della lavanderia).
 - **La portineria vuota** (passo 17). Nelle routine portineria e atrio sono un passaggio del personale: dalla scala S3
   e dall'atrio alla matricola e al corridoio dell'Ala D (la simulazione passava anche dalla grata dell'inferriata).
@@ -188,7 +202,8 @@ Come la tabella diventa gioco (`src/gioco/via1/`). Dove questo elenco aggiunge q
   Per chi non conosce la via ce ne sono alcuni in più (aggiunta; in `dati/indizi.json` hanno la voce «aggiunto»): la
   quarta frase del detenuto anziano (i conti fra detenuti si regolano alle docce, dove non ci sono telecamere e gli
   agenti non guardano dentro: il pugno), una riga del foglio dei guasti (l'acqua richiusa mentre il tecnico era alle
-  caldaie lo ha fatto tornare ai contatori, con la borsa lasciata in centrale), la sesta frase del portiere (quando
+  caldaie lo ha fatto tornare ai contatori, con la borsa lasciata in centrale; e un'altra: il tecnico sta in
+  officina, scende dalla scala di servizio, e ai contatori ci perde quasi mezz'ora), la sesta frase del portiere (quando
   sta male resta mezz'ora nel bagno dell'atrio); alle 14:30 il messaggio dice che il portiere torna alle 15:00. Le
   frasi si dicono una alla volta, a turno, e il turno riparte ogni mattina.
 

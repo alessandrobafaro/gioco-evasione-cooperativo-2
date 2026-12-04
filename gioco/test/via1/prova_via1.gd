@@ -178,8 +178,11 @@ func _fase_tecnico() -> void:
 	att.ok(via.acqua_chiusa(), "l'acqua è chiusa")
 	await att.metti("A", "s", 11.8, 9.0, 90.0)
 	await att.metti("B", "s", 7.6, 6.9, 0.0)
-	att.ok(await att.fino_alle("10:00", 6.0, func() -> bool: return via.fatto(5)), "passa un minuto")
+	att.ok(await att.fino_alle("10:00", 6.0, func() -> bool: return via.fatto(5)), "le caldaie vanno in blocco")
 	att.ok(via.fatto(5), "passo 5: le caldaie in blocco, chiamano il tecnico")
+	# il tecnico parte dal piano terra (dall'officina; prima delle 06:55, dall'ingresso), mai dal sotterraneo
+	var t0: Dictionary = att.persona("T1")
+	att.ok(t0.get("piano") == "pt", "il tecnico parte dal piano terra, non compare nel sotterraneo (%s %.1f,%.1f)" % [t0.get("piano"), float(t0.get("x", 0)), float(t0.get("y", 0))])
 	# 6 · il tecnico posa la borsa e va ai contatori: B prende le chiavi
 	await att.fino_alle("10:30", 6.0, func() -> bool: return String(via.stato("tecnico", "")) == "contatori" and _tecnico_in("contatori"))
 	att.ok(_tecnico_in("contatori"), "il tecnico è ai contatori (%s)" % via.stato("tecnico", ""))
@@ -214,10 +217,15 @@ func _fase_tecnico() -> void:
 	att.ok(await att.usa("cont:borsa_tecnico", "Rimetti"), "B: E «Rimetti le chiavi del tecnico nella borsa»")
 	await att.metti("B", "s", 11.6, 9.0, 90.0)
 	await att.fino_alle("12:00", 6.0, func() -> bool: return via.fatto(8))
-	att.ok(via.fatto(8), "passo 8: il tecnico riprende la borsa e se ne va")
+	att.ok(via.fatto(8), "passo 8: il tecnico riprende la borsa e torna in officina")
 	att.ok(Gioco.giornata.in_corso(), "nessun allarme")
 	await att.fino_alle("12:00", 6.0, func() -> bool: return not Gioco.porte.aperta("s:0"))
 	att.ok(not Gioco.porte.aperta("s:0"), "la centrale termica è di nuovo chiusa")
+	var in_officina := func() -> bool:
+		var pe: Dictionary = att.persona("T1")
+		return pe.get("visibile", false) and pe.get("piano") == "pt" and att.dove("T1").distance_to(Vector2(13.375, 42.375)) < 0.4
+	att.ok(await att.fino_alle("12:00", 6.0, in_officina), "il tecnico è tornato al suo posto in officina (alle %s)" % Sim.ora())
+	att.ok(String(via.stato("tecnico", "")) == "", "e la via lo considera di nuovo disponibile (%s)" % via.stato("tecnico", ""))
 
 
 # =====================================================================================================================
@@ -580,7 +588,11 @@ func _fase_fuga() -> void:
 	await att.controlla("A")
 	await att.guarda("A", 9.0, 35.2)
 	att.ok(await att.fino_alle("14:40", 4.0, func() -> bool: return String(via.stato("tecnico", "")) == "generatore"), "il tecnico scende")
-	att.ok(await att.fino_alle("14:40", 2.0, func() -> bool: return att.persona("T1").get("piano") == "s" and att.dove("T1").distance_to(Vector2(11.8, 30.0)) < 4.0), "il tecnico è nel corridoio")
+	# dall'officina, per la scala di servizio S4: sbuca sul pianerottolo, accanto alla porta del generatore
+	att.ok(await att.fino_alle("14:40", 2.0, func() -> bool:
+		var pe: Dictionary = att.persona("T1")
+		return String(pe.get("collegamento", "")) == "S4" or (pe.get("piano") == "s" and att.dove("T1").distance_to(Vector2(10.7, 38.0)) < 3.0)),
+		"il tecnico scende dalla scala S4 (%s %s)" % [att.persona("T1").get("collegamento", ""), att.dove("T1")])
 	var vicino: bool = await att.finche(func() -> bool:
 		return att.persona("T1").get("piano") == "s" and att.dove("T1").distance_to(att.g("A").pianta()) < 1.9, 60.0)
 	att.ok(vicino, "il tecnico entra dalla porta")

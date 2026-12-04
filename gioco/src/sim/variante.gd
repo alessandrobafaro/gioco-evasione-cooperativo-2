@@ -10,9 +10,10 @@ extends RefCounted
 ##     il giorno davanti al gruppo elettrogeno (è lì che la via 1 deve arrivare). Il suo turno al generatore vale
 ##     solo se c'è almeno un addetto: la scorta «addetti_lavanderia» (0 all'inizio; il modulo gioco può alzarla
 ##     con Sim.imposta_scorta quando i giocatori lavorano al montacarichi).
-##  3. Persone nuove della via 1: il tecnico della manutenzione (fuori scena finché non lo si chiama), il medico in
-##     infermeria, il capo d'arte in officina. Con luoghi nuovi per loro e per la regia (caldaie, contatori, bagno
-##     dell'atrio, gruppo elettrogeno…).
+##  3. Persone nuove della via 1: il tecnico della manutenzione (lavora in officina, all'angolo del carrello degli
+##     attrezzi; la regia lo manda giù alle caldaie e al generatore e lui torna su a piedi), il medico in infermeria,
+##     il capo d'arte in officina. Arrivano la mattina dall'ingresso e se ne vanno la sera. Con luoghi nuovi per loro e
+##     per la regia (caldaie, contatori, bagno dell'atrio, gruppo elettrogeno…).
 ##  4. correzioni = true: si correggono i difetti trovati nelle routine originali (vedi SimComportamenti.Soste).
 ##  5. Le scale S3 e S4 nelle griglie erano murate: l'ingombro dei collegamenti è proprio il rettangolo dei gradini,
 ##     ma gli arredi si allargano di 8 cm e resta una fila di celle piene fra la porta e la scala (S3: y ≈ 38 al
@@ -35,11 +36,27 @@ const LUOGHI := {
 	"officina.capo": ["pt", [[23.5, 42.1, 180]], "gabbia degli attrezzi"],
 	"officina.pannello": ["pt", [[24.3, 42.9, 90]], "pannello degli attrezzi"],
 	"officina.giro": ["pt", [[17.9, 40.3, 90], [21.8, 40.4, 180], [17.9, 42.9, 270], [21.8, 39.0, 0]], "banchi dell’officina"],
+	# Il tecnico: nell'angolo sud-ovest, all'angolo nord-ovest del carrello degli attrezzi (dati/arredi.json,
+	# «officina_carrello», 13,4–14,6 × 42,9–43,6), accanto alla porta del locale quadro (gli NPC non hanno collisioni:
+	# la porta resta passabile) e a 0,6 m dal punto dei «pezzi finiti» dei falegnami (14; 42,45). Guarda il carrello
+	# a 70° (verso sud-sud-est): il pannello degli attrezzi (a est, nella gabbia, a circa 5°) resta 65° di lato, fuori
+	# dal suo sguardo (±55°). Ci arriva dalla porta a sbarre (muro nord, x 14–15,2) andando verso sud-ovest, con il
+	# pannello sempre di lato: un posto più a est (sul lato est del carrello) lo farebbe entrare rivolto a sud, e
+	# sulla soglia il pannello gli cadrebbe nello sguardo (test/sim/prova_regia.gd lo controlla per tutto il giorno).
+	# Il punto è il centro di una cella della griglia (0,25 m): così a ogni sosta del giro non fa il passetto dal
+	# centro della cella al punto, che lo girerebbe da un'altra parte.
+	"officina.tecnico": ["pt", [[13.375, 42.375, 70]], "carrello degli attrezzi"],
 	"atrio.bagno": ["pt", [[52.6, 43.1, 0]], "bagno dell’atrio"],
 	"centrale.ingresso": ["s", [[10.0, 4.85, 180]], "porta della centrale termica"],
 	"centrale.caldaie": ["s", [[2.35, 3.1, 270]], "caldaie"],
+	"centrale.caldaia_1": ["s", [[1.35, 2.85, 270]], "caldaia 1"],
+	"centrale.caldaia_2": ["s", [[3.35, 2.85, 270]], "caldaia 2"],
 	"centrale.borsa": ["s", [[9.3, 1.6, 0]], "centrale termica"],
-	"contatori.saracinesca": ["s", [[11.8, 1.5, 270]], "saracinesca dell’acqua"],
+	# Ai contatori il tecnico guarda sempre il pannello (a nord): la porta sul corridoio e la centrale restano dietro.
+	# Sul pannello, da ovest: i contatori della luce, il volantino della saracinesca (x 12,13), il contatore dell'acqua.
+	"contatori.saracinesca": ["s", [[12.1, 1.3, 270]], "saracinesca dell’acqua"],
+	"contatori.acqua": ["s", [[12.35, 1.25, 270]], "contatore dell’acqua"],
+	"contatori.luce": ["s", [[11.25, 1.25, 270]], "contatori della luce"],
 	"generatore.fuori": ["s", [[9.4, 35.2, 180]], "porta del gruppo elettrogeno"],
 	"generatore.dentro": ["s", [[7.6, 35.2, 0]], "gruppo elettrogeno"],
 	"generatore.quadro": ["s", [[1.1, 35.9, 180]], "quadro di scambio"],
@@ -47,7 +64,12 @@ const LUOGHI := {
 
 const CIVILI := [
 	{"id": "T1", "nome": "Sig. Rota", "ruolo": "Tecnico della manutenzione", "aspetto": "M3_Tecnico",
-		"base": {"tipo": "fuori", "piano": "p1", "x": 2.5, "y": 8.8, "nome": "Fuori scena (lo chiama la regia)"}},
+		"orario": [{"da": "06:55", "a": "17:00", "compito": {"tipo": "giro", "id": "manutenzione", "nome": "Officina (manutenzione)", "passi": [
+			{"luogo": "officina.tecnico", "fai": "ripara una pompa sul carrello degli attrezzi", "durata": [50, 80], "anim": "lavora_in_piedi"},
+			{"luogo": "officina.tecnico", "fai": "riordina i ricambi nei cassetti del carrello", "durata": [12, 20], "anim": "lavora_in_piedi"},
+			{"luogo": "officina.tecnico", "fai": "aggiorna il foglio dei guasti", "durata": [8, 14], "anim": "fermo"},
+		]}}],
+		"base": {"tipo": "fuori", "piano": "pt", "x": 50.0, "y": 43.5, "fai": "esce dal carcere"}},
 	{"id": "M1", "nome": "Dott. Sereni", "ruolo": "Medico dell’infermeria", "aspetto": "M3_Medico",
 		"orario": [{"da": "07:30", "a": "20:00", "compito": {"tipo": "giro", "id": "infermeria", "nome": "Infermeria", "passi": [
 			{"luogo": "infermeria.scrivania", "fai": "compila le cartelle", "durata": [40, 70], "anim": "seduto"},
