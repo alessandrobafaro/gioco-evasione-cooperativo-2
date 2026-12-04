@@ -132,14 +132,14 @@
       "modello": "L24-oggetti-lavoro", "nodo": "L24_VassoioPranzo_1", "grande": true, "rubato": false, "etichette": ["vassoio"],
       "presa": {"pos": [0.0, 0.0, -0.03], "rot": [90, 0, 0]},
       "a_terra": {"alza": 0.0, "rot": [0, 0, 0]},
-      "scena": {"lecito": true, "dove": "mensa", "usa": {"testo": "Mangia", "durata": 2.5, "anim": "interagisci", "diventa": "vassoio_sporco", "messaggio": "Hai mangiato. Il vassoio va riportato sul carrello dei vassoi."}}
+      "scena": {"lecito": true, "dove": "mensa", "usa": {"testo": "Mangia", "durata": 2.5, "seduto": true, "anim": "interagisci", "diventa": "vassoio_sporco", "messaggio": "Hai mangiato. Il vassoio va riportato sul carrello dei vassoi."}}
     },
     "vassoio_colazione": {
       "nome": "Vassoio della colazione", "con_articolo": "il vassoio", "descrizione": "Caffellatte, pane e marmellata, una mela.",
       "modello": "L24-oggetti-lavoro", "nodo": "L24_VassoioColazione_1", "grande": true, "rubato": false, "etichette": ["vassoio"],
       "presa": {"pos": [0.0, 0.0, -0.03], "rot": [90, 0, 0]},
       "a_terra": {"alza": 0.0, "rot": [0, 0, 0]},
-      "scena": {"lecito": true, "dove": "mensa", "usa": {"testo": "Fai colazione", "durata": 2.5, "anim": "interagisci", "diventa": "vassoio_sporco", "messaggio": "Hai fatto colazione. Il vassoio va riportato sul carrello dei vassoi."}}
+      "scena": {"lecito": true, "dove": "mensa", "usa": {"testo": "Fai colazione", "durata": 2.5, "seduto": true, "anim": "interagisci", "diventa": "vassoio_sporco", "messaggio": "Hai fatto colazione. Il vassoio va riportato sul carrello dei vassoi."}}
     },
     "vassoio_sporco": {
       "nome": "Vassoio sporco", "con_articolo": "il vassoio sporco", "descrizione": "Va riportato sul carrello dei vassoi della mensa.",

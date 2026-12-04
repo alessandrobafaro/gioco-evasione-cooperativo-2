@@ -65,6 +65,17 @@ func _prepara(c: String) -> Dictionary:
 	return info
 
 
+## Se il contenitore si vede. Per un arredo conta l'arredo, non il suo modello: il portavassoi della mensa nasconde il
+## modello e al suo posto mette il carrello vuoto con i vassoi (vista_scorte.gd).
+func visibile(c: String) -> bool:
+	var d: Dictionary = sistema.contenitore(c)
+	if d.has("arredo"):
+		var ar: Node3D = Gioco.arredi().trova(String(d["arredo"])) if Gioco.arredi() else null
+		return ar != null and ar.is_visible_in_tree()
+	var r := riferimento(c)
+	return r != null and r.is_visible_in_tree()
+
+
 ## Il nodo di riferimento di un contenitore: il modello dell'arredo, la porta, il modello dell'oggetto, un segnaposto.
 func riferimento(c: String) -> Node3D:
 	var d: Dictionary = sistema.contenitore(c)

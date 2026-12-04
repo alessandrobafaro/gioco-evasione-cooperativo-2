@@ -489,8 +489,8 @@ func rimetti(id: String) -> void:
 	if o.get("a") == "dentro" and contenitore(String(o.get("in", ""))).get("raccolta", false):
 		togli(id)
 		return
-	if posto(id).get("a") == o.get("a") and posto(id).get("in", "") == o.get("in", ""):
-		return
+	if o.get("a") == "dentro" and posto(id).get("a") == "dentro" and posto(id).get("in", "") == o.get("in", ""):
+		return          # è già nel suo contenitore
 	if o.get("a") == "dentro":
 		# se al suo posto c'è un altro oggetto venuto da fuori (l'estintore di un'altra staffa), quello torna al suo
 		var c := String(o.get("in", ""))
@@ -975,7 +975,7 @@ func _registra_contenitore(cont: String) -> void:
 		"nome": func() -> String: return nome_contenitore(cont),
 		"posizione": func() -> Vector3: return _vista.punto_contenitore(cont),
 		"evidenzia": func() -> Node3D: return _vista.evidenziabile(cont),
-		"visibile": func() -> bool: return _vista.riferimento(cont) != null and _vista.riferimento(cont).is_visible_in_tree(),
+		"visibile": func() -> bool: return _vista.visibile(cont),
 		"raggio": float(d.get("raggio", Regole.DISTANZA_INTERAZIONE + 0.3)),
 		"azioni": [azione.call(0), azione.call(1)],
 	})
