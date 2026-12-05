@@ -48,7 +48,9 @@ inferriate (e da dentro si vede chi passa): se vedi un agente fra le sbarre, lui
 
 Se il gioco va a scatti, nel menu **Opzioni** (dal menu iniziale o dalla pausa) si sceglie la qualità grafica
 **Alta / Media / Bassa**, la risoluzione della scena, schermo intero, sincronia verticale, sensibilità del mouse e
-se mostrare la minimappa; le scelte restano salvate. Il gioco per ora non ha suoni. La grafica usa OpenGL (il
+se mostrare la minimappa, e nella pagina **Suoni** i volumi (generale, effetti, voci, interfaccia, ambiente) e se
+tacere quando la finestra non è in primo piano; le scelte restano salvate. Le persone per ora borbottano invece di
+parlare (una prima prova di voci). La grafica usa OpenGL (il
 renderer «Compatibility» di Godot), che va anche sulle schede integrate e sui portatili non recenti.
 
 Le regole stanno in [`gioco/REGOLE.md`](gioco/REGOLE.md) (con la via di fuga passo per passo: non leggerla se vuoi
@@ -82,6 +84,12 @@ ghiaia…), `porte/` (aprire, chiudere, sbattere, cigolii, serrature e chiavi, p
   va citata nei crediti del gioco, e lì c'è la riga pronta.
 - `FONTI.md` — altri siti dove cercare suoni gratuiti, con le parole da cercare stanza per stanza.
 - `voci/prove/` — prima prova di voci borbottate per i dialoghi, 5 personaggi × 12 versi, da approvare.
+
+È la raccolta da cui si sceglie: nel gioco entrano solo i suoni usati, copiati in `gioco/suoni/` (376 file, 7,3 MB)
+da `strumenti/suoni_copia.py` secondo `gioco/dati/suoni.json`, insieme a qualche rumore di fondo sintetizzato da
+`strumenti/suoni_sintesi.py` (ronzii, macchine, campanella, fischietto: nella raccolta non c'erano). I crediti di quelli
+usati e l'elenco dei suoni che mancano sono in `gioco/suoni/CREDITI.md`; come funziona e come aggiungerne uno in
+`gioco/ARCHITETTURA.md`, «I suoni».
 
 ### `strumenti/` — i programmi che disegnano le piante
 
@@ -157,7 +165,9 @@ una voce sola, `python asset/blender/genera.py C` una categoria. Con Blender ins
 
 C'è anche `borbottii.py`, che genera le voci borbottate di `suoni/voci/prove/`. In cima al file si scelgono
 i personaggi (altezza, voce rauca, nasale…) e i versi. Per rifarle: `python3 strumenti/borbottii.py`
-(servono Python 3 con numpy e scipy, e ffmpeg per salvare in OGG).
+(servono Python 3 con numpy e scipy, e ffmpeg per salvare in OGG). `suoni_sintesi.py` sintetizza i rumori di fondo che
+nella raccolta mancano (in `gioco/suoni/sintesi/`) e `suoni_copia.py` porta nel gioco i suoni usati e ne misura il
+volume (numpy e ffmpeg; vedi `gioco/ARCHITETTURA.md`, «I suoni»).
 
 ## Il carcere in breve
 
