@@ -8,6 +8,9 @@ extends Node
 ##   --soglia 5            mm: fin dove cercare (predefinita SOGLIA_GRANDI + 1 mm, per vedere con --tutti i quasi)
 ##   --tutti               elenca anche i casi con due colori uguali (non si vedono) e quelli già ammessi
 ##   --dove x,y,piano      solo i casi entro 3 m da quel punto di pianta (per guardarli da vicino)
+##   --vicino x,y,z[,r]    solo i triangoli entro r m (0,5) da un punto del mondo, in pochi secondi: ogni caso con la
+##                         normale e il perché si vede o no (anche quelli ammessi); con --porte meta|aperte le porte
+##                         a metà o aperte. Non è una prova: serve a guardare un caso da vicino mentre lo si corregge
 ##
 ## Senza --modelli costruisce edificio e arredi e cerca:
 ##  1. tutto fermo, con le porte chiuse: muri, finiture di pavimenti e solai, soffitti e quello che ci pende,
@@ -72,6 +75,8 @@ func _ready() -> void:
 		_dove = [float(p[0]), float(p[1]), p[2] if p.size() > 2 else ""]
 	if _args.has("--modelli"):
 		await _modelli()
+	elif _args.has("--vicino"):
+		await _vicino()
 	else:
 		await _mondo()
 	print("")
@@ -260,6 +265,40 @@ func _mondo() -> void:
 			for t: String in spariti:
 				print("  " + t)
 	_controlla(_n_visibili == 0, "nessuna coppia di superfici di colore diverso sullo stesso piano (%d casi)" % _n_visibili)
+
+
+## --vicino: i casi fra i triangoli vicini a un punto, con la normale e il perché.
+func _vicino() -> void:
+	var v := _args[_args.find("--vicino") + 1].split(",")
+	var p := Vector3(float(v[0]), float(v[1]), float(v[2]))
+	var r := float(v[3]) if v.size() > 3 else 0.5
+	edificio = load("res://scene/edificio.tscn").instantiate()
+	add_child(edificio)
+	arredi = load("res://scene/arredi.tscn").instantiate()
+	add_child(arredi)
+	var i := _args.find("--porte")
+	var f := 0.0
+	if i >= 0 and i + 1 < _args.size():
+		f = {"meta": 0.5, "aperte": 1.0}.get(_args[i + 1], 0.0)
+	for q: Porta in edificio.porte().values():
+		q._applica(f)
+	for k in 3:
+		await get_tree().physics_frame
+	var box := AABB(p - Vector3.ONE * r, Vector3.ONE * 2.0 * r)
+	var c := _nuovo()
+	for mi in edificio.find_children("*", "MeshInstance3D", true, false) + arredi.find_children("*", "MeshInstance3D", true, false):
+		var m := mi as MeshInstance3D
+		if m.is_visible_in_tree() and m.mesh != null and (m.global_transform * m.mesh.get_aabb()).intersects(box):
+			c.aggiungi(m, _etichetta(m), 0, [box])
+	var coppie := c.cerca()
+	var casi := c.casi(coppie)
+	await c.segna_sepolti(casi, coppie, self)
+	print("\n%d triangoli entro %.2f m da %s, %d casi:" % [c.triangoli(), r, p, casi.size()])
+	for caso: Dictionary in casi:
+		var perche := _perche_no(caso)
+		if perche == "" and _ammesso(_tipo(c, caso)) != "":
+			perche = "ammesso"
+		print("  [%s] %s, normale %s" % [perche if perche != "" else "SI VEDE", _descrivi(c, caso), (caso["normale"] as Vector3).snapped(Vector3.ONE * 0.001)])
 
 
 ## Una passata sulle parti che si muovono (gruppo 1) contro quello che hanno vicino (gruppo 0).
