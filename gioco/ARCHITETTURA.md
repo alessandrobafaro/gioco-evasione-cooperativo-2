@@ -795,7 +795,8 @@ muro e quella dello stipite del telaio A3 stavano sullo stesso piano, tutte e du
   davanti a quello che ha sotto (il televisore B15 a strati di 3 mm, il desktop dei monitor F10 di 2 mm); un pezzo
   dentro un altro non ne condivide le facce di sotto o di dietro (il piano dei tavoli C1, F6, F16 finisce 2 mm sopra
   il fondo del bordo; lo zoccolo di D6, il pannello di D3, la soglia di A22 2 mm dentro); un foro in un pannello è
-  qualche millimetro più largo del telaio che ci va dentro (cella frigorifera C5); un velo trasparente (l'acqua della
+  qualche millimetro più largo del telaio che ci va dentro, e il telaio non arriva alla faccia di dietro del pannello
+  (cella frigorifera C5: 2 mm prima); un velo trasparente (l'acqua della
   canalina A23) non sta a filo di un fondo. Una regola generica non c'è: un intarsio a filo e un pezzo annegato hanno
   la stessa geometria, e si corregge a mano nel sorgente del modello.
 - **Lo strumento** (`test/rifinitura/complanari.gd`, solo per le prove): raccoglie i triangoli opachi con il loro
@@ -813,19 +814,34 @@ muro e quella dello stipite del telaio A3 stavano sullo stesso piano, tutte e du
   aperti), con i casi per luogo, piano e sorgente; con `-- --modelli [A3,B2,…]` ogni modello da solo, posato su un
   pavimento. Un caso si vede se i colori differiscono di almeno 12 su un canale, la zona in comune supera 6 × 6 mm e
   le facce stanno a meno di 1 mm (`SOGLIA_SEMPRE`), o a meno di 2 mm se la zona supera 10 × 10 cm e non è orizzontale
-  (`SOGLIA_GRANDI`). Fallisce se c'è un caso che non sta in `AMMESSI` (sottostringa → motivo); `--tutti` elenca anche
-  quelli scartati, con il perché, `--dove x,y,piano` solo quelli vicini a un punto.
+  (`SOGLIA_GRANDI`). Fallisce se c'è un caso di un tipo (le due sorgenti con i loro colori) che non sta in
+  `test/rifinitura/complanari_ammessi.json` («tipi» → gruppo, «motivi» gruppo → perché resta, «regole» le ragioni
+  comuni): un tipo nuovo, anche in un modello già nell'elenco, la fa fallire; alla fine elenca i tipi ammessi che non
+  ha più trovato (corretti, da togliere). `--tutti` elenca anche quelli scartati e quelli ammessi, con il perché,
+  `--dove x,y,piano` solo quelli vicini a un punto. Ci mette 6-8 minuti.
 - **Il controllo a immagine** `strumenti/foto.sh res://test/rifinitura/foto_complanari.tscn -- --prefisso dopo_
   [--qualita media] [--porte chiuse|meta|aperte] [--vista nome]`: la partita vera, ferma (simulazione, interazioni ed
   evidenziatura spente), in undici viste (fra cui `come_utente`, la stessa inquadratura della foto del giocatore); per
   ogni vista una foto e dodici fotogrammi con la telecamera che avanza di 0,1 mm. Gli spigoli si spostano di frazioni
   di pixel, due superfici che si contendono i pixel cambiano colore a caso: i pixel che cambiano almeno quattro volte,
   con almeno due vicini che fanno lo stesso, sono «sfarfallanti» (conteggio e mappa `_mappa.png` in magenta).
-- **Quello che resta** (fuori dalla prova finché non si corregge il modello) è elencato nel rapporto del ramo
-  `claude/z-fighting`: decori di alcuni modelli a 0,5–1,5 mm (cartelli I5, scaffali E10, schermi E2/E5, specchi
-  B11/F12), vetri e acqua trasparenti a filo di un telaio (A10, A30, H4, B12), facce di modelli fusi nella struttura
-  (A15, A24, H3–H5) e degli oggetti che si tengono in mano (L*), quasi tutti piccoli o in posti dove la telecamera non
-  arriva.
+- **Quello che resta** sta in `complanari_ammessi.json`, tipo per tipo con il perché: 1023 casi di 315 tipi in 73
+  gruppi. Fra porte e muri restano solo la soglia del portone A12 sul terreno e il binario del cancello A4 sul
+  grigliato di un ballatoio (0,18 mm); fra arredi e muri il cartello d'uscita s3 contro il soffitto. Gli altri sono:
+  - decori a 0,25–1,98 mm da quello che hanno sotto (coperte B1, badge F11, cartelli I5, scaffali E10, schermi F2,
+    F10, E2, E5, targhette A7, specchi B11 e F12…): di fronte puliti fino a 7–19 m, e mobili e porte si guardano da
+    più vicino; quasi tutti sono 1 o 2 mm del sorgente diventati 0,84 o 1,69 mm con la scala delle altezze;
+  - pezzi a filo dentro un modello (borchie di A6, specchiature di A7, banco D1, scaffali E3, carrello E1, frigorifero
+    F17, lavatrici G3, gruppo elettrogeno G7…): quasi tutti piccoli, sotto, dietro o dentro; vanno scostati a mano nel
+    sorgente, uno per uno;
+  - veli trasparenti a filo di un opaco (vetri delle altane H4, delle bussole e della portineria A30, pellicola dei
+    pallet C8, tasche dei badge F11, cassetti del frigorifero F17, acqua di B12): va e viene solo la tinta;
+  - modelli fusi nella struttura: fondo e teste dei moduli del muro di cinta A24 (sul muro dell'Ala B), sbarre delle
+    inferriate piantate nei davanzali, piedi delle altane, ferri del cunicolo A20.
+
+  Il controllo a immagine, sulle undici viste, è passato da 78 601 pixel sfarfallanti a 434 (quelli che restano sono
+  spigoli sottili di una grata e di un cartello ai bordi dell'immagine e, nella vista lontana, l'aliasing delle
+  ringhiere).
 
 ## Gli oggetti in mano agli NPC
 

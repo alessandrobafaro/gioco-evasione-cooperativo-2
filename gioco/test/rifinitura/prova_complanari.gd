@@ -28,8 +28,8 @@ extends Node
 ##    una parete, un'anta, un cartello si guardano di fronte anche da 20-30 m (un corridoio, la sala comune).
 ## Pavimenti, soffitti e piani orizzontali da 1 mm in su no: da altezza d'occhi si vedono di sbieco, e di sbieco lo
 ## scarto lungo il raggio cresce come d / (altezza dell'occhio sopra il piano), più in fretta del passo.
-## Le coppie dello stesso colore non si vedono: le conta e basta. La prova fallisce se c'è un caso che non sta in
-## AMMESSI.
+## Le coppie dello stesso colore non si vedono: le conta e basta. La prova fallisce se c'è un caso di un tipo che non
+## sta fra gli ammessi (FILE_AMMESSI).
 
 const Complanari = preload("res://test/rifinitura/complanari.gd")
 
@@ -40,14 +40,20 @@ const SOGLIA_GRANDI := 0.002       # m: e così, se la zona in comune è grande 
 const AREA_GRANDE := 0.01          # m²: 10 × 10 cm
 const ORIZZONTALE := 0.9           # |normale.y| da cui una faccia conta come orizzontale
 const TOLLERANZA := 0.00002        # m: il rumore dei float nelle coordinate del mondo (un dettaglio a 1 mm resta a 1 mm)
-## Casi lasciati apposta, con il motivo: sottostringa della descrizione del caso → motivo.
-const AMMESSI := {}
+## Casi lasciati apposta: «tipi» (le due superfici con i loro colori, come le stampa la prova: «arredo F2-monitor-tvcc/
+## F2_PareteMonitor [#3b8da6] / arredo …») → gruppo (il modello, o la struttura di un piano), «motivi» gruppo → perché
+## resta, «regole» le ragioni comuni. Un tipo nuovo, anche di un modello già nell'elenco, fa fallire la prova; alla fine
+## la prova elenca i tipi ammessi che non ha più trovato (corretti: da togliere dal file).
+const FILE_AMMESSI := "res://test/rifinitura/complanari_ammessi.json"
 
 var fallite: PackedStringArray = []
 var _args: PackedStringArray
 var _tutti := false
 var _dove: Variant = null
 var _soglia := SOGLIA_GRANDI + 0.001
+var _ammessi := {}                 # tipo → motivo
+var _ammessi_nodi := {}            # lo stesso tipo con solo l'ultimo nodo delle due sorgenti (per --modelli) → motivo
+var _ammessi_visti := {}           # tipi ammessi trovati
 
 
 func _ready() -> void:
@@ -56,6 +62,7 @@ func _ready() -> void:
 		get_tree().quit(1))
 	_args = OS.get_cmdline_user_args()
 	_tutti = _args.has("--tutti")
+	_carica_ammessi()
 	var i := _args.find("--soglia")
 	if i >= 0 and i + 1 < _args.size():
 		_soglia = float(_args[i + 1]) / 1000.0
@@ -142,10 +149,7 @@ func _modelli() -> void:
 			await c.segna_sepolti(casi, coppie, self)
 			for caso: Dictionary in casi:
 				var testo := "%s: %s" % [nome, _descrivi(c, caso)]
-				var ammesso := ""
-				for k: String in AMMESSI:
-					if k in testo:
-						ammesso = AMMESSI[k]
+				var ammesso: String = _ammessi_nodi.get(_tipo_nodi(_tipo(c, caso)), "")
 				if _visibile(caso) and ammesso == "":
 					visibili += 1
 					print("  " + testo)
@@ -245,7 +249,16 @@ func _mondo() -> void:
 	tipi.sort_custom(func(a: String, b: String) -> bool: return int(_per_tipo[a][0]) > int(_per_tipo[b][0]))
 	for t: String in tipi:
 		print("  %4d  %8.1f cm²  %s" % [_per_tipo[t][0], float(_per_tipo[t][1]) * 1e4, t])
-	print("\ncasi visibili: %d; ammessi: %d; altri (stesso colore, abbastanza lontane, sepolti; con --tutti l'elenco): %d" % [_n_visibili, _n_ammessi, _n_uguali])
+	print("\ncasi visibili: %d; ammessi: %d (%d tipi su %d nell'elenco); altri (stesso colore, abbastanza lontane, sepolti; con --tutti l'elenco): %d" % [_n_visibili, _n_ammessi, _ammessi_visti.size(), _ammessi.size(), _n_uguali])
+	if _dove == null:
+		var spariti: Array = []
+		for t: String in _ammessi:
+			if not _ammessi_visti.has(t):
+				spariti.append(t)
+		if not spariti.is_empty():
+			print("tipi ammessi che non ci sono più (da togliere da %s):" % FILE_AMMESSI)
+			for t: String in spariti:
+				print("  " + t)
 	_controlla(_n_visibili == 0, "nessuna coppia di superfici di colore diverso sullo stesso piano (%d casi)" % _n_visibili)
 
 
@@ -342,15 +355,14 @@ func _elenca(c: Complanari, casi: Array, passata: String) -> void:
 			continue
 		var testo := "%s — %s, %s" % [_descrivi(c, caso), piano, _luogo(piano, p)]
 		var visibile := _visibile(caso)
+		var tipo := _tipo(c, caso)
 		var ammesso := ""
-		for k: String in AMMESSI:
-			if k in testo:
-				ammesso = AMMESSI[k]
+		if visibile:
+			ammesso = _ammesso(tipo)
 		if visibile and ammesso == "":
 			_n_visibili += 1
 			nuovi += 1
 			print("  [%s] %s" % [passata, testo])
-			var tipo := "%s [%s] / %s [%s]" % [c.sorgenti[caso["a"]], Complanari.nome_colore(caso["ca"]), c.sorgenti[caso["b"]], Complanari.nome_colore(caso["cb"])]
 			if not _per_tipo.has(tipo):
 				_per_tipo[tipo] = [0, 0.0]
 			_per_tipo[tipo][0] += 1
@@ -390,6 +402,48 @@ func _luogo(piano: String, p: Vector3) -> String:
 	if arredo:
 		testo += ", arredo " + String(arredo.name)
 	return testo
+
+
+# ============================================================================================================ ammessi
+
+func _carica_ammessi() -> void:
+	var f := FileAccess.open(FILE_AMMESSI, FileAccess.READ)
+	if f == null:
+		return
+	var d: Dictionary = JSON.parse_string(f.get_as_text())
+	var motivi: Dictionary = d.get("motivi", {})
+	var tipi: Dictionary = d.get("tipi", {})
+	for t: String in tipi:
+		var motivo := String(motivi.get(tipi[t], tipi[t]))
+		_ammessi[t] = motivo
+		_ammessi_nodi[_tipo_nodi(t)] = motivo
+
+
+## «sorgente a [colore] / sorgente b [colore]», come nel riassunto per tipo.
+static func _tipo(c: Complanari, caso: Dictionary) -> String:
+	return "%s [%s] / %s [%s]" % [c.sorgenti[caso["a"]], Complanari.nome_colore(caso["ca"]), c.sorgenti[caso["b"]], Complanari.nome_colore(caso["cb"])]
+
+
+## Il motivo per cui un tipo è ammesso (nei due versi), o "".
+func _ammesso(tipo: String) -> String:
+	var parti := tipo.split(" / ")
+	for t: String in [tipo, parti[1] + " / " + parti[0] if parti.size() == 2 else tipo]:
+		if _ammessi.has(t):
+			_ammessi_visti[t] = true
+			return _ammessi[t]
+	return ""
+
+
+## Un tipo con solo l'ultimo nodo di ogni sorgente e le due metà in ordine: nella prova dei modelli le sorgenti sono
+## i percorsi dentro il modello, nel mondo «arredo <modello>/<nodo>».
+static func _tipo_nodi(tipo: String) -> String:
+	var parti: Array = []
+	for m: String in tipo.split(" / "):
+		var i := m.rfind(" [")
+		var sorgente := m.substr(0, i) if i >= 0 else m
+		parti.append(sorgente.get_slice("/", sorgente.get_slice_count("/") - 1) + (m.substr(i) if i >= 0 else ""))
+	parti.sort()
+	return " / ".join(parti)
 
 
 # ============================================================================================================ uscita
