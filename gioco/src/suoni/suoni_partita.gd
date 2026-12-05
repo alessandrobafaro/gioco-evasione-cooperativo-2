@@ -161,7 +161,7 @@ func zitto() -> bool:
 
 
 func zitto_tutto() -> bool:
-	return String(Rete.leggi_stato("giornata/fase", "gioco")) == "notte"
+	return str(Rete.leggi_stato("giornata/fase", "gioco")) == "notte"
 
 
 func _su_giorno(_g: int) -> void:
@@ -359,7 +359,7 @@ func _su_stato(chiave: String, valore: Variant) -> void:
 			if t == "vittoria" or t == "allarme":
 				Suoni.suona("vittoria" if t == "vittoria" else "sconfitta")
 	elif chiave == "giornata/fase":
-		var fase := String(valore) if valore != null else "gioco"     # (la fase «gioco» nello stato è null)
+		var fase := str(valore) if valore != null else "gioco"     # (la fase «gioco» nello stato è null)
 		if fase == "notte":
 			Suoni.suona("notte")
 		elif fase == "gioco":
@@ -403,7 +403,7 @@ func _via1_cambiata(chiave: String, valore: Variant) -> void:
 		return
 	var valori: Dictionary = regola.get("valori", {})
 	var ev := ""
-	var s := String(valore) if Ambiente._vero(valore) else ""
+	var s := str(valore) if Ambiente._vero(valore) else ""     # (i valori della via 1 sono anche bool o numeri)
 	if s != "" and valori.has(s):
 		ev = String(valori[s])
 	elif s != "" and valori.has("*"):
@@ -430,7 +430,7 @@ func _dove_via1(r: Dictionary) -> Vector3:
 		if c:
 			return c.global_position + Vector3.UP * 0.5
 	if r.has("giocatore_di"):
-		var g := Gioco.giocatore(String(Rete.leggi_stato(String(r["giocatore_di"]), "")))
+		var g := Gioco.giocatore(str(Rete.leggi_stato(String(r["giocatore_di"]), "")))
 		if g:
 			return g.global_position + Vector3.UP * 1.0
 	return Vector3.INF

@@ -107,7 +107,7 @@ func _aggiorna_cicli() -> void:
 		Suoni.ferma_ciclo("generatore")
 		Suoni.ferma_ciclo("montacarichi")
 		return
-	var buio := bool(Rete.leggi_stato("buio", false))
+	var buio := _vero(Rete.leggi_stato("buio", null))
 	var a := Suoni.ascolto
 	var scelte := []
 	for s in sorgenti:

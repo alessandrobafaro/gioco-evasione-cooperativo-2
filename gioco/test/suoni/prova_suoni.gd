@@ -578,6 +578,16 @@ func _ambiente() -> void:
 	Rete.imposta_stato("allarme", null)
 	await aspetta(0.2)
 	ok(not Suoni.ciclo_attivo("allarme"), "   finito l'allarme la sirena si ferma")
+	# la via 1: le sue chiavi hanno valori di ogni tipo (true / null, testi)
+	var cisterna: Node3D = Gioco.arredi().trova("generatore_cisterna")
+	var tv := Time.get_ticks_msec()
+	Rete.imposta_stato("via1/valvola", true)
+	Rete.imposta_stato("via1/valvola", null)
+	Rete.imposta_stato("via1/botola", "smossa")
+	Rete.imposta_stato("via1/botola", null)
+	await aspetta(0.1)
+	ok(quante("valvola", tv, cisterna.global_position + Vector3.UP, 0.5) == 2 and quante("botola_stride", tv) == 1,
+		"via 1: la valvola chiusa e riaperta (true, null) suona due volte alla cisterna, la botola smossa una (%d, %d)" % [quante("valvola", tv), quante("botola_stride", tv)])
 	# la campanella: a ogni inizio di fascia, due volte per la conta
 	var fasce: Array = SP.ambiente.get("_fasce")
 	var conta := -1.0
