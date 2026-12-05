@@ -71,6 +71,18 @@ Sono pagine normali: si scaricano e si aprono con un doppio clic.
 Le misure sono quelle vere di un carcere. Con la telecamera in terza persona e quattro personaggi conviene
 ingrandire tutto di 1,3–1,5 volte, o almeno portare i corridoi a 2,5 m e le porte a 1,2 m.
 
+### `suoni/` — i suoni del gioco
+
+647 suoni gratuiti in OGG (14 MB), divisi per uso: `passi/` (per superficie: cemento, metallo, piastrelle,
+ghiaia…), `porte/` (aprire, chiudere, sbattere, cigolii, serrature e chiavi, porte elettriche), `oggetti/`
+(prendere e posare, cadere, cucina e mensa, attrezzi), `lanci/`, `interfaccia/`, `allarmi/`,
+`macchine-elettronica/`, `esplosioni/`.
+
+- `CREDITI.md` — da dove viene ogni suono e con che licenza. Quasi tutti sono CC0; solo una parte dei passi
+  va citata nei crediti del gioco, e lì c'è la riga pronta.
+- `FONTI.md` — altri siti dove cercare suoni gratuiti, con le parole da cercare stanza per stanza.
+- `voci/prove/` — prima prova di voci borbottate per i dialoghi, 5 personaggi × 12 versi, da approvare.
+
 ### `strumenti/` — i programmi che disegnano le piante
 
 Servono solo a chi vuole cambiare le piante. Ogni stanza è descritta in metri dentro questi file:
@@ -142,6 +154,10 @@ Per rifare tutto dopo una modifica serve Python 3.13 con il modulo di Blender (`
 `python asset/blender/genera.py` rifà tutto e le tavole (ci vuole circa un'ora); `python asset/blender/genera.py B1`
 una voce sola, `python asset/blender/genera.py C` una categoria. Con Blender installato:
 `blender -b -P asset/blender/genera.py -- B1`.
+
+C'è anche `borbottii.py`, che genera le voci borbottate di `suoni/voci/prove/`. In cima al file si scelgono
+i personaggi (altezza, voce rauca, nasale…) e i versi. Per rifarle: `python3 strumenti/borbottii.py`
+(servono Python 3 con numpy e scipy, e ffmpeg per salvare in OGG).
 
 ## Il carcere in breve
 

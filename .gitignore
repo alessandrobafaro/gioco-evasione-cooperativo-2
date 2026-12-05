@@ -1,6 +1,7 @@
 strumenti/*.html
 *.blend1
 __pycache__/
+.anteprima/
 
 # copie di lavoro temporanee dei sub-agenti
 .claude/worktrees/
