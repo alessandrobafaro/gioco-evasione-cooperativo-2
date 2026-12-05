@@ -85,12 +85,15 @@ func _prepara() -> void:
 
 
 func _process(dt: float) -> void:
+	var t0 := Time.get_ticks_usec()
 	_attesa -= dt
 	if _attesa <= 0.0:
 		_attesa = AGGIORNA
 		_aggiorna_cicli()
-		_campanella()
+		if Sim.has_method("minuto"):
+			campanella_al_minuto(fmod(Sim.minuto(), 1440.0))
 	_aggiorna_casuali(dt)
+	Suoni.conta_costo(Time.get_ticks_usec() - t0)
 
 
 ## Le sorgenti accese più vicine hanno un ciclo; le altre no (vedi in cima).
@@ -239,10 +242,9 @@ func _su_stato(chiave: String, _valore: Variant) -> void:
 			Suoni.ferma_ciclo("allarme", 1.0)
 
 
-## La campanella a ogni inizio di fascia (vedi in cima). Il primo minuto letto fa da riferimento; un salto indietro
-## (giorno nuovo) o troppo lungo in avanti non suona.
-func _campanella() -> void:
-	var m := fmod(Sim.minuto(), 1440.0) if Sim.has_method("minuto") else -1.0
+## La campanella a ogni inizio di fascia (vedi in cima), con l'orologio della simulazione al minuto m (0–1440). Il
+## primo minuto letto fa da riferimento; un salto indietro (giorno nuovo) o troppo lungo in avanti non suona.
+func campanella_al_minuto(m: float) -> void:
 	if m < 0.0:
 		return
 	var prima := _minuto

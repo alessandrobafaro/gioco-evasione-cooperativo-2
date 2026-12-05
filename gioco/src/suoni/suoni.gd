@@ -67,6 +67,8 @@ var registro: Array[Dictionary] = []
 var conteggi: Dictionary = {}        # evento → quante richieste da quando è partito (o da azzera_registro)
 var richieste := 0
 var suonate := 0
+var costo_us := 0                    # vedi conta_costo
+var fotogrammi := 0
 ## Dove si ascolta (Vector3.INF: nessun ascoltatore) e su che piano / in che stanza.
 var ascolto := Vector3.INF
 var ascolto_piano := ""
@@ -559,6 +561,22 @@ func azzera_registro() -> void:
 	conteggi.clear()
 	richieste = 0
 	suonate = 0
+	costo_us = 0
+	fotogrammi = 0
+
+
+## Il tempo che i sistemi dei suoni della partita hanno speso (µs): lo sommano qui, fotogramma per fotogramma.
+func conta_costo(us: int) -> void:
+	costo_us += us
+
+
+func fine_fotogramma() -> void:
+	fotogrammi += 1
+
+
+## Il costo medio per fotogramma dei sistemi dei suoni (µs) da azzera_registro.
+func costo_medio_us() -> float:
+	return float(costo_us) / maxf(fotogrammi, 1)
 
 
 func conta(evento: String) -> int:

@@ -36,6 +36,7 @@ func _process(dt: float) -> void:
 	var sp: Node = get_parent()
 	if sp and sp.has_method("zitto_tutto") and sp.zitto_tutto():
 		return
+	var t0 := Time.get_ticks_usec()
 	for g in Gioco.giocatori():
 		var f := g.figura()
 		if f and g.visible:
@@ -48,6 +49,7 @@ func _process(dt: float) -> void:
 		var c: Node3D = v["corpo"]
 		if is_instance_valid(c) and c.visible:
 			_guarda(c, c.global_position, v["agente"], "")
+	Suoni.conta_costo(Time.get_ticks_usec() - t0)
 
 
 ## Le persone più vicine all'ascoltatore (vedi in cima).

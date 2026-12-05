@@ -127,9 +127,12 @@ func _exit_tree() -> void:
 # =====================================================================================================================
 
 func _process(dt: float) -> void:
+	var t0 := Time.get_ticks_usec()
 	_aggiorna_ascolto()
 	_aggiorna_perquisizioni(dt)
 	_aggiorna_carrelli()
+	Suoni.conta_costo(Time.get_ticks_usec() - t0)
+	Suoni.fine_fotogramma()
 
 
 ## L'ascoltatore alla testa del mio personaggio, girato come la telecamera (perché: vedi suoni.gd, «DOVE SI ASCOLTA»).
