@@ -33,6 +33,25 @@ extends RefCounted
 ##     carrello 1, sta sulla strada dei carrelli spinti verso la porta (passo 14). I due posti ai tavoli di piegatura e
 ##     stiro, che erano lo stesso punto, si separano («lavanderia.piegatura»). Per lo sguardo i detenuti non
 ##     contano (sguardo.gd) e i loro corpi non hanno collisioni: non cambiano chi vede che cosa né fermano nessuno.
+##  8. Il tempo libero (TEMPO_LIBERO, LUOGHI_TEMPO_LIBERO; misurato da test/sim/prova_tempo_libero.gd). Nelle routine
+##     la «sala comune» aveva 21 posti seduti ma solo 12 sgabelli: gli altri 9 (tre terzetti fra i tavoli) e 3 dei 11
+##     della sala del primo piano erano in mezzo alla stanza, e chi ci «sedeva» stava seduto a mezz'aria (nella giornata
+##     del gioco circa 10 000 secondi-persona al giorno; nelle foto sembravano impalati). Nessuno usava i distributori, e
+##     la tv, la bacheca, i ballatoi e i corridoi non servivano a niente. Qui:
+##       - ai tavoli 1 e 2 si gioca a carte, si chiacchiera, si scrive una lettera (seduti sugli sgabelli, a gruppi: chi
+##         arriva si siede dove c'è già qualcuno, SimMotore.prenota «gruppo»); al tavolo 3, girati verso la tv, la si
+##         guarda; nella sala del primo piano si gioca a dama ai tavoli e si chiacchiera sulla panca;
+##       - i tre terzetti diventano capannelli in piedi (posa «parla»; chi è da solo si guarda intorno finché non arriva
+##         qualcuno) e il posto del caffè davanti ai distributori;
+##       - ai distributori (in fila, uno per macchina) si prende un caffè, una bottiglietta d'acqua o una merendina, la si
+##         consuma lì in piedi, passeggiando o seduti a un tavolo, e il vuoto si butta nel cestino accanto: quei passi
+##         hanno «sempre» (SimComportamenti.EseguiPassi) e si finiscono anche a tempo scaduto, così nessuno resta con il
+##         bicchierino in mano né lo lascia per terra;
+##       - si passeggia per la sala comune (fermandosi a guardarsi intorno, posa «guarda», e a leggere la bacheca), per i
+##         nodi e i corridoi delle Ali B, C e D, e sui ballatoi (affacciati sulla sala); a passo di ronda;
+##       - al telefono si parla (posa «parla»), non si «lavora in piedi».
+##     Restano biblioteca, spaccio, docce, telefoni e riposo in cella; i posti sono tutti dove i detenuti possono andare
+##     (le griglie del profilo «detenuto»: niente stanze vietate) e lontano dagli arredi e dalle ante delle celle.
 
 const LAVORI_GIOCATORI := [
 	{"lavoro": "lavanderia"}, {"lavoro": "lavanderia"}, {"lavoro": "officina"}, {"lavoro": "pulizie", "settore": "pulizia_bd"},
@@ -83,6 +102,97 @@ const LUOGHI := {
 	# di 75 cm (90 cm fra i due). Centri di celle della griglia.
 	"lavanderia.piegatura": ["s", [[5.125, 16.375, 270], [5.875, 16.875, 90]], "tavoli di piegatura e stiro"],
 }
+
+## (punto 8) I luoghi del tempo libero: id → [piano, punti [x, y, dir], nome, gruppo]. Sostituiscono quelli con lo stesso
+## id. gruppo: i posti vanno a gruppi di quel numero, consecutivi (SimMotore.prenota «gruppo», SimMotore.compagni); 0
+## nessuno. Le direzioni: 90 guarda verso sud (y che cresce), 270 verso nord.
+## Sala comune del piano terra (13–41 × 3,8–8,2): tavoli 1, 2 e 3 a x 15,8–17,4, 20–21,6 e 31,8–33,4 (y 5,08–6,92) con
+## quattro sgabelli ciascuno; tv sul muro nord a x 33,1; bacheca sul muro nord a x 29,4; distributori sul muro sud a
+## x 28,45–30 (snack a 28,8, caffè a 29,6, davanti da y 7,5) e cestino a 30,26; scala SC a 35,6–39,6 × 5,4–6,6. Le ante
+## delle celle si aprono nella sala fino a y 4,7 (fila nord) e 7,3 (fila sud), fra 0,4 e 1,3 m dall'inizio di ogni
+## cella (le celle cominciano a x 13; 16,5; 20; 23,5; 27; 30,5; 34; 37,5): i posti in piedi stanno fra y 4,95 e 7,1 e
+## fuori da quei tratti. Al primo piano il vuoto della sala è a y 5–7 (x 14,4–24 e 25,2–39,6): i ballatoi sono le due
+## strisce a nord e a sud, con il ponte a x 24–25,2.
+const LUOGHI_TEMPO_LIBERO := {
+	"salaComune.posti": ["pt", [[16.2, 5.25, 90], [17, 5.25, 90], [16.2, 6.75, 270], [17, 6.75, 270],
+		[20.4, 5.25, 90], [21.2, 5.25, 90], [20.4, 6.75, 270], [21.2, 6.75, 270]], "tavoli della sala comune", 4],
+	# al tavolo 3 ci si gira verso la tv (33,1; 3,9): quelli del lato nord le danno le spalle al tavolo
+	"salaComune.tv": ["pt", [[32.2, 6.75, 288], [33, 6.75, 272], [32.2, 5.25, 304], [33, 5.25, 274]], "tv della sala comune", 0],
+	# i terzetti delle routine (girati verso il centro del terzetto): quello ovest dov'era, quello di mezzo 1,5 m più a
+	# ovest (lascia il posto al caffè)
+	"salaComune.capannelli": ["pt", [[24.65, 6.23, 203], [23.62, 6.36, 323], [24.03, 5.4, 84],
+		[15.15, 6.23, 203], [14.12, 6.36, 323], [14.53, 5.4, 84]], "capannelli della sala comune", 3],
+	"salaComune.caffe": ["pt", [[27.5, 6.2, 203], [26.47, 6.33, 323], [26.88, 5.37, 84]], "angolo del caffè", 3],
+	"salaComune.distributore_caffe": ["pt", [[29.62, 7.05, 90]], "distributore del caffè", 0],
+	"salaComune.distributore_snack": ["pt", [[28.82, 7.05, 90]], "distributore delle merendine", 0],
+	"salaComune.coda_caffe": ["pt", [[29.95, 6.3, 105], [30.35, 5.6, 115]], "fila del distributore del caffè", 0],
+	"salaComune.coda_snack": ["pt", [[28.55, 6.3, 75], [28.2, 5.6, 65]], "fila del distributore delle merendine", 0],
+	"salaComune.cestino": ["pt", [[30.26, 7.3, 90], [30.6, 6.95, 109]], "cestino della sala comune", 0],
+	"salaComune.bacheca": ["pt", [[29.05, 4.8, 270], [29.75, 4.8, 270]], "bacheca della sala comune", 0],
+	"passeggio.sala": ["pt", [[18.7, 4.95, 90], [18.7, 7.05, 270], [22.6, 4.95, 135], [22.6, 7.05, 225],
+		[34.5, 5.05, 180], [34.5, 6.95, 180], [40.3, 4.95, 180], [40.3, 7.1, 180], [11.9, 5.2, 0], [42.1, 5.2, 180]], "sala comune", 0],
+	"passeggio.corridoi": ["pt", [[11.8, 9.5, 270], [11.8, 16.5, 90], [11.8, 23.0, 270], [11.8, 29.5, 90],
+		[42.2, 10.5, 270], [42.2, 16.0, 90], [42.2, 21.5, 270], [42.2, 30.5, 90], [20.0, 35.2, 0], [33.0, 35.2, 180]], "corridoi", 0],
+	"salaComuneP1.posti": ["p1", [[2.6, 1.85, 90], [3.4, 1.85, 90], [2.6, 3.35, 270], [3.4, 3.35, 270],
+		[6.2, 1.85, 90], [7, 1.85, 90], [6.2, 3.35, 270], [7, 3.35, 270]], "tavoli della sala comune del primo piano", 4],
+	# la panca (dati/arredi.json, «sala_comune_p1_panca», 0,3–3,3 × 4,7–5,2), girati verso i tavoli
+	"salaComuneP1.panca": ["p1", [[1.0, 4.95, 270], [1.8, 4.95, 270], [2.6, 4.95, 270]], "panca della sala comune del primo piano", 3],
+	"salaComuneP1.capannello": ["p1", [[9.15, 4.83, 203], [8.12, 4.96, 323], [8.53, 4.0, 84]], "sala comune del primo piano", 3],
+	# sul ballatoio, affacciati sul vuoto (a nord guardando a sud e viceversa), a metà fra le porte delle celle
+	"passeggio.ballatoio": ["p1", [[15.4, 4.6, 90], [22.4, 4.6, 90], [29.4, 4.6, 90], [36.4, 4.6, 90],
+		[18.9, 7.4, 270], [25.9, 7.4, 270], [32.9, 7.4, 270], [39.9, 7.4, 270], [24.6, 6.0, 0], [11.8, 6.0, 0]], "ballatoi", 0],
+}
+
+## (punto 8) Le attività del tempo libero che sostituiscono «sala» e «salaP1» delle routine (le altre restano; a
+## «telefoni» si aggiunge la posa). Stesse fasce della sala comune. I passi vanno come quelli delle routine
+## (SimComportamenti.EseguiPasso) con in più: gruppo (si prenota vicino a chi c'è già), anim_da_solo (la posa di chi è
+## da solo nel suo gruppo di posti), velocita (passo di ronda), sempre (vedi sopra). Gli oggetti in mano sono in
+## dati/oggetti_in_mano.json («passi», «tempoLibero»), per il testo «fai».
+const FASCE_SALA := ["mattina", "mattina2", "pomeriggio", "sezione", "pasto"]
+const SOSTA_SALA := {"vai": "passeggio.sala", "intorno": true, "fai": "passeggia per la sala comune", "durata": [7, 13], "anim": "guarda_in_giro", "velocita": "ronda"}
+const SOSTA_CORRIDOI := {"vai": "passeggio.corridoi", "intorno": true, "fai": "fa due passi nei corridoi", "durata": [6, 11], "anim": "guarda_in_giro", "velocita": "ronda"}
+const SOSTA_BALLATOIO := {"vai": "passeggio.ballatoio", "intorno": true, "fai": "si affaccia dal ballatoio", "durata": [8, 14], "anim": "guarda_in_giro", "velocita": "ronda"}
+const TEMPO_LIBERO := [
+	{"id": "carte", "nome": "Carte in sala comune", "dove": "Ala A", "minuti": [15, 30], "peso": 1.0, "gusti": {"socievole": 3},
+		"passi": [{"vai": "salaComune.posti", "gruppo": true, "fai": "gioca a carte", "anim": "scrivi_seduto", "durata": "resto"}]},
+	{"id": "chiacchiere", "nome": "Chiacchiere al tavolo", "dove": "Ala A", "minuti": [10, 25], "peso": 0.6, "gusti": {"socievole": 3},
+		"passi": [{"vai": "salaComune.posti", "gruppo": true, "fai": "chiacchiera al tavolo", "anim": "seduto", "durata": "resto"}]},
+	{"id": "lettera", "nome": "Lettera a casa", "dove": "Ala A", "minuti": [10, 20], "peso": 0.4, "gusti": {"solitario": 2},
+		"passi": [{"vai": "salaComune.posti", "fai": "scrive una lettera", "anim": "scrivi_seduto", "durata": "resto"}]},
+	{"id": "tv", "nome": "Televisione", "dove": "Ala A", "minuti": [15, 30], "peso": 0.8, "gusti": {"solitario": 1.5},
+		"passi": [{"vai": "salaComune.tv", "fai": "guarda la televisione", "anim": "seduto", "durata": "resto"}]},
+	{"id": "capannello", "nome": "Chiacchiere in piedi", "dove": "Ala A", "minuti": [6, 14], "peso": 1.0, "gusti": {"socievole": 2},
+		"passi": [{"vai": "salaComune.capannelli", "gruppo": true, "fai": "chiacchiera in piedi", "anim": "parla", "anim_da_solo": "guarda_in_giro", "durata": "resto"}]},
+	{"id": "passeggio", "nome": "Passeggiata in sala comune", "dove": "Ala A", "minuti": [8, 16], "peso": 1.0, "gusti": {"sportivo": 1.5},
+		"passi": [SOSTA_SALA, SOSTA_SALA,
+			{"vai": "salaComune.bacheca", "fai": "legge gli avvisi in bacheca", "durata": [5, 8], "anim": "guarda_in_giro"},
+			SOSTA_SALA, SOSTA_SALA]},
+	{"id": "corridoi", "nome": "Giro nei corridoi", "dove": "nodi e corridoi delle Ali B, C e D", "minuti": [8, 16], "peso": 0.5, "gusti": {"sportivo": 2},
+		"passi": [SOSTA_CORRIDOI, SOSTA_CORRIDOI, SOSTA_CORRIDOI, SOSTA_CORRIDOI]},
+	{"id": "caffe", "nome": "Caffè al distributore", "dove": "Ala A", "minuti": [5, 8], "peso": 0.7, "gusti": {"commerciante": 1.5},
+		"passi": [
+			{"vai": "salaComune.distributore_caffe", "coda": "salaComune.coda_caffe", "fai": "prende un caffè al distributore", "durata": [2, 3], "anim": "fermo"},
+			{"vai": "salaComune.caffe", "gruppo": true, "fai": "beve il caffè", "durata": [6, 10], "anim": "parla", "anim_da_solo": "fermo", "sempre": true},
+			{"vai": "salaComune.cestino", "fai": "butta il bicchierino nel cestino", "durata": [1, 1.5], "anim": "fermo", "sempre": true}]},
+	{"id": "acqua", "nome": "Acqua dal distributore", "dove": "Ala A", "minuti": [5, 8], "peso": 0.4, "gusti": {"sportivo": 2},
+		"passi": [
+			{"vai": "salaComune.distributore_snack", "coda": "salaComune.coda_snack", "fai": "prende una bottiglietta d’acqua al distributore", "durata": [2, 3], "anim": "fermo"},
+			{"vai": "passeggio.sala", "intorno": true, "fai": "beve l’acqua passeggiando", "durata": [5, 8], "anim": "guarda_in_giro", "velocita": "ronda", "sempre": true},
+			{"vai": "salaComune.cestino", "fai": "butta la bottiglietta vuota nel cestino", "durata": [1, 1.5], "anim": "fermo", "sempre": true}]},
+	{"id": "merenda", "nome": "Merendina dal distributore", "dove": "Ala A", "minuti": [5, 8], "peso": 0.4,
+		"passi": [
+			{"vai": "salaComune.distributore_snack", "coda": "salaComune.coda_snack", "fai": "prende una merendina al distributore", "durata": [2, 3], "anim": "fermo"},
+			{"vai": "salaComune.posti", "gruppo": true, "fai": "mangia la merendina al tavolo", "durata": [6, 10], "anim": "seduto", "sempre": true},
+			{"vai": "salaComune.cestino", "fai": "butta la carta della merendina nel cestino", "durata": [1, 1.5], "anim": "fermo", "sempre": true}]},
+	{"id": "salaP1", "nome": "Dama nella sala del primo piano", "dove": "testata ovest, primo piano", "minuti": [15, 30], "peso": 1.4, "soloPiano": "p1", "gusti": {"socievole": 2},
+		"passi": [{"vai": "salaComuneP1.posti", "gruppo": true, "fai": "gioca a dama", "anim": "scrivi_seduto", "durata": "resto"}]},
+	{"id": "pancaP1", "nome": "Panca del primo piano", "dove": "testata ovest, primo piano", "minuti": [15, 25], "peso": 0.7, "soloPiano": "p1", "gusti": {"socievole": 2},
+		"passi": [{"vai": "salaComuneP1.panca", "gruppo": true, "fai": "chiacchiera sulla panca", "anim": "seduto", "durata": "resto"}]},
+	{"id": "capannelloP1", "nome": "Chiacchiere al primo piano", "dove": "testata ovest, primo piano", "minuti": [10, 18], "peso": 0.5, "soloPiano": "p1", "gusti": {"socievole": 2},
+		"passi": [{"vai": "salaComuneP1.capannello", "gruppo": true, "fai": "chiacchiera in piedi", "anim": "parla", "anim_da_solo": "guarda_in_giro", "durata": "resto"}]},
+	{"id": "ballatoio", "nome": "Giro sul ballatoio", "dove": "ballatoi del primo piano", "minuti": [10, 18], "peso": 0.8, "soloPiano": "p1",
+		"passi": [SOSTA_BALLATOIO, SOSTA_BALLATOIO, SOSTA_BALLATOIO, SOSTA_BALLATOIO]},
+]
 
 const CIVILI := [
 	{"id": "T1", "nome": "Sig. Rota", "ruolo": "Tecnico della manutenzione", "aspetto": "M3_Tecnico",
@@ -182,6 +292,25 @@ static func applica(R0: Dictionary, piante: Dictionary) -> Dictionary:
 	for l in R["collegamenti"]:
 		if INGOMBRI_CORRETTI.has(l["id"]):
 			l["ingombro"] = INGOMBRI_CORRETTI[l["id"]].duplicate()
+	# --- 8. tempo libero
+	for id in LUOGHI_TEMPO_LIBERO:
+		var l: Array = LUOGHI_TEMPO_LIBERO[id]
+		R["luoghi"][id] = {"piano": l[0], "punti": l[1].duplicate(true), "nome": l[2]}
+		if int(l[3]) > 0:
+			R["luoghi"][id]["gruppo"] = int(l[3])
+	var libero: Array = []
+	for att: Dictionary in R["tempoLibero"]:
+		if att["id"] == "sala":
+			for nuova: Dictionary in TEMPO_LIBERO:      # al posto della sala comune, nello stesso punto dell'elenco
+				var n: Dictionary = nuova.duplicate(true)
+				n["fasce"] = FASCE_SALA.duplicate()
+				libero.append(n)
+		elif att["id"] != "salaP1":
+			if att["id"] == "telefoni":
+				for p: Dictionary in att["passi"]:
+					p["anim"] = "parla"
+			libero.append(att)
+	R["tempoLibero"] = libero
 	return R
 
 

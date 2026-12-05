@@ -13,6 +13,15 @@ vale la via. Le regole si possono ritoccare: i numeri stanno tutti in `src/gioco
   «Giorno 2», e tutto torna com'era la mattina (oggetti, porte, valvole, personaggi). Resta solo il **taccuino** con
   gli indizi scoperti. Chi ospita può anche chiudere la giornata dal menu di pausa.
 - **Vittoria**: tutti e quattro i personaggi (A, B, C, D) sono sulla strada, fuori dal portone.
+- **Gli altri detenuti** seguono l'orario delle routine: in cella di notte e alle conte (07:00, 13:30, 21:00), in
+  mensa a ogni pasto, in cortile all'ora d'aria (10:30–11:30), al lavoro nei loro turni (cuochi, lavapiatti,
+  scaricatori, pulizie di sala comune e corridoi, lavanderia, officina, biblioteca, spaccio). Nel tempo libero giocano
+  a carte, chiacchierano e scrivono ai tavoli della sala comune, guardano la tv, chiacchierano in piedi a gruppetti,
+  prendono un caffè, l'acqua o una merendina ai distributori (e il vuoto lo buttano nel cestino), passeggiano per la
+  sala comune, i corridoi e i ballatoi, vanno in biblioteca, allo spaccio, alle docce, al telefono o si riposano in
+  cella; al primo piano giocano a dama e stanno sulla panca. Non commettono infrazioni e non si siedono dove non c'è
+  un sedile. Chi è vestito da cuoco è uno dei due cuochi; la divisa da lavoro la porta chi lavora in lavanderia, in
+  officina, alle pulizie e allo scarico.
 
 ## I quattro personaggi
 

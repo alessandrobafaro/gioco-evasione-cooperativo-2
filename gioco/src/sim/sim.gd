@@ -605,6 +605,8 @@ static func posa_di(a: SimPersona, andatura: int) -> String:
 			return "interagisci"
 		"perquisisce", "perquisito":
 			return an          # le animazioni ci sono (Personaggio.ANIMAZIONI): perquisizioni delle visite e dello sguardo
+		"guarda_in_giro":
+			return "guarda"    # i detenuti a spasso nel tempo libero (variante): la testa si gira a destra e a sinistra
 		"pesi":
 			return "sdraiato"
 	return an if an in SimIstantanea.POSE else "fermo"
@@ -810,15 +812,36 @@ static func _con_prefisso(prefisso: String) -> PackedStringArray:
 	return out
 
 
-## Sceglie il modello di una persona, sempre lo stesso per lo stesso codice: le comparse M4_Detenuto_NN e quelle degli
-## agenti (aspetti.gd, AGENTI: M5_Agente_NN, M2_AgenteGiovane, M2_AgenteDonna) se ci sono in res://modelli/personaggi/,
-## altrimenti i modelli che ci sono oggi (M1, M2, M3).
+## Gli abiti delle comparse dei detenuti (M4_Detenuto_NN) secondo il lavoro: il cuoco in bianco col cappello, il
+## lavapiatti col grembiule, la divisa da lavoro per chi lavora in lavanderia, in officina, alle pulizie e allo scarico;
+## gli altri (spesino, bibliotecario, chi non lavora) con i vestiti propri. Così chi si vede vestito da cuoco è un cuoco
+## (prima il modello si sceglieva a caso fra tutti e dodici: un detenuto qualsiasi in biblioteca sembrava un cuoco che
+## non lavorava).
+const ABITI_DETENUTI := {
+	"cuoco": ["M4_Detenuto_10"],
+	"lavapiatti": ["M4_Detenuto_11"],
+	"lavanderia": ["M4_Detenuto_08", "M4_Detenuto_09"],
+	"officina": ["M4_Detenuto_08", "M4_Detenuto_09"],
+	"pulizie": ["M4_Detenuto_08", "M4_Detenuto_09"],
+	"scaricatore": ["M4_Detenuto_08", "M4_Detenuto_09"],
+	"": ["M4_Detenuto_01", "M4_Detenuto_02", "M4_Detenuto_03", "M4_Detenuto_04", "M4_Detenuto_05", "M4_Detenuto_06",
+		"M4_Detenuto_07", "M4_Detenuto_12"],
+}
+
+
+## Sceglie il modello di una persona, sempre lo stesso per lo stesso codice: le comparse M4_Detenuto_NN (con gli abiti
+## del lavoro, ABITI_DETENUTI) e quelle degli agenti (aspetti.gd, AGENTI: M5_Agente_NN, M2_AgenteGiovane,
+## M2_AgenteDonna) se ci sono in res://modelli/personaggi/, altrimenti i modelli che ci sono oggi (M1, M2, M3).
 static func scegli_aspetto(a: SimPersona) -> String:
 	if a.dati.get("aspetto", "") != "":
 		return a.dati["aspetto"]
 	var n := absi(hash(a.codice))
 	match a.tipo:
 		"detenuto":
+			var lav := str(a.dati.get("lavoro", "")) if a.dati.get("lavoro") else ""
+			var abiti := PackedStringArray(Array(ABITI_DETENUTI.get(lav, ABITI_DETENUTI[""])).filter(func(x: String) -> bool: return x in modelli()))
+			if not abiti.is_empty():
+				return abiti[n % abiti.size()]
 			var c := _con_prefisso("M4_Detenuto_")
 			if not c.is_empty():
 				return c[n % c.size()]

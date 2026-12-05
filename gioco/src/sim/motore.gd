@@ -11,6 +11,8 @@ signal ordine_segnale(persona: SimPersona, etichetta: String, nome: String)
 signal anagrafe_cambiata()
 
 const ORDINE := {"s": 0, "pt": 1, "p1": 2, "t": 3}
+## prenota «intorno» (il passeggio del tempo libero, variante): i posti fra cui scegliere a caso, in metri.
+const INTORNO := 9.0
 
 
 var R: Dictionary = {}
@@ -290,6 +292,33 @@ func prenota(id: String, a: SimPersona, modo: String = "vicino") -> int:
 			liberi.append(k)
 	if liberi.is_empty():
 		return -1
+	if modo == "gruppo":
+		# (solo nei dati della variante) i posti sono a gruppi di L.gruppo consecutivi (un tavolo, un capannello): fra
+		# quelli liberi si tengono quelli dei gruppi con più persone già sedute (o in piedi), purché ce ne sia almeno
+		# una; poi il più vicino, come «vicino». Così chi arriva si mette con gli altri invece che da solo.
+		var piu := 0
+		var scelti: Array[int] = []
+		for q in liberi:
+			var n := compagni(id, q)
+			if n > piu:
+				piu = n
+				scelti = [q]
+			elif n == piu and n > 0:
+				scelti.append(q)
+		if not scelti.is_empty():
+			liberi = scelti
+	elif modo == "intorno":
+		# (solo nei dati della variante: il passeggio) un posto libero a caso fra quelli entro INTORNO metri (ma non
+		# quello dove si è già), se ce ne sono: chi passeggia si ferma qua e là senza attraversare ogni volta la sala
+		var vicini: Array[int] = []
+		for q in liberi:
+			var pt: Array = L["punti"][q]
+			var d := SimMat.ipot(pt[0] - a.x, pt[1] - a.y)
+			if L["piano"] == a.piano and d <= INTORNO and d > 0.5:
+				vicini.append(q)
+		if not vicini.is_empty():
+			liberi = vicini
+		modo = "caso"
 	var k: int
 	if modo == "caso":
 		k = scegli(liberi)
@@ -304,6 +333,21 @@ func prenota(id: String, a: SimPersona, modo: String = "vicino") -> int:
 				k = q
 	p[k] = a.codice
 	return k
+
+
+## Quante persone occupano gli altri posti del gruppo del posto k (luoghi con «gruppo»: i posti a gruppi di quel
+## numero, consecutivi); 0 per i luoghi senza gruppi.
+func compagni(id: String, k: int) -> int:
+	var n_g := int(R["luoghi"][id].get("gruppo", 0))
+	if n_g <= 0 or k < 0:
+		return 0
+	var p: Array = posti[id]
+	var da := (k / n_g) * n_g
+	var n := 0
+	for j in range(da, mini(da + n_g, p.size())):
+		if j != k and p[j] != "":
+			n += 1
+	return n
 
 
 func libera(id: String, k: int, a: SimPersona) -> void:

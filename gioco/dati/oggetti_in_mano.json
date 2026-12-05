@@ -121,6 +121,11 @@
 
     "asciugamano": {"pezzi": [{"nodo": "L18_Asciugamano", "modello": "L18-biancheria", "dove": "mano", "pos": [0.04, 0.094, -0.179], "rot": [-1.9, -151.1, 149.5]}]},
     "butta_asciugamano": {"gesto": "interagisci", "pezzi": [{"nodo": "L18_Asciugamano", "modello": "L18-biancheria", "dove": "mano", "pos": [-0.06, 0.0, -0.05], "rot": [90, 0, -90]}]},
+    "distributore": {"gesto": "interagisci", "gesto_ogni": 1.6, "pezzi": []},
+    "butta_bicchierino": {"gesto": "interagisci", "pezzi": [{"nodo": "I8_BicchierinoVuoto", "modello": "I8-oggetti-di-scena", "dove": "mano", "pos": [-0.058, 0.004, -0.105], "rot": [30.5, -62.1, -92.0]}]},
+    "butta_bottiglia": {"gesto": "interagisci", "pezzi": [{"nodo": "I8_BottigliaVuota", "modello": "I8-oggetti-di-scena", "dove": "mano", "pos": [-0.089, 0.006, -0.162], "rot": [30.5, -62.1, -92.0]}]},
+    "butta_cartaccia": {"gesto": "interagisci", "pezzi": [{"nodo": "I8_Cartaccia", "modello": "I8-oggetti-di-scena", "dove": "mano", "pos": [-0.072, 0.005, -0.131], "rot": [30.5, -62.1, -92.0]}]},
+    "scrive_lettera": {"posa": "scrivi_seduto", "pezzi": [{"nodo": "E9_Lettera", "modello": "E9-controllo-posta", "dove": "appoggio", "pos": [0.0, 0.5], "quota": [0.95, 0.4], "alto": 0.64}]},
 
     "mano_bottiglia": {"giocatori": true, "pezzi": [{"nodo": "L16_Bottiglietta", "modello": "L16-pranzi-al-sacco", "dove": "mano", "pos": [-0.089, 0.006, -0.162], "rot": [30.5, -62.1, -92.0]}]},
     "mano_bottiglia_vuota": {"giocatori": true, "pezzi": [{"nodo": "I8_BottigliaVuota", "modello": "I8-oggetti-di-scena", "dove": "mano", "pos": [-0.089, 0.006, -0.162], "rot": [30.5, -62.1, -92.0]}]},
@@ -232,7 +237,17 @@
       "si fa la doccia": {"va": "asciugamano", "fa": ""},
       "butta l’asciugamano nello scivolo della biancheria": {"va": "asciugamano", "fa": "butta_asciugamano"},
       "sceglie un libro": {"va": "", "fa": "libro"},
-      "legge": {"va": "libro", "fa": "legge"}
+      "legge": {"va": "libro", "fa": "legge"},
+      "scrive una lettera": {"va": "", "fa": "scrive_lettera"},
+      "prende un caffè al distributore": {"va": "", "fa": "distributore"},
+      "beve il caffè": {"va": "mano_caffe", "fa": "mano_caffe"},
+      "butta il bicchierino nel cestino": {"va": "mano_bicchierino", "fa": "butta_bicchierino"},
+      "prende una bottiglietta d’acqua al distributore": {"va": "", "fa": "distributore"},
+      "beve l’acqua passeggiando": {"va": "mano_bottiglia", "fa": "mano_bottiglia"},
+      "butta la bottiglietta vuota nel cestino": {"va": "mano_bottiglia_vuota", "fa": "butta_bottiglia"},
+      "prende una merendina al distributore": {"va": "", "fa": "distributore"},
+      "mangia la merendina al tavolo": {"va": "mano_merendina", "fa": "mano_merendina"},
+      "butta la carta della merendina nel cestino": {"va": "mano_cartaccia", "fa": "butta_cartaccia"}
     },
     "pranzoPortiere": {
       "pranza al tavolo": {"va": "", "fa": "coperto_ristoro"}

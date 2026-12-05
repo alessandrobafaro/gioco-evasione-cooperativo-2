@@ -202,6 +202,25 @@ scena, arrivano a piedi dall'ingresso e la sera ci tornano; chi all'avvio è gi�
 visibile (`motore.gd`, `crea_popolazione`). La regia della via 1 manda il tecnico giù per la scala S4 e lo fa
 tornare a piedi in officina (`via1.gd`, «L'acqua e il tecnico»).
 
+**Il tempo libero dei detenuti** (variante, `variante.gd` punto 8: `LUOGHI_TEMPO_LIBERO`, `TEMPO_LIBERO`). Fra un
+turno e l'altro (fasce `giorno`, `sezione` e, finito il pasto, `pasto`) `Svago` sceglie un'attività pesata per gusto,
+come nelle routine; al posto della «sala comune» delle routine (21 posti seduti, di cui 9 in mezzo alla stanza senza
+sgabello) ci sono: carte, chiacchiere e lettere ai tavoli 1 e 2, la tv al tavolo 3, i capannelli in piedi (posa
+`parla`), caffè, acqua e merendine ai distributori (in fila; si consuma lì, passeggiando o al tavolo e il vuoto va nel
+cestino), il passeggio in sala comune (con la bacheca), nei corridoi delle Ali B, C e D e sui ballatoi (soste in posa
+`guarda`); al primo piano dama ai tavoli, chiacchiere sulla panca e in piedi. Restano biblioteca, spaccio, docce,
+telefoni (in posa `parla`) e riposo in cella. Nessuno si siede dove non c'è un sedile. I passi hanno quattro chiavi
+nuove, che esistono solo nei dati della variante (con `fedele` il motore resta quello del JS): `gruppo` (il posto si
+prenota nel gruppo di posti, un tavolo o un capannello, dove c'è già qualcuno: `SimMotore.prenota`, «gruppo», e
+`SimMotore.compagni`), `intorno` (un posto a caso entro `SimMotore.INTORNO` metri), `anim_da_solo` (la posa di chi è
+da solo nel suo gruppo: chi chiacchiera in piedi da solo si guarda intorno), `velocita` (il passeggio va a passo di
+ronda), `sempre` (il passo si fa anche a tempo scaduto o a routine che cambia, e se non trova posto si passa al
+successivo: chi ha in mano il bicchierino lo butta sempre nel cestino). Gli oggetti in mano (caffè, bottiglietta,
+merendina, il vuoto, la lettera) sono in `dati/oggetti_in_mano.json`. Gli abiti delle comparse seguono il lavoro
+(`Sim.ABITI_DETENUTI`): solo i cuochi vestono da cuoco, il lavapiatti il grembiule, chi lavora in lavanderia, officina,
+pulizie e allo scarico la divisa da lavoro, gli altri i vestiti propri. La misura e i controlli sono in
+`test/sim/prova_tempo_libero.gd` (vedi «Prove»).
+
 ```gdscript
 signal registro(minuto, testo, tipo);  signal aggiornato;  signal anagrafe_cambiata
 signal ordine_finito(id, etichetta);   signal ordine_segnale(id, etichetta, nome)
@@ -437,6 +456,19 @@ Regole in `REGOLE.md` («Le cose di tutti i giorni», «Il rimprovero»); l'inte
   `test/via1/prova_chiacchiere.tscn` (la partita vera: ronda fermata e ripresa, limite, in due, occupato, personale;
   con `foto.sh` le foto `foto/chiacchiere_*.png`, con il riquadro della frase); in rete, `test/gioco_base/prova_rete.sh`
   (Bruno, client, parla a un agente di ronda: lo vede fermo, in posa «parla», girato verso di lui).
+- Il tempo libero dei detenuti: `godot --headless -s res://test/sim/prova_tempo_libero.gd [-- --semi 3,5,7
+  --dettagli --solo-misura]` fa girare la giornata della partita (dalle 06:50 alle 21:30, un minuto ogni 3 s) e, fascia
+  per fascia, conta i detenuti che camminano, sono seduti, in branda, fanno qualcosa che si vede, sono in fila, alla
+  conta, fermi senza motivo (FERMO) o seduti dove non c'è un sedile (VUOTO), con dove stanno (sala comune, primo piano,
+  ballatoi) e, con `--dettagli`, le attività con quanto ci si cammina. Controlla: i posti nuovi della variante sono in
+  celle libere e raggiungibili; nei turni ogni lavorante è al lavoro almeno il 60% del tempo; a ogni pasto ogni
+  detenuto che non lavora in cucina mangia in mensa; alle conte e di notte tutti in cella (dopo 22 minuti); all'ora
+  d'aria almeno l'85% in cortile; nel tempo libero i FERMI sotto il 12% e mai più di 90 s di fila, nessun VUOTO, in
+  sala comune in media almeno 4 detenuti e ai distributori almeno 5 detenuti diversi. Le foto:
+  `strumenti/foto.sh res://test/sim/foto_tempo_libero.tscn -- --ora 09:00 --avanza 150 [--prefisso dopo_]` (sala
+  comune da più lati, distributori, ballatoio, corridoi, sala del primo piano, biblioteca, cortile, e in
+  `foto/tl_<prefisso>persone.txt` chi c'è con posa, oggetto e attività) e `-- --cerca pulizie|distributori|tavoli|caffe|
+  capannello|tv|corridoio|ballatoio|panca` (aspetta che qualcuno lo faccia e lo fotografa da vicino e da lontano).
 - I colleghi di A e B in lavanderia: `test/sim/prova_variante.gd` (la giornata: dove stanno nei turni, che cosa
   fanno) e `test/via1/prova_lavanderia.tscn` (la partita vera: gli oggetti in mano passo per passo, quanto si
   fermano vicino ai posti di A e B, le azioni di A con loro accanto, il carrello spinto fino al corridoio; le foto
@@ -859,6 +891,10 @@ altro modello), un allestimento e la riga del passo; `test/oggetti_in_mano/prova
 | officina | appoggia il pezzo finito | pezzo finito | `pezzo_finito_avanti` | braccia |
 | tempo libero | prende l'asciugamano / si fa la doccia / lo butta nello scivolo | asciugamano | `asciugamano` / — / `butta_asciugamano` | mano, gesto |
 | tempo libero | sceglie un libro / legge | libro | `libro` / `legge` (libro aperto) | mano / appoggio, `scrivi_seduto` |
+| tempo libero (variante) | scrive una lettera | — | `scrive_lettera` (`E9_Lettera` sul tavolo) | appoggio, `scrivi_seduto` |
+| tempo libero (variante) | prende un caffè / una bottiglietta d'acqua / una merendina al distributore | — | `distributore` (nessun pezzo: il gesto `interagisci` ogni 1,6 s) | gesto |
+| tempo libero (variante) | beve il caffè / beve l'acqua passeggiando / mangia la merendina al tavolo | caffè, bottiglietta, merendina | `mano_caffe` / `mano_bottiglia` / `mano_merendina` | mano |
+| tempo libero (variante) | butta il bicchierino / la bottiglietta vuota / la carta della merendina nel cestino | il vuoto | `mano_bicchierino` … → `butta_bicchierino` / `butta_bottiglia` / `butta_cartaccia` | mano, gesto |
 | portiere | pranza al tavolo (ristoro) | — | `coperto_ristoro` (piatto, posate, bicchiere) | appoggio |
 
 A mani vuote: «aspetta il furgone», «aspetta i clienti dietro la grata», «controlla gli essiccatoi». Nella partita la
