@@ -175,8 +175,10 @@ func giornata(seme: int, dettagli: bool) -> void:
 	var visti_distributori := {}
 	var posizioni := {}         # codice → Vector3 (piano, x, y) un secondo fa
 	var vuoti := {}             # «desc · luogo (x, y)» → secondi seduti a mezz'aria
+	var attivita := {}          # attività del tempo libero → [secondi-persona, di cui camminando] (fasce giorno e sezione)
 	var stanze_lavoro := _stanze_lavoro(M)
 	prepara_sedili(M.R)
+	_raggiungibili(M, seme)
 	var fine := M.hhmm("21:30")
 	var passi_al_secondo := 10
 	var k := 0
@@ -188,7 +190,7 @@ func giornata(seme: int, dettagli: bool) -> void:
 		var F: Dictionary = M.fascia
 		var fid: String = F["id"]
 		if not fasce.has(fid):
-			fasce[fid] = {"n": 0, "stati": {}, "cat": {}, "luoghi": {}, "desc": {}, "sala": 0, "pose": {}}
+			fasce[fid] = {"n": 0, "stati": {}, "cat": {}, "luoghi": {}, "desc": {}, "sala": 0, "sala_p1": 0, "ballatoi": 0, "pose": {}}
 			ordine_fasce.append(fid)
 		var fa: Dictionary = fasce[fid]
 		fa["n"] += 1
@@ -207,8 +209,19 @@ func giornata(seme: int, dettagli: bool) -> void:
 			fa["cat"][cat] = fa["cat"].get(cat, 0) + 1
 			if cat == "libero" or cat == "pasto":
 				fa["pose"][st[1]] = fa["pose"].get(st[1], 0) + 1
+			if cat == "libero" and (F["tipo"] == "giorno" or F["tipo"] == "sezione"):
+				var att := a.attivita if a.attivita != "" else "(fra un'attività e l'altra)"
+				if not attivita.has(att):
+					attivita[att] = [0, 0]
+				attivita[att][0] += 1
+				if s == "cammina":
+					attivita[att][1] += 1
 			if dove == "sala" and a.piano == "pt":
 				fa["sala"] += 1
+			elif dove == "sala":
+				fa["sala_p1"] += 1
+			elif a.piano == "p1" and String(M.stanza(a.piano, a.x, a.y).get("id", "")) == "ballatoi":
+				fa["ballatoi"] += 1
 			if s == "FERMO":
 				fa["luoghi"][dove] = fa["luoghi"].get(dove, 0) + 1
 				var dk := "%s · %s" % [a.desc, dove]
@@ -257,7 +270,7 @@ func giornata(seme: int, dettagli: bool) -> void:
 	var testa := "%-11s %5s | " % ["fascia", "min"]
 	for s in STATI:
 		testa += "%7s " % s
-	testa += "| libero lavoro pasto aria cella | FERMI: cella corr sala mensa cort altro | sala pt"
+	testa += "| libero lavoro pasto aria cella | FERMI: cella corr sala mensa cort altro | sala pt  p1 ball."
 	print(testa)
 	var liberi_tot := 0.0
 	var fermi_liberi := 0.0
@@ -271,7 +284,7 @@ func giornata(seme: int, dettagli: bool) -> void:
 			riga += "%7.1f " % (fa["stati"].get(s, 0) / n)
 		riga += "| %6.1f %6.1f %5.1f %4.1f %5.1f | " % [fa["cat"].get("libero", 0) / n, fa["cat"].get("lavoro", 0) / n, fa["cat"].get("pasto", 0) / n, fa["cat"].get("aria", 0) / n, fa["cat"].get("cella", 0) / n]
 		riga += "       %5.1f %4.1f %4.1f %5.1f %4.1f %5.1f" % [fa["luoghi"].get("cella", 0) / n, fa["luoghi"].get("corridoio", 0) / n, fa["luoghi"].get("sala", 0) / n, fa["luoghi"].get("mensa", 0) / n, fa["luoghi"].get("cortile", 0) / n, fa["luoghi"].get("altro", 0) / n]
-		riga += " | %5.1f" % (fa["sala"] / n)
+		riga += " | %5.1f %4.1f %4.1f" % [fa["sala"] / n, fa["sala_p1"] / n, fa["ballatoi"] / n]
 		print(riga)
 		var tipo := _tipo(M, fid)
 		if tipo == "giorno" or tipo == "sezione":
@@ -292,6 +305,17 @@ func giornata(seme: int, dettagli: bool) -> void:
 			for p in fasce[fid]["pose"]:
 				pose_tot[p] = pose_tot.get(p, 0) + fasce[fid]["pose"][p]
 	print("pose dei liberi (giorno e sezione): ", _primi(pose_tot, 12))
+	if dettagli:
+		var righe_att := []
+		var tot_att := 0
+		for att in attivita:
+			tot_att += attivita[att][0]
+		for att in attivita:
+			righe_att.append([att, attivita[att][0], attivita[att][1]])
+		righe_att.sort_custom(func(x, y): return x[1] > y[1])
+		print("attività dei liberi (giorno e sezione), quota del tempo e quanto ne passano camminando:")
+		for r in righe_att:
+			print("   %-38s %4.1f%%  camminando %3.0f%%" % [r[0], 100.0 * r[1] / maxf(tot_att, 1), 100.0 * r[2] / maxf(r[1], 1)])
 	if dettagli:
 		for fid in ordine_fasce:
 			if fasce[fid]["desc"].is_empty():
@@ -343,6 +367,28 @@ func giornata(seme: int, dettagli: bool) -> void:
 		ok(float(peggiori[0][1]) <= FERMO_MAX, "seme %d: %s resta fermo senza far niente %.0f s di fila alle %s (%s, %s)" % [seme, peggiori[0][0], peggiori[0][1], peggiori[0][2], peggiori[0][3], peggiori[0][4]])
 	ok(sala_media >= SALA_MINIMA, "seme %d: in sala comune nel tempo libero in media solo %.1f detenuti" % [seme, sala_media])
 	ok(visti_distributori.size() >= 5, "seme %d: ai distributori sono andati solo %d detenuti" % [seme, visti_distributori.size()])
+
+
+## I posti dei luoghi del tempo libero della variante (SimVariante.LUOGHI_TEMPO_LIBERO): ognuno in una cella libera
+## della griglia dei detenuti (non dentro un arredo, non in una stanza vietata) e raggiungibile a piedi dalla sala comune.
+## I posti sulla panca del primo piano stanno sulla panca, che in pianta è piena: basta una cella libera entro mezzo
+## metro (il percorso arriva lì e poi fa l'ultimo pezzo dritto fino al posto, SimGriglie.cammino).
+func _raggiungibili(M: SimMotore, seme: int) -> void:
+	var sonda := SimPersona.new()
+	sonda.profilo = "detenuto"
+	sonda.piano = "pt"
+	sonda.x = 24.0
+	sonda.y = 6.0
+	var n := 0
+	for id: String in SimVariante.LUOGHI_TEMPO_LIBERO:
+		var L: Dictionary = M.R["luoghi"][id]
+		for q: Array in L["punti"]:
+			n += 1
+			var libero: bool = M.G.libero(M.griglia_id(L["piano"], "detenuto"), q[0], q[1], 2 if id.contains("panca") else 0) >= 0
+			ok(libero, "seme %d: il posto (%.2f, %.2f) di «%s» non è in una cella libera della griglia dei detenuti" % [seme, q[0], q[1], id])
+			if libero:
+				ok(M.pianifica(sonda, {"piano": L["piano"], "x": q[0], "y": q[1]}) != null, "seme %d: il posto (%.2f, %.2f) di «%s» non si raggiunge dalla sala comune" % [seme, q[0], q[1], id])
+	print("posti del tempo libero controllati: %d" % n)
 
 
 func _tipo(M: SimMotore, fid: String) -> String:

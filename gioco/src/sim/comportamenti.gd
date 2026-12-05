@@ -184,6 +184,9 @@ class Segui extends SimCompito:
 # ================================================================================================ interprete dei passi
 
 ## eseguiPassi(passi, ctx): mansioni, tempo libero, ora d'aria. Restituisce null, "stop", "tempo" o "salta".
+## Un passo con «sempre» (solo nei dati della variante: il tempo libero del gioco) si fa anche se il tempo è finito o la
+## routine sta cambiando, e se non trova posto («salta») si passa al successivo: chi ha preso il caffè al distributore
+## va comunque a buttare il bicchierino nel cestino.
 class EseguiPassi extends SimCompito:
 	var passi: Array
 	var ctx: Dictionary
@@ -195,16 +198,17 @@ class EseguiPassi extends SimCompito:
 
 	func passo(M: SimMotore, a: SimPersona, b: SimLivello) -> int:
 		if pc == 1:
-			if ricevuto:
+			if ricevuto and not (ricevuto == "salta" and passi[i].get("sempre", false)):
 				return fine(ricevuto)
 			i += 1
 			pc = 0
 		while i < passi.size():
 			var p: Dictionary = passi[i]
-			if b.stop and a.preso == "":
+			var sempre: bool = p.get("sempre", false)
+			if b.stop and a.preso == "" and not sempre:
 				return fine("stop")
 			var f: float = ctx.get("fine", 0.0)
-			if f and M.t >= f and a.preso == "":
+			if f and M.t >= f and a.preso == "" and not sempre:
 				return fine("tempo")
 			if p.has("ramo"):
 				var r: Dictionary = {}
@@ -316,7 +320,18 @@ class EseguiPasso extends SimCompito:
 		return false
 
 	func _vel(M: SimMotore, a: SimPersona) -> float:
+		if p.get("velocita"):        # solo nei dati della variante (il passeggio del tempo libero, a passo di ronda)
+			return M.R["velocita"][p["velocita"]]
 		return M.R["velocita"]["carico"] if a.carry == "cassa" or a.carry == "carrello" else M.R["velocita"]["passo"]
+
+	## Come si prenota il posto: «caso» (un posto libero a caso), «gruppo» e «intorno» (solo nei dati della variante:
+	## vicino a chi c'è già, a caso nei dintorni; vedi SimMotore.prenota) o il più vicino.
+	func _modo() -> String:
+		if p.get("caso"):
+			return "caso"
+		if p.get("gruppo"):
+			return "gruppo"
+		return "intorno" if p.get("intorno") else "vicino"
 
 	func passo(M: SimMotore, a: SimPersona, b: SimLivello) -> int:
 		while true:
@@ -341,7 +356,7 @@ class EseguiPasso extends SimCompito:
 						return chiama(Vai.new(SimComportamenti.dest(L["piano"], q0[0], q0[1]), {"via": p.get("via"), "vel": _vel(M, a), "finche": func() -> bool: return not _vicino(a)}), 1)
 					pc = 1
 				1:
-					slot = M.prenota(id, a, "caso" if p.get("caso") else "vicino")
+					slot = M.prenota(id, a, _modo())
 					if slot < 0 and p.get("coda"):
 						if not M.code.has(id):
 							M.code[id] = []
@@ -384,7 +399,7 @@ class EseguiPasso extends SimCompito:
 						return chiama(Aspetta.new(0.5), 6)
 					pc = 7
 				6:
-					slot = M.prenota(id, a, "caso" if p.get("caso") else "vicino")
+					slot = M.prenota(id, a, _modo())
 					pc = 5
 				7:
 					if slot < 0:
@@ -451,12 +466,22 @@ class EseguiPasso extends SimCompito:
 				15:
 					var durata: float
 					var ferma := Callable()
-					if p.get("durata") is String and p["durata"] == "resto":
+					var resto: bool = p.get("durata") is String and p["durata"] == "resto"
+					if resto:
 						var f: float = ctx.get("fine", 0.0)
 						durata = maxf(2, (f if f else M.t + 20) - M.t)
 						ferma = func() -> bool: return b.stop
 					else:
 						durata = M.rnd(p["durata"])
+					if p.has("anim_da_solo"):
+						# (solo nei dati della variante) la posa cambia con la compagnia: chi chiacchiera in piedi da solo
+						# si guarda intorno finché non arriva qualcuno nel suo gruppo di posti
+						var luogo := id
+						var k := slot
+						ferma = func() -> bool:
+							a.anim = p["anim"] if M.compagni(luogo, k) > 0 else p["anim_da_solo"]
+							return resto and b.stop
+						ferma.call()
 					return chiama(Aspetta.new(durata, ferma), 16)
 				16:
 					pc = 17 if p.get("metti") else 18
