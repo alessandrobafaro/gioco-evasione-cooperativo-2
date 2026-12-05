@@ -76,7 +76,9 @@ func esegui(a: Object) -> void:
 	Rete.chiedi(&"int/fai", {"id": "non_esiste", "a": 0})
 	Rete.chiedi(&"int/fai", {"id": "gioc:B", "a": 0})
 	await a.pausa(1.0)
-	a.controlla(not Gioco.edificio().porta("pt:66").aperta and not Gioco.edificio().porta("s:7").aperta and Gioco.inventario("B").get("mano", "") == "",
+	# lo stato delle porte, non il battente: quello si apre anche qui davanti alle persone della simulazione (un agente
+	# o il tecnico che passano di lì proprio in quel momento, con un seme sfortunato), e non c'entra con le richieste
+	a.controlla(not Gioco.porte.aperta("pt:66") and not Gioco.porte.aperta("s:7") and Gioco.inventario("B").get("mano", "") == "",
 		"niente è cambiato")
 	await a.barriera("falsi", 2)
 	await a.barriera("falsi_visti", 2)
