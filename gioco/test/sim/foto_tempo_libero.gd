@@ -5,7 +5,7 @@ extends Node
 ## Fa partire la simulazione all'ora data, la fa correre subito di `--avanza` secondi di simulazione (nel gioco un
 ## minuto dura Regole.SECONDI_PER_MINUTO secondi: 150 s sono 50 minuti), così le attività sono a regime, poi
 ## fotografa le viste qui sotto (foto/tl_<prefisso><vista>.png) e scrive in foto/tl_<prefisso>persone.txt chi c'è in
-## sala comune, sui ballatoi e nei corridoi, con posa, oggetto e che cosa fa.
+## sala comune, sui ballatoi e nei corridoi, con posa, oggetto e che cosa fa. I quattro giocatori stanno nella loro cella.
 ## Con «--cerca pulizie» aspetta (a passi di 3 s) che l'addetto alle pulizie della sala comune sia in sala col mocio,
 ## con «--cerca distributori» che qualcuno sia ai distributori, e fotografa da vicino; così anche «tavoli», «caffe»,
 ## «capannello», «tv», «corridoio» (chi passeggia nei corridoi delle Ali B e C), «ballatoio», «panca» (la panca della
@@ -61,6 +61,12 @@ func _ready() -> void:
 	if Gioco.get("sguardo"):
 		Gioco.sguardo.filtro_osservatori = func(_o: Dictionary) -> bool: return false
 	_cam.make_current()
+	# i quattro personaggi dei giocatori: qui nessuno li guida e resterebbero fermi in mezzo alla sala comune, davanti
+	# alle comparse da fotografare; si mettono ai loro posti nella loro cella
+	var posti: Dictionary = Gioco.scena.dati["cella"]["posti"]
+	for p in Gioco.PERSONAGGI:
+		var q: Array = posti[p]
+		Gioco.giocatore(p).teletrasporta(Mondo.a_mondo("pt", float(q[0]), float(q[1]), 0.02))
 	Sim.avvia(seme, {"ora": ora})
 	Sim.secondi_per_minuto = Regole.SECONDI_PER_MINUTO
 	Sim.avanza_subito(avanza)
@@ -115,7 +121,9 @@ static func _occhi(cosa: String, piano: String, px: float, py: float) -> Array:
 			return [piano, Vector3(px + 3.0, 6.0, 2.0), Vector3(px - 7.0, 6.0, 2.4)]
 		"panca":
 			return [piano, Vector3(5.5, 1.2, 1.9), Vector3(10.2, 1.0, 2.2)]
-	return [piano, Vector3(clampf(px + 2.4, 13.6, 40.4), 4.2 if py > 6.0 else 7.8, 2.0), Vector3(clampf(px - 9.0, 13.4, 40.6), 6.0, 2.3)]
+	# in sala comune: da vicino di fianco; da lontano dal lato dove c'è più sala (sul bordo ovest da est)
+	var lx := px - 9.0 if px - 9.0 >= 13.4 else px + 9.0
+	return [piano, Vector3(clampf(px + 2.4, 13.6, 40.4), 4.2 if py > 6.0 else 7.8, 2.0), Vector3(clampf(lx, 13.4, 40.6), 6.0, 2.3)]
 
 
 ## Aspetta (a passi di 3 s di simulazione, un minuto di gioco, al massimo 600) che un detenuto faccia quella cosa e lo
