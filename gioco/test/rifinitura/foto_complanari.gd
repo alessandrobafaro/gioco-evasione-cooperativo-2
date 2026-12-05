@@ -44,6 +44,13 @@ const VISTE := [
 	["cella_giocatori", "pt", 26.6, 3.4, 1.7, 24.0, 0.6, 1.0, 75.0, null],
 	# il cortile dal tetto basso (il campo, le linee)
 	["cortile_alto", "p1", 12.0, 14.0, 3.0, 28.0, 24.0, -3.0, 75.0, null],
+	# (le tre che seguono vanno guardate con --porte chiuse)
+	# il regolamento della sala comune (I5) da otto metri, sopra le teste, col teleobiettivo
+	["regolamento", "pt", 22.4, 7.4, 2.3, 29.4, 3.95, 1.55, 9.0, null],
+	# la porta a vetri dell'ufficio posta e telefoni (A7), dal corridoio
+	["vetri_ufficio", "pt", 42.3, 4.75, 1.5, 43.47, 4.75, 1.05, 60.0, null],
+	# il cartello dei lavoranti nel corridoio di servizio del sotterraneo (I5), da otto metri
+	["cartello_lavoranti", "s", 11.3, 24.0, 1.6, 12.75, 31.6, 1.7, 8.0, null],
 ]
 const SCOSSA_M := 0.0001            # m per passo, in avanti (0,1 mm)
 const SOGLIA_COLORE := 28           # su 255 (somma dei tre canali): sotto, non è un cambio
