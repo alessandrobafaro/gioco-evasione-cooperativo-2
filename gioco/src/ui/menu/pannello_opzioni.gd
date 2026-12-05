@@ -2,6 +2,8 @@ extends PanelContainer
 ## Il pannello delle opzioni, lo stesso nel menu iniziale (menu.gd) e in quello di pausa (menu_partita.gd).
 ## Ogni scelta si applica e si salva subito (Stile.opzioni(), src/stile/opzioni.gd); «Chiudi» emette `chiuso`.
 ## Si usa con il solo mouse. Va dentro un Control che ha il tema del menu (tema_menu.gd).
+## Tre pagine, scelte dai bottoni in alto: «Grafica e comandi», «Suoni» (i volumi dei bus, src/suoni/suoni.gd) e
+## «Crediti» (chi ha fatto i suoni: la riga CC-BY di congusbongus è obbligatoria, vedi gioco/suoni/CREDITI.md).
 
 signal chiuso
 
@@ -13,6 +15,16 @@ const SPIEGA_QUALITA := {
 	"media": "Ombre del sole fino a 20 m, antialiasing FXAA, scena 3D all'85 %, oggetti lontani più semplici.",
 	"bassa": "Niente ombre del sole né antialiasing, scena 3D al 70 %, oggetti lontani molto semplici.",
 }
+const PAGINE := ["Grafica e comandi", "Suoni", "Crediti"]
+const VOLUMI := [["volume_generale", "Volume generale"], ["volume_effetti", "Effetti"],
+	["volume_ambiente", "Ambiente (macchine, acqua)"], ["volume_voci", "Voci"], ["volume_interfaccia", "Interfaccia"]]
+## I crediti: la prima riga (CC-BY 3.0) va citata per licenza; gli altri sono CC0 (citarli è gentile).
+const CREDITI := [
+	"Passi: \"Footsteps on different surfaces\" di congusbongus (CC-BY 3.0), da registrazioni di swuing, Eelke, ceberation, EminYILDIRIM, sabotovat e Ali_6868 su Freesound. https://opengameart.org/content/footsteps-on-different-surfaces",
+	"Gli altri suoni sono CC0, da OpenGameArt: Kenney (Kenney.nl), rubberduck, artisticdude, Thimras, qubodup (anche dalle registrazioni di Fantozzi), Cough-E, BMacZero, yd ed EZduzziteh.",
+	"Fatti per questo gioco: le macchine, l'acqua, la campanella, il fischietto, la televisione e i ronzii elettrici sono sintetizzati (strumenti/suoni_sintesi.py); i borbottii delle voci sono generati (strumenti/borbottii.py).",
+	"L'elenco completo, pacchetto per pacchetto: gioco/suoni/CREDITI.md.",
+]
 
 var _qualita: OptionButton
 var _spiega: Label
@@ -25,6 +37,9 @@ var _sensibilita: HSlider
 var _valore_sensibilita: Label
 var _contatore: CheckButton
 var _minimappa: CheckButton
+var _volumi: Dictionary = {}       # opzione → HSlider
+var _muto: CheckButton
+var _pagine: Dictionary = {}       # nome → [bottone, pagina]
 var _aggiorno := false
 
 
@@ -34,11 +49,21 @@ func _ready() -> void:
 	colonna.add_theme_constant_override("separation", 14)
 	add_child(colonna)
 	colonna.add_child(_etichetta("Opzioni", "Intestazione"))
-	var griglia := GridContainer.new()
-	griglia.columns = 2
-	griglia.add_theme_constant_override("h_separation", 24)
-	griglia.add_theme_constant_override("v_separation", 12)
-	colonna.add_child(griglia)
+	var schede := HBoxContainer.new()
+	schede.add_theme_constant_override("separation", 10)
+	colonna.add_child(schede)
+	for nome in PAGINE:
+		var bottone := Button.new()
+		bottone.text = nome
+		bottone.name = "Pagina" + String(nome).get_slice(" ", 0)
+		bottone.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+		bottone.pressed.connect(mostra_pagina.bind(nome))
+		schede.add_child(bottone)
+		var pagina := VBoxContainer.new()
+		pagina.add_theme_constant_override("separation", 14)
+		colonna.add_child(pagina)
+		_pagine[nome] = [bottone, pagina]
+	var griglia := _griglia(_pagine[PAGINE[0]][1])
 
 	_qualita = OptionButton.new()
 	for q in QUALITA:
@@ -88,7 +113,10 @@ func _ready() -> void:
 	_contatore = _interruttore("In basso a destra (anche con F2)", "contatore_fps")
 	_riga(griglia, "Fotogrammi al secondo", _contatore)
 
-	colonna.add_child(_etichetta("Il gioco per ora non ha suoni: il volume arriverà con loro. Le scelte si salvano da sole.", "Piccolo"))
+	_pagina_suoni(_pagine[PAGINE[1]][1])
+	_pagina_crediti(_pagine[PAGINE[2]][1])
+	mostra_pagina(PAGINE[0])
+	colonna.add_child(_etichetta("Le scelte si salvano da sole.", "Piccolo"))
 	var fondo := HBoxContainer.new()
 	var spazio := Control.new()
 	spazio.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -130,7 +158,64 @@ func aggiorna() -> void:
 	_valore_sensibilita.text = "%.2f×" % _sensibilita.value
 	_contatore.button_pressed = bool(o.valore("contatore_fps"))
 	_minimappa.button_pressed = bool(o.valore("minimappa"))
+	for k in _volumi:
+		(_volumi[k] as HSlider).value = float(o.valore(k))
+	_muto.button_pressed = bool(o.valore("muto_senza_fuoco"))
 	_aggiorno = false
+
+
+## Mostra una delle pagine (PAGINE); il bottone della pagina mostrata è quello acceso.
+func mostra_pagina(nome: String) -> void:
+	for k in _pagine:
+		var su: bool = k == nome
+		(_pagine[k][0] as Button).theme_type_variation = "BottonePrincipale" if su else ""
+		(_pagine[k][1] as Control).visible = su
+
+
+func _pagina_suoni(pagina: VBoxContainer) -> void:
+	var griglia := _griglia(pagina)
+	for v in VOLUMI:
+		var chiave := String(v[0])
+		var riga := HBoxContainer.new()
+		riga.add_theme_constant_override("separation", 12)
+		var cursore := HSlider.new()
+		cursore.name = "Cursore_" + chiave
+		cursore.min_value = 0.0
+		cursore.max_value = 1.0
+		cursore.step = 0.05
+		cursore.custom_minimum_size.x = 380
+		cursore.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		var valore := _etichetta("", "Tenue")
+		cursore.value_changed.connect(func(x: float) -> void:
+			valore.text = "%d %%" % roundi(x * 100.0)
+			_imposta(chiave, x))
+		riga.add_child(cursore)
+		riga.add_child(valore)
+		_riga(griglia, String(v[1]), riga)
+		_volumi[chiave] = cursore
+	_muto = _interruttore("Quando la finestra non è in primo piano", "muto_senza_fuoco")
+	_riga(griglia, "Silenzio", _muto)
+	var nota := _etichetta("Le voci sono borbottii, non parole: una prima prova.", "Piccolo")
+	nota.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	pagina.add_child(nota)
+
+
+func _pagina_crediti(pagina: VBoxContainer) -> void:
+	pagina.add_child(_etichetta("Suoni", ""))
+	for riga in CREDITI:
+		var l := _etichetta(String(riga), "Piccolo")
+		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		l.custom_minimum_size.x = 760
+		pagina.add_child(l)
+
+
+func _griglia(dentro: Control) -> GridContainer:
+	var griglia := GridContainer.new()
+	griglia.columns = 2
+	griglia.add_theme_constant_override("h_separation", 24)
+	griglia.add_theme_constant_override("v_separation", 12)
+	dentro.add_child(griglia)
+	return griglia
 
 
 func _imposta(chiave: String, valore: Variant) -> void:

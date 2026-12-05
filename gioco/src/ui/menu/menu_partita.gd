@@ -88,6 +88,8 @@ func _unhandled_input(ev: InputEvent) -> void:
 			chiudi()
 		else:
 			apri()
+		# con Esc non c'è un bottone che suona: lo fa qui (Suoni, «ui_apri» / «ui_chiudi»)
+		Suoni.suona("ui_apri" if _velo.visible and not _opzioni.visible else "ui_chiudi")
 		get_viewport().set_input_as_handled()
 
 
