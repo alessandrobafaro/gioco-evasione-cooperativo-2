@@ -7,7 +7,9 @@ extends Node
 ## fotografa le viste qui sotto (foto/tl_<prefisso><vista>.png) e scrive in foto/tl_<prefisso>persone.txt chi c'è in
 ## sala comune, sui ballatoi e nei corridoi, con posa, oggetto e che cosa fa.
 ## Con «--cerca pulizie» aspetta (a passi di 3 s) che l'addetto alle pulizie della sala comune sia in sala col mocio,
-## con «--cerca distributori» che qualcuno sia ai distributori, e fotografa da vicino.
+## con «--cerca distributori» che qualcuno sia ai distributori, e fotografa da vicino; così anche «tavoli», «caffe»,
+## «capannello», «tv», «corridoio» (chi passeggia nei corridoi delle Ali B e C), «ballatoio», «panca» (la panca della
+## sala del primo piano). Vedi _trovato.
 
 const VISTE := [
 	# nome, piano, occhio x, y, altezza, guarda x, y, altezza
@@ -75,36 +77,64 @@ func _ready() -> void:
 	get_tree().quit(0)
 
 
-## Aspetta che qualcuno faccia quella cosa in sala comune e lo fotografa da vicino (di fianco, a 2,2 m).
+## Se il detenuto p (una voce di Sim.persone) fa la cosa cercata con «--cerca».
+static func _trovato(cosa: String, p: Dictionary) -> bool:
+	var x := float(p["x"])
+	var y := float(p["y"])
+	var att := String(p.get("attivita", ""))
+	var posa := String(p.get("posa", ""))
+	var in_sala: bool = p["piano"] == "pt" and x >= 13.5 and x <= 40.5 and y >= 3.8 and y <= 8.2
+	match cosa:
+		"pulizie":
+			return in_sala and String(p.get("oggetto", "")) == "mocio"
+		"distributori":
+			return in_sala and att.contains("distributor") and String(p.get("oggetto", "")) != ""
+		"tavoli":
+			return in_sala and posa in Personaggio.POSE_SEDUTE and x < 34.0
+		"caffe":
+			return in_sala and att == "beve il caffè" and posa == "parla"
+		"capannello":
+			return in_sala and att == "chiacchiera in piedi" and posa == "parla"
+		"tv":
+			return in_sala and att == "guarda la televisione" and posa in Personaggio.POSE_SEDUTE
+		"corridoio":
+			return p["piano"] == "pt" and att == "fa due passi nei corridoi" and y > 13.0 and y < 33.0 and (x < 13.0 or x > 41.0)
+		"ballatoio":
+			return p["piano"] == "p1" and att == "si affaccia dal ballatoio" and posa == "guarda" and x > 14.0 and x < 40.0
+		"panca":
+			return p["piano"] == "p1" and att == "chiacchiera sulla panca" and posa in Personaggio.POSE_SEDUTE
+	return false
+
+
+## Da dove fotografare chi fa la cosa (in x, y): [piano, occhio vicino, occhio largo] (occhi: Vector3 x, y, altezza).
+static func _occhi(cosa: String, piano: String, px: float, py: float) -> Array:
+	match cosa:
+		"corridoio":      # lungo il corridoio, da sud
+			return [piano, Vector3(px, minf(py + 4.0, 33.6), 1.9), Vector3(px, minf(py + 9.0, 33.6), 2.2)]
+		"ballatoio":      # da sopra il vuoto della sala, di fianco
+			return [piano, Vector3(px + 3.0, 6.0, 2.0), Vector3(px - 7.0, 6.0, 2.4)]
+		"panca":
+			return [piano, Vector3(5.5, 1.2, 1.9), Vector3(10.2, 1.0, 2.2)]
+	return [piano, Vector3(clampf(px + 2.4, 13.6, 40.4), 4.2 if py > 6.0 else 7.8, 2.0), Vector3(clampf(px - 9.0, 13.4, 40.6), 6.0, 2.3)]
+
+
+## Aspetta (a passi di 3 s di simulazione, un minuto di gioco, al massimo 600) che un detenuto faccia quella cosa e lo
+## fotografa da vicino e da lontano (foto/tl_<prefisso>cerca_<cosa>.png e cerca_<cosa>_largo.png).
 func _cerca(cosa: String) -> void:
 	for k in 600:
 		for p in Sim.persone:
-			if not p.get("visibile", false) or p["piano"] != "pt" or p.get("tipo") != "detenuto":
-				continue
-			var x := float(p["x"])
-			var y := float(p["y"])
-			if x < 13.5 or x > 40.5 or y < 3.8 or y > 8.2:
-				continue
-			var att := String(p.get("attivita", ""))
-			var trovato := false
-			if cosa == "pulizie":
-				trovato = String(p.get("oggetto", "")) == "mocio"
-			elif cosa == "distributori":
-				trovato = att.contains("distributor") and String(p.get("oggetto", "")) != ""
-			elif cosa == "tavoli":
-				trovato = String(p.get("posa", "")) in Personaggio.POSE_SEDUTE and x < 34.0
-			if not trovato:
+			if not p.get("visibile", false) or p.get("tipo") != "detenuto" or not _trovato(cosa, p):
 				continue
 			_salta()
 			await _attendi(0.8)
 			var q := Sim.persona_id(int(p["id"]))
 			var px := float(q["x"])
 			var py := float(q["y"])
-			var occhio := Vector3(clampf(px + 2.4, 13.6, 40.4), 4.2 if py > 6.0 else 7.8, 2.0)
-			print("   %s: %s «%s» posa %s oggetto «%s» alle %s" % [cosa, q["codice"], q.get("attivita", ""), q.get("posa", ""), q.get("oggetto", ""), Sim.ora()])
+			var o := _occhi(cosa, String(q["piano"]), px, py)
+			print("   %s: %s «%s» posa %s oggetto «%s» alle %s in (%.1f, %.1f)" % [cosa, q["codice"], q.get("attivita", ""), q.get("posa", ""), q.get("oggetto", ""), Sim.ora(), px, py])
 			_scrivi_persone()
-			await _foto_da("cerca_" + cosa, "pt", occhio, Vector3(px, py, 0.7))
-			await _foto_da("cerca_" + cosa + "_largo", "pt", Vector3(clampf(px - 9.0, 13.4, 40.6), 6.0, 2.3), Vector3(px, py, 0.6))
+			await _foto_da("cerca_" + cosa, o[0], o[1], Vector3(px, py, 0.7))
+			await _foto_da("cerca_" + cosa + "_largo", o[0], o[2], Vector3(px, py, 0.6))
 			return
 		Sim.avanza_subito(3.0)
 		await get_tree().process_frame

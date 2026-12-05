@@ -308,12 +308,13 @@ func prenota(id: String, a: SimPersona, modo: String = "vicino") -> int:
 		if not scelti.is_empty():
 			liberi = scelti
 	elif modo == "intorno":
-		# (solo nei dati della variante: il passeggio) un posto libero a caso fra quelli entro INTORNO metri, se ce ne
-		# sono: chi passeggia si ferma qua e là senza attraversare ogni volta tutta la sala
+		# (solo nei dati della variante: il passeggio) un posto libero a caso fra quelli entro INTORNO metri (ma non
+		# quello dove si è già), se ce ne sono: chi passeggia si ferma qua e là senza attraversare ogni volta la sala
 		var vicini: Array[int] = []
 		for q in liberi:
 			var pt: Array = L["punti"][q]
-			if L["piano"] == a.piano and SimMat.ipot(pt[0] - a.x, pt[1] - a.y) <= INTORNO:
+			var d := SimMat.ipot(pt[0] - a.x, pt[1] - a.y)
+			if L["piano"] == a.piano and d <= INTORNO and d > 0.5:
 				vicini.append(q)
 		if not vicini.is_empty():
 			liberi = vicini
