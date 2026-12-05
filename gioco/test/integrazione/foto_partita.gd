@@ -3,6 +3,9 @@ extends Node
 ## Uso: strumenti/foto.sh res://test/integrazione/foto_partita.tscn [-- --ora 12:20] [--vista mensa] [--buio]
 ##      [--ao raggio=0.4,intensita=0.8,diagnosi=true]   prova altri valori dell'occlusione ambientale
 ##      [--prefisso ao_]                                 le foto si chiamano partita_<prefisso><vista>.png
+##      [--qualita media]                                la qualità grafica delle opzioni (non si salva)
+##      [--passi 4]                                      per ogni vista altre foto, ognuna 3 cm più avanti e girata di
+##                                                       mezzo grado (<vista>_p1…): per vedere cosa sfarfalla in movimento
 
 const VISTE := [
 	# nome, piano, occhio x, y, altezza, guarda x, y, altezza
@@ -54,6 +57,11 @@ func _ready() -> void:
 		for coppia in a[a.find("--ao") + 1].split(","):
 			var kv := coppia.split("=")
 			(quadro.material_override as ShaderMaterial).set_shader_parameter(kv[0], str_to_var(kv[1]))
+	if a.has("--qualita") and a.find("--qualita") + 1 < a.size():
+		Stile.opzioni().imposta("qualita", a[a.find("--qualita") + 1], false)
+	var passi := 0
+	if a.has("--passi") and a.find("--passi") + 1 < a.size():
+		passi = int(a[a.find("--passi") + 1])
 	var solo := ""
 	if a.has("--vista") and a.find("--vista") + 1 < a.size():
 		solo = a[a.find("--vista") + 1]
@@ -74,4 +82,10 @@ func _ready() -> void:
 			await get_tree().process_frame
 		await RenderingServer.frame_post_draw
 		get_viewport().get_texture().get_image().save_png("res://foto/partita_%s%s.png" % [prefisso, v[0]])
+		for k in passi:
+			cam.translate_object_local(Vector3(0, 0, -0.03))
+			cam.rotate_y(deg_to_rad(0.5))
+			await get_tree().process_frame
+			await RenderingServer.frame_post_draw
+			get_viewport().get_texture().get_image().save_png("res://foto/partita_%s%s_p%d.png" % [prefisso, v[0], k + 1])
 	get_tree().quit()
