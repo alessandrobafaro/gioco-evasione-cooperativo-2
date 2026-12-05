@@ -5,7 +5,8 @@ extends Node3D
 ##
 ## Figli: Piano_s, Piano_pt, Piano_p1, Piano_t (muri, solai, porte, scale, luci, telecamere di quel livello) ed
 ## Esterno (terreno, strada). Ogni piano ha: Struttura (mesh fuse), Collisioni (corpi statici per categoria),
-## Porte, Telecamere, Luci, Scale, Occlusori (muri e solai come occlusori di Godot).
+## Porte, Telecamere, Luci, Scale, Occlusori (muri e solai come occlusori di Godot), Ombre (le fasce scure lungo gli
+## spigoli delle stanze, src/edificio/ombre_ambiente.gd: l'occlusione ambientale ferma, un MultiMesh per piano).
 ##
 ## Prestazioni: le superfici di colore pieno di ogni mesh sono unite in una (Stile.unisci_superfici); ogni piano ha i
 ## suoi strati di resa e il figlio Visibilita (src/edificio/visibilita.gd) fa disegnare alla telecamera di questo
@@ -24,6 +25,7 @@ const Esterno = preload("res://src/edificio/esterno.gd")
 const Soffitti = preload("res://src/edificio/soffitti.gd")
 const Telecamere = preload("res://src/edificio/telecamere.gd")
 const Visibilita = preload("res://src/edificio/visibilita.gd")
+const OmbreAmbiente = preload("res://src/edificio/ombre_ambiente.gd")
 
 const LUCI_ACCESE := 24
 
@@ -84,6 +86,12 @@ func _ready() -> void:
 	_materiali_luce = ctx.materiali_luce
 	_montacarichi = get_node_or_null("Piano_s/Scale/Montacarichi")
 	_etichetta_piani()
+	# le ombre degli spigoli delle stanze, con lo strato della struttura del loro piano; e i gradini veri delle scale,
+	# dove vanno le ombre delle persone (il corpo scivola su una rampa liscia)
+	var t_ombre := Time.get_ticks_usec()
+	statistiche["ombre"] = OmbreAmbiente.costruisci(ctx)
+	statistiche["ombre_ms"] = (Time.get_ticks_usec() - t_ombre) / 1000.0
+	Stile.ombre_contatto().imposta_calpestio(Callable(Scale, "quota_gradino"))
 	visibilita = Visibilita.new()
 	visibilita.name = "Visibilita"
 	add_child(visibilita)

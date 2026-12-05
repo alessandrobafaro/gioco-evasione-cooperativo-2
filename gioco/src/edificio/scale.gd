@@ -51,6 +51,43 @@ static func _mezza(s: Dictionary) -> float:
 	return float(s["pozzo"]) * 0.5 + float(s["W"])
 
 
+## La quota della faccia di sopra del gradino sotto il punto p, se p sta su una rampa delle scale S1–S4 o della scala
+## delle celle; altrimenti NAN. Sulle scale i corpi scivolano su rampe lisce, un po' sopra o sotto i gradini disegnati:
+## chi vuole appoggiare qualcosa sul gradino vero (l'ombra di una persona, Stile.ombre_contatto()) usa questa.
+## I gradini sono quelli dei modelli, misurati: A13 ha 10 alzate per rampa (la decima è il pianerottolo), pedate da
+## 30 cm per la scala della rampa (L / 2,7) a partire da 1,2 cm; A14 ha 18 alzate, pedate da 23,5 cm da x = 35,586.
+static func quota_gradino(p: Vector3) -> float:
+	for s in SCALE:
+		var piani: Array = s["piani"]
+		var du: Vector2 = s["u"]
+		var dv := Vector2(-du.y, du.x)
+		var d := Vector2(p.x, p.z) - (s["o"] as Vector2)
+		var u := d.dot(du)
+		var v := d.dot(dv)
+		var L: float = s["L"]
+		if u < -0.05 or u > L + 0.05:
+			continue
+		var pozzo := float(s["pozzo"]) * 0.5
+		var m := _mezza(s)
+		var prima := v >= -m and v <= -pozzo
+		var seconda := v >= pozzo and v <= m
+		if not (prima or seconda):
+			continue
+		var sz := L / 2.7
+		var alzata := DISLIVELLO / 20.0
+		for i in range(piani.size() - 1):
+			var y := float(C.QUOTA[piani[i]])
+			var ym := y + DISLIVELLO * 0.5
+			if prima and p.y > y - 0.4 and p.y < ym + 0.4:
+				return y + alzata * clampi(floori((u - 0.012 * sz) / (0.3 * sz)) + 1, 0, 10)
+			if seconda and p.y > ym - 0.4 and p.y < y + DISLIVELLO + 0.4:
+				return ym + alzata * clampi(floori((L - 0.012 * sz - u) / (0.3 * sz)) + 1, 0, 10)
+	# la scala aperta delle celle (A14), dalla sala comune al ballatoio di testata est
+	if absf(p.z - 6.0) <= 0.6 and p.x > 35.3 and p.x < 39.9 and p.y > -0.4 and p.y < DISLIVELLO + 0.4:
+		return DISLIVELLO / 18.0 * clampi(floori((p.x - 35.586) / 0.2353) + 1, 0, 18)
+	return NAN
+
+
 ## Punto del riferimento della scala (u, v) in pianta → mondo, alla quota y.
 static func _p(s: Dictionary, u: float, v: float, y: float) -> Vector3:
 	var o: Vector2 = s["o"]

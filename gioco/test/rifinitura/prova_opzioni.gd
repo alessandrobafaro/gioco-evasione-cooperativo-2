@@ -30,9 +30,13 @@ func _ready() -> void:
 	ok(o.valore("qualita") == "alta" and o.valore("occlusione") == true and o.valore("contatore_fps") == false,
 		"senza file valgono le predefinite (qualità alta, occlusione, niente contatore)")
 	var vp := get_viewport()
-	ok(vp.msaa_3d == Viewport.MSAA_4X and is_equal_approx(vp.scaling_3d_scale, 1.0) and Stile.livello_ombre() == 2 and Stile.livello_occlusione_ambientale() == 2,
-		"alta: MSAA 4× (come il progetto), scala 1, ombre a due fasce, occlusione ambientale piena (msaa %d, scala %.2f, ombre %d)" % [vp.msaa_3d,
+	ok(vp.msaa_3d == Viewport.MSAA_4X and is_equal_approx(vp.scaling_3d_scale, 1.0) and Stile.livello_ombre() == 2 and Stile.livello_occlusione_ambientale() == 1,
+		"alta: MSAA 4× (come il progetto), scala 1, ombre a due fasce, occlusione ambientale accesa (msaa %d, scala %.2f, ombre %d)" % [vp.msaa_3d,
 		vp.scaling_3d_scale, Stile.livello_ombre()])
+	# un nodo di ombre di contatto come quelli dell'Edificio e degli Arredi: segue l'opzione «occlusione_ambientale»
+	var ombre: Node = Stile.ombre_contatto()
+	var fasce: MultiMeshInstance3D = ombre.nodo("OmbreProva", [ombre.bordo(Vector3.ZERO, Vector3(1, 0, 0), Vector3(0, 0, 0.3), 0.3)])
+	add_child(fasce)
 	ok(vp.use_occlusion_culling, "occlusione accesa sulla finestra")
 
 	# ---- le tre qualità
@@ -42,27 +46,28 @@ func _ready() -> void:
 	var aa_media := (vp.msaa_3d == Opzioni.MSAA_INVECE_DI_FXAA and vp.screen_space_aa == Viewport.SCREEN_SPACE_AA_DISABLED) if compat \
 		else (vp.msaa_3d == Viewport.MSAA_DISABLED and vp.screen_space_aa == Viewport.SCREEN_SPACE_AA_FXAA)
 	ok(aa_media and is_equal_approx(vp.scaling_3d_scale, 0.85)
-		and Stile.livello_ombre() == 1 and Stile.livello_occlusione_ambientale() == 1 and is_equal_approx(vp.mesh_lod_threshold, 1.5),
-		"media: %s, scala 0,85, ombre a una fascia, occlusione ambientale leggera, dettaglio 1,5" % ("MSAA 2× (Compatibility: l'FXAA non c'è)" if compat else "FXAA"))
+		and Stile.livello_ombre() == 1 and Stile.livello_occlusione_ambientale() == 1 and fasce.visible and is_equal_approx(vp.mesh_lod_threshold, 1.5),
+		"media: %s, scala 0,85, ombre a una fascia, occlusione ambientale accesa, dettaglio 1,5" % ("MSAA 2× (Compatibility: l'FXAA non c'è)" if compat else "FXAA"))
 	var sole: DirectionalLight3D = Stile.sole()
 	add_child(sole)
 	ok(sole.directional_shadow_mode == DirectionalLight3D.SHADOW_ORTHOGONAL and is_equal_approx(sole.directional_shadow_max_distance, 20.0),
 		"un sole nuovo prende le ombre della qualità media")
 	o.imposta("qualita", "bassa", false)
 	ok(vp.msaa_3d == Viewport.MSAA_DISABLED and vp.screen_space_aa == Viewport.SCREEN_SPACE_AA_DISABLED and is_equal_approx(vp.scaling_3d_scale, 0.7)
-		and Stile.livello_ombre() == 0 and Stile.livello_occlusione_ambientale() == 0 and not sole.shadow_enabled,
-		"bassa: niente antialiasing, scala 0,7, niente occlusione ambientale, niente ombre (anche sul sole che c'era già)")
+		and Stile.livello_ombre() == 0 and not sole.shadow_enabled,
+		"bassa: niente antialiasing, scala 0,7, niente ombre del sole (anche sul sole che c'era già)")
+	ok(Stile.livello_occlusione_ambientale() == 1 and fasce.visible, "in bassa le ombre di contatto restano (costano poco: una chiamata per piano)")
 	var amb: WorldEnvironment = Stile.ambiente()
 	add_child(amb)
-	ok(amb.get_node_or_null("Contorni") == null, "l'ambiente non disegna contorni neri")
-	var quadro_ao := amb.get_node("OcclusioneAmbientale") as Node3D
-	ok(not quadro_ao.visible, "in bassa il quadrato dell'occlusione ambientale è spento")
-	o.imposta("qualita", "alta", false)
-	ok(quadro_ao.visible and Stile.livello_occlusione_ambientale() == 2, "tornando ad alta l'occlusione ambientale si riaccende")
+	ok(amb.get_node_or_null("Contorni") == null and amb.get_node_or_null("OcclusioneAmbientale") == null,
+		"l'ambiente non disegna contorni neri né l'occlusione a schermo intero")
 	o.imposta("occlusione_ambientale", false, false)
-	ok(not quadro_ao.visible and Stile.livello_occlusione_ambientale() == 0, "l'opzione «occlusione ambientale» la spegne anche in alta")
+	ok(not fasce.visible and Stile.livello_occlusione_ambientale() == 0 and not ombre.attive(), "l'opzione «occlusione ambientale» spegne le ombre di contatto")
+	o.imposta("qualita", "alta", false)
+	ok(not fasce.visible and Stile.livello_occlusione_ambientale() == 0, "cambiare qualità non le riaccende")
 	o.imposta("occlusione_ambientale", true, false)
-	ok(quadro_ao.visible and Stile.livello_occlusione_ambientale() == 2, "e la riaccende")
+	ok(fasce.visible and Stile.livello_occlusione_ambientale() == 1, "e l'opzione le riaccende")
+	fasce.free()
 	ok(sole.directional_shadow_mode == DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS, "tornando ad alta le ombre tornano a due fasce")
 	o.imposta("scala_3d", 0.6, false)
 	ok(is_equal_approx(vp.scaling_3d_scale, 0.6), "la risoluzione 3D scelta a mano vince su quella della qualità (0,6)")
