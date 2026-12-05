@@ -1,1 +1,3 @@
 strumenti/*.html
+.anteprima/
+__pycache__/
