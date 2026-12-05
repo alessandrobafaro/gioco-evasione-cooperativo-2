@@ -73,10 +73,14 @@ func _ready() -> void:
 	scorte = VistaScorte.new()
 	scorte.prepara(_sim, _mondo, in_mano)
 	add_child(scorte)
+	Rete.respira()
 	for c in _mondo.routine.get("celle", []):
 		_aggiungi_letti(String(c["piano"]), c.get("letti", []))
+	Rete.respira()
 	_ricostruisci()
+	Rete.respira()
 	_su_aggiornato()
+	Rete.respira()
 
 
 func _edificio_nodo() -> Node:

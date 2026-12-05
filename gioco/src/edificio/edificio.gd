@@ -51,6 +51,7 @@ var _finiture: Dictionary = {}       # piano → Solai.indice_finiture (per quot
 
 func _ready() -> void:
 	var t0 := Time.get_ticks_usec()
+	Rete.respira()
 	var piante: Dictionary = Mondo.piante
 	if piante.is_empty():
 		# Mondo non è ancora entrato nell'albero (succede nelle prove lanciate con -s): si leggono da sé
@@ -64,19 +65,31 @@ func _ready() -> void:
 		return
 	var ctx := C.new(self, piante)
 	Scale.prepara(ctx)
+	Rete.respira()
 	Via1.prepara(ctx)
+	Rete.respira()
 	Esterno.prepara(ctx)
+	Rete.respira()
 	Muri.costruisci(ctx)
+	Rete.respira()
 	Solai.costruisci(ctx)
+	Rete.respira()
 	Scale.costruisci(ctx)
+	Rete.respira()
 	Via1.costruisci(ctx)
+	Rete.respira()
 	Esterno.costruisci(ctx)
+	Rete.respira()
 	Telecamere.costruisci(ctx)
+	Rete.respira()
 	Soffitti.costruisci(ctx)
+	Rete.respira()
 	var mesh := ctx.finisci()
+	Rete.respira()
 	# i colori pieni di ogni mesh in una superficie sola (Stile.unisci_superfici): muri, porte, telecamere, ventole
 	var t_unione := Time.get_ticks_usec()
 	Stile.unisci_superfici(self)
+	Rete.respira()
 	statistiche["unione_ms"] = (Time.get_ticks_usec() - t_unione) / 1000.0
 	_porte = ctx.porte
 	_punti = ctx.punti
@@ -91,6 +104,7 @@ func _ready() -> void:
 	# (gradini veri delle scale, finiture dei pavimenti), dove vanno le ombre delle persone
 	var t_ombre := Time.get_ticks_usec()
 	statistiche["ombre"] = OmbreAmbiente.costruisci(ctx)
+	Rete.respira()
 	for piano in C.PIANI:
 		_finiture[piano] = Solai.indice_finiture(ctx.pianta(piano), piano)
 	statistiche["ombre_ms"] = (Time.get_ticks_usec() - t_ombre) / 1000.0
@@ -99,6 +113,7 @@ func _ready() -> void:
 	visibilita.name = "Visibilita"
 	add_child(visibilita)
 	visibilita.prepara(self, ctx.fori["pt"], [Via1.POZZO_TOMBINO])
+	Rete.respira()
 	statistiche.merge({"mesh_fuse": mesh, "forme": ctx.forme, "porte": _porte.size(), "luci": _luci.size(), "emergenza": _emergenza.size(), "soffitti": ctx.get_meta("soffitti", {})})
 	_ventole = get_node_or_null("Ventole")
 	ctx = null
@@ -107,6 +122,7 @@ func _ready() -> void:
 		for k in Rete.stato:
 			_stato_cambiato(k, Rete.stato[k], true)
 	_aggiorna_luci(true)
+	Rete.respira()
 	tempo_costruzione_ms = (Time.get_ticks_usec() - t0) / 1000.0
 	statistiche["tempo_ms"] = tempo_costruzione_ms
 	# le porte che disegna un arredo (la gabbia degli attrezzi): quando gli arredi, che vengono dopo, sono pronti

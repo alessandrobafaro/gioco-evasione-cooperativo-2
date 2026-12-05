@@ -119,6 +119,7 @@ func costruisci() -> void:
 		piani[p] = n
 	var fatti := 0
 	for v in voci:
+		Rete.respira()
 		var a := _crea(v)
 		if a == null:
 			continue
@@ -134,7 +135,9 @@ func costruisci() -> void:
 	for v in _leggi(FILE_PUNTI):
 		cont_punti.add_child(_crea_punto(v))
 	var t_ombre := Time.get_ticks_usec()
+	Rete.respira()
 	var ombre := _metti_ombre(piani)
+	Rete.respira()
 	ombre["ms"] = (Time.get_ticks_usec() - t_ombre) / 1000.0
 	for k in _scene:
 		(_scene[k] as Node).free()
@@ -590,6 +593,7 @@ func _metti_ombre(piani: Dictionary) -> Dictionary:
 	for d in _da_ombreggiare:
 		var a: Node3D = d[0]
 		var v: Dictionary = d[1]
+		Rete.respira()
 		var locale := _macchia_locale(a, String(v.get("modello", "")) + "|" + String(v.get("nodo", "")), String(d[2]))
 		if locale.is_empty():
 			continue

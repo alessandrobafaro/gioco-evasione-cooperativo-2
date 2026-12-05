@@ -162,6 +162,7 @@ func costruisci(padre: Node3D, nome: String) -> int:
 		mi.mesh = _con_lod(am) if CON_LOD else am
 		padre.add_child(mi)
 		n += 1
+		Rete.respira()
 	_riquadri.clear()
 	return n
 

@@ -17,6 +17,7 @@ func _enter_tree() -> void:
 
 
 func _ready() -> void:
+	Rete.respira()
 	add_child(Stile.ambiente())
 	add_child(Stile.sole())
 	var regole := Node.new()
@@ -28,9 +29,11 @@ func _ready() -> void:
 			n.name = percorso.get_file().get_basename().capitalize().replace(" ", "")
 			n.set_script(load(percorso))
 			regole.add_child(n)
+			Rete.respira()
 	for percorso in INTERFACCE:
 		if ResourceLoader.exists(percorso):
 			add_child((load(percorso) as PackedScene).instantiate())
+			Rete.respira()
 	Rete.stato_cambiato.connect(_su_stato)
 	if bool(Rete.leggi_stato("buio", false)):
 		imposta_buio(true)

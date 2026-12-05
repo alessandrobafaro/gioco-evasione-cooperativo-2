@@ -55,8 +55,10 @@ static func costruisci(ctx: C) -> void:
 	for piano in C.PIANI:
 		_muri(ctx, piano)
 		var ap: Array = ctx.pianta(piano).get("aperture", [])
+		Rete.respira()
 		for i in ap.size():
 			_apertura(ctx, piano, i, ap[i])
+			Rete.respira()
 
 
 ## Altezza dei muri di un piano (sui tetti dipende dal pezzo).

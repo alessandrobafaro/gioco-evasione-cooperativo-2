@@ -71,6 +71,7 @@ static func costruisci(ctx: C) -> void:
 				continue
 			var r: Array = s["r"]
 			_stanza(ctx, piano, id, Rect2(r[0], r[1], r[2] - r[0], r[3] - r[1]), soffitto, stato)
+			Rete.respira()
 		if piano == "pt":
 			_stanza(ctx, piano, "bagno_atrio", C.BAGNO_ATRIO, soffitto, stato)
 	_torrini(ctx, stato)

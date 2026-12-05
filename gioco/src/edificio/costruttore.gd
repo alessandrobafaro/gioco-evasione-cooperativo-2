@@ -513,10 +513,13 @@ func _crea_occlusori() -> void:
 func finisci() -> int:
 	var n := 0
 	_crea_occlusori()
+	Rete.respira()
 	for piano in fusori:
 		var struttura := gruppo("s", "Struttura_cunicolo") if piano == "cunicolo" else gruppo(piano, "Struttura")
 		n += (fusori[piano] as Fusore).costruisci(struttura, "Mesh_" + piano)
+		Rete.respira()
 		Stile.applica(struttura)
+		Rete.respira()
 	for k in _pezzi:
 		if _pezzi[k]:
 			(_pezzi[k] as Node).free()

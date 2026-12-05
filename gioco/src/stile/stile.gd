@@ -164,6 +164,7 @@ func unisci_superfici(radice: Node) -> void:
 		_unisci_mesh(radice)
 	for n in radice.find_children("*", "MeshInstance3D", true, false):
 		_unisci_mesh(n)
+		Rete.respira()
 
 
 ## Il materiale unico delle superfici unite (colore nei vertici).

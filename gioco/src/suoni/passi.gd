@@ -46,9 +46,11 @@ func _process(dt: float) -> void:
 		_attesa = RINFRESCO
 		_rinfresca()
 	for v in persone:
-		var c: Node3D = v["corpo"]
-		if is_instance_valid(c) and c.visible:
-			_guarda(c, c.global_position, v["agente"], "")
+		# senza tipo: un corpo tolto dal mondo fra un rinfresco e l'altro (fine giornata, uscita) è un'istanza liberata,
+		# e assegnarla a una variabile con il tipo è un errore
+		var c: Variant = v["corpo"]
+		if is_instance_valid(c) and (c as Node3D).visible:
+			_guarda(c as Node3D, (c as Node3D).global_position, v["agente"], "")
 	Suoni.conta_costo(Time.get_ticks_usec() - t0)
 
 

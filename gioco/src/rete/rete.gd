@@ -91,6 +91,7 @@ var _sincronizzato := false             # client: ha ricevuto dal server dove so
 var _porta_upnp: RefCounted = null      # PortaUpnp, creato alla prima partita ospitata
 var _generazione := 0                   # cresce a ogni sessione: scarta le risposte che arrivano tardi
 var _vuoto_da := -1.0                   # dedicato: da quando (secondi) è senza giocatori a partita iniziata
+var _ultimo_respiro := 0                # ms: l'ultima volta che respira() ha servito la connessione
 var _peer_in_chiusura: ENetMultiplayerPeer = null   # peer appena chiuso che finisce di salutare
 var _esci_dal_gioco := false                         # finestra chiusa: si esce appena finito di salutare
 var _chiusura_scade := 0
@@ -278,6 +279,27 @@ func imposta_stato(chiave: String, valore: Variant) -> void:
 		return
 	for id in _peer_remoti():
 		_stato.rpc_id(id, chiave, valore)
+
+
+## Da chiamare spesso mentre si fa un lavoro lungo che tiene fermo il gioco (la scena della partita si costruisce
+## tutta in un fotogramma, per secondi): serve la connessione, cioè conferma i pacchetti arrivati e spedisce quelli in
+## coda, senza consegnare niente al gioco (i messaggi arrivati aspettano il prossimo fotogramma).
+## Senza, ENet misura come «tempo di andata e ritorno» tutta la durata del caricamento, e da lì calcola dopo quanto
+## rispedire un pacchetto perso: una decina di secondi. Bastava un pacchetto perso appena finito di caricare perché un
+## giocatore restasse per dieci secondi senza stato (fermo per gli altri, «Sei troppo lontano» a ogni azione).
+## Fuori da una sessione non fa niente; non più di una volta ogni RESPIRO_MS.
+const RESPIRO_MS := 25
+func respira() -> void:
+	if modo == Modo.NESSUNO:
+		return
+	var ora := Time.get_ticks_msec()
+	if ora - _ultimo_respiro < RESPIRO_MS:
+		return
+	_ultimo_respiro = ora
+	var p := multiplayer.multiplayer_peer
+	# non dentro una chiamata arrivata dalla rete: il pacchetto in lettura è ancora del nodo di rete
+	if p is ENetMultiplayerPeer and p.get_connection_status() != MultiplayerPeer.CONNECTION_DISCONNECTED and multiplayer.get_remote_sender_id() == 0:
+		p.poll()
 
 
 ## Una copia del valore (modificarla non cambia lo stato).
@@ -1140,12 +1162,15 @@ func _cambia_stato(chiave: String, valore: Variant) -> bool:
 func _carica_partita() -> void:
 	_in_partita = false
 	_sincronizzato = false
+	respira()
 	var err := get_tree().change_scene_to_file(SCENA_PARTITA)
+	respira()
 	if err != OK:
 		push_error("Rete: non riesco a caricare %s (%s)" % [SCENA_PARTITA, error_string(err)])
 
 
 func _su_scena_cambiata() -> void:
+	respira()
 	var scena := get_tree().current_scene
 	if scena == null or scena.scene_file_path != SCENA_PARTITA:
 		_in_partita = false

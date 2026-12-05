@@ -104,6 +104,19 @@ Rete spedisce anche, senza che gli altri moduli se ne occupino:
   `Sim.applica_istantanea(bytes)` (posizioni, pose, quello che le persone hanno in mano e le scorte della mensa);
   quando un client entra gli manda `Sim.anagrafe()` → `Sim.applica_anagrafe(a)`.
 
+**Lavori lunghi e connessione: `Rete.respira()`.** La scena della partita si costruisce tutta in un fotogramma
+(5–6 s): in quel tempo il gioco non serve la connessione. ENet misura il tempo di andata e ritorno dalle conferme dei
+pacchetti, quindi dopo un caricamento lo crede di secondi, e da lì calcola dopo quanto rispedire un pacchetto perso
+(una decina di secondi). Bastava perdere un pacchetto appena finito di caricare perché un giocatore restasse dieci
+secondi senza stato: fermo per gli altri, «Sei troppo lontano» a ogni azione (succedeva quando il server finiva di
+caricare prima di un client; `test/collaudo/prova_rete_intera.sh` falliva al primo passo una volta su due).
+Chi fa un lavoro lungo chiama quindi `Rete.respira()` a ogni giro dei suoi cicli (i passi di `Edificio._ready`, le
+aperture dei muri, i riquadri del `Fusore`, i soffitti, l'unione delle superfici, gli arredi e le loro ombre, la
+popolazione, i sistemi della partita): al più ogni 25 ms serve la connessione (`ENetMultiplayerPeer.poll()`: conferma
+e spedisce, i messaggi arrivati restano in coda fino al fotogramma dopo). Fuori da una sessione non fa niente. Il
+tratto più lungo senza respiro, durante il caricamento, è di circa 150 ms: un pezzo nuovo e lento della scena deve
+chiamarla anche lui.
+
 ## La scena di gioco
 
 ```
