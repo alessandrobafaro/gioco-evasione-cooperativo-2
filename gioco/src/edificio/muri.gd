@@ -32,8 +32,11 @@ const VETRO := [1.0 * C.K, 2.1 * C.K, 1.4]
 const RISVOLTO := 0.005
 # nel cancello scorrevole (A4_Cancello) l'anta scorre col filo esterno a 20 cm dal piano del muro (+Z del modello):
 # accanto a un muro da 40 cm (quello del vano o uno vicino, dove l'anta scorre) starebbe sulla faccia del muro, quindi
-# il cancello si sposta sempre fuori di RISVOLTO (più quanto serve, se il muro del vano è più spesso)
+# il cancello si sposta sempre fuori di SPOSTA_CANCELLO (più quanto serve, se il muro del vano è più spesso). 1 cm e non
+# 5 mm: la costa di gomma dell'anta sta 6 mm dentro il filo, e la cornice dalla parte opposta, che in un muro da 20 cm
+# sta 6 mm fuori dalla faccia, così ci entra di 4 mm (con 5 mm resterebbero tutte e due a 1 mm da un muro)
 const FILO_ANTA_CANCELLO := 0.2
+const SPOSTA_CANCELLO := 2.0 * RISVOLTO
 # l'inferriata delle celle (A3 senza il blindo)
 const GRADI_INFERRIATA := 100.0     # di quanto si apre, verso il corridoio
 const OLTRE_CORNICE := 0.1305       # nel telaio A3, i pezzi del blindo sono quelli più in là di così sul −Z del modello
@@ -428,7 +431,7 @@ static func _porta(ctx: C, piano: String, i: int, o: Dictionary, tf: Dictionary)
 		var sx := w / nominale if file == "" else (w - 2.0 * RISVOLTO) / nominale       # la grata generata è già giusta
 		mod.transform = Transform3D(base_modello(zl, specchio, Vector3(sx, scala_y, 1.0)), Vector3.ZERO)
 		if telaio_n == "A4_Cancello_Telaio":
-			mod.position = zl * (maxf(0.0, t * 0.5 - FILO_ANTA_CANCELLO) + RISVOLTO)
+			mod.position = zl * (maxf(0.0, t * 0.5 - FILO_ANTA_CANCELLO) + SPOSTA_CANCELLO)
 		if mod is GeometryInstance3D:
 			(mod as GeometryInstance3D).visibility_range_end = 90.0
 		p.add_child(mod)

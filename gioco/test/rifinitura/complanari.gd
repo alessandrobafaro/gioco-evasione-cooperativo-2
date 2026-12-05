@@ -35,7 +35,8 @@ var soglia := 0.005
 var area_minima := 2e-5
 
 # i triangoli: 3 vertici ciascuno, la normale davanti, la distanza del piano, il colore sRGB (0xRRGGBB), la sorgente,
-# il gruppo (per cercare solo le coppie che toccano un gruppo) e se si vede dalle due parti
+# il gruppo (per cercare solo le coppie che toccano un gruppo), se si vede dalle due parti e se è un velo (trasparente:
+# non scrive la profondità, e due veli non si contendono i pixel, si mescolano)
 var v := PackedVector3Array()
 var nrm := PackedVector3Array()
 var dist := PackedFloat64Array()
@@ -43,6 +44,7 @@ var col := PackedInt32Array()
 var src := PackedInt32Array()
 var gruppo := PackedByteArray()
 var doppia := PackedByteArray()
+var vela := PackedByteArray()
 var sorgenti: PackedStringArray = []
 var _indice_sorgente := {}
 
@@ -93,6 +95,7 @@ func aggiungi(mi: MeshInstance3D, nome: String, gr: int = 0, dentro: Array = [],
 			if c0 is PackedFloat32Array:
 				colori = c0
 		var due := 1 if tipo == 2 else 0
+		var velo := 1 if _velo(mat) else 0
 		var mondo := PackedVector3Array()
 		mondo.resize(vv.size())
 		for k in vv.size():
@@ -124,6 +127,7 @@ func aggiungi(mi: MeshInstance3D, nome: String, gr: int = 0, dentro: Array = [],
 			src.append(s_id)
 			gruppo.append(gr)
 			doppia.append(due)
+			vela.append(velo)
 	return src.size() - prima
 
 
@@ -148,6 +152,21 @@ func _tipo_materiale(m: Material) -> int:
 			return 2
 		return 2 if b.cull_mode == BaseMaterial3D.CULL_DISABLED else 0
 	return 0
+
+
+## true se il materiale è trasparente e non scrive la profondità (vetri, acqua, pellicole): contro un opaco si contende
+## i pixel (il test di profondità lo fa vedere o no a caso), contro un altro velo no.
+func _velo(m: Material) -> bool:
+	if m is ShaderMaterial:
+		var sh := (m as ShaderMaterial).shader
+		if sh == _shader_trasparente:
+			return true
+		var codice := sh.code if sh else ""
+		return "blend_mix" in codice and not "depth_draw_always" in codice
+	if m is BaseMaterial3D:
+		var b := m as BaseMaterial3D
+		return b.transparency != BaseMaterial3D.TRANSPARENCY_DISABLED and b.depth_draw_mode != BaseMaterial3D.DEPTH_DRAW_ALWAYS
+	return false
 
 
 func _colore_materiale(m: Material) -> int:
@@ -293,6 +312,8 @@ func _prova(va: int, vb: int, solo: int, coppie: Array, viste: Dictionary) -> vo
 		return              # due voci girate sono la stessa coppia delle due dritte
 	if solo >= 0 and gruppo[i] != solo and gruppo[j] != solo:
 		return
+	if vela[i] == 1 and vela[j] == 1:
+		return              # due veli non scrivono la profondità: si mescolano, non si contendono i pixel
 	var ni := nrm[i] * (-1.0 if gi == 1 else 1.0)
 	var nj := nrm[j] * (-1.0 if gj == 1 else 1.0)
 	if ni.dot(nj) < _coseno:
