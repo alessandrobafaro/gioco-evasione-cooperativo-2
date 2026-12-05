@@ -123,8 +123,9 @@ def _cancello():
     for k in range(n):
         x = -a + 0.055 + (LV - 0.11) * (k + 0.5) / n
         p.append(C.cil(f'sbarra{k}', 0.017, z1 - z0 - 0.04, (x, ym, (z0 + z1) / 2), 'ferro_scuro', seg=12))
-    # serratura del cancello, con la toppa su tutti e due i lati
-    p.append(C.box_da('serratura_c', (a - 0.13, y0 - 0.02, 0.94), (a - 0.005, y1 + 0.02, 1.16), 'ferro_medio', smussa=0.012, seg=3))
+    # serratura del cancello, con la toppa su tutti e due i lati; finisce 5 mm prima del filo del montante: a filo, la
+    # sua testa e quella del montante sarebbero sullo stesso piano e si contenderebbero i pixel (z-fighting)
+    p.append(C.box_da('serratura_c', (a - 0.13, y0 - 0.02, 0.94), (a - 0.01, y1 + 0.02, 1.16), 'ferro_medio', smussa=0.012, seg=3))
     for yy in (y0 - 0.022, y1 + 0.022):
         p.append(C.cil(f'toppa_c{yy}', 0.012, 0.01, (a - 0.07, yy, 1.06), 'inchiostro', asse='Y'))
     for z in (0.28, 1.0, 1.75):

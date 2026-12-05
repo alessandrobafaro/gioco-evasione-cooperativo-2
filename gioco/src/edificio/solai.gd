@@ -17,6 +17,7 @@ const LINOLEUM := ["uffici", "direttore", "segreteria", "archivio", "comandante"
 	"tvcc", "ristoro", "biblioteca", "matricola", "posta", "spaccio", "spogliatoio", "disimpegno_p1", "sala_comune_p1"]
 const CEMENTO := ["officina", "baia", "pian_s4", "s4", "mc", "quadro", "s1", "s2", "s3", "tetto_basso", "armeria", "deposito_p1"]
 const SALTA := ["cortile", "ballatoi", "tetto_a", "tetto_c", "tetto_d", "altana_no", "altana_se"]
+const ALZA_FINITURE := 0.005       # m: di quanto le finiture stanno sopra la lastra (tutte uguali, vedi finiture())
 
 
 ## Le lastre di ciascun piano, in pianta, già bucate.
@@ -72,16 +73,18 @@ static func _finiture(ctx: C, piano: String) -> void:
 			f.quad(Vector3(i.position.x, y, i.position.y), Vector3(i.end.x, y, i.position.y), Vector3(i.end.x, y, i.end.y), Vector3(i.position.x, y, i.end.y), Vector3.UP, T.mat(nome))
 
 
-## Le finiture dei pavimenti di un piano (la sua pianta), nell'ordine in cui si stendono: [Rect2 della stanza, quanto
-## sta sopra la lastra in metri, materiale]. Dalla stanza più grande alla più piccola, ognuna un velo più in alto della
-## precedente: dove due stanze si sovrappongono si vede la più piccola.
+## Le finiture dei pavimenti di un piano (la sua pianta): [Rect2, quanto sta sopra la lastra in metri, materiale].
+## Tutte alla stessa quota (ALZA_FINITURE) e senza sovrapporsi: dove due stanze si sovrappongono si vede la più piccola,
+## quindi alla più grande si toglie il rettangolo di ogni stanza più piccola che ha una finitura sua (una stanza può
+## restare in più pezzi). Due finiture una sull'altra, o una a mezzo millimetro dall'altra, si contenderebbero i pixel
+## (z-fighting); la lastra sta ALZA_FINITURE più sotto, le soglie delle porte (1-1,3 cm) qualche millimetro più su.
 static func finiture(pianta_piano: Dictionary, piano: String) -> Array:
 	var stanze: Array = pianta_piano.get("stanze", []).duplicate()
 	stanze.sort_custom(func(s1, s2):
 		var r1: Array = s1["r"]
 		var r2: Array = s2["r"]
 		return (r1[2] - r1[0]) * (r1[3] - r1[1]) > (r2[2] - r2[0]) * (r2[3] - r2[1]))
-	var out: Array = []
+	var voci: Array = []               # [Rect2 della stanza, materiale], dalla più grande alla più piccola
 	for s in stanze:
 		var id: String = s["id"]
 		if id in SALTA:
@@ -90,7 +93,15 @@ static func finiture(pianta_piano: Dictionary, piano: String) -> Array:
 		if nome == "":
 			continue
 		var r: Array = s["r"]
-		out.append([Rect2(r[0], r[1], r[2] - r[0], r[3] - r[1]), 0.004 + 0.0004 * (out.size() + 1), nome])
+		voci.append([Rect2(r[0], r[1], r[2] - r[0], r[3] - r[1]), nome])
+	var out: Array = []
+	for i in voci.size():
+		var pezzi: Array = [voci[i][0]]
+		for j in range(i + 1, voci.size()):
+			pezzi = R.sottrai(pezzi, voci[j][0])
+		for pezzo: Rect2 in pezzi:
+			if pezzo.get_area() >= 1e-4:
+				out.append([pezzo, ALZA_FINITURE, voci[i][1]])
 	return out
 
 

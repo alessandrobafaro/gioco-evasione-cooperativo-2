@@ -383,7 +383,7 @@ static func _interseca(a: Array[Vector2], b: Array[Vector2]) -> Array:
 
 ## Le coppie raccolte in casi: stesse due sorgenti, stessi due colori, zona in comune entro 40 cm. Ogni caso:
 ## { a, b (sorgenti), ca, cb (colori), area, distanza (la più grande), minima, centro,
-## coppie, opposte }. In ordine di area.
+## coppie, opposte, normale (della prima coppia) }. In ordine di area.
 func casi(coppie: Array) -> Array:
 	var per_chiave := {}
 	for c: Dictionary in coppie:
@@ -421,7 +421,8 @@ func casi(coppie: Array) -> Array:
 				break
 		if not messo:
 			lista.append({"a": sa, "b": sb, "ca": ca, "cb": cb, "area": c["area"], "distanza": c["distanza"],
-				"minima": c["distanza"], "centro": centro, "coppie": 1, "opposte": c["opposte"], "celle": {cella: true}})
+				"minima": c["distanza"], "centro": centro, "coppie": 1, "opposte": c["opposte"], "celle": {cella: true},
+				"normale": nrm[i]})
 	var out: Array = []
 	for k in per_chiave:
 		out.append_array(per_chiave[k])

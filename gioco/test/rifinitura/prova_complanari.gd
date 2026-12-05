@@ -5,7 +5,7 @@ extends Node
 ## Uso:  strumenti/prova.sh res://test/rifinitura/prova_complanari.tscn [-- opzioni]
 ##   --modelli [A3,B2,…]   ogni modello di modelli/ da solo, chiuso, con lo stile e le superfici unite come nel gioco
 ##                         (i pezzi dello stesso modello fra loro); senza nomi, tutti
-##   --soglia 5            mm: fin dove cercare (predefinita SOGLIA_GRANDI)
+##   --soglia 5            mm: fin dove cercare (predefinita SOGLIA_GRANDI + 1 mm, per vedere con --tutti i quasi)
 ##   --tutti               elenca anche i casi con due colori uguali (non si vedono) e quelli già ammessi
 ##   --dove x,y,piano      solo i casi entro 3 m da quel punto di pianta (per guardarli da vicino)
 ##
@@ -18,19 +18,28 @@ extends Node
 ##  3. le ante, gli sportelli e i cassetti degli arredi aperti (le parti mobili che il gioco apre: armadietti…), contro
 ##     il loro mobile e quello che hanno intorno.
 ## Un caso è una coppia di superfici di colore diverso (differenza di almeno DIFFERENZA su un canale sRGB) quasi sullo
-## stesso piano, con almeno AREA_CASO di zona in comune, a meno di SOGLIA_SEMPRE l'una dall'altra (meno di
-## SOGLIA_GRANDI se la zona in comune supera AREA_GRANDE: quello che è grande si vede anche da lontano, dove un passo del
-## depth buffer è più lungo), che non sta tutta dentro un solido (Complanari.segna_sepolti): sullo schermo fa un retino
-## che sfarfalla. Le coppie dello stesso colore non si vedono: le conta e basta. La prova fallisce se c'è un caso che
-## non sta in AMMESSI.
+## stesso piano, con almeno AREA_CASO di zona in comune, che non sta tutta dentro un solido (Complanari.segna_sepolti) e
+## che è troppo vicina per il depth buffer: sullo schermo fa un retino che sfarfalla. La soglia viene dal passo del
+## depth buffer (24 bit, near 0,05 m): a distanza d è d² / (0,05 · 2²⁴) ≈ 1,2 µm · d², e due superfici a s l'una
+## dall'altra, guardate di fronte, restano pulite fin dove il passo, preso quattro volte, arriva a s:
+## d = √(s · 0,05 · 2²⁴ / 4), cioè 14,5 m per 1 mm, 20,5 m per 2 mm, 32 m per 5 mm. Si vede quindi:
+##  - una coppia a meno di SOGLIA_SEMPRE (1 mm), dovunque guardi: non regge nemmeno dentro una stanza;
+##  - una coppia a meno di SOGLIA_GRANDI (2 mm) se la zona in comune supera AREA_GRANDE e la faccia non è orizzontale:
+##    una parete, un'anta, un cartello si guardano di fronte anche da 20-30 m (un corridoio, la sala comune).
+## Pavimenti, soffitti e piani orizzontali da 1 mm in su no: da altezza d'occhi si vedono di sbieco, e di sbieco lo
+## scarto lungo il raggio cresce come d / (altezza dell'occhio sopra il piano), più in fretta del passo.
+## Le coppie dello stesso colore non si vedono: le conta e basta. La prova fallisce se c'è un caso che non sta in
+## AMMESSI.
 
 const Complanari = preload("res://test/rifinitura/complanari.gd")
 
 const DIFFERENZA := 12             # su 255, sul canale più diverso: sotto, i due colori si confondono
 const AREA_CASO := 4e-5            # m²: un caso più piccolo di 6 × 6 mm non conta
-const SOGLIA_SEMPRE := 0.002       # m: più vicine di così, due superfici si contendono i pixel già a 20 m
-const SOGLIA_GRANDI := 0.005       # m: e così, se la zona in comune è grande (si vede da lontano: fino a ~32 m)
+const SOGLIA_SEMPRE := 0.001       # m: più vicine di così, due superfici si contendono i pixel già a 15 m
+const SOGLIA_GRANDI := 0.002       # m: e così, se la zona in comune è grande e non orizzontale (fino a ~20 m)
 const AREA_GRANDE := 0.01          # m²: 10 × 10 cm
+const ORIZZONTALE := 0.9           # |normale.y| da cui una faccia conta come orizzontale
+const TOLLERANZA := 0.00002        # m: il rumore dei float nelle coordinate del mondo (un dettaglio a 1 mm resta a 1 mm)
 ## Casi lasciati apposta, con il motivo: sottostringa della descrizione del caso → motivo.
 const AMMESSI := {}
 
@@ -38,7 +47,7 @@ var fallite: PackedStringArray = []
 var _args: PackedStringArray
 var _tutti := false
 var _dove: Variant = null
-var _soglia := SOGLIA_GRANDI
+var _soglia := SOGLIA_GRANDI + 0.001
 
 
 func _ready() -> void:
@@ -369,8 +378,9 @@ func _perche_no(caso: Dictionary) -> String:
 		return "stesso colore"
 	if float(caso["area"]) < AREA_CASO:
 		return "troppo piccolo"
-	var minima := float(caso.get("minima", caso["distanza"]))
-	if minima >= SOGLIA_SEMPRE and (minima >= SOGLIA_GRANDI or float(caso["area"]) < AREA_GRANDE):
+	var minima := float(caso.get("minima", caso["distanza"])) + TOLLERANZA
+	var orizzontale := absf((caso.get("normale", Vector3.ZERO) as Vector3).y) >= ORIZZONTALE
+	if minima >= SOGLIA_SEMPRE and (minima >= SOGLIA_GRANDI or float(caso["area"]) < AREA_GRANDE or orizzontale):
 		return "abbastanza lontane"
 	if caso.get("sepolto", false):
 		return "sepolto"

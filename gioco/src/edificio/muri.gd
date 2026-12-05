@@ -23,6 +23,13 @@ const FINESTRE := {              # davanzale, cima, luce nominale
 	"Grata": [1.0 * C.K, 2.1 * C.K, 1.8],
 }
 const VETRO := [1.0 * C.K, 2.1 * C.K, 1.4]
+## Di quanto lo stipite del telaio di una porta sta dentro il vano, davanti alla mazzetta del muro. Nei modelli la faccia
+## interna dello stipite è sul bordo della luce nominale: scalato a tutta larghezza del vano, cadrebbe proprio sulla
+## mazzetta (le due facce, tutte e due verso il vano, sullo stesso piano si contendono i pixel: la fascia alta e stretta
+## a righe accanto all'anta aperta). Il modello si stringe quindi di 2 × RISVOLTO (l'anta 1 cm più stretta del vano,
+## a vista non cambia nulla); collisione e passaggio restano quelli del vano. 5 mm reggono, guardati di fronte, fino a
+## ~32 m (vedi ARCHITETTURA.md, «Superfici che si contendono i pixel»).
+const RISVOLTO := 0.005
 # l'inferriata delle celle (A3 senza il blindo)
 const GRADI_INFERRIATA := 100.0     # di quanto si apre, verso il corridoio
 const OLTRE_CORNICE := 0.1305       # nel telaio A3, i pezzi del blindo sono quelli più in là di così sul −Z del modello
@@ -402,7 +409,8 @@ static func _porta(ctx: C, piano: String, i: int, o: Dictionary, tf: Dictionary)
 		p.modello = ""
 	if mod:
 		mod.name = "Modello"
-		mod.transform = Transform3D(base_modello(zl, specchio, Vector3(w / nominale, scala_y, 1.0)), Vector3.ZERO)
+		var sx := w / nominale if file == "" else (w - 2.0 * RISVOLTO) / nominale       # la grata generata è già giusta
+		mod.transform = Transform3D(base_modello(zl, specchio, Vector3(sx, scala_y, 1.0)), Vector3.ZERO)
 		if mod is GeometryInstance3D:
 			(mod as GeometryInstance3D).visibility_range_end = 90.0
 		p.add_child(mod)
