@@ -162,7 +162,9 @@ attrezzati, finestre, porte, scale a rampa percorribili, montacarichi, scivolo, 
   `scivolo_dentro_pt`, `scivolo_arrivo`, `carrello_scivolo`, `botola_cunicolo`, `cunicolo_ovest`, `cunicolo_bivio`,
   `cunicolo_est`, `botola_portineria`, `portineria`, `porta_atrio`, `portone`, `strada`, `fuori`…);
   `scale_a_pioli()` (i pozzi con i pioli: botola del cunicolo, botola della portineria, tombino, due marinare);
-  `montacarichi()` (`vai("s"|"pt")`, segnale `arrivato`); `percorso_collegamento(id, piano_da, piano_a)`.
+  `montacarichi()` (`vai("s"|"pt")`, segnale `arrivato`); `percorso_collegamento(id, piano_da, piano_a)`;
+  `quota_calpestio(punto)` (il gradino disegnato o la finitura del pavimento sotto il punto, NAN se non è a terra:
+  per le ombre di contatto delle persone).
 - **Il cunicolo ha il pavimento a −5,80 m**, sotto il sotterraneo: ci si scende dalla botola `s:botola` e si risale
   dalla `pt:botola`, per pozzi a pioli. Lo scivolo ha la bocca a 0,70 m da terra: non ci si entra camminando.
 - **Telecamere**: 16 nodi (gruppo `"telecamere"`) con `piano`, `x`, `y`, `direzione`, `portata`, `apertura`, `tipo`,
@@ -332,8 +334,9 @@ func in_mano(nodo);  func oggetto_in_mano();  func figura() -> Personaggio;  fun
 ```
 
 Autoload `Stile`: `applica(radice)`, `modello(nome)`, `materiale(colore, luce, opacita)`, `materiale_palette(nome)`,
-`ambiente()` (porta con sé l'occlusione ambientale a schermo intero), `sole()`, `lampada(portata, energia)`, `imposta_buio(si)`,
-`buio()`, `PALETTA`. Chiunque aggiunga un modello al mondo chiama `Stile.applica` (o usa `Stile.modello`).
+`ambiente()`, `sole()`, `lampada(portata, energia)`, `imposta_buio(si)`, `buio()`, `ombre_contatto()` (l'occlusione
+ambientale ferma, vedi «Prestazioni, visibilità e opzioni»), `PALETTA`. Chiunque aggiunga un modello al mondo chiama
+`Stile.applica` (o usa `Stile.modello`).
 
 ### `rete` — autoload `Rete`, `scene/principale.tscn`, `src/rete/`, `src/ui/menu/`
 
@@ -425,7 +428,10 @@ Regole in `REGOLE.md` («Le cose di tutti i giorni», «Il rimprovero»); l'inte
 - `test/sim/prova_portineria.gd` (solo simulazione, con più semi): dalle 14:30 alle 15:00 nessuno del personale passa
   dalla portineria o dall'atrio (la via 1 chiude quei passaggi dalle 14:15, `Via1.PASSAGGI_PORTINERIA`).
 - `strumenti/foto.sh res://test/integrazione/foto_partita.tscn [-- --ora 12:20 --vista mensa --buio]` — la partita
-  intera, fotografata in quattordici ambienti più la vista del giocatore.
+  intera, fotografata in diciassette inquadrature più la vista del giocatore; scrive le chiamate di disegno e le
+  primitive di ogni vista. Con `--senza-ao` (l'occlusione ambientale spenta, il «prima»), `--senza-hud`, `--prefisso`,
+  `--qualita`, `--passi N` (scatti in movimento), `--ombre chiave=valore,…` (prova i parametri delle ombre di contatto).
+- Le ombre di contatto: `test/stile/prova_ombre.tscn` (vedi «Prestazioni, visibilità e opzioni»).
 - `strumenti/foto.sh res://test/<modulo>/<scena>.tscn` — con lo schermo finto, per salvare immagini in `foto/` e guardarle.
 - La via 1: `test/via1/prova_via1.tscn` (la via intera giocata in un processo solo, con il tempo accelerato; con
   `foto.sh` salva anche le fotografie dei momenti chiave, `foto/via1_*.png`), `test/via1/prova_fallimenti.tscn` (che
@@ -659,9 +665,47 @@ res://test/personaggi/foto_fila.gd`.
   delle regole, montacarichi, strada) si disegna sempre. `visible` non si tocca: le regole possono continuare a usarlo.
 - **Occlusione**: muri e solai sono occlusori (`Piano_*/Occlusori`), con `rendering/occlusion_culling` acceso nel
   progetto; si spegne dalle opzioni.
+- **Occlusione ambientale ferma** (`Stile.ombre_contatto()`, `src/stile/ombre.gd`): niente passaggio a schermo intero
+  (quello di prima leggeva la profondità e su una Radeon integrata sfarfallava), ma quadrati sottili che scuriscono
+  per moltiplicazione quello che hanno sotto. Tutti usano lo stesso quadrato e lo stesso materiale
+  (`src/stile/ombra_contatto.gdshader`: `blend_mul`, `unshaded`, niente profondità né schermo, niente derivate, niente
+  rumore; fermi quando la telecamera si muove). Tre famiglie, ognuna con lo strato di resa del suo piano:
+  - le fasce lungo gli spigoli concavi delle stanze, `Piano_*/Ombre` (un MultiMesh per piano,
+    `src/edificio/ombre_ambiente.gd`): sul pavimento e sul piede del muro, sulla cima del muro e sul soffitto (alla
+    quota del controsoffitto dove c'è), negli angoli verticali. Le ricava dai rettangoli della pianta: i davanzali sono
+    muro, i vani di porte, cancelli e varchi no (niente fascia attraverso un passaggio), le grate e le cancellate non
+    fanno ombra, sopra i buchi dei solai la fascia si taglia; all'aperto (cortile, tetti, piede dei muri esterni) la
+    forza è metà (`FUORI`). Profilo `(1 − t)²` in larghezza, sfumate di 30 cm dove un muro finisce libero. Le fasce a
+    terra stanno 3 mm sopra il pavimento che si vede davanti al muro, cioè sulla finitura della stanza
+    (`Solai.finiture`/`alza_pavimento`: piastrelle, linoleum e cemento stanno da 4 a 28 mm sopra la lastra), spezzate
+    dove cambia: più in alto, viste di taglio, la riga scura salirebbe sul muro;
+  - le macchie a rettangolo arrotondato sotto gli arredi appoggiati a terra, `Arredi/Ombre/Ombre_<piano>/Macchie`: più
+    scure e strette sotto le basi piene, più chiare e larghe sotto le gambe (`Arredi._classe`, raggi contro i
+    triangoli del modello, una volta per prototipo); niente sotto quello che è appeso o posato su un altro arredo. Le
+    macchie ferme stanno 4 mm sopra la finitura più alta sotto di loro. I carrelli hanno la macchia come figlio
+    (`Ombra`, 3 cm sopra la base: va su pavimenti diversi); un arredo spinto spegne la macchia ferma e ne prende una
+    figlia, uno nascosto la spegne;
+  - la macchia tonda sotto ogni `Personaggio` (si iscrive da sé in `_enter_tree`), disegnata da `ombre.gd` con il
+    RenderingServer (un MultiMesh per strato, rifatto a ogni fotogramma: nessun nodo), 4 mm sopra il calpestio che si
+    vede (`Edificio.quota_calpestio`: il gradino vero delle scale, dove il corpo scivola su una rampa liscia; la
+    finitura del pavimento, che sta sopra la lastra su cui poggia il corpo; ai piedi se è sopra un mobile), allungata a
+    terra, più piccola da seduti, nessuna a letto, in braccio, sui pioli.
+  Lo z-fighting lo evita lo shader: i vertici si tirano verso l'occhio dello 0,12 % della distanza nello spazio della
+  vista (a 38 m sono 4,6 cm, più di 20 passi del depth buffer e meno dei 10 cm del muro più sottile); oltre 24 m le
+  ombre sfumano, a 38 m spariscono. Il materiale ha `render_priority` minima: si disegna prima di vetri e scritte. Il
+  colore è una tinta grigio-blu (`tinta`), non il nero; al buio (`Stile.imposta_buio`) la forza scende a 0,65. Nel
+  renderer Compatibility i colori restano in sRGB, in Forward+ lo shader li porta in lineare (`#if CURRENT_RENDERER`)
+  perché il risultato sia lo stesso. Costo misurato (`foto_partita --misura-ao`, llvmpipe, simulazione ferma, stesso
+  fotogramma acceso e spento): da +3 a +10 chiamate di disegno per vista (una per MultiMesh visibile) e da +4 100 a
+  +6 800 triangoli. Alla costruzione: le fasce circa 0,12 s, le macchie degli arredi circa 0,3 s (quasi tutto
+  `generate_triangle_mesh` dei prototipi per i raggi di `Arredi._classe`). L'opzione
+  `occlusione_ambientale` le nasconde tutte (`imposta_attive`); un nodo di ombre nuovo nasce con lo stato giusto se lo
+  si crea con `Stile.ombre_contatto().nodo(nome, voci)` (voci da `bordo()` e `macchia()`). Prove:
+  `test/stile/prova_ombre.tscn` (ci sono, sui piani giusti, nessuna fascia attraverso un vano, gli arredi spostati,
+  le persone e le pose, l'opzione, nessun orfano), `test/stile/prova_stile.tscn`, `test/rifinitura/prova_opzioni.tscn`.
 - **Opzioni** (`Stile.opzioni()`, `src/stile/opzioni.gd`, salvate in `user://opzioni.cfg`, applicate all'avvio):
-  qualità Alta/Media/Bassa, scala 3D, occlusione ambientale sì/no (`occlusione_ambientale`, predefinita sì; quanto
-  fine lo decide la qualità: 16 campioni per pixel in Alta, 10 in Media, spenta in Bassa), occlusione, schermo intero, sincronia verticale, sensibilità del mouse,
+  qualità Alta/Media/Bassa, scala 3D, occlusione ambientale sì/no (`occlusione_ambientale`, predefinita sì: le ombre
+  di contatto qui sotto, uguali in ogni qualità), occlusione, schermo intero, sincronia verticale, sensibilità del mouse,
   minimappa sì/no (`minimappa`, predefinita sì), contatore dei fotogrammi (F2, azione `contatore_fps`). Il pannello
   è `src/ui/menu/pannello_opzioni.gd`, nei due menu.
   Il gioco usa il renderer **Compatibility** (OpenGL; `rendering/renderer/rendering_method` in `project.godot`): è

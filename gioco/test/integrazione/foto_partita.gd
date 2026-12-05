@@ -1,11 +1,16 @@
 extends Node
 ## Fotografie della partita intera (edificio + arredi + popolazione + giocatori), per guardare l'insieme.
 ## Uso: strumenti/foto.sh res://test/integrazione/foto_partita.tscn [-- --ora 12:20] [--vista mensa] [--buio]
-##      [--ao raggio=0.4,intensita=0.8,diagnosi=true]   prova altri valori dell'occlusione ambientale
+##      [--senza-ao]                                     con l'opzione «occlusione ambientale» spenta (il «prima»)
+##      [--ombre tinta=Vector3(0.3,0.3,0.4),intensita=0.8]   prova altri parametri di ombra_contatto.gdshader
+##      [--senza-hud]                                    senza l'interfaccia sopra la scena
+##      [--misura-ao]                                    per ogni vista chiamate e primitive con le ombre accese e spente
+##                                                       (simulazione ferma, stesso fotogramma)
 ##      [--prefisso ao_]                                 le foto si chiamano partita_<prefisso><vista>.png
 ##      [--qualita media]                                la qualità grafica delle opzioni (non si salva)
 ##      [--passi 4]                                      per ogni vista altre foto, ognuna 3 cm più avanti e girata di
 ##                                                       mezzo grado (<vista>_p1…): per vedere cosa sfarfalla in movimento
+## Per ogni vista scrive le chiamate di disegno e le primitive del fotogramma (RenderingServer.get_rendering_info).
 
 const VISTE := [
 	# nome, piano, occhio x, y, altezza, guarda x, y, altezza
@@ -23,6 +28,12 @@ const VISTE := [
 	["ristoro", "p1", 44.2, 24.4, 1.8, 53.0, 32.0, 0.9],
 	["portineria", "pt", 46.6, 34.6, 1.8, 49.0, 38.4, 0.9],
 	["atrio", "pt", 47.0, 39.4, 1.7, 52.0, 43.8, 1.2],
+	# di taglio, a 25 cm da terra, lungo il corridoio dell'ala B: pavimento e muri visti radenti
+	["radente", "pt", 11.8, 33.5, 0.25, 11.8, 12.0, 0.2],
+	# lontano: tutto il corridoio di servizio del sotterraneo, quasi 40 m, con l'occhio basso (spigoli lontani e radenti)
+	["lontano", "s", 11.8, 5.6, 0.7, 11.8, 44.0, 0.3],
+	# la sala comune dall'alto, dal ballatoio: le scale delle celle, le persone, i tavoli
+	["ballatoio", "p1", 16.0, 4.5, 1.7, 30.0, 7.0, -2.5],
 ]
 
 
@@ -52,13 +63,19 @@ func _ready() -> void:
 	var prefisso := ""
 	if a.has("--prefisso") and a.find("--prefisso") + 1 < a.size():
 		prefisso = a[a.find("--prefisso") + 1]
-	if a.has("--ao") and a.find("--ao") + 1 < a.size():
-		var quadro: MeshInstance3D = partita.find_child("OcclusioneAmbientale", true, false)
-		for coppia in a[a.find("--ao") + 1].split(","):
+	if a.has("--ombre") and a.find("--ombre") + 1 < a.size():
+		var m: ShaderMaterial = Stile.ombre_contatto().materiale()
+		for coppia in a[a.find("--ombre") + 1].split(",", false):
 			var kv := coppia.split("=")
-			(quadro.material_override as ShaderMaterial).set_shader_parameter(kv[0], str_to_var(kv[1]))
+			m.set_shader_parameter(kv[0], str_to_var(kv[1]))
 	if a.has("--qualita") and a.find("--qualita") + 1 < a.size():
 		Stile.opzioni().imposta("qualita", a[a.find("--qualita") + 1], false)
+	if a.has("--senza-ao"):
+		Stile.opzioni().imposta("occlusione_ambientale", false, false)
+	if a.has("--senza-hud"):
+		for c in partita.find_children("*", "CanvasLayer", true, false):
+			(c as CanvasLayer).visible = false
+	var misura_ao := a.has("--misura-ao")
 	var passi := 0
 	if a.has("--passi") and a.find("--passi") + 1 < a.size():
 		passi = int(a[a.find("--passi") + 1])
@@ -82,6 +99,27 @@ func _ready() -> void:
 			await get_tree().process_frame
 		await RenderingServer.frame_post_draw
 		get_viewport().get_texture().get_image().save_png("res://foto/partita_%s%s.png" % [prefisso, v[0]])
+		print("vista %s: %d chiamate di disegno, %d primitive" % [v[0],
+			RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME),
+			RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME)])
+		if misura_ao:
+			# lo stesso fotogramma con l'occlusione ambientale accesa e spenta, fermando la simulazione: la differenza è
+			# solo quella delle ombre di contatto
+			# (dopo uno spostamento della telecamera l'occlusione di Godot si assesta in qualche fotogramma: si aspetta)
+			get_tree().paused = true
+			for k in 12:
+				await RenderingServer.frame_post_draw
+			var conti := []
+			for acceso in [true, false]:
+				Stile.opzioni().imposta("occlusione_ambientale", acceso, false)
+				for k in 2:
+					await RenderingServer.frame_post_draw
+				conti.append([RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME),
+					RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME)])
+			Stile.opzioni().imposta("occlusione_ambientale", not a.has("--senza-ao"), false)
+			get_tree().paused = false
+			print("  ombre di contatto in %s: accese %d chiamate e %d primitive, spente %d e %d: +%d chiamate, +%d primitive" % [v[0],
+				conti[0][0], conti[0][1], conti[1][0], conti[1][1], conti[0][0] - conti[1][0], conti[0][1] - conti[1][1]])
 		for k in passi:
 			cam.translate_object_local(Vector3(0, 0, -0.03))
 			cam.rotate_y(deg_to_rad(0.5))

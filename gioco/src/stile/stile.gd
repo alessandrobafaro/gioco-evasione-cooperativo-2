@@ -1,18 +1,19 @@
 extends Node
-## Stile — l'aspetto di tutto il gioco: colori pieni, ombra a bande e occlusione ambientale, senza contorni neri.
+## Stile — l'aspetto di tutto il gioco: colori pieni, ombra a bande e ombre di contatto, senza contorni neri.
 ##
 ## Contratto (ARCHITETTURA.md): chiunque aggiunga al mondo un modello 3D chiama Stile.applica(radice) una volta, dopo
 ## averlo istanziato (oppure usa Stile.modello(nome), che lo fa da sé). Chi genera geometria (i muri dell'Edificio)
-## prende i materiali da Stile.materiale(...). La scena di gioco mette Stile.ambiente() (cielo, luce ambiente, tono e
-## occlusione ambientale) e, all'aperto, Stile.sole().
+## prende i materiali da Stile.materiale(...). La scena di gioco mette Stile.ambiente() (cielo, luce ambiente e tono)
+## e, all'aperto, Stile.sole().
 ##
 ## Come è fatto l'effetto:
 ## - ombra a bande: uno shader con la sua funzione di luce (cartone.gdshaderinc). Luce ambiente piatta dall'Environment
 ##   (il lato in ombra è il colore della palette scurito) più la luce diretta a bande nette; le luci non si sommano,
 ##   vince la più forte, così i colori non si bruciano dove le lampade si incrociano;
-## - occlusione ambientale: un passaggio a schermo intero (occlusione_ambientale.gdshader) che dalla profondità della
-##   scena scurisce angoli, fessure e il pavimento sotto mobili e persone. Costa uguale con 10 o 10.000 oggetti e
-##   funziona anche in compatibility (OpenGL). Si regola dalle opzioni (imposta_occlusione_ambientale).
+## - occlusione ambientale ferma, fatta di geometria (Stile.ombre_contatto(), src/stile/ombre.gd): fasce morbide lungo gli
+##   spigoli concavi delle stanze, macchie sotto i mobili e sotto le persone, che scuriscono per moltiplicazione.
+##   Niente letture della profondità o dello schermo: non cambia muovendo la telecamera e non sfarfalla. Si accende e
+##   si spegne dalle opzioni (imposta_occlusione_ambientale);
 ## - materiali condivisi: uno solo per ogni combinazione (colore, luce propria, opacità), tenuto in una cache.
 
 ## Luce ambiente: il lato in ombra è il colore della palette per questo fattore (lineare), come nell'anteprima.
@@ -60,11 +61,9 @@ const _SHADER_OPACO := preload("res://src/stile/cartone.gdshader")
 const _SHADER_TRASPARENTE := preload("res://src/stile/cartone_trasparente.gdshader")
 const _SHADER_COLORI := preload("res://src/stile/cartone_colori.gdshader")
 const _SHADER_CIELO := preload("res://src/stile/cielo.gdshader")
-const _SHADER_OCCLUSIONE := preload("res://src/stile/occlusione_ambientale.gdshader")
-## Campioni per pixel dell'occlusione ambientale ai livelli 1 (leggera) e 2 (piena).
-const CAMPIONI_OCCLUSIONE := [0, 10, 16]
 const _Unione := preload("res://src/stile/unione.gd")
 const _Opzioni := preload("res://src/stile/opzioni.gd")
+const _Ombre := preload("res://src/stile/ombre.gd")
 
 var _per_chiave: Dictionary = {}       # "colore|luce|alfa" → ShaderMaterial
 var _per_sorgente: Dictionary = {}     # Material importato → ShaderMaterial (scorciatoia: i .glb condividono i materiali)
@@ -74,9 +73,8 @@ var _soli: Array[DirectionalLight3D] = []
 var _materiale_colori: ShaderMaterial
 var _unite: Dictionary = {}            # "mesh|materiali" → [mesh di partenza, mesh unita o null]
 var _buio := false
-var _materiale_occlusione: ShaderMaterial
-var _quadri_occlusione: Array[MeshInstance3D] = []
-var _livello_occlusione := 2
+var _livello_occlusione := 1
+var _ombre: Node
 var _livello_ombre := 2
 var _opzioni: Node
 var _maschera_ombre := 0xFFFFFFFF      # chi fa ombra al sole (Visibilita toglie i piani nascosti)
@@ -84,9 +82,21 @@ var _senza_unione := OS.get_cmdline_user_args().has("--senza-unione")
 
 
 func _ready() -> void:
+	ombre_contatto()
 	_opzioni = _Opzioni.new()
 	_opzioni.name = "Opzioni"
 	add_child(_opzioni)
+
+
+## Le ombre di contatto (spigoli delle stanze, mobili, persone): vedi src/stile/ombre.gd. Il nodo figlio "OmbreContatto".
+func ombre_contatto() -> Node:
+	if _ombre == null:
+		_ombre = _Ombre.new()
+		_ombre.name = "OmbreContatto"
+		add_child(_ombre)
+		_ombre.imposta_attive(_livello_occlusione > 0)
+		_ombre.imposta_buio(_buio)
+	return _ombre
 
 
 ## Le opzioni grafiche (qualità, schermo intero, sincronia verticale, sensibilità del mouse, contatore dei
@@ -255,10 +265,10 @@ func _applica_mesh(mi: MeshInstance3D) -> void:
 			mi.set_surface_override_material(i, m)
 
 
-# ---------------------------------------------------------------- ambiente, sole, occlusione ambientale
+# ---------------------------------------------------------------- ambiente, sole, ombre di contatto
 
 ## Il WorldEnvironment del gioco: cielo da cartone, luce ambiente piatta, tono lineare (i colori della palette escono
-## uguali), niente riflessi. Ha come figlio il quadrato dell'occlusione ambientale: chi mette l'ambiente ha anche quella.
+## uguali), niente riflessi.
 func ambiente() -> WorldEnvironment:
 	var we := WorldEnvironment.new()
 	we.name = "Ambiente"
@@ -274,7 +284,6 @@ func ambiente() -> WorldEnvironment:
 	env.reflected_light_source = Environment.REFLECTION_SOURCE_DISABLED
 	env.tonemap_mode = Environment.TONE_MAPPER_LINEAR
 	we.environment = env
-	we.add_child(occlusione_ambientale())
 	# al buio una luce fioca e fredda dall'alto (come la luna dalle finestre): senza, tutto prende la stessa luce
 	# ambiente e le forme spariscono. Niente ombre: attraversa i muri, ma al buio non si nota.
 	var luna := DirectionalLight3D.new()
@@ -307,45 +316,15 @@ func sole() -> DirectionalLight3D:
 	return s
 
 
-## Il quadrato a schermo intero che disegna l'occlusione ambientale (è già dentro ambiente(); serve a chi non usa
-## l'ambiente). Si disegna prima di vetri e scritte, così non li sporca.
-func occlusione_ambientale() -> MeshInstance3D:
-	var q := MeshInstance3D.new()
-	q.name = "OcclusioneAmbientale"
-	var mesh := QuadMesh.new()
-	mesh.size = Vector2(2, 2)
-	q.mesh = mesh
-	q.material_override = _occlusione_materiale()
-	q.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	q.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
-	q.custom_aabb = AABB(Vector3(-1e5, -1e5, -1e5), Vector3(2e5, 2e5, 2e5))     # mai scartato
-	q.visible = _livello_occlusione > 0
-	_quadri_occlusione.append(q)
-	q.tree_exiting.connect(_quadri_occlusione.erase.bind(q))
-	return q
-
-
-## Occlusione ambientale (dalle opzioni): 2 piena (16 campioni per pixel), 1 leggera (10), 0 spenta.
+## Occlusione ambientale (dalle opzioni): 1 accesa (le ombre di contatto di Stile.ombre_contatto(): spigoli, mobili, persone),
+## 0 spenta. Costa poco in tutte le qualità: una manciata di chiamate di disegno in più.
 func imposta_occlusione_ambientale(livello: int) -> void:
-	_livello_occlusione = clampi(livello, 0, 2)
-	if _livello_occlusione > 0:
-		_occlusione_materiale().set_shader_parameter("campioni", CAMPIONI_OCCLUSIONE[_livello_occlusione])
-	for q in _quadri_occlusione:
-		if is_instance_valid(q):
-			q.visible = _livello_occlusione > 0
+	_livello_occlusione = clampi(livello, 0, 1)
+	ombre_contatto().imposta_attive(_livello_occlusione > 0)
 
 
 func livello_occlusione_ambientale() -> int:
 	return _livello_occlusione
-
-
-func _occlusione_materiale() -> ShaderMaterial:
-	if _materiale_occlusione == null:
-		_materiale_occlusione = ShaderMaterial.new()
-		_materiale_occlusione.shader = _SHADER_OCCLUSIONE
-		_materiale_occlusione.render_priority = Material.RENDER_PRIORITY_MIN
-		_materiale_occlusione.set_shader_parameter("campioni", CAMPIONI_OCCLUSIONE[2])
-	return _materiale_occlusione
 
 
 ## Ombre del sole (dalle opzioni): 2 due fasce fino a 30 m, 1 una fascia fino a 20 m, 0 niente. Nel renderer
@@ -398,6 +377,7 @@ func lampada(portata: float = 5.0, energia: float = 1.0) -> OmniLight3D:
 ## Il buio (nella via di fuga salta la luce in tutto il carcere): scena scura e bluastra ma leggibile, le luci proprie (schermi, LED, uscite di sicurezza) restano accese. Le lampade le spegne l'Edificio.
 func imposta_buio(si: bool) -> void:
 	_buio = si
+	ombre_contatto().imposta_buio(si)
 	for we in _ambienti:
 		_aggiorna_ambiente(we)
 	for s in _soli:

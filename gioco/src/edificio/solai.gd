@@ -57,25 +57,12 @@ static func costruisci(ctx: C) -> void:
 ## Le finiture del pavimento stanza per stanza (un velo sopra la lastra, ritagliato sui buchi).
 static func _finiture(ctx: C, piano: String) -> void:
 	var q := ctx.quota(piano)
-	var stanze: Array = ctx.pianta(piano).get("stanze", []).duplicate()
-	stanze.sort_custom(func(s1, s2):
-		var r1: Array = s1["r"]
-		var r2: Array = s2["r"]
-		return (r1[2] - r1[0]) * (r1[3] - r1[1]) > (r2[2] - r2[0]) * (r2[3] - r2[1]))
 	var lastre_piano := lastre(ctx, piano)
 	var f := ctx.fusore(piano)
-	var k := 0
-	for s in stanze:
-		var id: String = s["id"]
-		if id in SALTA:
-			continue
-		var nome := _finitura(piano, id)
-		if nome == "":
-			continue
-		k += 1
-		var r: Array = s["r"]
-		var rs := Rect2(r[0], r[1], r[2] - r[0], r[3] - r[1])
-		var y := q + 0.004 + 0.0004 * k
+	for v: Array in finiture(ctx.pianta(piano), piano):
+		var rs: Rect2 = v[0]
+		var y := q + float(v[1])
+		var nome: String = v[2]
 		for l: Rect2 in lastre_piano:
 			if not l.intersects(rs):
 				continue
@@ -83,6 +70,57 @@ static func _finiture(ctx: C, piano: String) -> void:
 			if i.get_area() < 1e-4:
 				continue
 			f.quad(Vector3(i.position.x, y, i.position.y), Vector3(i.end.x, y, i.position.y), Vector3(i.end.x, y, i.end.y), Vector3(i.position.x, y, i.end.y), Vector3.UP, T.mat(nome))
+
+
+## Le finiture dei pavimenti di un piano (la sua pianta), nell'ordine in cui si stendono: [Rect2 della stanza, quanto
+## sta sopra la lastra in metri, materiale]. Dalla stanza più grande alla più piccola, ognuna un velo più in alto della
+## precedente: dove due stanze si sovrappongono si vede la più piccola.
+static func finiture(pianta_piano: Dictionary, piano: String) -> Array:
+	var stanze: Array = pianta_piano.get("stanze", []).duplicate()
+	stanze.sort_custom(func(s1, s2):
+		var r1: Array = s1["r"]
+		var r2: Array = s2["r"]
+		return (r1[2] - r1[0]) * (r1[3] - r1[1]) > (r2[2] - r2[0]) * (r2[3] - r2[1]))
+	var out: Array = []
+	for s in stanze:
+		var id: String = s["id"]
+		if id in SALTA:
+			continue
+		var nome := _finitura(piano, id)
+		if nome == "":
+			continue
+		var r: Array = s["r"]
+		out.append([Rect2(r[0], r[1], r[2] - r[0], r[3] - r[1]), 0.004 + 0.0004 * (out.size() + 1), nome])
+	return out
+
+
+## Le finiture di un piano pronte da cercare per punto con alza_pavimento: {"voci": finiture(), "celle": Vector2i →
+## indici delle voci che toccano la cella di 1 m}. Le usano le ombre di contatto, per stare sul pavimento che si vede.
+static func indice_finiture(pianta_piano: Dictionary, piano: String) -> Dictionary:
+	var voci := finiture(pianta_piano, piano)
+	var celle := {}
+	for i in voci.size():
+		var r: Rect2 = voci[i][0]
+		for cx in range(floori(r.position.x), floori(r.end.x) + 1):
+			for cy in range(floori(r.position.y), floori(r.end.y) + 1):
+				var k := Vector2i(cx, cy)
+				if not celle.has(k):
+					celle[k] = []
+				celle[k].append(i)
+	return {"voci": voci, "celle": celle}
+
+
+## Di quanto sta sopra la lastra il pavimento che si vede nel punto di pianta (x, y): la finitura più alta che lo
+## copre, 0 dove non ce n'è (indice: da indice_finiture).
+static func alza_pavimento(indice: Dictionary, x: float, y: float) -> float:
+	var alza := 0.0
+	var voci: Array = indice["voci"]
+	var p := Vector2(x, y)
+	for i in (indice["celle"] as Dictionary).get(Vector2i(floori(x), floori(y)), []):
+		var v: Array = voci[i]
+		if (v[0] as Rect2).has_point(p):
+			alza = maxf(alza, float(v[1]))
+	return alza
 
 
 ## Il materiale del pavimento di una stanza, o "" se è quello normale.

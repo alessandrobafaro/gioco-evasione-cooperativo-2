@@ -8,8 +8,12 @@ extends Node3D
 ##   │     ├─ <nodo del modello>   (es. B1_LettoACastello, girato di 180°: nel glb il davanti è +Z)
 ##   │     │  └─ parti mobili e biancheria con i loro nomi (B1_MaterassoSotto, B2_Anta, …)
 ##   │     └─ Collisione  (StaticBody3D su Mondo.STRATO_MONDO, più STRATO_VISTA se è alto più di 1,5 m)
-##   └─ Punti
-##      └─ <id>  (Marker3D, gruppo "arredi_punti"): punti segnati per le regole (porte dell'edificio, botole, …)
+##   ├─ Punti
+##   │  └─ <id>  (Marker3D, gruppo "arredi_punti"): punti segnati per le regole (porte dell'edificio, botole, …)
+##   └─ Ombre
+##      └─ Ombre_<piano>  (Node3D: lo mostra e lo nasconde mostra_piano)
+##         └─ Macchie     (MultiMeshInstance3D: le macchie morbide sotto gli arredi appoggiati a terra, vedi sotto;
+##                         lo mostra e lo nasconde l'opzione «occlusione_ambientale»)
 ##
 ## quota_appoggio(piano, x, y, da, a): il piano di seduta o il materasso sotto un punto (vedi la funzione).
 ##
@@ -31,6 +35,16 @@ extends Node3D
 ## tubi, tiranti) resti dov'era, al soffitto. La quota dei sedili, dei materassi e dei piani segue da sé (i triangoli).
 ## Le soglie in altezza (ALTEZZA_VISTA, SENZA_COLLISIONE) hanno la stessa scala: si comportano come prima.
 ## I modelli vengono da Stile.modello() una volta per file; ogni arredo ne è una copia, che condivide mesh e materiali.
+## Ombre di contatto (l'occlusione ambientale ferma di Stile, src/stile/ombre.gd): sotto ogni arredo appoggiato a terra
+## una macchia morbida a rettangolo arrotondato, grande quanto il suo ingombro. Più scura e stretta sotto chi ha la
+## base piena (armadietti, lavatrici, distributori, banconi), più chiara e larga sotto chi sta sulle gambe (tavoli,
+## letti, sgabelli, panche): lo dicono i triangoli del modello (_classe). Niente sotto quello che è appeso o posato
+## sopra un altro arredo (alza > 0), sotto i tappeti e sotto le strutture aperte (la gabbia degli attrezzi).
+## Un MultiMesh per piano (Ombre/Ombre_<piano>/Macchie, con lo strato del piano). I carrelli hanno invece la macchia come
+## figlio ("Ombra"), così la portano con sé quando sono spinti; e se un altro arredo si sposta, si nasconde o sparisce
+## (le regole, Movimenti.spingibile), entro CONTROLLO_OMBRE secondi la sua macchia ferma si spegne (e si riaccende se
+## torna visibile allo stesso posto); se è stato spinto sul pavimento ne prende una figlia: nessuna macchia resta
+## indietro sul pavimento, nessuna va per aria.
 ## Gli oggetti piccoli smettono di essere disegnati da lontano (visibility range), così i 32 blocchi di celle e le
 ## decine di tavoli costano poco quando non si vedono. Le superfici di colore pieno di ogni modello sono unite in una
 ## (Stile.unisci_superfici) e ogni piano ha il suo strato di resa (Visibilita.CONTENUTO): la telecamera disegna solo
@@ -47,6 +61,15 @@ const ALTEZZA_VISTA := 1.5 * K          # più alti di così bloccano anche lo s
 const SENZA_COLLISIONE := 1.8 * K       # quello che comincia più in alto di così (appeso) non ha collisione
 ## distanza oltre la quale un pezzo non si disegna più, secondo il suo lato più lungo
 const DISTANZE := [[0.3, 14.0], [0.7, 24.0], [1.6, 40.0]]
+## Le macchie sotto gli arredi: [forza, sfumatura in m] per la base piena e per le gambe.
+const OMBRA_PIENA := [0.42, 0.07]
+const OMBRA_GAMBE := [0.24, 0.16]
+## Le altezze (m sopra la base) dei raggi con cui _classe guarda se un arredo è pieno fino a terra.
+const ALTEZZE_CLASSE := [0.03, 0.06, 0.10, 0.15, 0.20]
+## Ogni quanti secondi si guarda se un arredo con la macchia ferma si è spostato o è sparito.
+const CONTROLLO_OMBRE := 0.2
+const _Ombre := preload("res://src/stile/ombre.gd")
+const _Solai := preload("res://src/edificio/solai.gd")
 
 var statistiche := {}
 
@@ -63,6 +86,11 @@ var _triangoli_mesh := {}   # Mesh → TriangleMesh (per quota_appoggio)
 var _proporzioni := {}      # "modello|nodo" → { modo, soffitto } (dati/proporzioni.json)
 var _predefinito := "solo_altezza"
 var _allungati := {}        # "modello|nodo" → prototipo con le mesh allungate fino al soffitto
+var _classi := {}           # "modello|nodo" → "pieno", "gambe" o "" (vedi _classe)
+var _da_ombreggiare: Array = []     # [arredo, voce di arredi.json, chiave del prototipo usato] (durante costruisci)
+var _ombre_ferme: Array = []        # [arredo, MultiMesh, indice, transform, visibile, macchia locale, finita]
+var _buffer_ombre := {}             # MultiMesh delle macchie ferme → il suo buffer (per spegnerne una senza rileggerlo)
+var _attesa_ombre := 0.0
 
 
 func _ready() -> void:
@@ -78,6 +106,9 @@ func costruisci() -> void:
 	_per_id.clear()
 	_per_etichetta.clear()
 	_appoggi.clear()
+	_da_ombreggiare.clear()
+	_ombre_ferme.clear()
+	_buffer_ombre.clear()
 	var voci: Array = _leggi(FILE)
 	_leggi_proporzioni()
 	var piani := {}
@@ -102,6 +133,9 @@ func costruisci() -> void:
 	add_child(cont_punti)
 	for v in _leggi(FILE_PUNTI):
 		cont_punti.add_child(_crea_punto(v))
+	var t_ombre := Time.get_ticks_usec()
+	var ombre := _metti_ombre(piani)
+	ombre["ms"] = (Time.get_ticks_usec() - t_ombre) / 1000.0
 	for k in _scene:
 		(_scene[k] as Node).free()
 	for k in _specchiati:
@@ -113,6 +147,7 @@ func costruisci() -> void:
 	_specchiati.clear()
 	_allungati.clear()
 	statistiche = _conta(Time.get_ticks_usec() - t0, fatti, voci.size())
+	statistiche["ombre"] = ombre
 
 
 ## L'arredo (o il punto) con quell'id, o null.
@@ -132,6 +167,9 @@ func mostra_piano(piano: String, si: bool) -> void:
 	var n := get_node_or_null("Piano_" + piano) as Node3D
 	if n:
 		n.visible = si
+	var o := get_node_or_null("Ombre/Ombre_" + piano) as Node3D
+	if o:
+		o.visible = si
 
 
 ## La quota, sopra il pavimento del piano, della superficie di arredo più alta sotto il punto di pianta (x, y),
@@ -228,6 +266,8 @@ func _crea(v: Dictionary) -> Node3D:
 	a.set_meta("fonte", String(v.get("fonte", "")))
 	a.add_to_group("arredi")
 	_indicizza(a, et)
+	if alza <= 0.0:
+		_da_ombreggiare.append([a, v, chiave])
 	return a
 
 
@@ -538,6 +578,233 @@ func _leggi(percorso: String) -> Array:
 		return []
 	var d: Variant = JSON.parse_string(f.get_as_text())
 	return d if d is Array else []
+
+
+# ------------------------------------------------------------------------------------------------ ombre di contatto
+
+# Le macchie sotto gli arredi appena creati (_da_ombreggiare): un MultiMesh per piano in Ombre/Ombre_<piano>, una
+# macchia figlia per i carrelli. Restituisce quante macchie per piano (più "figlie").
+func _metti_ombre(piani: Dictionary) -> Dictionary:
+	var conta := {"figlie": 0}
+	var per_piano := {}
+	for d in _da_ombreggiare:
+		var a: Node3D = d[0]
+		var v: Dictionary = d[1]
+		var locale := _macchia_locale(a, String(v.get("modello", "")) + "|" + String(v.get("nodo", "")), String(d[2]))
+		if locale.is_empty():
+			continue
+		if String(a.name).contains("carrello"):
+			_ombra_figlia(a, locale)
+			conta["figlie"] += 1
+			continue
+		var piano := String(v.get("piano", "pt"))
+		if not per_piano.has(piano):
+			per_piano[piano] = []
+		per_piano[piano].append([a, locale])
+	_da_ombreggiare.clear()
+	var cont := Node3D.new()
+	cont.name = "Ombre"
+	add_child(cont)
+	for piano in per_piano:
+		var lista: Array = per_piano[piano]
+		var voci: Array = []
+		var pianta: Dictionary = Mondo.piante.get("piani", {}).get(piano, {})
+		var fin := _Solai.indice_finiture(pianta, piano)
+		var sopra := _Ombre.SOPRA if not pianta.is_empty() else _Ombre.SOPRA_INCERTO   # senza pianta: sopra ogni finitura
+		for e in lista:
+			# la macchia ferma sta sul pavimento che si vede: la finitura più alta sotto il centro e i quattro angoli
+			var xf: Transform3D = (e[0] as Node3D).transform * (e[1][0] as Transform3D)
+			var alza := 0.0
+			for t: Vector2 in [Vector2(0.5, 0.5), Vector2(0, 0), Vector2(1, 0), Vector2(0, 1), Vector2(1, 1)]:
+				var p := xf * Vector3(t.x, 0, t.y)
+				alza = maxf(alza, _Solai.alza_pavimento(fin, p.x, p.z))
+			xf.origin.y += alza + sopra
+			voci.append([xf, e[1][1]])
+		# il contenitore del piano segue mostra_piano, il MultiMesh dentro l'opzione: le due cose non si pestano i piedi
+		var cp := Node3D.new()
+		cp.name = "Ombre_" + piano
+		cont.add_child(cp)
+		var n: MultiMeshInstance3D = Stile.ombre_contatto().nodo("Macchie", voci)
+		cp.add_child(n)
+		if Visibilita.CONTENUTO.has(piano):
+			Visibilita.etichetta(n, Visibilita.CONTENUTO[piano])
+		if piani.has(piano) and not (piani[piano] as Node3D).visible:
+			cp.visible = false
+		_buffer_ombre[n.multimesh] = _Ombre.buffer(voci)
+		for i in lista.size():
+			var a: Node3D = lista[i][0]
+			_ombre_ferme.append([a, n.multimesh, i, a.global_transform if a.is_inside_tree() else a.transform, true, lista[i][1], false])
+		conta[piano] = voci.size()
+	return conta
+
+
+# La macchia di un arredo nel suo riferimento ([Transform3D, Color] di Ombre.macchia), o [] se non ne vuole. Sta alla
+# quota della base: chi la mette la alza sopra il pavimento.
+func _macchia_locale(a: Node3D, base: String, chiave: String) -> Array:
+	var classe := _classe(base)
+	if classe == "" or a.get_child_count() == 0:
+		return []
+	var m := a.get_child(0) as Node3D
+	var box: AABB = m.transform * (_ingombri.get(chiave, _ingombri.get(base, AABB())) as AABB)
+	if box.size.x < 0.05 or box.size.z < 0.05 or box.size.y < 0.05 or box.position.y > 0.15:
+		return []           # appeso, o piatto come un tappeto
+	var dati: Array = OMBRA_PIENA if classe == "pieno" else OMBRA_GAMBE
+	var b: float = dati[1]
+	var c := box.get_center()
+	return _Ombre.macchia(Vector3(c.x, 0.0, c.z), Vector3(box.size.x + 2.0 * b, 0, 0),
+		Vector3(0, 0, box.size.z + 2.0 * b), float(dati[0]), b)
+
+
+# Una macchia figlia dell'arredo (lo segue quando è spinto o portato altrove), con lo strato di resa del suo corpo.
+# Va su pavimenti diversi: sta sopra la finitura più alta (SOPRA_INCERTO).
+func _ombra_figlia(a: Node3D, locale: Array) -> void:
+	var xf: Transform3D = locale[0]
+	xf.origin.y += _Ombre.SOPRA_INCERTO / maxf(a.scale.y, 0.01)
+	var n: MultiMeshInstance3D = Stile.ombre_contatto().nodo("Ombra", [[xf, locale[1]]])
+	var corpo: GeometryInstance3D = null
+	for g in a.find_children("*", "GeometryInstance3D", true, false):
+		corpo = g
+		break
+	a.add_child(n)
+	if corpo:
+		n.layers = corpo.layers
+
+
+# Le macchie ferme seguono i loro arredi (un controllo ogni CONTROLLO_OMBRE secondi):
+#   - nascosto o fuori dall'albero: la macchia si spegne, e si riaccende quando torna visibile allo stesso posto;
+#   - spostato (o messo sotto un altro genitore): la macchia ferma si spegne per sempre e, se l'arredo è ancora
+#     dritto sul pavimento di prima (spinto, girato), ne prende una figlia che da lì in poi lo segue; se è stato
+#     sollevato o rovesciato niente (una macchia figlia resterebbe per aria);
+#   - liberato: la macchia si spegne per sempre.
+func _process(dt: float) -> void:
+	if _ombre_ferme.is_empty():
+		return
+	_attesa_ombre -= dt
+	if _attesa_ombre > 0.0:
+		return
+	_attesa_ombre = CONTROLLO_OMBRE
+	for voce in _ombre_ferme:
+		if voce[6]:
+			continue
+		var a: Node3D = voce[0] if is_instance_valid(voce[0]) else null
+		if a == null:
+			_accendi_ferma(voce, false)
+			voce[6] = true
+			continue
+		var vis := a.is_inside_tree() and a.is_visible_in_tree()
+		if a.is_inside_tree() and not a.global_transform.is_equal_approx(voce[3]):
+			_accendi_ferma(voce, false)
+			voce[6] = true
+			var xf := a.global_transform
+			if xf.basis.y.normalized().dot(Vector3.UP) > 0.95 and absf(xf.origin.y - (voce[3] as Transform3D).origin.y) < 0.05:
+				_ombra_figlia(a, voce[5])
+		elif vis != bool(voce[4]):
+			_accendi_ferma(voce, vis)
+			voce[4] = vis
+
+
+# Accende o spegne (forza 0) una macchia ferma. Si riscrive il buffer intero (poche decine di kB, e succede di rado):
+# così non si rilegge dalla scheda e vale anche con il renderer finto delle prove senza schermo.
+func _accendi_ferma(voce: Array, si: bool) -> void:
+	var mm: MultiMesh = voce[1]
+	var b: PackedFloat32Array = _buffer_ombre.get(mm, PackedFloat32Array())
+	var k := int(voce[2]) * 16 + 12
+	if k >= b.size():
+		return
+	b[k] = float((voce[5][1] as Color).r) if si else 0.0
+	_buffer_ombre[mm] = b
+	mm.buffer = b
+
+
+# Com'è appoggiato a terra un prototipo ("modello|nodo"): "pieno" se la base tocca terra quasi dappertutto
+# (armadietti, lavatrici, distributori, banconi), "gambe" se sotto si vede il pavimento (tavoli, letti, sgabelli,
+# panche), "" se non vuole ombra (le strutture aperte, come la gabbia degli attrezzi: dall'alto si vede il pavimento
+# quasi dappertutto). Lo dicono raggi contro i triangoli del modello: orizzontali a qualche altezza fra 3 e 20 cm
+# (ALTEZZE_CLASSE), dai quattro lati (una base piena li ferma tutti vicino al bordo, delle gambe solo qualcuno), e
+# verticali dall'alto. Una volta per prototipo, quando c'è ancora (in costruisci).
+func _classe(chiave: String) -> String:
+	if _classi.has(chiave):
+		return _classi[chiave]
+	var esito := ""
+	var proto: Node3D = _prototipi.get(chiave)
+	var a: AABB = _ingombri.get(chiave, AABB())
+	if proto and a.size.x > 0.02 and a.size.z > 0.02 and a.size.y > 0.02:
+		var forme: Array = []       # [TriangleMesh, dal prototipo alla mesh, dalla mesh al prototipo]
+		var nodi: Array = proto.find_children("*", "MeshInstance3D", true, false)
+		if proto is MeshInstance3D:
+			nodi.push_front(proto)
+		for mi: MeshInstance3D in nodi:
+			if mi.mesh == null:
+				continue
+			var xf := Transform3D.IDENTITY
+			var nd: Node = mi
+			while nd != proto and nd is Node3D:
+				xf = (nd as Node3D).transform * xf
+				nd = nd.get_parent()
+			if not _triangoli_mesh.has(mi.mesh):
+				_triangoli_mesh[mi.mesh] = mi.mesh.generate_triangle_mesh()
+			if _triangoli_mesh[mi.mesh] != null:
+				forme.append([_triangoli_mesh[mi.mesh], xf.affine_inverse(), xf])
+		# le altezze dei raggi orizzontali, fino a un quarto dell'arredo: chi è pieno ad almeno due altezze di fila è
+		# pieno (un armadio o un distributore sui piedini di 10 cm lo è da 10 cm in su; il traverso basso di un letto
+		# d'ospedale ferma i raggi a una sola altezza)
+		var altezze: Array = []
+		for h in ALTEZZE_CLASSE:
+			if h <= a.size.y * 0.25:
+				altezze.append(a.position.y + h)
+		if altezze.is_empty():
+			altezze.append(a.position.y + a.size.y * 0.3)
+		# dall'alto prima: se non copre almeno 8 punti su 25 non vuole ombra (e i raggi orizzontali non servono);
+		# ci si ferma appena l'esito è deciso
+		var sopra := 0
+		for ij in 25:
+			var x := a.position.x + a.size.x * (floorf(ij / 5.0) + 0.5) / 5.0
+			var z := a.position.z + a.size.z * (ij % 5 + 0.5) / 5.0
+			if _primo_colpo(forme, Vector3(x, a.end.y + 0.05, z), Vector3(x, float(altezze[0]), z)) >= 0.0:
+				sopra += 1
+				if sopra >= 8:
+					break
+		if sopra >= 8:
+			esito = "gambe"
+			var di_fila := 0
+			for h: float in altezze:
+				var pieni := 0
+				for fila in 12:
+					if pieni >= 8 or fila - pieni > 4:
+						break             # già deciso: 8 file su 12 (due terzi) piene, o non ci arriva più
+					var asse: int = 0 if fila < 6 else 2
+					var lato: int = 2 - asse
+					var p0 := Vector3(0, h, 0)
+					p0[lato] = a.position[lato] + a.size[lato] * (fila % 6 + 0.5) / 6.0
+					var p1 := p0
+					p0[asse] = a.position[asse] - 0.05
+					p1[asse] = a.end[asse] + 0.05
+					var bordo: float = a.size[asse] * 0.25 + 0.05
+					var d0 := _primo_colpo(forme, p0, p1)
+					if d0 < 0.0 or d0 >= bordo:
+						continue
+					var d1 := _primo_colpo(forme, p1, p0)
+					if d1 >= 0.0 and d1 < bordo:
+						pieni += 1
+				di_fila = di_fila + 1 if pieni >= 8 else 0
+				if di_fila >= mini(2, altezze.size()):
+					esito = "pieno"
+					break
+	_classi[chiave] = esito
+	return esito
+
+
+# La distanza da `da` del primo triangolo lungo il segmento da→a (nel riferimento del prototipo), o -1.
+func _primo_colpo(forme: Array, da: Vector3, a: Vector3) -> float:
+	var migliore := -1.0
+	for f in forme:
+		var r := (f[0] as TriangleMesh).intersect_segment((f[1] as Transform3D) * da, (f[1] as Transform3D) * a)
+		if r.is_empty():
+			continue
+		var d := da.distance_to((f[2] as Transform3D) * (r["position"] as Vector3))
+		if migliore < 0.0 or d < migliore:
+			migliore = d
+	return migliore
 
 
 # ------------------------------------------------------------------------------------------------ misure

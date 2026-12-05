@@ -9,9 +9,9 @@ const Tema := preload("res://src/ui/menu/tema_menu.gd")
 const QUALITA := ["alta", "media", "bassa"]
 const SCALE := [0.0, 1.0, 0.85, 0.7, 0.5]
 const SPIEGA_QUALITA := {
-	"alta": "Occlusione ambientale piena, ombre del sole fino a 30 m, antialiasing MSAA 4×, risoluzione piena.",
-	"media": "Occlusione ambientale leggera, ombre del sole fino a 20 m, antialiasing FXAA, scena 3D all'85 %, oggetti lontani più semplici.",
-	"bassa": "Niente occlusione ambientale né ombre del sole, niente antialiasing, scena 3D al 70 %, oggetti lontani molto semplici.",
+	"alta": "Ombre del sole fino a 30 m, antialiasing MSAA 4×, risoluzione piena.",
+	"media": "Ombre del sole fino a 20 m, antialiasing FXAA, scena 3D all'85 %, oggetti lontani più semplici.",
+	"bassa": "Niente ombre del sole né antialiasing, scena 3D al 70 %, oggetti lontani molto semplici.",
 }
 
 var _qualita: OptionButton
@@ -57,7 +57,7 @@ func _ready() -> void:
 	_scala.item_selected.connect(func(i: int) -> void: _imposta("scala_3d", SCALE[i]))
 	_riga(griglia, "Risoluzione della scena 3D", _scala)
 
-	_occlusione_ambientale = _interruttore("Angoli e fessure più scuri, ombra sotto mobili e persone", "occlusione_ambientale")
+	_occlusione_ambientale = _interruttore("Spigoli delle stanze più scuri, ombra sotto mobili e persone (in ogni qualità)", "occlusione_ambientale")
 	_riga(griglia, "Occlusione ambientale", _occlusione_ambientale)
 	_occlusione = _interruttore("I muri nascondono quello che hanno dietro (più veloce)", "occlusione")
 	_riga(griglia, "Occlusione della vista", _occlusione)

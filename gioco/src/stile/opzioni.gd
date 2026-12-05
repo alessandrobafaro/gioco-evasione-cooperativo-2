@@ -8,8 +8,8 @@ extends Node
 ##                    l'interfaccia resta nitida)
 ##   schermo_intero   true / false
 ##   vsync            sincronia verticale, true / false
-##   occlusione_ambientale  true: angoli, fessure e il pavimento sotto mobili e persone sono più scuri (quanto
-##                    fine lo decide la qualità; in «bassa» è sempre spenta)
+##   occlusione_ambientale  true: gli spigoli delle stanze e il pavimento sotto mobili e persone sono più scuri
+##                    (le ombre di contatto di Stile, fatte di geometria: uguali e accese in tutte le qualità)
 ##   occlusione       true: muri e solai nascondono quello che hanno dietro (occlusione di Godot, molto più veloce;
 ##                    raramente un oggetto piccolo e lontano visto da una fessura sparisce per un attimo)
 ##   sensibilita      moltiplica la sensibilità del mouse (0,25–3); la legge TelecameraGiocatore
@@ -34,16 +34,16 @@ const PREDEFINITE := {
 	"contatore_fps": false,
 	"minimappa": true,
 }
-## ao: occlusione ambientale, 2 piena, 1 leggera (meno campioni), 0 niente; ombre: 2 sole con due fasce fino a 30 m, 1 una fascia fino
-## a 20 m, 0 niente (nel renderer compatibility il sole non ha mai ombre); msaa: Viewport.MSAA (2 = 4×, quello che
-## il progetto aveva già);
+## ombre: 2 sole con due fasce fino a 30 m, 1 una fascia fino a 20 m, 0 niente (nel renderer compatibility il sole non
+## ha mai ombre); msaa: Viewport.MSAA (2 = 4×, quello che il progetto aveva già);
+## (l'occlusione ambientale non è qui: le ombre di contatto costano poco e restano accese in tutte le qualità);
 ## fxaa: antialiasing a schermo (economico; nel renderer Compatibility non c'è: lì al suo posto l'MSAA 2×, vedi
 ## MSAA_INVECE_DI_FXAA); scala: risoluzione della scena 3D; lod: soglia dei livelli di dettaglio (più alta = gli oggetti
 ## lontani si semplificano prima).
 const QUALITA := {
-	"alta": {"ao": 2, "ombre": 2, "msaa": 2, "fxaa": false, "scala": 1.0, "lod": 1.0},
-	"media": {"ao": 1, "ombre": 1, "msaa": 0, "fxaa": true, "scala": 0.85, "lod": 1.5},
-	"bassa": {"ao": 0, "ombre": 0, "msaa": 0, "fxaa": false, "scala": 0.7, "lod": 3.0},
+	"alta": {"ombre": 2, "msaa": 2, "fxaa": false, "scala": 1.0, "lod": 1.0},
+	"media": {"ombre": 1, "msaa": 0, "fxaa": true, "scala": 0.85, "lod": 1.5},
+	"bassa": {"ombre": 0, "msaa": 0, "fxaa": false, "scala": 0.7, "lod": 3.0},
 }
 const NOMI_QUALITA := {"alta": "Alta", "media": "Media", "bassa": "Bassa"}
 ## L'antialiasing a schermo (FXAA) c'è solo nei renderer Forward+ e Mobile: chiederlo nel Compatibility fa scrivere a
@@ -164,7 +164,8 @@ func _applica_qualita() -> void:
 		vp.mesh_lod_threshold = float(q["lod"])
 	var stile := get_parent()
 	if stile and stile.has_method("imposta_ombre"):
-		stile.imposta_occlusione_ambientale(int(q["ao"]) if bool(valore("occlusione_ambientale")) else 0)
+		# le ombre di contatto costano qualche chiamata di disegno: accese in tutte le qualità, le spegne solo l'opzione
+		stile.imposta_occlusione_ambientale(1 if bool(valore("occlusione_ambientale")) else 0)
 		stile.imposta_ombre(int(q["ombre"]))
 
 

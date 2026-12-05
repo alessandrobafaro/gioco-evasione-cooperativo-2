@@ -167,6 +167,27 @@ func _ready() -> void:
 		imposta_animazione(animazione, velocita)
 
 
+# L'ombra morbida sotto i piedi (l'occlusione ambientale ferma di Stile, src/stile/ombre.gd): la disegna Stile per
+# tutti insieme, finché il personaggio è nell'albero; segue il nodo, sta sul gradino vero sulle scale, si rimpicciolisce
+# da seduti e sparisce da sdraiati (lì c'è quella del letto), in braccio e sulle scale a pioli.
+func _enter_tree() -> void:
+	var ombre := _ombre()
+	if ombre:
+		ombre.aggiungi_persona(self)
+
+
+func _exit_tree() -> void:
+	var ombre := _ombre()
+	if ombre:
+		ombre.togli_persona(self)
+
+
+func _ombre() -> Node:
+	var albero := Engine.get_main_loop() as SceneTree
+	var stile: Node = albero.root.get_node_or_null(^"Stile") if albero else null
+	return stile.call("ombre_contatto") if stile and stile.has_method("ombre_contatto") else null
+
+
 ## La libreria delle animazioni, caricata una volta sola e condivisa da tutti i personaggi.
 static func libreria() -> AnimationLibrary:
 	if _libreria == null:

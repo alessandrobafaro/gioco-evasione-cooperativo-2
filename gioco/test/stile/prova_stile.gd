@@ -1,6 +1,6 @@
 extends Node
 ## Prova senza schermo di Stile: materiali condivisi, trasparenze e luci proprie conservate, personaggi con lo
-## scheletro, ambiente, sole e buio.
+## scheletro, ambiente, ombre di contatto (l'occlusione ambientale), sole e buio.
 ##   strumenti/prova.sh res://test/stile/prova_stile.tscn
 
 var falliti := 0
@@ -104,22 +104,47 @@ func _esegui() -> void:
 	add_child(sole)
 	var env := we.environment
 	_verifica(we.get_node_or_null("Contorni") == null, "l'ambiente non disegna contorni neri")
-	var quadro := we.get_node_or_null("OcclusioneAmbientale") as MeshInstance3D
-	_verifica(quadro != null and quadro.visible and quadro.material_override is ShaderMaterial,
-			"l'ambiente porta con sé l'occlusione ambientale")
+	_verifica(we.find_children("*", "MeshInstance3D", true, false).is_empty(), "l'ambiente non ha quadrati a schermo intero")
+	# occlusione ambientale: ombre di geometria (src/stile/ombre.gd), non più un passaggio a schermo
+	var ombre: Node = Stile.ombre_contatto()
+	_verifica(ombre != null and ombre.get_parent() == Stile and ombre == Stile.ombre_contatto(), "Stile.ombre_contatto() è un figlio fisso di Stile")
+	var o_mat: ShaderMaterial = ombre.materiale()
+	_verifica(o_mat.shader.resource_path.ends_with("ombra_contatto.gdshader") and o_mat.render_priority == Material.RENDER_PRIORITY_MIN,
+			"le ombre hanno un materiale solo, disegnato per primo fra i trasparenti")
+	var codice := o_mat.shader.code
+	_verifica(not codice.contains("hint_depth_texture") and not codice.contains("hint_screen_texture") and not codice.contains("dFd")
+			and not codice.contains("fwidth"), "lo shader delle ombre non legge profondità né schermo e non usa derivate")
+	var o_n: MultiMeshInstance3D = ombre.nodo("OmbreProva", [ombre.bordo(Vector3.ZERO, Vector3(2, 0, 0), Vector3(0, 0, 0.3), 0.3),
+		ombre.macchia(Vector3(0, 0, 1), Vector3(0.6, 0, 0), Vector3(0, 0, 0.4), 0.4, 0.08)])
+	add_child(o_n)
+	_verifica(o_n.multimesh.instance_count == 2 and o_n.multimesh.mesh == ombre.quadrato() and o_n.material_override == o_mat
+			and o_n.cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_OFF and o_n.visible, "nodo(): un MultiMesh con il quadrato e il materiale comuni")
+	# (il buffer e non get_instance_custom_data: senza schermo il renderer finto non risponde a quello)
+	var buf: PackedFloat32Array = ombre.buffer([ombre.bordo(Vector3.ZERO, Vector3(2, 0, 0), Vector3(0, 0, 0.3), 0.3),
+		ombre.macchia(Vector3(0, 0, 1), Vector3(0.6, 0, 0), Vector3(0, 0, 0.4), 0.4, 0.08)])
+	_verifica(buf.size() == 32 and absf(buf[12] - 0.3) < 0.001 and buf[15] < 0.5 and absf(buf[28] - 0.4) < 0.001 and buf[31] > 0.5
+			and Vector3(buf[19], buf[23], buf[27]).is_equal_approx(Vector3(-0.3, 0, 0.8)) and is_equal_approx(buf[16], 0.6),
+			"bordo() e macchia(): forza e tipo nei dati per istanza, la macchia centrata")
 	Stile.imposta_occlusione_ambientale(0)
-	_verifica(quadro != null and not quadro.visible and Stile.livello_occlusione_ambientale() == 0, "l'occlusione ambientale si spegne")
+	_verifica(not o_n.visible and not ombre.attive() and Stile.livello_occlusione_ambientale() == 0, "l'occlusione ambientale si spegne (le ombre si nascondono)")
+	var o_spento: MultiMeshInstance3D = ombre.nodo("OmbreProva2", [])
+	_verifica(not o_spento.visible, "un nodo di ombre creato a ombre spente nasce nascosto")
+	o_spento.free()
 	Stile.imposta_occlusione_ambientale(1)
-	_verifica(quadro != null and quadro.visible and int((quadro.material_override as ShaderMaterial).get_shader_parameter("campioni")) == Stile.CAMPIONI_OCCLUSIONE[1],
-			"leggera: si riaccende con meno campioni (%d)" % Stile.CAMPIONI_OCCLUSIONE[1])
-	Stile.imposta_occlusione_ambientale(2)
+	_verifica(o_n.visible and ombre.attive() and Stile.livello_occlusione_ambientale() == 1, "e si riaccende")
+	Stile.imposta_occlusione_ambientale(7)
+	_verifica(Stile.livello_occlusione_ambientale() == 1, "livelli fuori misura si tagliano (7 → 1)")
+	o_n.free()
 	_verifica(is_equal_approx(env.ambient_light_energy, Stile.AMBIENTE_GIORNO) and env.tonemap_mode == Environment.TONE_MAPPER_LINEAR,
 			"luce ambiente %.2f, tono lineare" % env.ambient_light_energy)
 	Stile.imposta_buio(true)
 	_verifica(Stile.buio() and env.ambient_light_energy < 0.3 and not sole.visible and (we.get_node("LuceDelBuio") as Light3D).visible,
 			"al buio: ambiente %.2f, sole spento, luce fioca accesa" % env.ambient_light_energy)
+	var i_buio := float(o_mat.get_shader_parameter("intensita"))
+	_verifica(i_buio > 0.3 and i_buio < 1.0, "al buio le ombre si attenuano (intensità %.2f)" % i_buio)
 	Stile.imposta_buio(false)
 	_verifica(is_equal_approx(env.ambient_light_energy, Stile.AMBIENTE_GIORNO) and sole.visible, "e di nuovo giorno")
+	_verifica(is_equal_approx(float(o_mat.get_shader_parameter("intensita")), 1.0), "e le ombre tornano piene")
 	var l := Stile.lampada(5.0)
 	_verifica(not l.shadow_enabled and is_equal_approx(l.omni_range, 5.0), "lampada senza ombre")
 	for r in radici + altri:
