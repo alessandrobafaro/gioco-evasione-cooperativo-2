@@ -69,3 +69,7 @@ table.clues { border-collapse: collapse; width: 100%; min-width: 620px; font-siz
 .lines .when { margin: -2px 0 6px; font-family: var(--mono); font-size: 11.5px; color: var(--ink-2); }
 .lines li { display: block; margin-bottom: 6px; max-width: 46ch; color: var(--ink); }
 .chip.n line { stroke: var(--ink-2); }
+
+.route-st { margin: 0; max-width: 68ch; font-size: 14px; color: var(--ink-2); display: grid; grid-template-columns: auto 1fr; gap: 10px; align-items: baseline; }
+.route-st b { font-family: var(--mono); font-size: 11px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; padding: 2px 7px; border: 1.5px solid var(--ink); color: var(--ink); white-space: nowrap; }
+.route-st.ok b { background: var(--ink); color: var(--sheet); }

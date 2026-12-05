@@ -96,6 +96,9 @@ h1 { margin: 0; font-family: var(--display); font-weight: 800; font-size: clamp(
 .bars line { stroke: var(--ink); stroke-width: 1; }
 .bars circle { fill: var(--ink); }
 .win { fill: var(--sheet); stroke: var(--ink); stroke-width: 1; }
+.win.inf.alta { stroke-dasharray: 3 2; }
+.ext { fill: var(--sheet); stroke: var(--accent); stroke-width: 1.8; }
+.bin { fill: var(--sheet); stroke: var(--ink); stroke-width: 1.2; }
 .glass { stroke: var(--cam); stroke-width: 1.5; }
 .roller { stroke: var(--ink); stroke-width: 3.2; stroke-dasharray: 7 4; }
 .cam-cone { fill: var(--cam); fill-opacity: .12; stroke: var(--cam); stroke-width: .8; stroke-dasharray: 3 3; }

@@ -65,7 +65,7 @@ Sono pagine normali: si scaricano e si aprono con un doppio clic.
 | `1-carcere-quattro-livelli.html` | Il carcere intero: un edificio a corte di 54 × 44 m su quattro livelli (sotterraneo, piano terra, primo piano, tetti), con la sezione e l'elenco di scale, montacarichi e condotti che uniscono i piani. |
 | `2-stanze-in-dettaglio.html` | 29 tavole, una per stanza (o gruppo di stanze piccole), ritagliate dalle piante del file 1: stesse misure, stesse porte. Ogni tavola dice dove sta la stanza, com'è nella realtà e che cosa ci si può fare in gioco. |
 | `3-stanze-tipo-prima-bozza.html` | La prima bozza: 12 stanze di carcere "tipo", non legate a un edificio preciso. Serve come riferimento, le misure non coincidono con quelle dei file 1 e 2. |
-| `4-vie-di-fuga.html` | Le quattro vie di fuga (cunicolo, tetti, furgone, finestra dell'officina) raccontate a tavole, una per passo, sulle piante del file 1: dove sta ogni giocatore, che cosa prende, dove lo porta. |
+| `4-vie-di-fuga.html` | Le quattro vie di fuga (cunicolo, tetti, furgone, finestra dell'officina) raccontate a tavole, una per passo, sulle piante del file 1: dove sta ogni giocatore, che cosa prende, dove lo porta. La via 1 e le regole comuni sono scritte come sono nel gioco; le altre tre sono ancora solo progetto. |
 | `5-routine-detenuti-agenti.html` | Le routine: orario della giornata, mansioni in loop, tempo libero, mensa, ora d'aria, ronde e posti degli agenti, visite, reazioni al rumore. In cima c'è il simulatore: 44 detenuti e 13 agenti che si muovono sulle piante dei quattro livelli; un clic lancia un oggetto rumoroso, un pulsante fa arrivare un visitatore. |
 
 Le misure sono quelle vere di un carcere. Con la telecamera in terza persona e quattro personaggi conviene
@@ -94,8 +94,10 @@ Servono solo a chi vuole cambiare le piante. Ogni stanza è descritta in metri d
 - `gen4.js` — le vie di fuga (file 4). Ogni passo è un ritaglio delle piante di `gen2.js` con sopra giocatori, percorsi e oggetti.
 - `gen5.js` — la pagina delle routine (file 5), scritta a partire dai dati delle routine.
 - `arredi-cortile.js` — canestri, panche, panche piane e sbarre del cortile: li disegnano `gen2.js` e `gen3.js` e li usa la simulazione.
-- `inferriate.js` — le inferriate fra i corridoi e le stanze del gioco: solo in `gioco/dati/piante.json` (le aggiunge
-  `esporta-godot.js`), non nelle tavole di `planimetrie/`.
+- `inferriate.js` — le inferriate fra i corridoi e le stanze: l'elenco è qui. Nelle tavole di `planimetrie/` sono un
+  segno sopra il muro; in `gioco/dati/piante.json` le aggiunge `esporta-godot.js`, tagliando il muro.
+- `segni-gioco.js` — quello che il gioco ha aggiunto e che le tavole fanno vedere: le inferriate, gli estintori e i
+  cestini (questi presi da `gioco/dati/arredi.json`). Lo usano `gen2.js` e `gen3.js`; la geometria delle piante non cambia.
 - `style.css`, `style2.css`, `style3.css` — colori e caratteri delle pagine.
 
 ### `strumenti/routine/` — le routine e il simulatore
@@ -174,8 +176,8 @@ Nell'atrio d'ingresso, accanto al portone, c'è il bagno di guardie e visitatori
 personale sta fra gli uffici e la scala S3. La sala ristoro degli agenti occupa il fondo dell'Ala C, con il frigorifero
 dei pranzi e i microonde; l'ufficio del comandante è un piccolo volume sul tetto basso dell'Ala B, contro l'Ala A.
 Il posto agente dell'isolamento ha una grata sul corridoio di servizio del sotterraneo, che in fondo ha una telecamera.
-Nel gioco quasi tutte le stanze che danno su un corridoio hanno un'inferriata (sbarre senza vetro) da cui chi passa
-vede dentro: non i gabinetti, i ripostigli, i locali dei contatori e del gruppo elettrogeno; alle docce e nello
+Quasi tutte le stanze che danno su un corridoio hanno un'inferriata (sbarre senza vetro) da cui chi passa
+vede dentro, segnata anche sulle piante: non i gabinetti, i ripostigli, i locali dei contatori e del gruppo elettrogeno; alle docce e nello
 spogliatoio degli agenti è una feritoia alta.
 
 ## Le routine in breve

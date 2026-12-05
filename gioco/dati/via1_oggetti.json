@@ -1,6 +1,6 @@
 {
   "via": "Il cunicolo (via di fuga 1)",
-  "fonte": "strumenti/gen4.js, righe 125–338",
+  "fonte": "strumenti/gen4.js, righe 125–355",
   "convenzioni": {
     "posizione": "piano (\"s\", \"pt\", \"p1\", \"t\"), x e y di pianta in metri, dir = gradi di pianta verso cui guarda il davanti del modello (-Y in Blender, +Z in Godot): 0 est, 90 sud, 180 ovest, 270 nord; altezza in metri sopra il pavimento del piano, in gioco (la misura vera per Mondo.SCALA_ALTEZZE, come gli arredi). \"su\" = il nodo su cui sta appoggiato o appeso.",
     "parti_mobili": "asse, da, a e perno nelle coordinate del modello in Blender (X destra, Y verso il retro, Z su; il davanti è -Y), come nelle intestazioni degli script; asse_godot, da_godot e a_godot sono gli stessi nel .glb importato in Godot (Blender X → X, Z → Y, Y → -Z). tipo: rotazione (gradi), traslazione (metri), si_toglie, luce.",

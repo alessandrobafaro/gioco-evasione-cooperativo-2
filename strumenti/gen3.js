@@ -3,6 +3,7 @@ const fs = require('fs');
 const path = require('path');
 const { P, esc, f, TE, TI, TP, publish } = require('./lib.js');
 const CORTILE = require('./arredi-cortile.js');
+const GIOCO = require('./segni-gioco.js');
 
 P.prototype.steps = function (x, y, w, h, n = 10, dir = 'v') {
   this.rect(x, y, w, h);
@@ -170,6 +171,7 @@ function sheet(lv, o, draw) {
   p.minw = Math.min(p.W, 760);
   LEVELS[lv].walls(p);
   draw(p);
+  if (lv !== 't') GIOCO.disegna(lv, p);
   counters[lv] = (counters[lv] || 0) + 1;
   const n = String(counters[lv]).padStart(2, '0');
   sheets.push({ ...o, lv, n, id: `${lv}-${n}`, svg: p.svg(`${o.name}: pianta di dettaglio`), W: p.W });
@@ -317,7 +319,7 @@ sheet('pt', {
   name: 'Officina', r: [13, 34, 26, 44], S: 56, meta: '13,00 × 7,60 m · gabbia attrezzi 3,50 × 3,20 m · h 3,20 m',
   where: 'Ala D, primo locale dopo l’angolo della baia di carico. Le finestre danno sulla strada.',
   real: 'Laboratorio di falegnameria e piccola carpenteria seguito da un capo d’arte. Ogni attrezzo esce dalla gabbia contro firma e torna sul pannello a sagome prima che qualcuno lasci la stanza: è il locale con più oggetti utili e più conteggi.',
-  hooks: ['Gabbia degli attrezzi: seghetto, cacciaviti, tronchese. Il pannello rivela cosa manca.', 'Macchine utensili: fabbricare una chiave, coperti dal rumore.', 'Porta del quadro elettrico: togliere corrente fa uscire il capo d’arte.', 'Finestre sulla strada: inferriate, ma è l’unico lato senza cortile in mezzo.'],
+  hooks: ['Gabbia degli attrezzi: seghetto, cacciaviti, tronchese. Il pannello rivela cosa manca.', 'Macchine utensili: fabbricare una chiave, coperti dal rumore.', 'Porta del quadro elettrico: togliere corrente fa uscire il capo d’arte.', 'Finestre sulla strada: inferriate, ma è l’unico lato senza cortile in mezzo.', 'Inferriate sul corridoio, sopra le macchine: chi passa vede dentro, ma non fino al pannello degli attrezzi.', 'Angolo del tecnico: sta qui dalle 7 alle 17, e scende dalla scala S4 quando lo chiamano.'],
 }, p => {
   for (const [x, y] of [[15, 38.6], [18.6, 38.6], [15, 41.2], [18.6, 41.2]]) { p.rect(x, y, 2.6, 0.9); p.rect(x + 0.15, y + 0.12, 0.35, 0.25, 'f heavy'); p.circ(x + 0.7, y + 1.2, 0.17); p.circ(x + 1.9, y + 1.2, 0.17); }
   p.machine(22.7, 37.2, 0.9, 0.9); p.machine(24.3, 37.2, 0.9, 0.9);
@@ -328,7 +330,7 @@ sheet('pt', {
   p.lbl(18.6, 37.7, 'OFFICINA · 4 BANCHI'); p.lbl(24.0, 38.5, 'MACCHINE UTENSILI', { cls: 'sm' }); p.lbl(23.9, 40.5, 'CAPO D’ARTE', { cls: 'sm' });
   p.lbl(24.2, 42.4, 'GABBIA ATTREZZI', { cls: 'sm' }); p.lbl(24.3, 43.2, 'PANNELLO SAGOME', { cls: 'sm' });
   p.lbl(14.15, 38.8, 'MATERIALI', { cls: 'sm', rot: -90 }); p.lbl(19.5, 35.3, 'CORRIDOIO ALA D', { cls: 'sm' });
-  p.mk(1, 23.15, 41.5); p.mk(2, 25.65, 37.65); p.mk(3, 13.75, 41.5); p.mk(4, 18.3, 43.3);
+  p.mk(1, 23.15, 41.5); p.mk(2, 25.65, 37.65); p.mk(3, 13.75, 41.5); p.mk(4, 18.3, 43.3); p.mk(5, 22.2, 37.05); p.mk(6, 15.6, 43.2);
   p.dimH(13, 26, '13,00'); p.dimV(34, 36.4, '2,40'); p.dimV(36.4, 44, '7,60');
 });
 
@@ -411,7 +413,7 @@ sheet('pt', {
   name: 'Infermeria', r: [41, 12, 54, 22], S: 56, meta: 'ambulatorio 5,60 × 10,00 m · degenza 5,00 × 10,00 m · h 3,20 m',
   where: 'Ala C, primo locale dopo il cancello della testata est. Il corridoio ha le finestre sul cortile.',
   real: 'Ambulatorio e una piccola degenza a due letti, raggiungibile solo passando davanti al medico. I farmaci controllati stanno in un armadio blindato. I detenuti aspettano su una panca in corridoio e vengono chiamati uno alla volta.',
-  hooks: ['Armadio blindato dei farmaci: il sonnifero per il caffè della guardia.', 'Scrivania del medico: camice, badge e cartelle con i turni.', 'Degenza: fingersi malati fa dormire qui un giocatore, fuori dal blocco celle.', 'Finestra della degenza, sul lato esterno.', 'Carrello dei farmaci da banco: cerotti, aspirine, lassativi.'],
+  hooks: ['Armadio blindato dei farmaci: il sonnifero per il caffè della guardia.', 'Scrivania del medico: camice, badge e cartelle con i turni.', 'Degenza: fingersi malati fa dormire qui un giocatore, fuori dal blocco celle.', 'Finestra della degenza, sul lato esterno.', 'Carrello dei farmaci da banco: cerotti, aspirine, lassativi.', 'Inferriate sul corridoio dell’Ala C, una davanti al lettino: chi passa vede se il paziente è in piedi.'],
 }, p => {
   p.bed(44.2, 12.5, 0.7, 1.9, 't'); p.rect(46.2, 13.3, 1.6, 0.7); p.circ(47, 12.8, 0.2); p.circ(47, 14.5, 0.2);
   p.rect(44.0, 21.0, 1.8, 0.5, 'f heavy'); p.sink(47.0, 21.8, 180); p.rect(47.9, 20.7, 0.5, 0.75, 'f cart'); p.rect(44.1, 18.3, 0.5, 0.5);
@@ -420,7 +422,7 @@ sheet('pt', {
   p.cam(43.1, 12.4, 100, 7, 30);
   p.lbl(46.3, 17.3, 'AMBULATORIO'); p.lbl(51.5, 17.3, 'DEGENZA · 2 LETTI'); p.lbl(44.55, 15.0, 'LETTINO', { cls: 'sm' });
   p.lbl(42.3, 19, 'CORRIDOIO ALA C', { cls: 'sm', rot: -90 }); p.lbl(42.05, 14.3, 'ATTESA', { cls: 'sm', rot: -90 });
-  p.mk(1, 44.9, 20.4); p.mk(2, 48.3, 13.65); p.mk(3, 51.55, 14.1); p.mk(4, 53.3, 18.75); p.mk(5, 48.85, 20.6);
+  p.mk(1, 44.9, 20.4); p.mk(2, 48.3, 13.65); p.mk(3, 51.55, 14.1); p.mk(4, 53.3, 18.75); p.mk(5, 48.85, 20.6); p.mk(6, 43.95, 15.8);
   p.dimH(41, 43.4, '2,40'); p.dimH(43.4, 49, '5,60'); p.dimH(49, 54, '5,00'); p.dimV(12, 22, '10,00');
 });
 
@@ -519,7 +521,7 @@ sheet('p1', {
   name: 'Sala ristoro degli agenti', r: [41, 23.5, 54, 34], S: 54, meta: '10,60 × 10,50 m · zona pranzo e zona relax · h 3,20 m',
   where: 'Ala C, ultimo locale prima dell’angolo con gli uffici dell’Ala D. Occupa anche lo spazio del vecchio ufficio del comandante.',
   real: 'La pausa degli agenti, in una stanza sola. A nord si mangia: il cucinotto con la macchina del caffè, il frigorifero dove ognuno lascia il pranzo portato da casa, due fornetti a microonde e un tavolo da otto. A sud ci si riposa: divani, televisore, biliardino. Accanto alla porta, la bacheca con i turni della settimana e i distributori.',
-  hooks: ['Bacheca dei turni: chi è in servizio, dove, e a che ora cambia.', 'Cucinotto: la caffettiera degli agenti.', 'Frigorifero: i pranzi al sacco degli agenti, uno per contenitore. Spesso c’è roba scaduta.', 'Divani e televisore: chi guarda la partita dà le spalle alla porta.', 'Microonde: all’ora di pranzo c’è la fila, e nessuno guarda il corridoio.'],
+  hooks: ['Bacheca dei turni: chi è in servizio, dove, e a che ora cambia.', 'Cucinotto: la caffettiera degli agenti.', 'Frigorifero: i pranzi al sacco degli agenti, uno per contenitore. Spesso c’è roba scaduta.', 'Divani e televisore: chi guarda la partita dà le spalle alla porta.', 'Microonde: all’ora di pranzo c’è la fila, e nessuno guarda il corridoio.', 'Porta a vetri e due inferriate sul corridoio: chi passa vede dentro; da quella in fondo il frigorifero si vede poco.'],
 }, p => {
   p.rect(46.4, 26.0, 4.4, 1.2); for (const x of [47, 48.1, 49.2, 50.3]) { p.circ(x, 25.65, 0.18); p.circ(x, 27.55, 0.18); }
   p.rect(47.4, 23.7, 5.2, 0.6); p.circ(48.2, 24.0, 0.15, 'fl'); p.circ(49.6, 24.0, 0.13, 'fl'); p.circ(50.0, 24.0, 0.13, 'fl'); p.rect(51.5, 23.8, 0.5, 0.4);
@@ -534,7 +536,7 @@ sheet('p1', {
   p.lbl(53.2, 25.0, 'FRIGO', { cls: 'sm' }); p.lbl(52.75, 26.65, 'MICROONDE', { cls: 'sm', rot: -90 }); p.lbl(44.75, 28.55, 'DISTRIBUTORI', { cls: 'sm', rot: -90 });
   p.lbl(48.4, 30.85, 'DIVANO', { cls: 'sm' }); p.lbl(48.4, 33.45, 'TV', { cls: 'sm' }); p.lbl(52.3, 30.85, 'BILIARDINO', { cls: 'sm' }); p.lbl(48.6, 28.1, 'PRANZO', { cls: 'sm' });
   p.lbl(42.2, 28.5, 'CORR.', { cls: 'sm' });
-  p.mk(1, 46.95, 24.15); p.mk(2, 51.0, 24.85); p.mk(3, 52.3, 25.1); p.mk(4, 49.8, 32.6); p.mk(5, 52.5, 27.3);
+  p.mk(1, 46.95, 24.15); p.mk(2, 51.0, 24.85); p.mk(3, 52.3, 25.1); p.mk(4, 49.8, 32.6); p.mk(5, 52.5, 27.3); p.mk(6, 44.2, 32.95);
   p.dimH(41, 43.4, '2,40'); p.dimH(43.4, 54, '10,60'); p.dimV(23.5, 34, '10,50');
 });
 
@@ -736,6 +738,7 @@ const leg = (svg, label) => `<li><svg viewBox="0 0 56 26" width="56" height="26"
 const legend = [
   leg('<rect class="wall" x="2" y="19" width="10" height="5"/><rect class="wall" x="34" y="19" width="20" height="5"/><path class="door-arc" d="M12 1A20 20 0 0 1 32 21"/><line class="door-leaf sec" x1="12" y1="21" x2="12" y2="1"/>', 'Porta blindata'),
   leg('<g class="bars"><line x1="4" y1="13" x2="52" y2="13"/><circle cx="4" cy="13" r="1.5"/><circle cx="12" cy="13" r="1.5"/><circle cx="20" cy="13" r="1.5"/><circle cx="28" cy="13" r="1.5"/><circle cx="36" cy="13" r="1.5"/><circle cx="44" cy="13" r="1.5"/><circle cx="52" cy="13" r="1.5"/></g>', 'Cancello, sbarre o grata'),
+  ...GIOCO.legenda(leg),
   leg('<line class="glass" x1="4" y1="11" x2="52" y2="11"/><line class="glass" x1="4" y1="15" x2="52" y2="15"/>', 'Vetro blindato'),
   leg('<line class="roller" x1="4" y1="13" x2="52" y2="13"/>', 'Serranda'),
   leg('<rect class="f heavy" x="8" y="8" width="40" height="10"/>', 'Arredo chiuso a chiave'),

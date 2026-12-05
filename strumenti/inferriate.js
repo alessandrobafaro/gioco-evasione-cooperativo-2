@@ -2,16 +2,20 @@
 // spazi di passaggio: sala comune, ballatoi, disimpegni, atrio), da cui chi passa vede dentro la stanza, e chi è dentro
 // vede fuori. Nel gioco non ci si passa, ma lo sguardo sì (gioco/ARCHITETTURA.md, «Le inferriate sui corridoi»).
 //
-// Non stanno nelle tavole di gen2.js: i documenti di planimetrie/ restano com'erano. Le aggiunge esporta-godot.js a
-// gioco/dati/piante.json, IN FONDO alle aperture di ogni piano (così gli id delle porte, "<piano>:<indice>", non
-// cambiano), tagliando il muro dove passano. In piante.json ognuna è un'apertura «w» (come le finestre: niente
-// passaggio per nessuno, nemmeno per la griglia della simulazione) con in più f: "inferriata":
+// Stanno in due posti, a partire da questo elenco:
+//  - nelle tavole di planimetrie/ le disegna `disegna()`, chiamata da gen2.js e gen3.js: è solo un segno sopra il
+//    muro, la geometria delle piante (p.geo) non cambia;
+//  - in gioco/dati/piante.json le aggiunge esporta-godot.js con `applica()`, IN FONDO alle aperture di ogni piano
+//    (così gli id delle porte, "<piano>:<indice>", non cambiano), tagliando il muro dove passano. Lì ognuna è
+//    un'apertura «w» (come le finestre: niente passaggio per nessuno, nemmeno per la griglia della simulazione) con
+//    in più f: "inferriata":
 //   { ax, c, a, b, k: "w", t, f: "inferriata" }            davanzale a 0,75 m, cima alla quota della cima delle porte
 //   { ..., alta: true }                                       sopra la testa (docce, spogliatoio): non si vede dentro,
 //                                                             e nemmeno la griglia della vista della simulazione
 // Per aggiungerne una: una riga qui sotto (asse, quota del muro, da, a: il tratto di muro dev'essere pieno, fra la
-// stanza e un passaggio), poi `node strumenti/esporta-godot.js`, poi la prova res://test/edificio/prova_inferriate.tscn
-// (arredi alti, ante, telecamere davanti; si passa? si vede?) e le prove della via 1.
+// stanza e un passaggio), poi le pagine (gen2, gen3, gen4, gen5) e `node strumenti/esporta-godot.js`, poi la prova
+// res://test/edificio/prova_inferriate.tscn (arredi alti, ante, telecamere davanti; si passa? si vede?) e le prove
+// della via 1.
 // [asse, c, da, a, stanza, opzioni]: asse "h" muro orizzontale a y = c, da x = da a x = a; "v" verticale a x = c.
 // Dove: niente arredi alti, porte, telecamere davanti (la prova lo controlla); lontano dalle bocchette dell'aria che
 // soffitti.gd mette sul muro sul corridoio (a 0,8 m dal punto della bocchetta, come le porte: così restano dove sono;
@@ -90,4 +94,16 @@ function applica(piano, geo) {
   return { walls, ops };
 }
 
-module.exports = { INFERRIATE, applica };
+// Disegna le inferriate del piano sulla tavola `p` (un P di lib.js con i muri già tracciati): il segno della finestra
+// con le sbarre sopra il muro pieno. Quelle alte (feritoie sopra la testa) hanno il tratteggio. Non tocca p.geo.
+function disegna(piano, p) {
+  for (const [ax, c, a, b, , opz] of INFERRIATE[piano] || []) {
+    const m = p.geo.walls.find(([x, y, w, h]) => ax === 'h'
+      ? w > h && Math.abs(y + h / 2 - c) < 0.01 && x < a - EPS && x + w > b + EPS
+      : h > w && Math.abs(x + w / 2 - c) < 0.01 && y < a - EPS && y + h > b + EPS);
+    if (!m) continue; // il muro non è in questa tavola
+    p.inferriata(ax, c, ax === 'h' ? m[3] : m[2], a, b, !!(opz && opz.alta));
+  }
+}
+
+module.exports = { INFERRIATE, applica, disegna };
