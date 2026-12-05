@@ -26,8 +26,9 @@ def _flangia(nome, x, y, r, parti, bulloni=4, a0=45):
 def costruisci(contorno=True):
     C.collezione('C1 Tavolo della mensa')
     p = []
-    # piano in laminato con il bordo scuro
-    p.append(C.box('piano', (L - 0.02, P - 0.02, 0.04), (0, 0, H - 0.02), 'c1_laminato', smussa=0.01, seg=2))
+    # piano in laminato con il bordo scuro (il piano finisce 2 mm sopra il fondo del bordo: le due facce di sotto
+    # sullo stesso piano si contenderebbero i pixel)
+    p.append(C.box('piano', (L - 0.02, P - 0.02, 0.038), (0, 0, H - 0.019), 'c1_laminato', smussa=0.01, seg=2))
     p.append(C.box('bordo', (L, P, 0.032), (0, 0, H - 0.024), 'ferro_scuro', smussa=0.01, seg=2))
     # due gambe a colonna con la traversa sotto il piano e la flangia imbullonata
     for s in (-1, 1):

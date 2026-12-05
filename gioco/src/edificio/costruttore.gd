@@ -24,6 +24,9 @@ var nodi_piano: Dictionary = {}      # piano → Node3D (Piano_s …), più "est
 var fusori: Dictionary = {}          # piano → Fusore
 var corpi: Dictionary = {}           # "piano/categoria" → StaticBody3D
 var fori: Dictionary = {"s": [], "pt": [], "p1": [], "t": []}   # buchi nel solaio che sta a quella quota (Rect2)
+# buchi solo nel solaio disegnato, dove un modello fodera il foro (il telaio delle botole): collisione e occlusori
+# restano quelli di `fori`
+var fori_visti: Dictionary = {"s": [], "pt": [], "p1": [], "t": []}
 var porte: Dictionary = {}           # id → Porta
 var punti: Dictionary = {}           # nome → Vector3 (punti notevoli)
 var scale_pioli: Array = []          # scale a pioli e alla marinara: { id, basso, alto, normale }

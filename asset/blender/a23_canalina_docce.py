@@ -26,8 +26,9 @@ def _canalina(L, scarico):
         p.append(C.box_da(f'bordo{s}', (-L / 2, min(s * b, s * a), -0.02), (L / 2, max(s * b, s * a), 0.0), 'inox', smussa=0.004))
     for s in (-1, 1):
         p.append(C.box_da(f'testata{s}', (s * L / 2 - (0.012 if s > 0 else 0), -b, -PR), (s * L / 2 + (0.012 if s < 0 else 0), b, -0.02), 'inox', smussa=0.003))
-    # velo d'acqua sul fondo
-    p.append(C.box_da('acqua', (-L / 2 + 0.012, -b + 0.002, -PR), (L / 2 - 0.012, b - 0.002, -PR + 0.012), 'acqua', smussa=0))
+    # velo d'acqua sul fondo (staccato 2 mm: l'acqua si vede dalle due parti, e la sua faccia di sotto a filo del fondo
+    # si contenderebbe i pixel con l'inox)
+    p.append(C.box_da('acqua', (-L / 2 + 0.012, -b + 0.002, -PR + 0.002), (L / 2 - 0.012, b - 0.002, -PR + 0.012), 'acqua', smussa=0))
     if scarico:
         p.append(C.cil('pozzetto', 0.055, 0.03, (0, 0, -PR + 0.004), 'ferro_medio', smussa=0.004, seg=16))
         p.append(C.cil('grigliola', 0.04, 0.01, (0, 0, -PR + 0.02), 'ferro_scuro', seg=12))

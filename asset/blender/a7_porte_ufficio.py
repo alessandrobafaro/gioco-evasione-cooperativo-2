@@ -71,9 +71,10 @@ def _anta_legno():
         p.append(C.box_da(f'leva{f}', (xm - 0.13, yf + f * 0.05 - 0.011, 1.059), (xm + 0.012, yf + f * 0.05 + 0.011, 1.081), 'alluminio', smussa=0.008))
         p.append(C.cil(f'toppa{f}', 0.008, 0.004, (xm, yf + f * 0.009, 0.96), 'inchiostro', asse='Y'))
         p.append(C.box(f'toppa_f{f}', (0.007, 0.004, 0.022), (xm, yf + f * 0.009, 0.945), 'inchiostro', smussa=0))
-    # targhetta dell'ufficio, senza scritta (si mette nel gioco)
+    # targhetta dell'ufficio, senza scritta (si mette nel gioco); sta sulla specchiatura alta, che sporge 8 mm: il fondo
+    # sporge 2 mm dalla specchiatura (a filo, le due facce si contenderebbero i pixel)
     p.append(C.box_da('targhetta', (-0.13, ya - 0.006, 1.58), (0.13, ya, 1.66), 'ottone', smussa=0.005))
-    p.append(C.box_da('targhetta_fondo', (-0.115, ya - 0.008, 1.592), (0.115, ya - 0.006, 1.648), 'targhetta', smussa=0))
+    p.append(C.box_da('targhetta_fondo', (-0.115, ya - 0.010, 1.592), (0.115, ya - 0.006, 1.648), 'targhetta', smussa=0))
     _cerniere_mobili(p, (0.25, 1.05, 1.85), 'ottone')
     return C.unisci('A7_Legno_Anta', p, (PC[0], PC[1], 0))
 
@@ -98,9 +99,10 @@ def _anta_vetri():
                              ('b', (x0 + t, zz), (x1 - t, zz + 0.015)), ('t', (x0 + t, z1 - t - 0.015), (x1 - t, z1 - t))):
             p.append(C.box_da(f'fermavetro_{nome}{f}', (q0[0], min(ym, y2) if f < 0 else ym + 0.004, q0[1]),
                               (q1[0], ym - 0.004 if f < 0 else max(ym, y2), q1[1]), 'alluminio', smussa=0.002))
-        # fascia satinata all'altezza degli occhi
-        p.append(C.box_da(f'satinato{f}', (x0 + t + 0.015, ym + f * 0.004 - 0.0005, 1.30), (x1 - t - 0.015, ym + f * 0.0045, 1.50),
-                          'a7_satinato', smussa=0))
+        # fascia satinata all'altezza degli occhi: una pellicola di 2 mm, staccata mezzo millimetro dal vetro (la sua
+        # faccia davanti sta 2,5 mm fuori da quella del vetro, che si vede dalle due parti)
+        p.append(C.box_da(f'satinato{f}', (x0 + t + 0.015, min(ym + f * 0.0045, ym + f * 0.0065), 1.30),
+                          (x1 - t - 0.015, max(ym + f * 0.0045, ym + f * 0.0065), 1.50), 'a7_satinato', smussa=0))
     # maniglione verticale su tutte e due le facce, e la serratura nel montante
     xg = x1 - 0.045
     for f, yf in ((-1, ya), (1, yb)):

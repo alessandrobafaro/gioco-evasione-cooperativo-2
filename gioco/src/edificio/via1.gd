@@ -33,6 +33,17 @@ const FORO_SCIVOLO := Rect2(9.6, 10.85, 0.9, 0.9)
 const POZZETTO_POMPE := Rect2(11.075, 42.5, 1.5, 0.8)
 const FONDO_POMPE := 0.9
 
+# Le botole e il tombino (A18, A28) hanno un telaio largo 1,08-1,10 m con il collare che fodera il pozzo e la battuta
+# del coperchio alla quota del pavimento: il solaio disegnato si ferma sotto la cornice (CORNICE_BOTOLA di lato), se no
+# il pavimento starebbe sullo stesso piano della battuta e i fianchi del foro su quello del collare (z-fighting). La
+# collisione resta quella del foro del pozzo.
+const CORNICE_BOTOLA := 1.07
+# la bocca dello scivolo (A21) ha il condotto che fodera il vano del tramezzo, largo come il vano (pareti da ±0,40 a
+# ±0,425 del modello, cornice da ±0,405 a ±0,445): il vano disegnato è più largo di VANO_BOCCA per lato, così le sue
+# mazzette stanno dentro lo spessore del condotto e della cornice; la bocca sta RISVOLTO_BOCCA fuori dal muro
+const VANO_BOCCA := 0.012
+const RISVOLTO_BOCCA := 0.005
+
 
 static func prepara(ctx: C) -> void:
 	ctx.fori["s"].append(POZZETTO_POMPE)
@@ -40,6 +51,16 @@ static func prepara(ctx: C) -> void:
 	ctx.fori["p1"].append(FORO_SCIVOLO)
 	ctx.fori["s"].append(POZZO_OVEST)
 	ctx.fori["pt"].append(POZZO_EST)
+	ctx.fori_visti["s"].append(cornice_botola(POZZO_OVEST.get_center()))
+	ctx.fori_visti["pt"].append(cornice_botola(POZZO_EST.get_center()))
+	# la vasca G8_Pozzetto fodera il suo foro (pareti da 12 cm, cornice larga 1,92 × 1,24 m sopra il pavimento): il
+	# solaio disegnato si ferma contro la faccia esterna delle pareti
+	ctx.fori_visti["s"].append(POZZETTO_POMPE.grow(0.12))
+
+
+## Il quadrato sotto la cornice di una botola o del tombino (centro in pianta): lì il pavimento non si disegna.
+static func cornice_botola(centro: Vector2) -> Rect2:
+	return Rect2(centro - Vector2.ONE * CORNICE_BOTOLA * 0.5, Vector2.ONE * CORNICE_BOTOLA)
 
 
 static func costruisci(ctx: C) -> void:
@@ -68,17 +89,21 @@ static func costruisci(ctx: C) -> void:
 static func _scivolo(ctx: C) -> void:
 	for piano in ["pt", "p1"]:
 		var y0 := ctx.quota(piano)
-		# stanzino del condotto: tramezzo con la bocca (x 9,35…9,45) e tramezzo a nord (y 10,75…10,85)
+		# stanzino del condotto: tramezzo con la bocca (x 9,35…9,45) e tramezzo a nord (y 10,75…10,85); il vano
+		# della bocca (y 10,9…11,7) disegnato è più largo di VANO_BOCCA per lato (il quarto elemento: di quanto
+		# si sposta ciascun lato del pezzo disegnato rispetto alla collisione)
+		var rb := VANO_BOCCA
 		var pezzi := [
-			[Rect2(BOCCA_X, 10.75, 0.1, 0.15), y0, y0 + C.H_MURO],
-			[Rect2(BOCCA_X, 11.7, 0.1, 0.2), y0, y0 + C.H_MURO],
-			[Rect2(BOCCA_X, 10.9, 0.1, 0.8), y0, y0 + 0.7],
-			[Rect2(BOCCA_X, 10.9, 0.1, 0.8), y0 + 1.5, y0 + C.H_MURO],
-			[Rect2(BOCCA_X + 0.1, 10.75, 10.5 - BOCCA_X - 0.1, 0.1), y0, y0 + C.H_MURO],
+			[Rect2(BOCCA_X, 10.75, 0.1, 0.15), y0, y0 + C.H_MURO, Vector2(0, -rb)],
+			[Rect2(BOCCA_X, 11.7, 0.1, 0.2), y0, y0 + C.H_MURO, Vector2(rb, 0)],
+			[Rect2(BOCCA_X, 10.9, 0.1, 0.8), y0, y0 + 0.7, Vector2(-rb, rb)],
+			[Rect2(BOCCA_X, 10.9, 0.1, 0.8), y0 + 1.5, y0 + C.H_MURO, Vector2(-rb, rb)],
+			[Rect2(BOCCA_X + 0.1, 10.75, 10.5 - BOCCA_X - 0.1, 0.1), y0, y0 + C.H_MURO, Vector2.ZERO],
 		]
 		for p in pezzi:
 			var r: Rect2 = p[0]
-			ctx.blocco_muro(piano, r.position.x, r.position.y, r.end.x, r.end.y, p[1], p[2], y0)
+			var d: Vector2 = p[3]
+			ctx.blocco_muro(piano, r.position.x, r.position.y + d.x, r.end.x, r.end.y + d.y, p[1], p[2], y0)
 			ctx.solido_da(piano, "speciale", Vector3(r.position.x, p[1], r.position.y), Vector3(r.end.x, p[2], r.end.y))
 		# la bocca con lo sportello a ribalta: è una Porta (tipo "sportello")
 		var porta := Porta.new()
@@ -94,6 +119,7 @@ static func _scivolo(ctx: C) -> void:
 		var bocca := ctx.modello("A21-scivolo-biancheria", "A21_Bocca")
 		if bocca:
 			bocca.name = "Modello"
+			bocca.position = Vector3(0, 0, RISVOLTO_BOCCA)        # fuori dal muro (il +Z della porta guarda a ovest)
 			porta.add_child(bocca)
 			var sp := bocca.find_child("A21_Sportello", true, false) as Node3D
 			if sp:
@@ -206,16 +232,22 @@ static func _cunicolo(ctx: C) -> void:
 		var r: Rect2 = fa[0]
 		var d := {"+x": Vector2(-0.003, 0), "-x": Vector2(0.003, 0), "+z": Vector2(0, -0.003), "-z": Vector2(0, 0.003)}[fa[1]] as Vector2
 		f.scatola(Vector3(r.position.x + d.x, FONDO, r.position.y + d.y), Vector3(r.end.x + d.x, CIELO, r.end.y + d.y), {fa[1]: muro})
-	# pozzi verso la portineria e verso il cortile: pareti dalla soletta fino sotto il solaio di sopra
+	# pozzi verso la portineria e verso il cortile: pareti dalla soletta fino sotto il solaio di sopra. Nel pozzo del
+	# tombino le pareti disegnate si fermano sotto il collare di A18_Tombino (fodera il pozzo fino a −0,50, sullo stesso
+	# piano); in quello della portineria il collare di A18_Botola sta 6 cm più fuori, e le pareti hanno la testa
+	# (sopra c'è il solaio disegnato solo fuori dalla cornice: vedi CORNICE_BOTOLA)
 	for pz in [POZZO_EST, POZZO_TOMBINO]:
 		var r: Rect2 = pz
 		var anello := R.sottrai([r.grow(0.15)], r)
 		for p: Rect2 in anello:
 			ctx.solido_da("s", "speciale", Vector3(p.position.x, SOLETTA, p.position.y), Vector3(p.end.x, -0.3, p.end.y))
-		f.scatola(Vector3(r.position.x - 0.15, SOLETTA, r.position.y - 0.15), Vector3(r.end.x + 0.15, -0.3, r.position.y), {"+z": muro})
-		f.scatola(Vector3(r.position.x - 0.15, SOLETTA, r.end.y), Vector3(r.end.x + 0.15, -0.3, r.end.y + 0.15), {"-z": muro})
-		f.scatola(Vector3(r.position.x - 0.15, SOLETTA, r.position.y), Vector3(r.position.x, -0.3, r.end.y), {"+x": muro})
-		f.scatola(Vector3(r.end.x, SOLETTA, r.position.y), Vector3(r.end.x + 0.15, -0.3, r.end.y), {"-x": muro})
+		var tombino: bool = pz == POZZO_TOMBINO
+		var cima := -0.5 if tombino else -0.3
+		var testa: Material = null if tombino else muro
+		f.scatola(Vector3(r.position.x - 0.15, SOLETTA, r.position.y - 0.15), Vector3(r.end.x + 0.15, cima, r.position.y), {"+z": muro, "su": testa})
+		f.scatola(Vector3(r.position.x - 0.15, SOLETTA, r.end.y), Vector3(r.end.x + 0.15, cima, r.end.y + 0.15), {"-z": muro, "su": testa})
+		f.scatola(Vector3(r.position.x - 0.15, SOLETTA, r.position.y), Vector3(r.position.x, cima, r.end.y), {"+x": muro, "su": testa})
+		f.scatola(Vector3(r.end.x, SOLETTA, r.position.y), Vector3(r.end.x + 0.15, cima, r.end.y), {"-x": muro, "su": testa})
 	# scale a pioli nei tre pozzi
 	_pioli(ctx, "botola_cunicolo", Vector3(POZZO_OVEST.position.x, 0, 35.0), Vector3(1, 0, 0), FONDO, -3.5)
 	_pioli(ctx, "botola_portineria", Vector3(POZZO_EST.end.x, 0, 35.0), Vector3(-1, 0, 0), FONDO, 0.0)

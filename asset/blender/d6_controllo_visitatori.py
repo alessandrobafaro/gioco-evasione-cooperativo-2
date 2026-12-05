@@ -147,7 +147,8 @@ def _armadietti():
     for s in (-1, 1):
         p.append(C.box_da(f'fianco{s}', (s * AW / 2 - (sp if s > 0 else 0), -AP / 2, 0), (s * AW / 2 + (0 if s > 0 else sp), AP / 2, AH), 'grigio_armadio', smussa=0.008))
     p.append(C.box_da('cielo', (-AW / 2, -AP / 2, AH - sp), (AW / 2, AP / 2, AH), 'grigio_armadio', smussa=0.008))
-    p.append(C.box_da('zoccolo', (-AW / 2 + 0.03, -AP / 2 + 0.03, 0), (AW / 2 - 0.03, AP / 2, AZ), 'ferro_scuro', smussa=0.008))
+    # (lo zoccolo si ferma 2 mm prima del fondo: le due facce di dietro non stanno sullo stesso piano)
+    p.append(C.box_da('zoccolo', (-AW / 2 + 0.03, -AP / 2 + 0.03, 0), (AW / 2 - 0.03, AP / 2 - 0.002, AZ), 'ferro_scuro', smussa=0.008))
     hc = (AH - AZ - sp) / NR
     wc = (AW - 2 * sp) / NC
     for r in range(NR + 1):

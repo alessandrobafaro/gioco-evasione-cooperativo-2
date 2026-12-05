@@ -142,20 +142,27 @@ def _tv():
     t.append(C.box_da('gobba', (-0.17, yb - 0.04, -0.11), (0.17, yb - 0.008, 0.1), 'plastica_nera', smussa=0.02, seg=2))
     ys = yb - 0.07                                # faccia dello schermo
     t.append(C.box_da('cornice', (-0.28, ys, -0.17), (0.28, yb - 0.035, 0.17), 'plastica_nera', smussa=0.008, seg=2))
-    t.append(C.box_da('schermo', (-0.262, ys - 0.002, -0.148), (0.262, ys + 0.002, 0.155), 'schermo', smussa=0))
+    # Schermo e paesaggio a strati, ogni strato SP davanti a quello sotto: due facce verso chi guarda a meno di un paio
+    # di millimetri si contendono i pixel (z-fighting) già a 10-20 m, e la TV si vede fino a 24 m (Arredi.DISTANZE).
+    # Cielo, collina e prato sono un mosaico sullo stesso piano (ognuno solo dove si vede); sole, nuvole e casa uno
+    # strato più avanti.
+    SP = 0.003
+    t.append(C.box_da('schermo', (-0.262, ys - SP, -0.148), (0.262, ys + 0.002, 0.155), 'schermo', smussa=0))
     t.append(C.cil('led', 0.004, 0.004, (0.24, ys - 0.001, -0.16), 'led_verde', asse='Y', seg=8))
     # il paesaggio sullo schermo
     x0, x1, z0, z1 = -0.255, 0.255, -0.141, 0.148
-    y = ys - 0.003
-    t.append(_lastra('cielo', [(x0, z0), (x1, z0), (x1, z1), (x0, z1)], y, 'b15_cielo'))
-    t.append(_lastra('sole', _disco(0.15, 0.075, 0.04), y - 0.001, 'b15_sole'))
+    y = ys - 2 * SP
+    colle = [(x0, 0.01), (-0.2, 0.02), (-0.1, -0.03), (0.0, -0.04), (0.09, 0.0), (0.18, 0.01), (x1, -0.02)]   # da ovest a est
+    prato = [(x0, -0.08), (-0.12, -0.1), (0.0, -0.075), (0.12, -0.06), (x1, -0.09)]
+    t.append(_lastra('cielo', colle + [(x1, z1), (x0, z1)], y, 'b15_cielo', sp=SP))
+    t.append(_lastra('collina', prato + colle[::-1], y, 'b15_collina', sp=SP))
+    t.append(_lastra('prato', [(x0, z0), (x1, z0)] + prato[::-1], y, 'b15_prato', sp=SP))
+    y -= SP
+    t.append(_lastra('sole', _disco(0.15, 0.075, 0.04), y, 'b15_sole', sp=SP))
     for k, (cx, cz, r) in enumerate(((-0.13, 0.09, 0.028), (-0.095, 0.1, 0.034), (-0.06, 0.088, 0.024))):
-        t.append(_lastra(f'nuvola{k}', _disco(cx, cz, r, 12), y - 0.001 - 0.0004 * k, 'b15_nuvola'))
-    t.append(_lastra('collina', [(x0, z0), (x1, z0), (x1, -0.02), (0.18, 0.01), (0.09, 0.0), (0.0, -0.04), (-0.1, -0.03), (-0.2, 0.02), (x0, 0.01)],
-                     y - 0.002, 'b15_collina'))
-    t.append(_lastra('prato', [(x0, z0), (x1, z0), (x1, -0.09), (0.12, -0.06), (0.0, -0.075), (-0.12, -0.1), (x0, -0.08)], y - 0.003, 'b15_prato'))
-    t.append(_lastra('casa', [(-0.07, -0.085), (-0.02, -0.085), (-0.02, -0.045), (-0.07, -0.045)], y - 0.004, 'plastica_bianca'))
-    t.append(_lastra('tetto', [(-0.078, -0.045), (-0.012, -0.045), (-0.045, -0.02)], y - 0.004, 'b15_tetto'))
+        t.append(_lastra(f'nuvola{k}', _disco(cx, cz, r, 12), y, 'b15_nuvola', sp=SP))
+    t.append(_lastra('casa', [(-0.07, -0.085), (-0.02, -0.085), (-0.02, -0.045), (-0.07, -0.045)], y, 'plastica_bianca', sp=SP))
+    t.append(_lastra('tetto', [(-0.078, -0.045), (-0.012, -0.045), (-0.045, -0.02)], y, 'b15_tetto', sp=SP))
     bpy.context.view_layer.update()
     m = Matrix.Translation((0, -0.15, 0)) @ Matrix.Rotation(math.radians(8), 4, 'X') @ Matrix.Translation((0, 0.15, 0))
     for o in t:

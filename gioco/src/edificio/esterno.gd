@@ -95,8 +95,10 @@ static func _strada(ctx: C) -> void:
 static func _cortile(ctx: C) -> void:
 	var f := ctx.fusore("pt")
 	var buco := Via1.POZZO_TOMBINO
-	for r: Rect2 in R.sottrai([CORTILE], buco):
+	# disegnato, il cortile si ferma sotto la cornice del tombino (vedi Via1.CORNICE_BOTOLA)
+	for r: Rect2 in R.sottrai([CORTILE], Via1.cornice_botola(buco.get_center())):
 		f.scatola(Vector3(r.position.x, -0.3, r.position.y), Vector3(r.end.x, 0, r.end.y), {"su": T.mat("cemento"), "lati": T.mat("cemento")})
+	for r: Rect2 in R.sottrai([CORTILE], buco):
 		ctx.solido_da("pt", "esterno", Vector3(r.position.x, -0.3, r.position.y), Vector3(r.end.x, 0, r.end.y))
 		ctx.occlusore("pt", Vector3(r.position.x, -0.3, r.position.y), Vector3(r.end.x, 0, r.end.y))
 	# campo da calcetto: fondo verde, righe H6, porte H1 con il filo dei pali sulle linee di fondo (x = 19 e 35)

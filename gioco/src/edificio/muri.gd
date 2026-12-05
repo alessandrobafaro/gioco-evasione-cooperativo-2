@@ -23,6 +23,20 @@ const FINESTRE := {              # davanzale, cima, luce nominale
 	"Grata": [1.0 * C.K, 2.1 * C.K, 1.8],
 }
 const VETRO := [1.0 * C.K, 2.1 * C.K, 1.4]
+## Di quanto lo stipite del telaio di una porta sta dentro il vano, davanti alla mazzetta del muro. Nei modelli la faccia
+## interna dello stipite è sul bordo della luce nominale: scalato a tutta larghezza del vano, cadrebbe proprio sulla
+## mazzetta (le due facce, tutte e due verso il vano, sullo stesso piano si contendono i pixel: la fascia alta e stretta
+## a righe accanto all'anta aperta). Il modello si stringe quindi di 2 × RISVOLTO (l'anta 1 cm più stretta del vano,
+## a vista non cambia nulla); collisione e passaggio restano quelli del vano. 5 mm reggono, guardati di fronte, fino a
+## ~32 m (vedi ARCHITETTURA.md, «Superfici che si contendono i pixel»).
+const RISVOLTO := 0.005
+# nel cancello scorrevole (A4_Cancello) l'anta scorre col filo esterno a 20 cm dal piano del muro (+Z del modello):
+# accanto a un muro da 40 cm (quello del vano o uno vicino, dove l'anta scorre) starebbe sulla faccia del muro, quindi
+# il cancello si sposta sempre fuori di SPOSTA_CANCELLO (più quanto serve, se il muro del vano è più spesso). 1 cm e non
+# 5 mm: la costa di gomma dell'anta sta 6 mm dentro il filo, e la cornice dalla parte opposta, che in un muro da 20 cm
+# sta 6 mm fuori dalla faccia, così ci entra di 4 mm (con 5 mm resterebbero tutte e due a 1 mm da un muro)
+const FILO_ANTA_CANCELLO := 0.2
+const SPOSTA_CANCELLO := 2.0 * RISVOLTO
 # l'inferriata delle celle (A3 senza il blindo)
 const GRADI_INFERRIATA := 100.0     # di quanto si apre, verso il corridoio
 const OLTRE_CORNICE := 0.1305       # nel telaio A3, i pezzi del blindo sono quelli più in là di così sul −Z del modello
@@ -180,7 +194,15 @@ static func _apertura(ctx: C, piano: String, i: int, o: Dictionary) -> void:
 		"d", "bd", "g", "r":
 			var porta := _porta(ctx, piano, i, o, tf)
 			var cima: float = porta.get_meta("cima", ALTO_PORTA)
-			_blocco(ctx, piano, vano, q + cima, q + hm)
+			if porta.modello != "":
+				# l'intradosso disegnato sta RISVOLTO sopra la testa del telaio (come gli stipiti: vedi RISVOLTO), la
+				# collisione resta alla cima del vano
+				if hm - cima - RISVOLTO >= 0.005:
+					ctx.blocco_muro(piano, vano.position.x, vano.position.y, vano.end.x, vano.end.y, q + cima + RISVOLTO, q + hm, q)
+				if hm - cima >= 0.005:
+					ctx.solido_da(piano, "muro", Vector3(vano.position.x, q + cima, vano.position.y), Vector3(vano.end.x, q + hm, vano.end.y))
+			else:
+				_blocco(ctx, piano, vano, q + cima, q + hm)
 
 
 static func _misure(tf: Dictionary, alto: float) -> Vector3:
@@ -356,7 +378,9 @@ static func _porta(ctx: C, piano: String, i: int, o: Dictionary, tf: Dictionary)
 			telaio_n = "A4_Cancello_Telaio"
 			nominale = 1.8
 			cima = ALTO_CANCELLO
-			parti = [["A4_Cancello_Anta", "position:x", -0.005, -0.005 - 1.85]]
+			# aperta, l'anta scorre 5 mm oltre la corsa del modello: dove finisce dentro un muro di traverso (pt:68 e il
+			# cancello sopra, al primo piano) una sbarra resterebbe a 0,7 mm dalla faccia del muro
+			parti = [["A4_Cancello_Anta", "position:x", -0.005, -0.005 - 1.855]]
 			cardine = -u if muro_meno else u
 	elif k == "r":
 		pieno = true
@@ -379,7 +403,9 @@ static func _porta(ctx: C, piano: String, i: int, o: Dictionary, tf: Dictionary)
 			cima = 2.15 * scala_y
 			# la cornice guarda il pianerottolo, la cabina sta dietro
 			zl = -n if (lati[0] == "mc") else n
-			parti = [["A22_AntaSx", "position:x", -0.45, -1.35], ["A22_AntaDx", "position:x", 0.45, 1.35]]
+			# aperte, le ante si infilano nel muro: un centimetro oltre la corsa del modello, perché la testa
+			# dell'anta non resti sulla mazzetta (il telaio è stretto di RISVOLTO)
+			parti = [["A22_AntaSx", "position:x", -0.45, -1.36], ["A22_AntaDx", "position:x", 0.45, 1.36]]
 			p.durata = 1.5
 	if GRADI_PORTE.has(p.id):
 		for pp in parti:
@@ -402,7 +428,10 @@ static func _porta(ctx: C, piano: String, i: int, o: Dictionary, tf: Dictionary)
 		p.modello = ""
 	if mod:
 		mod.name = "Modello"
-		mod.transform = Transform3D(base_modello(zl, specchio, Vector3(w / nominale, scala_y, 1.0)), Vector3.ZERO)
+		var sx := w / nominale if file == "" else (w - 2.0 * RISVOLTO) / nominale       # la grata generata è già giusta
+		mod.transform = Transform3D(base_modello(zl, specchio, Vector3(sx, scala_y, 1.0)), Vector3.ZERO)
+		if telaio_n == "A4_Cancello_Telaio":
+			mod.position = zl * (maxf(0.0, t * 0.5 - FILO_ANTA_CANCELLO) + SPOSTA_CANCELLO)
 		if mod is GeometryInstance3D:
 			(mod as GeometryInstance3D).visibility_range_end = 90.0
 		p.add_child(mod)

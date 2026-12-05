@@ -484,6 +484,9 @@ Regole in `REGOLE.md` («Le cose di tutti i giorni», «Il rimprovero»); l'inte
 - Le cose di tutti i giorni e il rimprovero: `test/scena/prova_scena.tscn` (undici parti, `-- --solo 3,4` per farne
   solo alcune), `bash test/scena/prova_scena_rete.sh` (in rete, con chi entra a partita iniziata), le foto
   `strumenti/foto.sh res://test/scena/foto_scena.tscn` (`foto/scena_*.png`).
+- Le superfici che si contendono i pixel (z-fighting): `test/rifinitura/prova_complanari.tscn` (il mondo intero, o
+  `-- --modelli` ogni modello da solo) e il controllo a immagine `strumenti/foto.sh
+  res://test/rifinitura/foto_complanari.tscn` (vedi la sezione).
 - La documentazione delle classi di Godot 4.7 è in `/opt/godot/doc` (XML), se in questa macchina c'è.
 
 ## Lingua
@@ -677,7 +680,8 @@ res://test/personaggi/foto_fila.gd`.
     fanno ombra, sopra i buchi dei solai la fascia si taglia; all'aperto (cortile, tetti, piede dei muri esterni) la
     forza è metà (`FUORI`). Profilo `(1 − t)²` in larghezza, sfumate di 30 cm dove un muro finisce libero. Le fasce a
     terra stanno 3 mm sopra il pavimento che si vede davanti al muro, cioè sulla finitura della stanza
-    (`Solai.finiture`/`alza_pavimento`: piastrelle, linoleum e cemento stanno da 4 a 28 mm sopra la lastra), spezzate
+    (`Solai.finiture`/`alza_pavimento`: piastrelle, linoleum e cemento stanno tutti `ALZA_FINITURE`, 5 mm, sopra la
+    lastra; vedi «Superfici che si contendono i pixel»), spezzate
     dove cambia: più in alto, viste di taglio, la riga scura salirebbe sul muro;
   - le macchie a rettangolo arrotondato sotto gli arredi appoggiati a terra, `Arredi/Ombre/Ombre_<piano>/Macchie`: più
     scure e strette sotto le basi piene, più chiare e larghe sotto le gambe (`Arredi._classe`, raggi contro i
@@ -758,6 +762,89 @@ res://test/personaggi/foto_fila.gd`.
 - **`Giocatore.applica_stato_rete`** sul proprio personaggio vale solo per 3 s dopo averne preso il controllo (chi entra
   a partita iniziata riparte da dov'è il personaggio sul server); dopo si ignora come prima.
 - **Chiusura della finestra**: `Rete` tiene `auto_accept_quit` spento; chi ospita saluta i client e poi esce.
+
+## Superfici che si contendono i pixel
+
+Due superfici opache di colore diverso quasi sullo stesso piano si alternano sullo schermo a righe e a macchie che
+cambiano a ogni movimento della telecamera (z-fighting). Il caso segnalato (Windows, Radeon integrata, renderer
+Compatibility) era la fascia alta e stretta a righe accanto all'anta aperta di una cella: la faccia della mazzetta del
+muro e quella dello stipite del telaio A3 stavano sullo stesso piano, tutte e due verso il vano.
+
+- **Quanto vicine.** Depth buffer a 24 bit, near 0,05 m, far 300 m: a distanza d il passo è d² / (0,05 · 2²⁴) ≈
+  1,2 µm · d². Due superfici a s l'una dall'altra, guardate di fronte, restano pulite fin dove quattro passi arrivano a
+  s: 14,5 m per 1 mm, 20,5 m per 2 mm, 32 m per 5 mm (di sbieco peggio, sui piani orizzontali visti da altezza d'occhi
+  meglio). Il near non si alza: la telecamera si avvicina ai muri fino alla sfera `SONDA_MINIMA` (9 cm), e il piano
+  vicino deve starci dentro. Il rimedio è geometrico: due facce di colore diverso con la stessa normale non stanno mai
+  a meno di qualche millimetro, oppure una finisce dentro un solido e non si vede.
+- **Le regole nell'edificio.**
+  - Porte con modello (`Muri.RISVOLTO`, 5 mm): il telaio si stringe di 2 × RISVOLTO, così gli stipiti stanno davanti
+    alle mazzette del muro e non sul loro piano, e il muro disegnato sopra il vano parte RISVOLTO sopra la testa del
+    telaio; la collisione resta quella del vano. Il telaio del cancello A4 sta `Muri.SPOSTA_CANCELLO` (1 cm) fuori dal
+    filo del muro (più quanto serve oltre `FILO_ANTA_CANCELLO` nei muri spessi: con 5 mm la cornice dall'altra parte e la
+    costa di gomma dell'anta restavano a 1 mm da un muro), e le ante scorrevoli di A4 e A22 hanno corse che non le
+    posano sul muro accanto.
+  - Finiture dei pavimenti tutte `Solai.ALZA_FINITURE` (5 mm) sopra la lastra, senza sovrapporsi (`Solai.finiture`).
+  - Buchi dei solai foderati da un modello (botole A18 e A28, vasca G8): `ctx.fori_visti` buca solo il solaio
+    disegnato, fino alla faccia esterna del modello (`Via1.cornice_botola`, 1,07 m); collisione e occlusori restano sul
+    foro vero. I pozzi del tombino e della botola est non arrivano alla faccia di sotto del solaio.
+  - La bocca dello scivolo A21 sta `Via1.RISVOLTO_BOCCA` fuori dal muro, e il vano disegnato è `VANO_BOCCA` più largo
+    (dentro manicotto e cornice).
+  - Arredi davanti a un muro: almeno 5 mm (la gabbia D3 dell'officina sta 9 mm fuori, la sagoma D11 2 mm davanti al
+    pannello verde).
+- **Le regole nei modelli** (`asset/blender/*.py`): un decoro (schermo, figura, etichetta, targa) sta almeno 2 mm
+  davanti a quello che ha sotto (il televisore B15 a strati di 3 mm, il desktop dei monitor F10 di 2 mm); un pezzo
+  dentro un altro non ne condivide le facce di sotto o di dietro (il piano dei tavoli C1, F6, F16 finisce 2 mm sopra
+  il fondo del bordo; lo zoccolo di D6, il pannello di D3, la soglia di A22 2 mm dentro); un foro in un pannello è
+  qualche millimetro più largo del telaio che ci va dentro, e il telaio non arriva alla faccia di dietro del pannello
+  (cella frigorifera C5: 2 mm prima); un velo trasparente (l'acqua della
+  canalina A23) non sta a filo di un fondo. Una regola generica non c'è: un intarsio a filo e un pezzo annegato hanno
+  la stessa geometria, e si corregge a mano nel sorgente del modello.
+- **Lo strumento** (`test/rifinitura/complanari.gd`, solo per le prove): raccoglie i triangoli opachi con il loro
+  colore (dal materiale o dai vertici delle superfici unite; niente ombre di contatto né evidenziatura, che non
+  scrivono la profondità; quelli che si vedono dalle due parti contano anche girati), li ordina per piano, trova le
+  coppie che si sovrappongono (zona in comune con Sutherland–Hodgman) entro la soglia e le raccoglie in casi (stesse
+  due sorgenti, stessi colori, stesso piano, entro 40 cm). Due veli trasparenti (che non scrivono la profondità: vetri,
+  acqua, pellicole) non si contendono i pixel, si mescolano: la coppia non conta; un velo contro un opaco sì. Un caso
+  dentro un solido non si vede: da alcuni punti del caso partono cinque raggi della fisica (lunghi 1,5 m), e se ne esce
+  al più uno (quello che corre per il lungo dentro un muro alto 3,5 m non trova niente) e la maggioranza colpisce una
+  faccia da dietro, una faccia a meno di 1 cm (il fondo di un piedino sul pavimento) o una faccia con una gemella
+  girata nello stesso punto (un pezzo che ne tocca un altro), il caso è sepolto.
+- **La prova** `test/rifinitura/prova_complanari.tscn`: costruisce edificio e arredi e guarda il mondo intero in tre
+  passate (tutto fermo con le porte chiuse; porte e cancelli a metà e aperti; ante, sportelli e cassetti degli arredi
+  aperti), con i casi per luogo, piano e sorgente; con `-- --modelli [A3,B2,…]` ogni modello da solo, posato su un
+  pavimento. Un caso si vede se i colori differiscono di almeno 12 su un canale, la zona in comune supera 6 × 6 mm e
+  le facce stanno a meno di 1 mm (`SOGLIA_SEMPRE`), o a meno di 2 mm se la zona supera 10 × 10 cm e non è orizzontale
+  (`SOGLIA_GRANDI`). Fallisce se c'è un caso di un tipo (le due sorgenti con i loro colori) che non sta in
+  `test/rifinitura/complanari_ammessi.json` («tipi» → gruppo, «motivi» gruppo → perché resta, «regole» le ragioni
+  comuni): un tipo nuovo, anche in un modello già nell'elenco, la fa fallire; alla fine elenca i tipi ammessi che non
+  ha più trovato (corretti, da togliere). `--tutti` elenca anche quelli scartati e quelli ammessi, con il perché,
+  `--dove x,y,piano` solo quelli vicini a un punto. Ci mette 6-8 minuti.
+- **Il controllo a immagine** `strumenti/foto.sh res://test/rifinitura/foto_complanari.tscn -- --prefisso dopo_
+  [--qualita media] [--porte chiuse|meta|aperte] [--vista nome]`: la partita vera, ferma (simulazione, interazioni ed
+  evidenziatura spente), in undici viste (fra cui `come_utente`, la stessa inquadratura della foto del giocatore); per
+  ogni vista una foto e dodici fotogrammi con la telecamera che avanza di 0,1 mm. Gli spigoli si spostano di frazioni
+  di pixel, due superfici che si contendono i pixel cambiano colore a caso: i pixel che cambiano almeno quattro volte,
+  con almeno due vicini che fanno lo stesso, sono «sfarfallanti» (conteggio e mappa `_mappa.png` in magenta).
+- **Quello che resta** sta in `complanari_ammessi.json`, tipo per tipo con il perché: 1023 casi di 315 tipi in 73
+  gruppi. Fra porte e muri restano solo la soglia del portone A12 sul terreno e il binario del cancello A4 sul
+  grigliato di un ballatoio (0,18 mm); fra arredi e muri il cartello d'uscita s3 contro il soffitto. Gli altri sono:
+  - decori a 0,25–1,98 mm da quello che hanno sotto (coperte B1, badge F11, cartelli I5, scaffali E10, schermi F2,
+    F10, E2, E5, targhette A7, specchi B11 e F12…): di fronte puliti fino a 7–19 m, e mobili e porte si guardano da
+    più vicino; quasi tutti sono 1 o 2 mm del sorgente diventati 0,84 o 1,69 mm con la scala delle altezze;
+  - pezzi a filo dentro un modello (borchie di A6, specchiature di A7, banco D1, scaffali E3, carrello E1, frigorifero
+    F17, lavatrici G3, gruppo elettrogeno G7…): quasi tutti piccoli, sotto, dietro o dentro; vanno scostati a mano nel
+    sorgente, uno per uno;
+  - veli trasparenti a filo di un opaco (vetri delle altane H4, delle bussole e della portineria A30, pellicola dei
+    pallet C8, tasche dei badge F11, cassetti del frigorifero F17, acqua di B12): va e viene solo la tinta;
+  - modelli fusi nella struttura: fondo e teste dei moduli del muro di cinta A24 (sul muro dell'Ala B), sbarre delle
+    inferriate piantate nei davanzali, piedi delle altane, ferri del cunicolo A20.
+
+  Con `--modelli` restano 457 casi in 56 modelli oltre ai tipi già ammessi nel mondo (quella prova non ha un elenco
+  suo e non passa): soprattutto gli oggetti che si tengono in mano (L*, 183 casi: etichette a 0,4–0,8 mm su
+  oggetti di pochi centimetri), vetri a filo dei telai (H4, A10) e pezzi che il gioco non usa (la cabina A22: il
+  montacarichi ha la sua piattaforma). Il controllo a immagine, sulle undici viste, è passato da 78 601 pixel sfarfallanti a 434 con la
+  qualità alta e da 83 646 a 520 con la media (quelli che restano sono spigoli sottili, a puntini, di grate, telai e
+  cartelli, che con l'antialiasing si spostano di un pixel, e l'aliasing delle ringhiere lontane).
 
 ## Gli oggetti in mano agli NPC
 
