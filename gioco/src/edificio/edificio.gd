@@ -46,6 +46,7 @@ var _montacarichi: Node3D
 var _ventole: Node
 ## La regia della visibilità per piani (src/edificio/visibilita.gd), figlio "Visibilita".
 var visibilita: Visibilita
+var _finiture: Dictionary = {}       # piano → Solai.indice_finiture (per quota_calpestio)
 
 
 func _ready() -> void:
@@ -86,12 +87,14 @@ func _ready() -> void:
 	_materiali_luce = ctx.materiali_luce
 	_montacarichi = get_node_or_null("Piano_s/Scale/Montacarichi")
 	_etichetta_piani()
-	# le ombre degli spigoli delle stanze, con lo strato della struttura del loro piano; e i gradini veri delle scale,
-	# dove vanno le ombre delle persone (il corpo scivola su una rampa liscia)
+	# le ombre degli spigoli delle stanze, con lo strato della struttura del loro piano; e il calpestio che si vede
+	# (gradini veri delle scale, finiture dei pavimenti), dove vanno le ombre delle persone
 	var t_ombre := Time.get_ticks_usec()
 	statistiche["ombre"] = OmbreAmbiente.costruisci(ctx)
+	for piano in C.PIANI:
+		_finiture[piano] = Solai.indice_finiture(ctx.pianta(piano), piano)
 	statistiche["ombre_ms"] = (Time.get_ticks_usec() - t_ombre) / 1000.0
-	Stile.ombre_contatto().imposta_calpestio(Callable(Scale, "quota_gradino"))
+	Stile.ombre_contatto().imposta_calpestio(quota_calpestio)
 	visibilita = Visibilita.new()
 	visibilita.name = "Visibilita"
 	add_child(visibilita)
@@ -112,6 +115,21 @@ func _ready() -> void:
 
 
 ## La porta (o botola, o sportello) con quell'id, o null.
+## La quota del calpestio che si vede sotto il punto (per le ombre di contatto delle persone): sulle scale il gradino
+## disegnato (il corpo scivola su una rampa liscia, sopra o sotto i gradini); a terra su un piano la finitura del
+## pavimento (il corpo poggia sulla lastra, la finitura sta qualche millimetro sopra); altrimenti NAN (sopra un mobile,
+## per aria).
+func quota_calpestio(p: Vector3) -> float:
+	var g := Scale.quota_gradino(p)
+	if not is_nan(g):
+		return g
+	for piano in _finiture:
+		var q := float(C.QUOTA[piano])
+		if absf(p.y - q) < 0.1:
+			return q + Solai.alza_pavimento(_finiture[piano], p.x, p.z)
+	return NAN
+
+
 func porta(id: String) -> Porta:
 	return _porte.get(id, null)
 

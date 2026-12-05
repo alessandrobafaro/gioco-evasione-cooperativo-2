@@ -1,11 +1,12 @@
 extends Node
 ## Prova senza schermo delle ombre di contatto (l'occlusione ambientale ferma: src/stile/ombre.gd,
 ## src/edificio/ombre_ambiente.gd, le macchie di Arredi) nella partita intera:
-##   - le fasce dell'Edificio ci sono per ogni piano, con lo strato della struttura del piano e alla sua quota, e non
-##     attraversano i vani di porte, cancelli e varchi;
-##   - le macchie degli arredi stanno sui piani giusti (strato del contenuto, quota del pavimento), niente sotto
-##     quello che è appeso, i carrelli portano la loro; un arredo spostato, nascosto o tolto non lascia la macchia;
-##   - le persone hanno la loro macchia, sul gradino giusto delle scale, allungata a terra, nessuna a letto;
+##   - le fasce dell'Edificio ci sono per ogni piano, con lo strato della struttura del piano e alla sua quota, quelle
+##     sul pavimento appena sopra la finitura che si vede, e non attraversano i vani di porte, cancelli e varchi;
+##   - le macchie degli arredi stanno sui piani giusti (strato del contenuto, sopra la finitura del pavimento), niente
+##     sotto quello che è appeso, i carrelli portano la loro; un arredo spostato, nascosto o tolto non lascia la macchia;
+##   - le persone hanno la loro macchia, sulla finitura del pavimento, sul gradino giusto delle scale, ai piedi sopra
+##     un mobile, allungata a terra, nessuna a letto;
 ##   - l'opzione «occlusione_ambientale» le spegne e le riaccende tutte;
 ##   - alla fine non restano nodi orfani né risorse del RenderingServer.
 ## Uso: strumenti/prova.sh res://test/stile/prova_ombre.tscn
@@ -16,6 +17,7 @@ const Muri := preload("res://src/edificio/muri.gd")
 const ScaleEd := preload("res://src/edificio/scale.gd")
 const O := preload("res://src/stile/ombre.gd")
 const OmbreAmbiente := preload("res://src/edificio/ombre_ambiente.gd")
+const Solai := preload("res://src/edificio/solai.gd")
 const ArrediScript := preload("res://src/arredi/arredi.gd")
 
 var errori: PackedStringArray = []
@@ -67,16 +69,26 @@ func _ready() -> void:
 		var b := n.multimesh.buffer
 		var q := float(C.QUOTA[piano])
 		var alto := maxf(C.H_MURO, Muri.H_TORRINO) + 0.01
+		var fin := Solai.indice_finiture(Mondo.piante.get("piani", {}).get(piano, {}), piano)
 		var fuori := 0
 		var a_terra := 0
+		var staccate := 0
+		var esempio_q := ""
 		for k in range(0, b.size(), 16):
 			var y := b[k + 7]
 			if y < q - 0.001 or y > q + alto:
 				fuori += 1
-			if absf(y - q - OmbreAmbiente.SOPRA_PAVIMENTO) < 0.002 and absf(b[k + 9]) > 0.9:
+			if absf(b[k + 5]) > 0.9 and y < q + 0.1:
 				a_terra += 1        # fascia orizzontale sul pavimento (la sua normale, la seconda colonna, è in su)
+				# a metà, 15 cm davanti al muro: 3 mm sopra la finitura che si vede lì
+				var p := Vector2(b[k + 3], b[k + 11]) + Vector2(b[k], b[k + 8]) * 0.5 + Vector2(b[k + 2], b[k + 10]).normalized() * 0.15
+				var atteso := q + Solai.alza_pavimento(fin, p.x, p.y) + OmbreAmbiente.SOPRA_PAVIMENTO
+				if absf(y - atteso) > 0.0005:
+					staccate += 1
+					esempio_q = "(a %s: %.4f invece di %.4f)" % [str(p), y, atteso]
 		ok(b.size() == n.multimesh.instance_count * 16 and fuori == 0 and a_terra > 0,
 			"  le fasce di %s stanno fra il pavimento e il soffitto del piano (%d fuori), %d sul pavimento" % [piano, fuori, a_terra])
+		ok(staccate == 0, "  quelle sul pavimento di %s stanno 3 mm sopra la finitura che si vede (%d staccate) %s" % [piano, staccate, esempio_q])
 		# niente fascia sul pavimento attraverso un vano: il bordo della fascia (lo spigolo), 2 cm dentro il muro, non
 		# deve cadere in un vano di porta, cancello o varco
 		var vani: Array = []
@@ -91,8 +103,8 @@ func _ready() -> void:
 		var attraverso := 0
 		var esempio := ""
 		for k in range(0, b.size(), 16):
-			if absf(b[k + 7] - q - OmbreAmbiente.SOPRA_PAVIMENTO) > 0.002 or absf(b[k + 9]) < 0.9:
-				continue
+			if absf(b[k + 5]) < 0.9 or b[k + 7] > q + 0.1:
+				continue            # solo le fasce sul pavimento
 			var origine := Vector2(b[k + 3], b[k + 11])
 			var lungo := Vector2(b[k], b[k + 8])
 			var largo := Vector2(b[k + 2], b[k + 10])
@@ -116,11 +128,15 @@ func _ready() -> void:
 			continue
 		var b := n.multimesh.buffer
 		var q := float(C.QUOTA[piano])
+		var fin := Solai.indice_finiture(Mondo.piante.get("piani", {}).get(piano, {}), piano)
 		var fuori := 0
 		for k in range(0, b.size(), 16):
-			if absf(b[k + 7] - q - O.SOPRA) > 0.06 or b[k + 15] < 0.5:
+			# sopra la finitura sotto il centro, ma non più su della finitura più alta
+			var centro := Vector2(b[k + 3], b[k + 11]) + (Vector2(b[k], b[k + 8]) + Vector2(b[k + 2], b[k + 10])) * 0.5
+			var dy := b[k + 7] - q
+			if dy < Solai.alza_pavimento(fin, centro.x, centro.y) + O.SOPRA - 0.0005 or dy > 0.03 + O.SOPRA or b[k + 15] < 0.5:
 				fuori += 1
-		ok(fuori == 0, "  le macchie di %s sono macchie e stanno sul pavimento del piano (%d fuori)" % [piano, fuori])
+		ok(fuori == 0, "  le macchie di %s sono macchie e stanno sopra la finitura del pavimento (%d fuori)" % [piano, fuori])
 	# niente macchia sotto quello che è appeso o posato su un altro arredo (alza > 0)
 	var appesi := {}
 	for v: Dictionary in arredi._leggi(ArrediScript.FILE):
@@ -218,8 +234,22 @@ func _ready() -> void:
 	finto.global_position = Vector3(20.0, 0.0, 6.0)
 	var m: Array = ombre._macchia_persona(finto)
 	var centro := _centro(m)
-	ok(not m.is_empty() and centro.is_equal_approx(Vector3(20.0, O.SOPRA, 6.0)) and absf((m[0] as Transform3D).basis.x.length() - O.PERSONA_DIAMETRO * 1.6) < 0.001,
-		"in piedi: macchia tonda sotto i piedi, larga %.2f m" % (O.PERSONA_DIAMETRO * 1.6))
+	var sotto: float = edificio.quota_calpestio(finto.global_position)
+	ok(not m.is_empty() and centro.is_equal_approx(Vector3(20.0, sotto + O.SOPRA, 6.0)) and absf((m[0] as Transform3D).basis.x.length() - O.PERSONA_DIAMETRO * 1.6) < 0.001,
+		"in piedi: macchia tonda sotto i piedi, larga %.2f m, %.0f mm sopra il pavimento" % [O.PERSONA_DIAMETRO * 1.6, (sotto + O.SOPRA) * 1000.0])
+	# in una stanza con la finitura (la più piccola del pianterreno, la più alta): sopra la finitura, non sotto
+	var fin_pt := Solai.finiture(Mondo.piante.get("piani", {}).get("pt", {}), "pt")
+	var stanza_fin: Rect2 = fin_pt[-1][0]
+	finto.global_position = Vector3(stanza_fin.get_center().x, 0.0, stanza_fin.get_center().y)
+	var mf: Array = ombre._macchia_persona(finto)
+	ok(not mf.is_empty() and absf(_centro(mf).y - float(fin_pt[-1][1]) - O.SOPRA) < 0.0005,
+		"in una stanza di %s: la macchia %.1f mm sopra la lastra, sopra la finitura (%.1f mm)" % [fin_pt[-1][2], _centro(mf).y * 1000.0,
+		float(fin_pt[-1][1]) * 1000.0])
+	# in piedi su un mobile (45 cm sopra il pavimento): la macchia ai piedi
+	finto.global_position = Vector3(20.0, 0.45, 6.0)
+	ok(is_nan(edificio.quota_calpestio(finto.global_position)) and absf(_centro(ombre._macchia_persona(finto)).y - 0.45 - O.SOPRA) < 0.0005,
+		"in piedi su un mobile: la macchia ai piedi")
+	finto.global_position = Vector3(20.0, 0.0, 6.0)
 	finto.set("animazione", "seduto")
 	var ms: Array = ombre._macchia_persona(finto)
 	ok(not ms.is_empty() and (ms[0] as Transform3D).basis.x.length() < (m[0] as Transform3D).basis.x.length() and (ms[1] as Color).r < (m[1] as Color).r,

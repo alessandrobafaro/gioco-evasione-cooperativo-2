@@ -641,22 +641,30 @@ res://test/personaggi/foto_fila.gd`.
     quota del controsoffitto dove c'è), negli angoli verticali. Le ricava dai rettangoli della pianta: i davanzali sono
     muro, i vani di porte, cancelli e varchi no (niente fascia attraverso un passaggio), le grate e le cancellate non
     fanno ombra, sopra i buchi dei solai la fascia si taglia; all'aperto (cortile, tetti, piede dei muri esterni) la
-    forza è metà (`FUORI`). Profilo `(1 − t)²` in larghezza, sfumate di 30 cm dove un muro finisce libero;
+    forza è metà (`FUORI`). Profilo `(1 − t)²` in larghezza, sfumate di 30 cm dove un muro finisce libero. Le fasce a
+    terra stanno 3 mm sopra il pavimento che si vede davanti al muro, cioè sulla finitura della stanza
+    (`Solai.finiture`/`alza_pavimento`: piastrelle, linoleum e cemento stanno da 4 a 28 mm sopra la lastra), spezzate
+    dove cambia: più in alto, viste di taglio, la riga scura salirebbe sul muro;
   - le macchie a rettangolo arrotondato sotto gli arredi appoggiati a terra, `Arredi/Ombre/Ombre_<piano>/Macchie`: più
     scure e strette sotto le basi piene, più chiare e larghe sotto le gambe (`Arredi._classe`, raggi contro i
-    triangoli del modello); niente sotto quello che è appeso o posato su un altro arredo. I carrelli hanno la macchia
-    come figlio (`Ombra`); un arredo spinto spegne la macchia ferma e ne prende una figlia, uno nascosto la spegne;
+    triangoli del modello, una volta per prototipo); niente sotto quello che è appeso o posato su un altro arredo. Le
+    macchie ferme stanno 4 mm sopra la finitura più alta sotto di loro. I carrelli hanno la macchia come figlio
+    (`Ombra`, 3 cm sopra la base: va su pavimenti diversi); un arredo spinto spegne la macchia ferma e ne prende una
+    figlia, uno nascosto la spegne;
   - la macchia tonda sotto ogni `Personaggio` (si iscrive da sé in `_enter_tree`), disegnata da `ombre.gd` con il
-    RenderingServer (un MultiMesh per strato, rifatto a ogni fotogramma: nessun nodo), sul gradino vero delle scale
-    (`Scale.quota_gradino`: il corpo scivola su una rampa liscia), allungata a terra, più piccola da seduti, nessuna
-    a letto, in braccio, sui pioli.
+    RenderingServer (un MultiMesh per strato, rifatto a ogni fotogramma: nessun nodo), 4 mm sopra il calpestio che si
+    vede (`Edificio.quota_calpestio`: il gradino vero delle scale, dove il corpo scivola su una rampa liscia; la
+    finitura del pavimento, che sta sopra la lastra su cui poggia il corpo; ai piedi se è sopra un mobile), allungata a
+    terra, più piccola da seduti, nessuna a letto, in braccio, sui pioli.
   Lo z-fighting lo evita lo shader: i vertici si tirano verso l'occhio dello 0,12 % della distanza nello spazio della
   vista (a 38 m sono 4,6 cm, più di 20 passi del depth buffer e meno dei 10 cm del muro più sottile); oltre 24 m le
   ombre sfumano, a 38 m spariscono. Il materiale ha `render_priority` minima: si disegna prima di vetri e scritte. Il
   colore è una tinta grigio-blu (`tinta`), non il nero; al buio (`Stile.imposta_buio`) la forza scende a 0,65. Nel
   renderer Compatibility i colori restano in sRGB, in Forward+ lo shader li porta in lineare (`#if CURRENT_RENDERER`)
-  perché il risultato sia lo stesso. Costo misurato (foto_partita, llvmpipe): da +3 a +15 chiamate di disegno per vista
-  (una per MultiMesh visibile) e qualche migliaio di triangoli; le fasce si costruiscono in circa 0,1 s. L'opzione
+  perché il risultato sia lo stesso. Costo misurato (`foto_partita --misura-ao`, llvmpipe, simulazione ferma, stesso
+  fotogramma acceso e spento): da +3 a +10 chiamate di disegno per vista (una per MultiMesh visibile) e da +4 100 a
+  +6 800 triangoli. Alla costruzione: le fasce circa 0,12 s, le macchie degli arredi circa 0,3 s (quasi tutto
+  `generate_triangle_mesh` dei prototipi per i raggi di `Arredi._classe`). L'opzione
   `occlusione_ambientale` le nasconde tutte (`imposta_attive`); un nodo di ombre nuovo nasce con lo stato giusto se lo
   si crea con `Stile.ombre_contatto().nodo(nome, voci)` (voci da `bordo()` e `macchia()`). Prove:
   `test/stile/prova_ombre.tscn` (ci sono, sui piani giusti, nessuna fascia attraverso un vano, gli arredi spostati,

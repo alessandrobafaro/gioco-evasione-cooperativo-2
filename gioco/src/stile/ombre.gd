@@ -20,8 +20,10 @@ const GRUPPO := "ombre_contatto"
 const _SHADER := preload("res://src/stile/ombra_contatto.gdshader")
 ## Quanto restano le ombre al buio (si moltiplica la forza).
 const INTENSITA_BUIO := 0.65
-## Sopra la superficie su cui si appoggia una macchia (le finiture dei pavimenti arrivano a 3 cm sopra la lastra).
-const SOPRA := 0.03
+## Di quanto sta una macchia sopra la superficie che si vede sotto (il calpestio: finitura del pavimento, gradino), e
+## sopra la lastra quando non la si conosce (le finiture arrivano a 3 cm: più in basso sparirebbe sotto).
+const SOPRA := 0.004
+const SOPRA_INCERTO := 0.03
 
 ## Macchia sotto una persona in piedi: diametro rispetto all'altezza, forza al centro.
 const PERSONA_DIAMETRO := 0.36
@@ -36,7 +38,7 @@ var _attive := true
 var _buio := false
 var _persone: Dictionary = {}          # Node3D → GeometryInstance3D del corpo (per lo strato), o null
 var _gruppi_rid: Dictionary = {}       # "scenario|strato" → { mm, ist, posti, dati: PackedFloat32Array }
-var _calpestio: Callable               # (Vector3) → quota dei gradini sotto il punto, o NAN (Edificio)
+var _calpestio: Callable               # (Vector3) → quota del calpestio che si vede sotto il punto, o NAN (Edificio)
 
 
 func _ready() -> void:
@@ -188,8 +190,9 @@ func macchie_persone() -> Dictionary:
 	return out
 
 
-## Chi sa dove sono i gradini (Edificio): (Vector3) → la quota del gradino sotto il punto, o NAN se lì non ci sono
-## scale. Sulle scale il corpo scivola su una rampa liscia, sopra o sotto i gradini disegnati: l'ombra va sul gradino.
+## Chi sa dov'è il calpestio che si vede (Edificio.quota_calpestio): (Vector3) → la quota del gradino o della finitura
+## del pavimento sotto i piedi, o NAN se la persona non è a terra (allora l'ombra va ai piedi). Sulle scale il corpo
+## scivola su una rampa liscia, sopra o sotto i gradini disegnati; a terra poggia sulla lastra, sotto la finitura.
 func imposta_calpestio(c: Callable) -> void:
 	_calpestio = c
 
@@ -253,12 +256,11 @@ func _macchia_persona(p: Node3D) -> Array:
 		ax = dx * (0.32 * alto)
 		az = dz * (1.0 * alto)
 		forza *= 0.8
-	var y := piedi.y
+	var y := piedi.y + SOPRA_INCERTO
 	if _calpestio.is_valid():
 		var g: float = _calpestio.call(piedi)
-		if not is_nan(g):
-			y = g
-	centro.y = y + SOPRA
+		y = (piedi.y if is_nan(g) else g) + SOPRA
+	centro.y = y
 	return macchia(centro, ax, az, forza, minf(ax.length(), az.length()) * 0.25)
 
 

@@ -33,9 +33,10 @@ const PARETE_ALTA := [0.26, 0.15]
 const SOFFITTO := [0.30, 0.15]
 const ANGOLO := [0.22, 0.15]
 const FUORI := 0.5
-## Dove stanno le fasce: sopra la lastra (le finiture dei pavimenti arrivano a 2,8 cm), davanti ai muri (le fughe
-## delle piastrelle sono a 2 mm), sotto il soffitto. Lo z-fighting lo evita lo shader (tira i vertici verso l'occhio).
-const SOPRA_PAVIMENTO := 0.03
+## Dove stanno le fasce: sopra il pavimento che si vede (la finitura della stanza davanti al muro, Solai.alza_pavimento:
+## se stessero più in alto, viste di taglio la riga scura salirebbe sul muro), davanti ai muri (le fughe delle
+## piastrelle sono a 2 mm), sotto il soffitto. Lo z-fighting lo evita lo shader (tira i vertici verso l'occhio).
+const SOPRA_PAVIMENTO := 0.003
 const DAVANTI_PARETE := 0.004
 const SOTTO_SOFFITTO := 0.005
 ## Tratti di spigolo più corti di così non si disegnano.
@@ -114,6 +115,7 @@ static func fasce(ctx: C, piano: String) -> Array:
 		"p1":
 			pav = pav + BALLATOI
 	var sof: Array = Solai.lastre(ctx, SOPRA[piano]) if SOPRA.has(piano) else []
+	var fin := Solai.indice_finiture(ctx.pianta(piano), piano)
 	var griglia_bassi := _griglia(bassi)
 	var griglia_alti := _griglia(alti)
 	var out: Array = []
@@ -134,18 +136,20 @@ static func fasce(ctx: C, piano: String) -> Array:
 		var n := _normale(asse, verso)
 		var pezzi := _profondita(asse, verso, c, s0, s1, pav, float(PAVIMENTO[0]))
 		for pz in pezzi:
-			var a: float = pz[0]
-			var b: float = pz[1]
 			var prof: float = pz[2]
-			if prof < 0.1 or b - a < CORTO * 0.5:
+			if prof < 0.1 or float(pz[1]) - float(pz[0]) < CORTO * 0.5:
 				continue
-			var sf0 := SFUMA_CAPO if absf(a - s0) < 0.002 and int(capo0[0]) == 0 else 0.0
-			var sf1 := SFUMA_CAPO if absf(b - s1) < 0.002 and int(capo1[0]) == 0 else 0.0
-			var p0 := _punto(asse, verso, c, a, 0.0)
-			var y := q + SOPRA_PAVIMENTO
-			out.append(Ombre.bordo(Vector3(p0.x, y, p0.y), u * (b - a), n * prof, float(PAVIMENTO[1]) * k, sf0, sf1))
-			out.append(Ombre.bordo(Vector3(p0.x, y, p0.y) + n * DAVANTI_PARETE, u * (b - a), Vector3.UP * float(PARETE_BASSA[0]),
-				float(PARETE_BASSA[1]) * k, sf0, sf1))
+			# un tratto per finitura del pavimento davanti al muro: la fascia sta sul pavimento che si vede
+			for tr in _calpestio(asse, verso, c, pz[0], pz[1], fin):
+				var a: float = tr[0]
+				var b: float = tr[1]
+				var sf0 := SFUMA_CAPO if absf(a - s0) < 0.002 and int(capo0[0]) == 0 else 0.0
+				var sf1 := SFUMA_CAPO if absf(b - s1) < 0.002 and int(capo1[0]) == 0 else 0.0
+				var p0 := _punto(asse, verso, c, a, 0.0)
+				var y := q + float(tr[2]) + SOPRA_PAVIMENTO
+				out.append(Ombre.bordo(Vector3(p0.x, y, p0.y), u * (b - a), n * prof, float(PAVIMENTO[1]) * k, sf0, sf1))
+				out.append(Ombre.bordo(Vector3(p0.x, y, p0.y) + n * DAVANTI_PARETE, u * (b - a),
+					Vector3.UP * float(PARETE_BASSA[0]), float(PARETE_BASSA[1]) * k, sf0, sf1))
 		# angoli verticali: ai capi dove un altro muro chiude l'angolo, se davanti c'è pavimento
 		for capo in [[s0, -1, capo0], [s1, 1, capo1]]:
 			var se: float = capo[0]
@@ -167,7 +171,9 @@ static func fasce(ctx: C, piano: String) -> Array:
 				h = minf(h, _altezza_soffitto(ctx, piano, _punto(asse, verso, c, se - delta * 0.3, 0.3)))
 			if h < 1.0:
 				continue
-			out.append(Ombre.bordo(Vector3(pc.x, q + SOPRA_PAVIMENTO, pc.y) + n * DAVANTI_PARETE, Vector3.UP * (h - SOPRA_PAVIMENTO),
+			var piede := _punto(asse, verso, c, se - delta * 0.15, 0.15)
+			var base := Solai.alza_pavimento(fin, piede.x, piede.y) + SOPRA_PAVIMENTO
+			out.append(Ombre.bordo(Vector3(pc.x, q + base, pc.y) + n * DAVANTI_PARETE, Vector3.UP * (h - base),
 				u * (-delta * float(ANGOLO[0])), float(ANGOLO[1]) * k, 0.0, 0.0 if con_soffitto else SFUMA_CAPO))
 	# ---- al soffitto: piede del soffitto lungo il muro, cima del muro
 	if not sof.is_empty():
@@ -206,6 +212,36 @@ static func fasce(ctx: C, piano: String) -> Array:
 # L'altezza del soffitto sopra il pavimento davanti al punto di pianta: quella del controsoffitto nelle sue stanze.
 static func _altezza_soffitto(ctx: C, piano: String, p: Vector2) -> float:
 	return Soffitti.H_CONTROSOFFITTO if ctx.stanza(piano, p.x, p.y) in Soffitti.CONTROSOFFITTO else C.H_MURO
+
+
+# I tratti [a, b, alza] del pavimento davanti al tratto [a, b] di una faccia: alza è quanto sta sopra la lastra il
+# pavimento che si vede 15 cm davanti al muro (Solai.alza_pavimento); un tratto nuovo dove cambia la finitura.
+static func _calpestio(asse: int, verso: int, c: float, a: float, b: float, fin: Dictionary) -> Array:
+	var d := c + verso * 0.15
+	var tagli: Array = [a, b]
+	for v: Array in fin["voci"]:
+		var r: Rect2 = v[0]
+		var lo := r.position.x if asse == 0 else r.position.y
+		var hi := r.end.x if asse == 0 else r.end.y
+		if d < lo or d > hi:
+			continue
+		for e: float in ([r.position.y, r.end.y] if asse == 0 else [r.position.x, r.end.x]):
+			if e > a + 0.005 and e < b - 0.005:
+				tagli.append(e)
+	tagli.sort()
+	var out: Array = []
+	for i in tagli.size() - 1:
+		var t0: float = tagli[i]
+		var t1: float = tagli[i + 1]
+		if t1 - t0 < 0.0005:
+			continue
+		var p := _punto(asse, verso, c, (t0 + t1) * 0.5, 0.15)
+		var h := Solai.alza_pavimento(fin, p.x, p.y)
+		if not out.is_empty() and absf(float(out[-1][2]) - h) < 0.0001:
+			out[-1][1] = t1
+		else:
+			out.append([t0, t1, h])
+	return out
 
 
 # ---------------------------------------------------------------- facce
