@@ -75,7 +75,8 @@ def _muro():
     p = []
     a, t = LM / 2, SM / 2
     p.append(C.box_da('muro', (-a, -t, 0), (a, t, HM), 'cemento', smussa=0.015))
-    p.append(C.box_da('zoccolo', (-a, -t - 0.02, 0), (a, t + 0.02, 0.35), 'cemento_scuro', smussa=0.01))
+    # lo zoccolo affonda 3 mm nel tetto: il suo fondo e quello del muro stavano sullo stesso piano
+    p.append(C.box_da('zoccolo', (-a, -t - 0.02, -0.003), (a, t + 0.02, 0.35), 'cemento_scuro', smussa=0.01))
     p.append(C.box_da('copertina', (-a, -t - 0.04, HM), (a, t + 0.04, HM + 0.08), 'cemento_scuro', smussa=0.012))
     # giunto a metà e segni dei casseri
     for y in (-t - 0.002, t + 0.002):
