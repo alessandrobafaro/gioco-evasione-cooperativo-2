@@ -122,8 +122,9 @@ def _rastrelliera():
             p.append(C.box_da(f'forchetta{k}{s}', (x + s * 0.03 - 0.009, YF - 0.035, zr + 0.005), (x + s * 0.03 + 0.009, YF + 0.03, zr + 0.055), 'gomma_nera', smussa=0.004, seg=1))
         _fucile(k, x, 0.135, p)
     # cerniera della barra a sinistra e occhiello del lucchetto a destra
-    p.append(C.box_da('staffa_cerniera', (-a - 0.012, -0.06, ZBARRA - 0.05), (-a + 0.03, 0.01, ZBARRA + 0.05), 'ferro_scuro', smussa=0.006))
-    p.append(C.box_da('staffa_occhiello', (a - 0.03, -0.06, ZBARRA - 0.05), (a + 0.012, 0.01, ZBARRA + 0.05), 'ferro_scuro', smussa=0.006))
+    # le staffe finiscono 3 mm prima della faccia di dentro dei fianchi: a filo, le due facce si contendevano i pixel
+    p.append(C.box_da('staffa_cerniera', (-a - 0.012, -0.06, ZBARRA - 0.05), (-a + 0.027, 0.01, ZBARRA + 0.05), 'ferro_scuro', smussa=0.006))
+    p.append(C.box_da('staffa_occhiello', (a - 0.027, -0.06, ZBARRA - 0.05), (a + 0.012, 0.01, ZBARRA + 0.05), 'ferro_scuro', smussa=0.006))
     p.append(C.box_da('occhiello', (a - 0.0, -0.035, ZBARRA - 0.055), (a + 0.04, -0.015, ZBARRA - 0.035), 'ferro_scuro', smussa=0.004))
     rack = C.unisci('F4_Rastrelliera', p, (0, 0, 0))
 

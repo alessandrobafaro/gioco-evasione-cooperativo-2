@@ -105,9 +105,10 @@ def _anta(nome, x0, x1, perno, battuta, principale):
     p.append(C.box_da('supporto', (xq - 0.035, ya - 0.075, zb - 0.06), (xq + 0.035, ya, zb + 0.06), 'plastica_nera', smussa=0.015, seg=3))
     p.append(C.cil('barra', 0.024, abs(xs - xq), ((xs + xq) / 2, ya - 0.06, zb), 'rosso_sicurezza', asse='X', smussa=0.006, seg=12))
     if principale:
-        # targhetta adesiva "spingere" sopra la barra
-        p.append(C.box_da('adesivo', ((xs + xq) / 2 - 0.12, ya - 0.002, zb + 0.13), ((xs + xq) / 2 + 0.12, ya, zb + 0.20), 'a8_verde', smussa=0))
-        p.append(C.testo('spingere', 'SPINGERE', 0.035, 0.002, ((xs + xq) / 2, ya - 0.003, zb + 0.165), (math.pi / 2, 0, 0), 'bianco_smalto', grassetto=0.0006))
+        # targhetta adesiva "spingere" sopra la barra: sporge 2,4 mm dall'anta e la scritta altri 2,4 mm (con 2 mm
+        # il verde e il grigio si contendevano i pixel guardando la porta da lontano)
+        p.append(C.box_da('adesivo', ((xs + xq) / 2 - 0.12, ya - 0.0024, zb + 0.13), ((xs + xq) / 2 + 0.12, ya + 0.001, zb + 0.20), 'a8_verde', smussa=0))
+        p.append(C.testo('spingere', 'SPINGERE', 0.035, 0.003, ((xs + xq) / 2, ya - 0.0033, zb + 0.165), (math.pi / 2, 0, 0), 'bianco_smalto', grassetto=0.0006))
     else:
         # asta verticale dei catenacci dell'anta secondaria
         xr = x0 + 0.05 if battuta < 0 else x1 - 0.05

@@ -807,14 +807,25 @@ muro e quella dello stipite del telaio A3 stavano sullo stesso piano, tutte e du
     (dentro manicotto e cornice).
   - Arredi davanti a un muro: almeno 5 mm (la gabbia D3 dell'officina sta 9 mm fuori, la sagoma D11 2 mm davanti al
     pannello verde).
-- **Le regole nei modelli** (`asset/blender/*.py`): un decoro (schermo, figura, etichetta, targa) sta almeno 2 mm
-  davanti a quello che ha sotto (il televisore B15 a strati di 3 mm, il desktop dei monitor F10 di 2 mm); un pezzo
+  - Altri pezzi contro la struttura: la soglia del portone A12 sporge 5 mm dalla faccia del muro; la dorsale del
+    ballatoio sta a x = 4,32 e comincia a y = 13,055 (a 4,33 e 13,05 il suo fianco e il primo collare cadevano sulle
+    facce del motore del cancello A4); i cartelli d'uscita sopra le porte d'emergenza (scala S3, corridoio degli uffici)
+    stanno accanto alla lampada I3 e non dentro (il dietro delle due piastre era sullo stesso piano).
+- **Le regole nei modelli** (`asset/blender/*.py`): un decoro (schermo, figura, etichetta, targa) sta almeno 2,4 mm
+  davanti a quello che ha sotto, cioè 2 mm dopo la scala `C.K` (0,845): il televisore B15 a strati di 3 mm, i cartelli
+  I5, gli schermi F2, F10, E2 ed E5, gli specchi B11 e F12, la coperta B1; sui vetri inclinati di E2 ed E5 le fasce si
+  posano con `sul_vetro`, 2,4 mm fuori dal vetro lungo la sua normale. Più vicini restano solo i decori degli oggetti
+  che si tengono in mano e le etichette di pochi centimetri, che si guardano da vicino. Un pezzo
   dentro un altro non ne condivide le facce di sotto o di dietro (il piano dei tavoli C1, F6, F16 finisce 2 mm sopra
   il fondo del bordo; lo zoccolo di D6, il pannello di D3, la soglia di A22 2 mm dentro); un foro in un pannello è
   qualche millimetro più largo del telaio che ci va dentro, e il telaio non arriva alla faccia di dietro del pannello
   (cella frigorifera C5: 2 mm prima); un velo trasparente (l'acqua della
-  canalina A23) non sta a filo di un fondo. Una regola generica non c'è: un intarsio a filo e un pezzo annegato hanno
-  la stessa geometria, e si corregge a mano nel sorgente del modello.
+  canalina A23 e del secchio B12) non sta a filo di un fondo, e un vetro entra nel telaio invece di posarsi sulle sue
+  facce (le vetrate delle altane H4 entrano 1 cm in davanzale, architrave e montanti; i fermavetri e il passavoce di
+  A10 3 mm; lo spioncino di H4 2,4 mm nella porta). Un pezzo annegato in un altro (la cassa di un cassetto nel
+  frontale, una staffa nel fianco, un piede nel pavimento) ci entra di 2-3 mm invece di toccarlo sullo stesso piano,
+  anche quando il controllo dei sepolti lo riconosce: quel controllo dipende dai casi vicini. Una regola generica non
+  c'è: un intarsio a filo e un pezzo annegato hanno la stessa geometria, e si corregge a mano nel sorgente del modello.
 - **Lo strumento** (`test/rifinitura/complanari.gd`, solo per le prove): raccoglie i triangoli opachi con il loro
   colore (dal materiale o dai vertici delle superfici unite; niente ombre di contatto né evidenziatura, che non
   scrivono la profondità; quelli che si vedono dalle due parti contano anche girati), li ordina per piano, trova le
@@ -824,7 +835,9 @@ muro e quella dello stipite del telaio A3 stavano sullo stesso piano, tutte e du
   dentro un solido non si vede: da alcuni punti del caso partono cinque raggi della fisica (lunghi 1,5 m), e se ne esce
   al più uno (quello che corre per il lungo dentro un muro alto 3,5 m non trova niente) e la maggioranza colpisce una
   faccia da dietro, una faccia a meno di 1 cm (il fondo di un piedino sul pavimento) o una faccia con una gemella
-  girata nello stesso punto (un pezzo che ne tocca un altro), il caso è sepolto.
+  girata nello stesso punto (un pezzo che ne tocca un altro), il caso è sepolto. Il controllo carica solo le celle
+  della fisica (0,5 m) attorno ai punti dei casi: correggere un caso cambia le celle caricate, e un caso vicino che prima
+  risultava sepolto può non esserlo più (e viceversa).
 - **La prova** `test/rifinitura/prova_complanari.tscn`: costruisce edificio e arredi e guarda il mondo intero in tre
   passate (tutto fermo con le porte chiuse; porte e cancelli a metà e aperti; ante, sportelli e cassetti degli arredi
   aperti), con i casi per luogo, piano e sorgente; con `-- --modelli [A3,B2,…]` ogni modello da solo, posato su un
@@ -834,33 +847,42 @@ muro e quella dello stipite del telaio A3 stavano sullo stesso piano, tutte e du
   `test/rifinitura/complanari_ammessi.json` («tipi» → gruppo, «motivi» gruppo → perché resta, «regole» le ragioni
   comuni): un tipo nuovo, anche in un modello già nell'elenco, la fa fallire; alla fine elenca i tipi ammessi che non
   ha più trovato (corretti, da togliere). `--tutti` elenca anche quelli scartati e quelli ammessi, con il perché,
-  `--dove x,y,piano` solo quelli vicini a un punto. Ci mette 6-8 minuti.
+  `--dove x,y,piano` solo quelli vicini a un punto. Ci mette 10-15 minuti. `--vicino x,y,z[,r]` non è una prova: in
+  pochi secondi guarda solo i triangoli entro r m (0,5 se manca) da un punto del mondo, e dice per ogni caso la
+  normale e perché si vede o no (anche quelli ammessi); serve mentre si corregge un caso.
 - **Il controllo a immagine** `strumenti/foto.sh res://test/rifinitura/foto_complanari.tscn -- --prefisso dopo_
   [--qualita media] [--porte chiuse|meta|aperte] [--vista nome]`: la partita vera, ferma (simulazione, interazioni ed
-  evidenziatura spente), in undici viste (fra cui `come_utente`, la stessa inquadratura della foto del giocatore); per
+  evidenziatura spente), in undici viste (fra cui `come_utente`, la stessa inquadratura della foto del giocatore) più
+  tre ravvicinate da guardare con `--porte chiuse` (il regolamento della sala comune e il cartello dei lavoranti del
+  sotterraneo col teleobiettivo da otto metri, i vetri dello sportello della portineria A30 dal corridoio); per
   ogni vista una foto e dodici fotogrammi con la telecamera che avanza di 0,1 mm. Gli spigoli si spostano di frazioni
   di pixel, due superfici che si contendono i pixel cambiano colore a caso: i pixel che cambiano almeno quattro volte,
   con almeno due vicini che fanno lo stesso, sono «sfarfallanti» (conteggio e mappa `_mappa.png` in magenta).
-- **Quello che resta** sta in `complanari_ammessi.json`, tipo per tipo con il perché: 1023 casi di 315 tipi in 73
-  gruppi. Fra porte e muri restano solo la soglia del portone A12 sul terreno e il binario del cancello A4 sul
-  grigliato di un ballatoio (0,18 mm); fra arredi e muri il cartello d'uscita s3 contro il soffitto. Gli altri sono:
-  - decori a 0,25–1,98 mm da quello che hanno sotto (coperte B1, badge F11, cartelli I5, scaffali E10, schermi F2,
-    F10, E2, E5, targhette A7, specchi B11 e F12…): di fronte puliti fino a 7–19 m, e mobili e porte si guardano da
-    più vicino; quasi tutti sono 1 o 2 mm del sorgente diventati 0,84 o 1,69 mm con la scala delle altezze;
-  - pezzi a filo dentro un modello (borchie di A6, specchiature di A7, banco D1, scaffali E3, carrello E1, frigorifero
-    F17, lavatrici G3, gruppo elettrogeno G7…): quasi tutti piccoli, sotto, dietro o dentro; vanno scostati a mano nel
-    sorgente, uno per uno;
-  - veli trasparenti a filo di un opaco (vetri delle altane H4, delle bussole e della portineria A30, pellicola dei
-    pallet C8, tasche dei badge F11, cassetti del frigorifero F17, acqua di B12): va e viene solo la tinta;
-  - modelli fusi nella struttura: fondo e teste dei moduli del muro di cinta A24 (sul muro dell'Ala B), sbarre delle
-    inferriate piantate nei davanzali, piedi delle altane, ferri del cunicolo A20.
+- **Quello che resta** sta in `complanari_ammessi.json`, tipo per tipo con il perché: 619 casi di 220 tipi (l'elenco
+  ne ha 240: 20 la prova li trova sepolti, ma non sono stati corretti e restano, vedi la regola «Sepolti per caso»), in
+  63 gruppi. Fra porte e muri e fra un oggetto e l'altro non resta niente. Gli altri sono:
+  - decori a 0,25–1,98 mm da quello che hanno sotto (177 casi): oggetti piccoli e etichette di pochi centimetri
+    (badge F11, latte e pacchi di E9 ed E11, oggetti della scrivania F9…), che si guardano da vicino; di fronte puliti
+    fino a 7–19 m;
+  - pezzi a filo dentro un modello (255 casi): piccoli (pochi cm²) o sotto, dietro e dentro qualcosa che non si guarda
+    (fondi, piedi, schienali, cassetti chiusi); sopra i 100 cm² solo il gruppo elettrogeno G7 e l'armadio E6, con il
+    motivo scritto;
+  - veli trasparenti a filo di un opaco (86 casi: pellicola dei pallet C8, tasche dei badge F11, vetri blindati nei
+    telai delle altane H4 e della bussola…): va e viene solo la tinta;
+  - modelli fusi nella struttura (101 casi): fondo e teste dei moduli del muro di cinta A24 (sul muro dell'Ala B),
+    pezzi a filo dell'intonaco sopra l'atrio e la portineria, ferri, cartelli e scale a filo della parete nei pozzi
+    della via 1 (A20) e nel locale del gruppo elettrogeno, sbarre delle inferriate piantate nei davanzali, piedi delle
+    altane.
 
-  Con `--modelli` restano 457 casi in 56 modelli oltre ai tipi già ammessi nel mondo (quella prova non ha un elenco
-  suo e non passa): soprattutto gli oggetti che si tengono in mano (L*, 183 casi: etichette a 0,4–0,8 mm su
-  oggetti di pochi centimetri), vetri a filo dei telai (H4, A10) e pezzi che il gioco non usa (la cabina A22: il
-  montacarichi ha la sua piattaforma). Il controllo a immagine, sulle undici viste, è passato da 78 601 pixel sfarfallanti a 434 con la
-  qualità alta e da 83 646 a 520 con la media (quelli che restano sono spigoli sottili, a puntini, di grate, telai e
-  cartelli, che con l'antialiasing si spostano di un pixel, e l'aliasing delle ringhiere lontane).
+  Con `--modelli`, misurato prima del secondo giro di correzioni, restavano 457 casi in 56 modelli oltre ai tipi già
+  ammessi nel mondo (quella prova non ha un elenco suo e non passa): soprattutto gli oggetti che si tengono in mano
+  (L*, 183 casi: etichette a 0,4–0,8 mm su oggetti di pochi centimetri, lasciate così), i vetri a filo dei telai di
+  H4 e A10 (poi incassati) e pezzi che il gioco non usa (la cabina A22: il montacarichi ha la sua piattaforma). Il controllo a immagine, sulle undici viste, è passato da 78 601 pixel
+  sfarfallanti a circa 430 con la qualità alta e da 83 646 a circa 520 con la media (quelli che restano sono spigoli
+  sottili, a puntini, di grate, telai e cartelli, che con l'antialiasing si spostano di un pixel, e l'aliasing delle
+  ringhiere lontane; la vista `lontano` in qualità media ogni tanto ne conta mille in più, da una ripetizione
+  all'altra). Le tre viste ravvicinate a porte chiuse: il regolamento 6 con la qualità alta e 15 con la media (erano 7
+  e 35), i vetri della portineria 0 e 35 (come prima), il cartello dei lavoranti 0 e 3.
 
 ## Gli oggetti in mano agli NPC
 

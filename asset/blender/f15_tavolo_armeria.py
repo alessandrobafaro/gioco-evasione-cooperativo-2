@@ -122,7 +122,8 @@ def _tavolo(p):
     x0, x1, y0, y1 = -a + m, a - m, -b + m, b - m - 0.01
     for nome, q0, q1 in (('riga_d', (x0, y0), (x1, y0 + t)), ('riga_f', (x0, y1 - t), (x1, y1)),
                          ('riga_s', (x0, y0 + t), (x0 + t, y1 - t)), ('riga_x', (x1 - t, y0 + t), (x1, y1 - t))):
-        p.append(faccia(nome, [(q0[0], q0[1]), (q1[0], q0[1]), (q1[0], q1[1]), (q0[0], q1[1])], ZT + 0.0008, 'f15_righe'))
+        # le righe stanno 2,4 mm sopra il tappetino (con 0,8 mm i due verdi si contendevano i pixel)
+        p.append(faccia(nome, [(q0[0], q0[1]), (q1[0], q0[1]), (q1[0], q1[1]), (q0[0], q1[1])], ZT + 0.0024, 'f15_righe'))
     # telaio: gambe di tubo quadro, traversi sotto il piano e ripiano in basso
     for sx in (-1, 1):
         for sy in (-1, 1):
@@ -307,7 +308,8 @@ def costruisci(contorno=True):
     # cordino della penna, legato all'occhiello avvitato sul bordo di dietro del piano
     occ = (0.98, 0.34, ZT)
     p.append(C._oggetto('occhiello', C._toro(0.012, 0.0035, 12, 6), 'ferro_medio', (occ[0], occ[1], ZT + 0.012), (math.pi / 2, 0, 0), 0, 1))
-    p.append(C.cil('occhiello_vite', 0.006, 0.006, (occ[0], occ[1], ZT + 0.0), 'ferro_medio', seg=8))
+    # la testa della vite sporge 4,8 mm, 2,4 sopra le righe del tappetino (con 3 mm era a 0,6 mm dalla riga)
+    p.append(C.cil('occhiello_vite', 0.006, 0.0096, (occ[0], occ[1], ZT + 0.0), 'ferro_medio', seg=8))
     p.append(_tubo('cordino', [(occ[0], occ[1], ZT + 0.004), (0.95, 0.15, ZT + 0.003), (0.9, 0.0, ZT + 0.02), capo], 0.0025, 'plastica_rossa', passi=3))
     tavolo = C.unisci('F15_Tavolo', p, (0, 0, 0))
     figli = [cassetto, coperchio, pila, stracci]

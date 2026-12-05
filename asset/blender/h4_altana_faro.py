@@ -80,7 +80,8 @@ def _altana():
         p.append(C.box_da(f'davanzale_{nome}', (q0[0], q0[1], zf + ZD), (q1[0], q1[1], zf + ZD + 0.06), 'cemento', smussa=0.012))
     for sx in (-1, 1):
         for sy in (-1, 1):
-            p.append(C.box_da(f'angolo{sx}{sy}', (sx * a - 0.1, sy * a - 0.1, zf + ZD), (sx * a + 0.1, sy * a + 0.1, zf + ZV), 'intonaco', smussa=0.015))
+            # gli angoli cominciano 3 mm sotto i davanzali: dove sporgono dal muro i due fondi stavano sullo stesso piano
+            p.append(C.box_da(f'angolo{sx}{sy}', (sx * a - 0.1, sy * a - 0.1, zf + ZD - 0.003), (sx * a + 0.1, sy * a + 0.1, zf + ZV), 'intonaco', smussa=0.015))
     for x in (-a / 3, a / 3):
         p.append(C.box_da(f'montante_d{x}', (x - 0.04, -a, zf + ZD), (x + 0.04, -a + 0.08, zf + ZV), 'ferro_scuro', smussa=0.01))
     for s in (-1, 1):
@@ -88,12 +89,14 @@ def _altana():
             p.append(C.box_da(f'montante_f{s}{y}', (s * a - 0.04, y - 0.04, zf + ZD), (s * a + 0.04, y + 0.04, zf + ZV), 'ferro_scuro', smussa=0.01))
     p.append(C.box_da('montante_dietro', (0.45, a - 0.08, zf + ZD), (0.53, a, zf + ZV), 'ferro_scuro', smussa=0.01))
     p.append(C.box_da('architrave', (-a, -a, zf + ZV), (a, a, ZT), 'intonaco', smussa=0.015))
-    # vetrate blindate
+    # vetrate blindate: entrano 1 cm nel davanzale, nell'architrave, negli angoli e nel montante; con gli orli sulle
+    # facce dei pezzi opachi, il bordo del vetro (che si vede da tutte e due le parti) si contendeva i pixel con loro
     g = 0.03
-    p.append(C.box_da('vetro_davanti', (-a + 0.1, -a + 0.03, zf + ZD + 0.06), (a - 0.1, -a + 0.03 + g, zf + ZV), 'vetro_blindato', smussa=0))
+    e = 0.01
+    p.append(C.box_da('vetro_davanti', (-a + 0.1 - e, -a + 0.03, zf + ZD + 0.06 - e), (a - 0.1 + e, -a + 0.03 + g, zf + ZV + e), 'vetro_blindato', smussa=0))
     for s in (-1, 1):
-        p.append(C.box_da(f'vetro_fianco{s}', (s * (a - 0.045) - g / 2, -a + 0.1, zf + ZD + 0.06), (s * (a - 0.045) + g / 2, a - 0.1, zf + ZV), 'vetro_blindato', smussa=0))
-    p.append(C.box_da('vetro_dietro', (0.53, a - 0.06, zf + ZD + 0.06), (a - 0.1, a - 0.03, zf + ZV), 'vetro_blindato', smussa=0))
+        p.append(C.box_da(f'vetro_fianco{s}', (s * (a - 0.045) - g / 2, -a + 0.1 - e, zf + ZD + 0.06 - e), (s * (a - 0.045) + g / 2, a - 0.1 + e, zf + ZV + e), 'vetro_blindato', smussa=0))
+    p.append(C.box_da('vetro_dietro', (0.53 - e, a - 0.06, zf + ZD + 0.06 - e), (a - 0.1 + e, a - 0.03, zf + ZV + e), 'vetro_blindato', smussa=0))
     # dentro: pareti scure, banco con il telefono e lo sgabello
     p.append(C.box_da('pavimento', (-a + t, -a + t, zf - 0.02), (a - t, a - t, zf + 0.005), 'h4_dentro', smussa=0))
     p.append(C.box_da('soffitto', (-a + t, -a + t, zf + ZV - 0.01), (a - t, a - t, zf + ZV), 'h4_dentro', smussa=0))
@@ -125,7 +128,8 @@ def _altana():
     C.figlio(faro, altana)
     # la porta: si apre verso dentro, sulle cerniere a sinistra (x = -0,48, filo interno)
     q = [C.box_da('porta', (-0.48, a - 0.02, zf + 0.02), (0.43, a + 0.03, zf + 2.15), 'verde_blindo', smussa=0.012)]
-    q.append(C.box_da('spioncino', (-0.2, a + 0.03, zf + 1.5), (0.15, a + 0.04, zf + 1.8), 'vetro_blindato', smussa=0.005))
+    # il vetro dello spioncino entra 2,4 mm nella porta: col retro sulla faccia della porta, verde e vetro sfarfallavano
+    q.append(C.box_da('spioncino', (-0.2, a + 0.03 - 0.0024, zf + 1.5), (0.15, a + 0.04, zf + 1.8), 'vetro_blindato', smussa=0.005))
     q.append(C.box_da('maniglia', (0.25, a + 0.03, zf + 1.0), (0.37, a + 0.08, zf + 1.05), 'ferro_medio', smussa=0.01))
     q.append(C.box_da('maniglia_dentro', (0.25, a - 0.07, zf + 1.0), (0.37, a - 0.02, zf + 1.05), 'ferro_medio', smussa=0.01))
     for z in (zf + 0.42, zf + 1.73):

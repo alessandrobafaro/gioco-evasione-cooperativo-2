@@ -89,8 +89,8 @@ def _pc():
     p.append(C.box('vetro', (0.51, 0.006, 0.31), (0, ys, zs + 0.005), 'schermo_acceso', smussa=0))
     # Il desktop a strati: ogni lastrina ha la faccia L davanti allo strato sotto e il retro appoggiato a quello, ed è un
     # millimetro più dentro dei suoi bordi (due facce verso chi guarda a meno di un paio di millimetri, o due fianchi
-    # sullo stesso piano, si contendono i pixel: z-fighting).
-    L = 0.002
+    # sullo stesso piano, si contendono i pixel: z-fighting). L = 2,4 mm: 2 mm dopo la scala, puliti fino a 20 m.
+    L = 0.0024
     yv = ys - 0.003                  # faccia del vetro
 
     def strato(nome, w, h, x, z, k, mat):

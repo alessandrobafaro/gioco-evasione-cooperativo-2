@@ -135,7 +135,8 @@ def costruisci(contorno=True):
     p.append(C.box_da('pannello', (-a + 0.03, yp, Z0 + 0.03), (a - 0.03, -0.02, Z0 + H - 0.11), 'c4_pannello', smussa=0.004, seg=1))
     for nome, x, manico, lama in COLTELLI:
         for k, poli in enumerate((manico, lama)):
-            p.append(_piatto(f'sagoma_{nome}{k}', _allarga(poli, 0.009), x, ZP, yp, yp - 0.002, 'c4_sagoma'))
+            # le sagome sporgono 2,4 mm dal pannello (2 mm dopo la scala): con 2 mm sfarfallavano da lontano
+            p.append(_piatto(f'sagoma_{nome}{k}', _allarga(poli, 0.009), x, ZP, yp, yp - 0.0024, 'c4_sagoma'))
         p.append(C.box_da(f'gancio_{nome}', (x - 0.03, yp - 0.026, ZP - 0.03), (x + 0.03, yp - 0.002, ZP - 0.012), 'ferro_medio', smussa=0.004, seg=1))
     # numeri dei posti
     for i, (nome, x, manico, lama) in enumerate(COLTELLI):

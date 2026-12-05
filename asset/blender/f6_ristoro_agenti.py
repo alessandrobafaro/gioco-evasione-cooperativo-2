@@ -247,8 +247,10 @@ def _cucinotto():
     for k, (mat, h) in enumerate((('rosso_etichetta', 0.16), ('plastica_bianca', 0.13))):
         p.append(C.cil(f'barattolo{k}', 0.055, h, (-0.75 + k * 0.15, 0.1, 1.505 + h / 2), mat, seg=12))
         p.append(C.cil(f'barattolo_coperchio{k}', 0.058, 0.02, (-0.75 + k * 0.15, 0.1, 1.505 + h + 0.01), 'ferro_medio', seg=12))
+    # (i bicchieri stanno 2 mm sopra il ripiano: a contatto, attraverso il vetro il bianco del ripiano si contendeva i
+    # pixel con il fondo)
     for k in range(3):
-        p.append(C.cil(f'bicchiere{k}', 0.035, 0.1, (-0.12 + k * 0.1, 0.12, 1.555), 'vetro', seg=10))
+        p.append(C.cil(f'bicchiere{k}', 0.035, 0.1, (-0.12 + k * 0.1, 0.12, 1.557), 'vetro', seg=10))
     p.append(C.box_da('pasta', (0.45, 0.05, 1.84), (0.65, 0.12, 2.1), 'cartella_azzurra', smussa=0.006, seg=1))
 
     # microonde sotto i pensili: guscio con il vano passante e la sede dello sportello, comandi a destra
@@ -264,7 +266,8 @@ def _cucinotto():
                          ('mo_cielo', (mx0, my0, mz1 - k), (mx1, my1, mz1)), ('mo_fianco_s', (mx0, my0, mz0), (mx0 + k, my1, mz1)),
                          ('mo_fianco_d', (mx1 - k, my0, mz0), (mx1, my1, mz1))):
         p.append(C.box_da(nome, q0, q1, 'f6_interno', smussa=0, seg=1))
-    p.append(C.cil('mo_anello', 0.06, 0.01, ((mx0 + mx1) / 2, 0.1, mz0 + k + 0.005), 'plastica_grigia', seg=10))
+    # l'anello è 2 mm più basso del fondo del piatto di vetro (a contatto, attraverso il vetro si contendevano i pixel)
+    p.append(C.cil('mo_anello', 0.06, 0.008, ((mx0 + mx1) / 2, 0.1, mz0 + k + 0.004), 'plastica_grigia', seg=10))
     p.append(C.cil('mo_piatto', 0.12, 0.008, ((mx0 + mx1) / 2, 0.1, mz0 + k + 0.014), 'f6_trasparente', seg=16))
     p.append(C.box_da('microonde_pannello', (xm + 0.12, -0.088, ZT + 0.16), (xm + 0.21, -0.08, ZT + 0.22), 'schermo_verde', smussa=0.003))
     for k in range(2):
@@ -292,10 +295,12 @@ def _cucinotto():
         p.append(C.box_da(f'frigo_vetro{i}', (XFC - XI + k, -0.13, z - 0.006), (XFC + XI - k, yi1, z), 'f6_trasparente', smussa=0, seg=1))
         p.append(C.box_da(f'frigo_profilo{i}', (XFC - XI + k, -0.136, z - 0.016), (XFC + XI - k, -0.118, z + 0.004), 'plastica_grigia', smussa=0.004, seg=1))
     # dentro: il cartone del latte, una vaschetta col coperchio, due mele; nel freezer ghiaccio e surgelati
-    p.append(C.box_da('latte', (XFC - 0.18, 0.0, 0.5), (XFC - 0.11, 0.07, 0.7), 'plastica_bianca', smussa=0.008, seg=1))
+    # latte e vaschetta 2 mm sopra i ripiani di vetro (a contatto, attraverso il vetro il loro fondo si contendeva i pixel
+    # con quello del ripiano)
+    p.append(C.box_da('latte', (XFC - 0.18, 0.0, 0.502), (XFC - 0.11, 0.07, 0.7), 'plastica_bianca', smussa=0.008, seg=1))
     p.append(C.box_da('latte_fascia', (XFC - 0.1805, -0.0005, 0.56), (XFC - 0.1095, 0.0705, 0.63), 'plastica_blu', smussa=0.006, seg=1))
-    p.append(C.box('vaschetta', (0.18, 0.13, 0.06), (XFC + 0.06, 0.06, 0.91), 'plastica_bianca', smussa=0.012, seg=1))
-    p.append(C.box('vaschetta_coperchio', (0.186, 0.136, 0.014), (XFC + 0.06, 0.06, 0.945), 'plastica_rossa', smussa=0.005, seg=1))
+    p.append(C.box('vaschetta', (0.18, 0.13, 0.06), (XFC + 0.06, 0.06, 0.912), 'plastica_bianca', smussa=0.012, seg=1))
+    p.append(C.box('vaschetta_coperchio', (0.186, 0.136, 0.014), (XFC + 0.06, 0.06, 0.947), 'plastica_rossa', smussa=0.005, seg=1))
     for i, (x, y, mat) in enumerate(((XFC + 0.08, 0.0, 'plastica_rossa'), (XFC + 0.16, 0.09, 'plastica_verde'))):
         p.append(C.sfera(f'mela{i}', 0.04, (x, y, ZFR[0] + k + 0.038), mat, seg=8))
     p.append(C.box_da('ghiaccio', (XFC - 0.2, -0.1, ZFZ[0] + k), (XFC - 0.02, 0.2, ZFZ[0] + 0.05), 'f6_brina', smussa=0.015, seg=1))
@@ -308,13 +313,16 @@ def _cucinotto():
     xb, yb0, yb1 = XI - 0.03, YFF + 0.024, -0.145
     for i, zb in enumerate((0.3, 0.78)):
         q.append(C.box_da(f'balcone{i}', (XFC - xb, yb0, zb), (XFC + xb, yb1, zb + 0.008), 'plastica_bianca', smussa=0, seg=1))
-        q.append(C.box_da(f'balcone_bordo{i}', (XFC - xb, yb1 - 0.008, zb), (XFC + xb, yb1, zb + 0.05), 'f6_trasparente', smussa=0.003, seg=1))
+        # il bordo trasparente sta 2 mm dentro il davanti del ripiano e dei fianchi e comincia 2 mm sopra il fondo (sugli
+        # stessi piani, attraverso il bordo il bianco si contendeva i pixel con il suo velo)
+        q.append(C.box_da(f'balcone_bordo{i}', (XFC - xb, yb1 - 0.010, zb + 0.002), (XFC + xb, yb1 - 0.002, zb + 0.05), 'f6_trasparente', smussa=0.003, seg=1))
         for s in (-1, 1):
             q.append(C.box_da(f'balcone_fianco{i}{s}', (XFC + s * xb - 0.004, yb0, zb), (XFC + s * xb + 0.004, yb1, zb + 0.05), 'plastica_bianca', smussa=0, seg=1))
     yc = (yb0 + yb1) / 2
     q.append(C.tornio('bottiglia', [(0.0, 0.308), (0.032, 0.308), (0.034, 0.318), (0.034, 0.5), (0.027, 0.54), (0.013, 0.565)], (XFC - 0.14, yc, 0), 'acqua', seg=10))
     q.append(C.cil('bottiglia_tappo', 0.015, 0.02, (XFC - 0.14, yc, 0.575), 'plastica_blu', seg=8))
-    q.append(C.box_da('succo', (XFC - 0.07, yc - 0.03, 0.308), (XFC + 0.0, yc + 0.03, 0.52), 'arancio', smussa=0.01, seg=1))
+    # il succo sta 3 mm prima del bordo trasparente (a 0,6 mm, attraverso il velo il suo dietro sfarfallava)
+    q.append(C.box_da('succo', (XFC - 0.07, yc - 0.0324, 0.308), (XFC + 0.0, yc + 0.0276, 0.52), 'arancio', smussa=0.01, seg=1))
     q.append(C.cil('vasetto', 0.034, 0.08, (XFC + 0.1, yc, 0.828), 'rosso_etichetta', seg=10))
     q.append(C.cil('vasetto_tappo', 0.036, 0.02, (XFC + 0.1, yc, 0.878), 'ottone', seg=10))
     q.append(C.box_da('foglietto', (xf + 0.22, y0 - 0.004, 1.0), (xf + 0.44, y0, 1.28), 'carta', smussa=0.002, seg=1))
@@ -364,22 +372,25 @@ def _bacheca():
     # foglio dei turni: intestazione e griglia 7 giorni × 3 turni, a colori
     xg, zg, wg, hg = -0.38, 0.0, 0.92, 0.7
     p.append(C.box_da('foglio_turni', (xg - wg / 2, ys - 0.002, zg - hg / 2), (xg + wg / 2, ys, zg + hg / 2), 'carta', smussa=0.002, seg=1))
-    p.append(scritta('titolo', 'TURNI', 0.07, (xg, ys - 0.004, zg + hg / 2 - 0.07), DAVANTI, 'inchiostro'))
+    # caselle, scritte e righe stanno 2,4 mm davanti al loro foglio: con 2 mm sfarfallavano guardando la bacheca da
+    # lontano
+    yd = ys - 0.002 - 0.0024
+    p.append(scritta('titolo', 'TURNI', 0.07, (xg, yd, zg + hg / 2 - 0.07), DAVANTI, 'inchiostro'))
     colori = ['plastica_gialla', 'plastica_arancio', 'plastica_blu']
     cw, ch = 0.11, 0.14
     for g in range(7):
         x = xg - 3 * cw + g * cw
-        p.append(scritta(f'giorno{g}', 'LMMGVSD'[g], 0.04, (x, ys - 0.004, zg + 0.17), DAVANTI, 'inchiostro'))
+        p.append(scritta(f'giorno{g}', 'LMMGVSD'[g], 0.04, (x, yd, zg + 0.17), DAVANTI, 'inchiostro'))
         for t in range(3):
             if (g, t) in ((5, 1), (6, 0)):
                 continue
             z = zg + 0.06 - t * ch
-            p.append(C.box_da(f'casella{g}{t}', (x - cw / 2 + 0.008, ys - 0.004, z - ch / 2 + 0.008), (x + cw / 2 - 0.008, ys - 0.002, z + ch / 2 - 0.008), colori[(t + g) % 3], smussa=0, seg=1))
+            p.append(C.box_da(f'casella{g}{t}', (x - cw / 2 + 0.008, yd, z - ch / 2 + 0.008), (x + cw / 2 - 0.008, ys - 0.0015, z + ch / 2 - 0.008), colori[(t + g) % 3], smussa=0, seg=1))
     # foglio dell'ordine di servizio, con le righe
     xo = 0.45
     p.append(C.box('foglio_ordine', (0.34, 0.002, 0.48), (xo, ys - 0.001, 0.08), 'carta', smussa=0, rot=(0, math.radians(-3), 0)))
     for k in range(8):
-        p.append(C.box(f'riga{k}', (0.24 if k else 0.16, 0.002, 0.012), (xo, ys - 0.003, 0.26 - k * 0.05), 'inchiostro', smussa=0, rot=(0, math.radians(-3), 0)))
+        p.append(C.box(f'riga{k}', (0.24 if k else 0.16, 0.003, 0.012), (xo, ys - 0.0029, 0.26 - k * 0.05), 'inchiostro', smussa=0, rot=(0, math.radians(-3), 0)))
     # foglietti adesivi e puntine
     for k, (x, z, mat, r) in enumerate(((0.78, 0.25, 'plastica_gialla', 6), (0.8, -0.05, 'cartella_azzurra', -8), (0.3, -0.3, 'plastica_gialla', 4),
                                        (0.66, -0.3, 'plastica_verde', -3))):

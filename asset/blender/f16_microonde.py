@@ -88,9 +88,9 @@ def cavo(nome, punti, r, mat, ris=3):
     return ob
 
 
-def macchia(nome, x, y, z, r, mat, asse='Y', sx=1.0, sz=0.7, giro=0.0):
+def macchia(nome, x, y, z, r, mat, asse='Y', sx=1.0, sz=0.7, giro=0.0, alto=0.003):
     """Schizzo piatto e storto (sugo secco): un dischetto schiacciato, girato nel suo piano."""
-    ob = C.cil(nome, r, 0.003, (x, y, z), mat, asse=asse, seg=8)
+    ob = C.cil(nome, r, alto, (x, y, z), mat, asse=asse, seg=8)
     ob.scale = (sx, sz, 1.0)
     if asse == 'Y':
         ob.rotation_euler = (math.pi / 2, giro, 0)
@@ -127,7 +127,9 @@ def _microonde(nome, nome_sp, vecchio=False):
         p.append(C.box_da(f'griglia_vapore{kk}', (XC - k - 0.002, -0.1 + kk * 0.025, z1 - 0.1), (XC - k, -0.09 + kk * 0.025, z1 - 0.02), 'plastica_grigia', smussa=0, seg=1))
     # piatto girevole di vetro sul suo anello
     zp = z0 + k
-    p.append(C.cil('anello_rulli', 0.075, 0.01, (xm, ym, zp + 0.005), 'plastica_grigia', seg=12))
+    # l'anello è 2 mm più basso del fondo del piatto: a contatto, la sua cima si vedeva attraverso il vetro sullo stesso
+    # piano e i due colori si contendevano i pixel
+    p.append(C.cil('anello_rulli', 0.075, 0.008, (xm, ym, zp + 0.004), 'plastica_grigia', seg=12))
     p.append(C.cil('piatto', 0.135, 0.008, (xm, ym, zp + 0.014), 'f16_piatto', seg=20))
     zs = zp + 0.018                                  # sopra il piatto
     if not vecchio:
@@ -142,7 +144,9 @@ def _microonde(nome, nome_sp, vecchio=False):
     else:
         # sugo schizzato sul piatto, sul cielo del vano e sui fianchi
         for i, (u, v, r) in enumerate(((-0.05, 0.03, 0.03), (0.05, -0.04, 0.022))):
-            p.append(macchia(f'sugo_piatto{i}', xm + u, ym + v, zs + 0.001, r, 'f16_sugo_secco', asse='Z', sx=1.3, sz=0.8, giro=i))
+            # le macchie sul piatto affondano a metà del vetro (4 mm sotto la faccia di sopra e sopra quella di sotto):
+            # a 0,5 mm, attraverso il vetro il loro fondo sfarfallava con la faccia di sopra del piatto
+            p.append(macchia(f'sugo_piatto{i}', xm + u, ym + v, zs - 0.00075, r, 'f16_sugo_secco', asse='Z', sx=1.3, sz=0.8, giro=i, alto=0.0065))
         for i, (u, v, r) in enumerate(((-0.08, -0.06, 0.025), (0.02, 0.03, 0.03), (0.07, -0.1, 0.018))):
             p.append(macchia(f'sugo_cielo{i}', xm + u, v, z1 - k - 0.002, r, 'f16_sugo_secco', asse='Z', sx=1.4, sz=0.8, giro=i * 0.7))
         p.append(macchia('sugo_fianco', x0 + k + 0.002, 0.0, z0 + 0.12, 0.025, 'f16_sugo_secco', asse='X', sx=1.0, sz=0.6))
@@ -241,7 +245,8 @@ def _tavolino():
     p.append(C.tornio('piatti', prof, (0.02, 0.0, zr), 'plastica_bianca', seg=14))
     xt = 0.19
     p.append(C.box_da('tovaglioli', (xt - 0.075, -0.075, zr), (xt + 0.075, 0.075, zr + 0.07), 'carta', smussa=0.012, seg=1))
-    p.append(C.box_da('tovaglioli_fascia', (xt - 0.077, -0.025, zr - 0.001), (xt + 0.077, 0.025, zr + 0.072), 'plastica_blu', smussa=0.01, seg=1))
+    # la fascia entra 3 mm nel ripiano (con 1 mm il suo fondo e quello del pacco si contendevano i pixel)
+    p.append(C.box_da('tovaglioli_fascia', (xt - 0.077, -0.025, zr - 0.003), (xt + 0.077, 0.025, zr + 0.072), 'plastica_blu', smussa=0.01, seg=1))
     # presa multipla sul piano, a destra, con la spina del microonde e il caricabatterie di un telefono
     xp, y0, y1 = 0.258, -0.06, 0.19
     zp = ZT

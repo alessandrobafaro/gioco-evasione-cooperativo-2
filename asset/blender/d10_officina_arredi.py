@@ -291,7 +291,8 @@ def _scrivania():
     cono = C.cil('paralume', 0.05, 0.15, tuple(Vector(g3) + d * 0.075), 'plastica_nera', seg=14, r2=0.1)
     cono.rotation_euler = Vector((0, 0, 1)).rotation_difference(d).to_euler()
     p.append(cono)
-    luce = C.cil('lampadina', 0.088, 0.006, tuple(Vector(g3) + d * 0.148), 'luce_gialla', seg=14)
+    # il disco della luce sporge 2,4 mm dalla bocca del paralume (con 1 mm il giallo e il nero si contendevano i pixel)
+    luce = C.cil('lampadina', 0.088, 0.006, tuple(Vector(g3) + d * 0.1494), 'luce_gialla', seg=14)
     luce.rotation_euler = cono.rotation_euler
     p.append(luce)
     # barattolo delle matite e due cartelle
@@ -323,25 +324,29 @@ def _calendario():
     p = []
     w, h = 0.30, 0.46
     p.append(C.box_da('cartoncino', (-w / 2, -0.005, -h / 2), (w / 2, 0, h / 2), 'carta', smussa=0.002, seg=1))
-    # figura: cielo, sole, montagne con la neve, prato
-    yf = -0.0065
-    p.append(C.box_da('cielo', (-w / 2 + 0.02, yf, 0.02), (w / 2 - 0.02, -0.005, h / 2 - 0.035), 'azzurro', smussa=0))
-    p.append(C.cil('sole', 0.025, 0.002, (0.08, yf - 0.001, 0.15), 'plastica_gialla', asse='Y', seg=12))
-    p.append(_piatto('monte1', [(-w / 2 + 0.02, 0.02), (-0.03, 0.17), (0.06, 0.06), (0.12, 0.13), (w / 2 - 0.02, 0.07), (w / 2 - 0.02, 0.02)], yf - 0.0015, 'verde_istituto'))
-    p.append(_piatto('neve', [(-0.07, 0.13), (-0.03, 0.17), (0.005, 0.135), (-0.03, 0.145)], yf - 0.003, 'bianco_smalto'))
-    p.append(C.box_da('prato', (-w / 2 + 0.02, yf - 0.002, 0.02), (w / 2 - 0.02, -0.005, 0.045), 'stoffa_verde', smussa=0))
+    # figura: cielo, sole, montagne con la neve, prato. Ogni strato sta S davanti a quello sotto (2 mm dopo la scala):
+    # con 1-2 mm i colori si contendevano i pixel guardando il calendario da lontano
+    S = 0.0024
+    yf = -0.005 - S
+    # il cielo finisce sotto e ai lati 2 mm dentro il prato e dietro 1 mm più a fondo nel cartoncino: con i fianchi, il
+    # sotto e il dietro sugli stessi piani del prato, i due colori si contendevano i pixel
+    p.append(C.box_da('cielo', (-w / 2 + 0.022, yf, 0.022), (w / 2 - 0.022, -0.003, h / 2 - 0.035), 'azzurro', smussa=0))
+    p.append(C.cil('sole', 0.025, S + 0.0005, (0.08, yf - S / 2 + 0.00025, 0.15), 'plastica_gialla', asse='Y', seg=12))
+    p.append(_piatto('monte1', [(-w / 2 + 0.02, 0.02), (-0.03, 0.17), (0.06, 0.06), (0.12, 0.13), (w / 2 - 0.02, 0.07), (w / 2 - 0.02, 0.02)], yf - S, 'verde_istituto'))
+    p.append(_piatto('neve', [(-0.07, 0.13), (-0.03, 0.17), (0.005, 0.135), (-0.03, 0.145)], yf - 2 * S, 'bianco_smalto'))
+    p.append(C.box_da('prato', (-w / 2 + 0.02, yf - 2 * S, 0.02), (w / 2 - 0.02, -0.004, 0.045), 'stoffa_verde', smussa=0))
     # pagina del mese: testata rossa e la griglia dei giorni, un giorno segnato
-    p.append(C.box_da('testata', (-w / 2 + 0.02, yf, -0.03), (w / 2 - 0.02, -0.005, -0.005), 'rosso_etichetta', smussa=0))
+    p.append(C.box_da('testata', (-w / 2 + 0.02, yf, -0.03), (w / 2 - 0.02, -0.004, -0.005), 'rosso_etichetta', smussa=0))
     zg0, zg1 = -h / 2 + 0.02, -0.04
     for k in range(6):
         z = zg0 + (zg1 - zg0) * k / 5
-        p.append(C.box_da(f'riga{k}', (-w / 2 + 0.02, yf, z - 0.0015), (w / 2 - 0.02, -0.005, z + 0.0015), 'inchiostro', smussa=0))
+        p.append(C.box_da(f'riga{k}', (-w / 2 + 0.02, yf, z - 0.0015), (w / 2 - 0.02, -0.004, z + 0.0015), 'inchiostro', smussa=0))
     for k in range(8):
         x = -w / 2 + 0.02 + (w - 0.04) * k / 7
-        p.append(C.box_da(f'colonna{k}', (x - 0.0015, yf, zg0), (x + 0.0015, -0.005, zg1), 'inchiostro', smussa=0))
+        p.append(C.box_da(f'colonna{k}', (x - 0.0015, yf, zg0), (x + 0.0015, -0.004, zg1), 'inchiostro', smussa=0))
     cw, ch = (w - 0.04) / 7, (zg1 - zg0) / 5
     x, z = -w / 2 + 0.02 + 4 * cw, zg0 + 2 * ch
-    p.append(C.box_da('giorno', (x + 0.006, yf - 0.001, z + 0.006), (x + cw - 0.006, -0.005, z + ch - 0.006), 'rosso_sicurezza', smussa=0))
+    p.append(C.box_da('giorno', (x + 0.006, yf, z + 0.006), (x + cw - 0.006, -0.004, z + ch - 0.006), 'rosso_sicurezza', smussa=0))
     # spirale, occhiello e chiodo
     p.append(C.cil('spirale', 0.006, w - 0.02, (0, -0.007, h / 2 - 0.012), 'ferro_medio', asse='X', seg=8))
     p.append(C.cil('chiodo', 0.006, 0.03, (0, -0.012, h / 2 + 0.012), 'ferro_scuro', asse='Y', seg=8))
@@ -370,10 +375,12 @@ def _rastrelliera():
         p.append(C.box_da(f'tappo{s}', (x - 0.05, YC0 - 0.005, RH), (x + 0.05, YC1 + 0.005, RH + 0.015), 'plastica_nera', smussa=0.005, seg=1))
         # base a terra con la piastra e i tasselli
         p.append(C.box_da(f'base{s}', (x - 0.05, YB, 0), (x + 0.05, RP / 2, zb), 'arancio', smussa=0.008, seg=1))
-        p.append(C.box_da(f'puntale{s}', (x - 0.055, YB - 0.012, 0.0), (x + 0.055, YB + 0.02, zb + 0.02), 'plastica_nera', smussa=0.006, seg=1))
+        # puntale e piastra affondano 3 mm nel pavimento: con i fondi sullo stesso piano di quello della base, i colori
+        # si contendevano i pixel
+        p.append(C.box_da(f'puntale{s}', (x - 0.055, YB - 0.012, -0.003), (x + 0.055, YB + 0.02, zb + 0.02), 'plastica_nera', smussa=0.006, seg=1))
         for y in (YB + 0.06, RP / 2 - 0.05):
             p.append(C.cil(f'tassello{s}{y}', 0.012, 0.01, (x + 0.065, y, 0.005), 'ferro_scuro', seg=6))
-        p.append(C.box_da(f'piastra{s}', (x - 0.08, YB + 0.03, 0), (x + 0.08, RP / 2, 0.008), 'ferro_scuro', smussa=0.003, seg=1))
+        p.append(C.box_da(f'piastra{s}', (x - 0.08, YB + 0.03, -0.003), (x + 0.08, RP / 2, 0.008), 'ferro_scuro', smussa=0.003, seg=1))
         # bracci a sbalzo con il fermo in punta
         for k, z in enumerate(LIVELLI):
             p.append(C.box_da(f'braccio{s}{k}', (x - 0.03, YB, z - SB / 2), (x + 0.03, YC0, z + SB / 2), 'arancio', smussa=0.006, seg=1))
@@ -516,7 +523,9 @@ def _carrello():
         xi0, xi1 = KX0 + T + 0.006, KXD - 0.016
         yi1 = KY1 - T - 0.015
         h = z1 - z0 - 0.015
-        q.append(C.box_da('fondo', (xi0, KY0, z0 + 0.004), (xi1, yi1, z0 + 0.012), 'ferro_scuro', smussa=0.002, seg=1))
+        # il fondo entra 3 mm nel frontale e comincia 2 mm sopra le sponde: con il davanti e il sotto sugli stessi piani
+        # delle sponde, il ferro e il rosso si contendevano i pixel
+        q.append(C.box_da('fondo', (xi0, KY0 - 0.003, z0 + 0.006), (xi1, yi1, z0 + 0.012), 'ferro_scuro', smussa=0.002, seg=1))
         for nome, q0, q1 in (('sponda_sx', (xi0, KY0, z0 + 0.004), (xi0 + 0.008, yi1, z0 + h)), ('sponda_dx', (xi1 - 0.008, KY0, z0 + 0.004), (xi1, yi1, z0 + h)),
                              ('sponda_retro', (xi0, yi1 - 0.008, z0 + 0.004), (xi1, yi1, z0 + h))):
             q.append(C.box_da(nome, q0, q1, 'rosso_sicurezza', smussa=0.002, seg=1))

@@ -75,7 +75,8 @@ def _muro():
     p = []
     a, t = LM / 2, SM / 2
     p.append(C.box_da('muro', (-a, -t, 0), (a, t, HM), 'cemento', smussa=0.015))
-    p.append(C.box_da('zoccolo', (-a, -t - 0.02, 0), (a, t + 0.02, 0.35), 'cemento_scuro', smussa=0.01))
+    # lo zoccolo affonda 3 mm nel tetto: il suo fondo e quello del muro stavano sullo stesso piano
+    p.append(C.box_da('zoccolo', (-a, -t - 0.02, -0.003), (a, t + 0.02, 0.35), 'cemento_scuro', smussa=0.01))
     p.append(C.box_da('copertina', (-a, -t - 0.04, HM), (a, t + 0.04, HM + 0.08), 'cemento_scuro', smussa=0.012))
     # giunto a metà e segni dei casseri
     for y in (-t - 0.002, t + 0.002):
@@ -132,8 +133,9 @@ def _parapetto():
     p.append(C.box_da('guaina', (-a, -t - 0.012, 0), (a, -t, 0.18), 'asfalto', smussa=0.004))
     for y in (-t - 0.002, t + 0.002):
         p.append(C.box_da(f'giunto{y}', (-0.012, y - 0.004, 0.0), (0.012, y + 0.004, HP - 0.07), 'cemento_scuro', smussa=0))
-    # doccione: bocchetta a filo tetto e beccuccio verso il cortile
-    d = C.box_da('bocchetta', (0.9, -t - 0.02, 0.0), (1.15, t + 0.02, 0.12), 'ferro_scuro', smussa=0.006)
+    # doccione: bocchetta a filo tetto e beccuccio verso il cortile; la bocchetta affonda 3 mm nel tetto, così il
+    # suo fondo non sta sullo stesso piano del fondo della guaina e del parapetto
+    d = C.box_da('bocchetta', (0.9, -t - 0.02, -0.003), (1.15, t + 0.02, 0.12), 'ferro_scuro', smussa=0.006)
     p.append(d)
     p.append(C.box_da('beccuccio', (0.93, t, 0.02), (1.12, t + 0.32, 0.1), 'rame', smussa=0.01))
     return C.unisci('A24_Parapetto', p)

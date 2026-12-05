@@ -234,13 +234,16 @@ RL, RW = 0.46, 0.30          # registro aperto
 def _registro():
     p = []
     sp = 0.022                # spessore di ciascun blocco di pagine
-    # copertina rigida in tela, con gli angoli e il dorso neri, come i libri mastri
+    # copertina rigida in tela, con gli angoli e il dorso neri, come i libri mastri (gli angoli sporgono 2,4 mm sopra la
+    # tela, non meno: più sottili sfarfallano)
     p.append(C.box('copertina', (RL, RW, 0.006), (0, 0, 0.003), 'e10_registro', smussa=0.002, seg=1))
-    p.append(C.box('dorso', (0.04, RW + 0.002, 0.008), (0, 0, 0.004), 'plastica_nera', smussa=0.002, seg=1))
+    # il dorso comincia 2 mm sopra il fondo della copertina, dentro: con i due fondi sullo stesso piano si contendevano
+    # i pixel; gli angoli sporgono 2,5 mm dai bordi e 2,4 mm sotto il fondo (con 1 e 0,4 mm erano troppo vicini)
+    p.append(C.box('dorso', (0.04, RW + 0.002, 0.006), (0, 0, 0.005), 'plastica_nera', smussa=0.002, seg=1))
     for sx in (-1, 1):
         for sy in (-1, 1):
-            cx, cy = sx * (RL / 2 + 0.001), sy * (RW / 2 + 0.001)
-            p.append(_prisma(f'angolo{sx}{sy}', [(cx, cy), (cx - sx * 0.055, cy), (cx, cy - sy * 0.055)], -0.0004, 0.0066, 'plastica_nera'))
+            cx, cy = sx * (RL / 2 + 0.0025), sy * (RW / 2 + 0.0025)
+            p.append(_prisma(f'angolo{sx}{sy}', [(cx, cy), (cx - sx * 0.055, cy), (cx, cy - sy * 0.055)], -0.0024, 0.0084, 'plastica_nera'))
     # due blocchi di pagine, alti verso il dorso e un po' più bassi verso l'esterno
     inc = math.radians(3.5)
     for s in (-1, 1):
@@ -249,20 +252,23 @@ def _registro():
         zc = 0.006 + sp / 2
         rot = (0, s * inc, 0)
         p.append(C.box(f'pagine{s}', (lw, RW - 0.02, sp), (xc, 0, zc), 'carta', smussa=0.004, seg=1, rot=rot))
-        zt = zc + sp / 2 + 0.0006      # piano della pagina (a metà del blocco)
+        # centro dei segni sulla pagina: le righe blu finiscono 2 mm sopra la pagina, le colonne rosse 3,2 mm, la scritta
+        # 4,4 mm, e cominciano 0,4, 1,6 e 2,8 mm sotto (dove si incrociano, a 0,2 mm o sullo stesso piano i colori si
+        # contendevano i pixel: 1,2 mm del sorgente sono 1 mm dopo la scala, quanto basta su una faccia orizzontale)
+        zt = zc + sp / 2 + 0.0008
 
         def su(dx, dy, dim, mat, nome):
             # pezzo appoggiato sulla pagina inclinata: dx dal centro del blocco
             p.append(C.box(nome, dim, (xc + dx * math.cos(inc), dy, zt - s * dx * math.sin(inc) * 1.0), mat, smussa=0, rot=rot))
         for r in range(7):
-            su(0, RW / 2 - 0.045 - r * 0.033, (lw - 0.03, 0.0035, 0.001), 'e10_riga_blu', f'riga{s}{r}')
+            su(0, RW / 2 - 0.045 - r * 0.033, (lw - 0.03, 0.0035, 0.0024), 'e10_riga_blu', f'riga{s}{r}')
         for dx in (-lw / 2 + 0.045, lw / 2 - 0.05):
-            su(dx, -0.005, (0.0035, RW - 0.06, 0.001), 'e10_riga_rossa', f'colonna{s}{dx}')
+            su(dx, -0.005, (0.0035, RW - 0.06, 0.0048), 'e10_riga_rossa', f'colonna{s}{dx}')
         # le registrazioni scritte a mano
         for r in range(5 if s < 0 else 3):
             l = (0.11, 0.08, 0.12, 0.07, 0.1)[r]
-            su(-lw / 2 + 0.055 + l / 2, RW / 2 - 0.06 - r * 0.033, (l, 0.006, 0.0012), 'inchiostro', f'scritto{s}{r}')
-            su(lw / 2 - 0.03, RW / 2 - 0.06 - r * 0.033, (0.03, 0.006, 0.0012), 'inchiostro', f'cifra{s}{r}')
+            su(-lw / 2 + 0.055 + l / 2, RW / 2 - 0.06 - r * 0.033, (l, 0.006, 0.0072), 'inchiostro', f'scritto{s}{r}')
+            su(lw / 2 - 0.03, RW / 2 - 0.06 - r * 0.033, (0.03, 0.006, 0.0072), 'inchiostro', f'cifra{s}{r}')
     # il segnalibro che pende dal fondo
     p.append(C.box('segnalibro', (0.012, 0.06, 0.0015), (0.004, -RW / 2 - 0.02, 0.003), 'plastica_gialla', smussa=0, rot=(0, 0, 0.15)))
     # la penna di traverso sulla pagina destra

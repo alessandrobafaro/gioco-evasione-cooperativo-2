@@ -94,7 +94,9 @@ def _bocca():
     # staffe al muro
     for z in (0.2, 1.45):
         for s in (-1, 1):
-            p.append(C.box_da(f'staffa{z}{s}', (s * (HE + 0.0) - 0.02, 0.0, z - 0.03), (s * (HE + 0.0) + 0.02, YC, z + 0.03), 'ferro_scuro', smussa=0.004))
+            # le staffe cominciano 3 mm dietro la faccia del muro: a filo, il loro davanti era sul piano della bocca
+            # della gola (dietro la cornice)
+            p.append(C.box_da(f'staffa{z}{s}', (s * (HE + 0.0) - 0.02, 0.003, z - 0.03), (s * (HE + 0.0) + 0.02, YC, z + 0.03), 'ferro_scuro', smussa=0.004))
     bocca = C.unisci('A21_Bocca', p)
 
     q = []

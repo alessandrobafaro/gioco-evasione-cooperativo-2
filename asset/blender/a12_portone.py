@@ -51,8 +51,9 @@ def _telaio():
     p.append(C.box_da('lampada_staffa', (-0.03, S + 0.13, FH + 0.40), (0.03, S + 0.22, FH + 0.46), FERRO, smussa=0.008))
     p.append(C.box_da('lampada', (-0.12, S + 0.18, FH + 0.40), (0.12, S + 0.32, FH + 0.47), FERRO, smussa=0.02))
     p.append(C.box_da('lampada_vetro', (-0.10, S + 0.20, FH + 0.385), (0.10, S + 0.30, FH + 0.40), 'luce_gialla', smussa=0.005))
-    # soglia di pietra
-    p.append(C.box_da('soglia', (-b - 0.10, -S, -0.02), (b + 0.10, S + 0.30, 0.02), 'cemento_scuro', smussa=0.012))
+    # soglia di pietra; sporge 5 mm dalla faccia del muro verso l'atrio, perché a filo (-S) la sua testata stava sullo
+    # stesso piano dell'intonaco e dello zoccolo e i colori si contendevano i pixel
+    p.append(C.box_da('soglia', (-b - 0.10, -S - 0.005, -0.02), (b + 0.10, S + 0.30, 0.02), 'cemento_scuro', smussa=0.012))
     # citofono con la telecamera, sul piedritto destro (guardando dalla strada è quello a sinistra, -X)
     xc = -(pa + pb) / 2
     yc = S + 0.07

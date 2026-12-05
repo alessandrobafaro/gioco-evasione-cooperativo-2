@@ -160,7 +160,9 @@ def costruisci(contorno=True):
             p.append(C.box_da(f'nastro{i}', (x - w / 2 - 0.002, y - 0.03, z + 0.2), (x + w / 2 + 0.002, y + 0.03, z + 0.242), 'giallo_sicurezza', smussa=0.003, seg=1))
         else:
             p.append(C.cil(f'formaggio{i}', 0.14, 0.11, (x, y, z + 0.055), 'c5_crosta', smussa=0.02, seg=12))
-            p.append(C.cil(f'formaggio_faccia{i}', 0.12, 0.112, (x, y, z + 0.056), 'c5_formaggio', seg=12))
+            # la pasta comincia 3 mm sopra il fondo della crosta, dentro: con i due fondi sullo stesso piano, posati sul
+            # ripiano, i due gialli si contendevano i pixel
+            p.append(C.cil(f'formaggio_faccia{i}', 0.12, 0.109, (x, y, z + 0.0575), 'c5_formaggio', seg=12))
     cella = C.unisci('C5_Cella', p, (0, 0, 0))
 
     # porta isolata: battente spesso con la guarnizione e le cerniere; sul davanti la sede della leva

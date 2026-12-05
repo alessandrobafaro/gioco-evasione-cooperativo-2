@@ -68,6 +68,7 @@ def poligono(nome, punti, y, mat):
 
 
 DAVANTI = (math.pi / 2, 0, 0)      # rotazione delle scritte che guardano verso -Y
+STRATO = 0.0024                    # distacco fra il vetro e i disegni, e fra un disegno e quello che ha sopra
 
 
 def buca_viva(ob, nome, dim, loc):
@@ -78,8 +79,9 @@ def buca_viva(ob, nome, dim, loc):
 
 
 def inquadratura(tipo, nome, cx, y, cz, w, h, p):
-    """Disegno stilizzato dentro uno schermo: (cx, cz) centro, y piano del vetro, w × h misure."""
-    y1, y2 = y - 0.002, y - 0.004
+    """Disegno stilizzato dentro uno schermo: (cx, cz) centro, y piano del vetro, w × h misure. Due strati, ognuno
+    STRATO davanti a quello sotto: 2 mm dopo la scala, di fronte puliti fino a una ventina di metri."""
+    y1, y2 = y - STRATO, y - 2 * STRATO
     def P(u, v):                    # coordinate dello schermo da -1 a 1
         return (cx + u * w / 2, cz + v * h / 2)
     if tipo == 'corridoio':
@@ -116,12 +118,14 @@ def _monitor(i, cx, cz, tipo, p):
     w, h = SW - 0.06, SH - 0.06
     if tipo == 'spento':
         p.append(C.box(f'vetro{i}', (w, 0.006, h), (cx, yb, cz), 'schermo', smussa=0))
-        p.append(scritta(f'nosegnale{i}', 'NO SEGNALE', 0.1, (cx, yb - 0.004, cz), DAVANTI, 'bianco_smalto'))
+        p.append(scritta(f'nosegnale{i}', 'NO SEGNALE', 0.1, (cx, yb - 0.003 - STRATO, cz), DAVANTI, 'bianco_smalto'))
     else:
         p.append(C.box(f'vetro{i}', (w, 0.006, h), (cx, yb, cz), 'schermo_acceso', smussa=0))
         inquadratura(tipo, f'img{i}', cx, yb - 0.003, cz, w, h, p)
         p.append(C.sfera(f'rec{i}', 0.022, (cx + w / 2 - 0.06, yb - 0.006, cz + h / 2 - 0.055), 'led_rosso', seg=8, scala=(1, 0.4, 1)))
-    p.append(scritta(f'cam{i}', f'CAM 0{i + 1}', 0.065, (cx - w / 2 + 0.14, yb - 0.007, cz + h / 2 - 0.055), DAVANTI, 'bianco_smalto' if tipo == 'spento' else 'inchiostro'))
+    # la scritta CAM sta sul vetro nero (schermo spento) o sopra il secondo strato del disegno (le sbarre)
+    ycam = yb - 0.003 - (STRATO if tipo == 'spento' else 3 * STRATO)
+    p.append(scritta(f'cam{i}', f'CAM 0{i + 1}', 0.065, (cx - w / 2 + 0.14, ycam, cz + h / 2 - 0.055), DAVANTI, 'bianco_smalto' if tipo == 'spento' else 'inchiostro'))
 
 
 def _parete():

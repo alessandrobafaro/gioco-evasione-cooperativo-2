@@ -71,10 +71,13 @@ def _anta_legno():
         p.append(C.box_da(f'leva{f}', (xm - 0.13, yf + f * 0.05 - 0.011, 1.059), (xm + 0.012, yf + f * 0.05 + 0.011, 1.081), 'alluminio', smussa=0.008))
         p.append(C.cil(f'toppa{f}', 0.008, 0.004, (xm, yf + f * 0.009, 0.96), 'inchiostro', asse='Y'))
         p.append(C.box(f'toppa_f{f}', (0.007, 0.004, 0.022), (xm, yf + f * 0.009, 0.945), 'inchiostro', smussa=0))
-    # targhetta dell'ufficio, senza scritta (si mette nel gioco); sta sulla specchiatura alta, che sporge 8 mm: il fondo
-    # sporge 2 mm dalla specchiatura (a filo, le due facce si contenderebbero i pixel)
-    p.append(C.box_da('targhetta', (-0.13, ya - 0.006, 1.58), (0.13, ya, 1.66), 'ottone', smussa=0.005))
-    p.append(C.box_da('targhetta_fondo', (-0.115, ya - 0.010, 1.592), (0.115, ya - 0.006, 1.648), 'targhetta', smussa=0))
+    # targhetta dell'ufficio, senza scritta; sta sulla specchiatura alta, che sporge 8 mm. La lastra d'ottone sporge
+    # 2,5 mm dalla specchiatura e il fondo chiaro altri 2,5 mm dall'ottone: con 2 mm, dopo la scala delle altezze, le
+    # facce si contendevano i pixel già a 15-20 m, e una porta si guarda anche da un corridoio lungo. Il dorso dell'ottone
+    # si ferma 1 mm prima della faccia dell'anta (sul piano del dorso della specchiatura, con l'anta che si muove i due
+    # colori si contendevano i pixel)
+    p.append(C.box_da('targhetta', (-0.13, ya - 0.0105, 1.58), (0.13, ya - 0.001, 1.66), 'ottone', smussa=0.004))
+    p.append(C.box_da('targhetta_fondo', (-0.115, ya - 0.013, 1.592), (0.115, ya - 0.0105, 1.648), 'targhetta', smussa=0))
     _cerniere_mobili(p, (0.25, 1.05, 1.85), 'ottone')
     return C.unisci('A7_Legno_Anta', p, (PC[0], PC[1], 0))
 
@@ -91,7 +94,9 @@ def _anta_vetri():
         p.append(C.box_da(f'montante_{nome}', (xa, ya, z0), (xb, yb, z1), 'alluminio', smussa=0.008))
     p.append(C.box_da('traverso_alto', (x0 + t, ya, z1 - t), (x1 - t, yb, z1), 'alluminio', smussa=0.008))
     p.append(C.box_da('zoccolo', (x0 + t, ya, z0), (x1 - t, yb, zz), 'alluminio', smussa=0.008))
-    p.append(C.box_da('vetro', (x0 + t - 0.005, ym - 0.004, zz - 0.005), (x1 - t + 0.005, ym + 0.004, z1 - t + 0.005), 'vetro', smussa=0))
+    # vetro da 3 mm fra i fermavetri, che restano dove erano (a ±4 mm dal mezzo): fra le facce del vetro e quelle dei
+    # fermavetri restano 2,5 mm. A contatto, guardando attraverso il vetro, il suo velo e l'alluminio si contendevano i pixel
+    p.append(C.box_da('vetro', (x0 + t - 0.005, ym - 0.0015, zz - 0.005), (x1 - t + 0.005, ym + 0.0015, z1 - t + 0.005), 'vetro', smussa=0))
     # fermavetri sulle due facce
     for f, yf in ((-1, ya), (1, yb)):
         y2 = yf + f * 0.004
@@ -99,8 +104,8 @@ def _anta_vetri():
                              ('b', (x0 + t, zz), (x1 - t, zz + 0.015)), ('t', (x0 + t, z1 - t - 0.015), (x1 - t, z1 - t))):
             p.append(C.box_da(f'fermavetro_{nome}{f}', (q0[0], min(ym, y2) if f < 0 else ym + 0.004, q0[1]),
                               (q1[0], ym - 0.004 if f < 0 else max(ym, y2), q1[1]), 'alluminio', smussa=0.002))
-        # fascia satinata all'altezza degli occhi: una pellicola di 2 mm, staccata mezzo millimetro dal vetro (la sua
-        # faccia davanti sta 2,5 mm fuori da quella del vetro, che si vede dalle due parti)
+        # fascia satinata all'altezza degli occhi: una pellicola di 2 mm, staccata 3 mm dal vetro (la sua faccia davanti
+        # sta 5 mm fuori da quella del vetro, che si vede dalle due parti)
         p.append(C.box_da(f'satinato{f}', (x0 + t + 0.015, min(ym + f * 0.0045, ym + f * 0.0065), 1.30),
                           (x1 - t - 0.015, max(ym + f * 0.0045, ym + f * 0.0065), 1.50), 'a7_satinato', smussa=0))
     # maniglione verticale su tutte e due le facce, e la serratura nel montante

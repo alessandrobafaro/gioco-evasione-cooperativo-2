@@ -167,9 +167,11 @@ def _lavabo():
     ], 'inox'))
     # piletta a griglia fissa (niente tappo)
     p.append(C.cil('piletta', 0.03, 0.005, (0, YV, ZB - 0.142), 'acciaio_anello', seg=16))
-    p.append(C.cil('piletta_foro', 0.018, 0.006, (0, YV, ZB - 0.141), 'inchiostro', seg=12))
-    p.append(C.box('piletta_croce_a', (0.036, 0.007, 0.006), (0, YV, ZB - 0.139), 'acciaio_anello', smussa=0))
-    p.append(C.box('piletta_croce_b', (0.007, 0.036, 0.006), (0, YV, ZB - 0.139), 'acciaio_anello', smussa=0))
+    # il fondo nero del foro comincia 1,5 mm sopra il fondo della piletta, non 0,5: due fondi così vicini sfarfallano
+    p.append(C.cil('piletta_foro', 0.018, 0.005, (0, YV, ZB - 0.1405), 'inchiostro', seg=12))
+    # la croce comincia 2 mm sopra il fondo del foro (con 1 mm il nero e l'acciaio si contendevano i pixel)
+    p.append(C.box('piletta_croce_a', (0.036, 0.007, 0.005), (0, YV, ZB - 0.1385), 'acciaio_anello', smussa=0))
+    p.append(C.box('piletta_croce_b', (0.007, 0.036, 0.005), (0, YV, ZB - 0.1385), 'acciaio_anello', smussa=0))
     # piastra a muro: sotto regge la vasca, sopra fa da alzatina paraspruzzi dietro il ripiano
     p.append(_lastra('piastra', 0.50, 0.34, 0.018, 0.03, (0, 0, 0.79), 'inox', smussa=0.004))
     for x in (-0.215, 0.215):
@@ -206,9 +208,10 @@ def _specchio():
     p.append(_lastra('cornice', W, H, 0.01, 0.045, (0, 0, 0), 'inox', smussa=0.003))
     w, h = W - 0.04, H - 0.04
     p.append(_lastra('lastra', w, h, 0.004, 0.028, (0, -0.01, 0), 'b11_specchio'))
-    # due strisce di riflesso in diagonale, in alto a sinistra
+    # due strisce di riflesso in diagonale, in alto a sinistra: entrano 1 mm nella lastra e ne sporgono 2,4 mm (con
+    # 1,5 mm i due grigi si contendevano i pixel guardando lo specchio da lontano)
     for k, (c0, c1) in enumerate(((0.02, 0.12), (0.17, 0.205))):
-        p.append(_striscia(f'riflesso{k}', -w / 2 + 0.03, w / 2 - 0.03, -h / 2 + 0.03, h / 2 - 0.03, c0, c1, -0.014, 0.0015, 'b11_riflesso'))
+        p.append(_striscia(f'riflesso{k}', -w / 2 + 0.03, w / 2 - 0.03, -h / 2 + 0.03, h / 2 - 0.03, c0, c1, -0.013, 0.0034, 'b11_riflesso'))
     for x in (-w / 2 + 0.025, w / 2 - 0.025):
         for z in (-h / 2 + 0.025, h / 2 - 0.025):
             p.append(_vite(f'vite{x}{z}', (x, -0.014, z)))

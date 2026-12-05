@@ -130,7 +130,9 @@ def _letto():
     cc = (xs + n[0] * 0.12 + t[0] * 0.1, 0, zs + n[1] * 0.12 + t[1] * 0.1)
     cuscino = C.unisci('E1_Cuscino', [C.box('cuscino', (0.36, W - 0.3, 0.11), cc, 'lenzuolo', smussa=0.045, seg=4, rot=(0, a, 0))],
                        (cc[0] - n[0] * 0.055, 0, cc[2] - n[1] * 0.055))
-    lenzuolo = C.unisci('E1_Lenzuolo', [C.box('lenzuolo', (lpiano + 0.01, W - 0.08, 0.1), (xpiano + 0.005, 0, zm + 0.1), 'lenzuolo', smussa=0.03, seg=3),
+    # il lenzuolo avanza 4 mm oltre la testa del materasso: con 1 cm in più solo verso i piedi la sua testa stava sul
+    # piano di quella del materasso e i due colori si contendevano i pixel
+    lenzuolo = C.unisci('E1_Lenzuolo', [C.box('lenzuolo', (lpiano + 0.018, W - 0.08, 0.1), (xpiano + 0.005, 0, zm + 0.1), 'lenzuolo', smussa=0.03, seg=3),
                                         C.box('risvolto', (0.12, W - 0.04, 0.104), (xpiano - lpiano / 2 + 0.22, 0, zm + 0.112), 'lenzuolo', smussa=0.03, seg=3)],
                         (xpiano + 0.005, 0, zm + 0.05))
     coperta = C.unisci('E1_Coperta', [C.box('coperta', (lpiano - 0.3, W - 0.05, 0.1), (xpiano + 0.155, 0, zm + 0.108), 'stoffa_blu', smussa=0.03, seg=3)],
@@ -216,7 +218,8 @@ def _carrello():
     for k in range(1, 3):
         z = CH - 0.05 - k * hc
         p.append(C.box_da(f'traverso{k}', (-CW / 2 + t, -CP / 2 + 0.02, z - 0.01), (CW / 2 - t, -CP / 2 + 0.04, z + 0.01), 'bianco_smalto', smussa=0.003, seg=1))
-    p.append(C.box_da('paracolpi', (-CW / 2 - 0.015, -CP / 2 + 0.005, zb), (CW / 2 + 0.015, CP / 2 + 0.015, zb + 0.05), 'plastica_grigia', smussa=0.02, seg=3))
+    # il paracolpi scende 3 mm sotto il fondo del mobile: con i due fondi sullo stesso piano i colori si contendevano i pixel
+    p.append(C.box_da('paracolpi', (-CW / 2 - 0.015, -CP / 2 + 0.005, zb - 0.003), (CW / 2 + 0.015, CP / 2 + 0.015, zb + 0.05), 'plastica_grigia', smussa=0.02, seg=3))
     # piano con il bordo rialzato
     p.append(C.box_da('piano', (-CW / 2 - 0.02, -CP / 2 - 0.01, CH - 0.04), (CW / 2 + 0.02, CP / 2 + 0.02, CH - 0.01), 'plastica_grigia', smussa=0.012))
     for sy in (-1, 1):

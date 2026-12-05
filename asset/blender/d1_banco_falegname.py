@@ -49,7 +49,8 @@ def _cassetta():
     # dentro: martello e cacciavite
     zi = z0 + 0.03
     p.append(C.box_da('martello_manico', (x0 + 0.05, -0.1, zi), (x1 - 0.1, -0.07, zi + 0.03), 'legno_scuro', smussa=0.008, seg=1))
-    p.append(C.box_da('martello_testa', (x1 - 0.12, -0.15, zi), (x1 - 0.08, -0.02, zi + 0.04), 'ferro_scuro', smussa=0.006, seg=1))
+    # la testa entra 3 mm nel fondo: con il manico posato sullo stesso piano, i due fondi si contendevano i pixel
+    p.append(C.box_da('martello_testa', (x1 - 0.12, -0.15, zi - 0.003), (x1 - 0.08, -0.02, zi + 0.04), 'ferro_scuro', smussa=0.006, seg=1))
     p.append(C.cil('cacciavite_manico', 0.016, 0.1, (x0 + 0.1, 0.03, zi + 0.016), 'plastica_gialla', asse='X', seg=8))
     p.append(C.cil('cacciavite_lama', 0.005, 0.16, (x0 + 0.23, 0.03, zi + 0.016), 'acciaio_anello', asse='X', seg=6))
     cassetta = C.unisci('D1_Cassetta', p, ((x0 + x1) / 2, (y0 + y1) / 2, z0))
@@ -72,10 +73,13 @@ def costruisci(contorno=True):
     # piano massiccio, con la fascia davanti più spessa e la vaschetta portattrezzi dietro
     p.append(C.box_da('piano', (-a, -b + 0.12, H - SP), (a, b - 0.2, H), 'd1_faggio', smussa=0.012, seg=2))
     p.append(C.box_da('fascia', (-a, -b, H - 0.14), (a, -b + 0.125, H), 'd1_listello', smussa=0.012, seg=2))
-    p.append(C.box_da('vaschetta', (-a, b - 0.205, H - SP), (a, b, H - SP + 0.02), 'compensato', smussa=0.006, seg=1))
-    p.append(C.box_da('vaschetta_sponda', (-a, b - 0.025, H - SP), (a, b, H + 0.04), 'd1_listello', smussa=0.008, seg=1))
+    # il fondo della vaschetta è 2 mm più stretto dietro e ai lati, così le sue facce restano dentro sponda e teste
+    p.append(C.box_da('vaschetta', (-a + 0.002, b - 0.205, H - SP), (a - 0.002, b - 0.002, H - SP + 0.02), 'compensato', smussa=0.006, seg=1))
+    # sponda e teste cominciano 2 mm sopra il fondo della vaschetta, dentro il suo spessore: con i fondi sullo stesso
+    # piano i due legni si contendevano i pixel
+    p.append(C.box_da('vaschetta_sponda', (-a, b - 0.025, H - SP + 0.002), (a, b, H + 0.04), 'd1_listello', smussa=0.008, seg=1))
     for s in (-1, 1):
-        p.append(C.box_da(f'vaschetta_testa{s}', (s * (a - 0.025), b - 0.2, H - SP), (s * a, b, H + 0.04), 'd1_listello', smussa=0.008, seg=1))
+        p.append(C.box_da(f'vaschetta_testa{s}', (s * (a - 0.025), b - 0.2, H - SP + 0.002), (s * a, b, H + 0.04), 'd1_listello', smussa=0.008, seg=1))
     # nella vaschetta: matita, metro pieghevole e qualche chiodo
     p.append(C.box_da('metro', (0.2, b - 0.15, H - SP + 0.02), (0.45, b - 0.12, H - SP + 0.035), 'giallo_sicurezza', smussa=0.004, seg=1))
     p.append(C.cil('matita', 0.007, 0.18, (-0.4, b - 0.1, H - SP + 0.028), 'plastica_rossa', asse='X', seg=6))
@@ -100,7 +104,8 @@ def costruisci(contorno=True):
     p.append(C.box_da('ganascia_fissa', (XM - 0.2, -b - 0.005, H - 0.17), (XM + 0.2, -b + 0.03, H), 'd1_faggio', smussa=0.01, seg=1))
     for s in (-1, 1):
         p.append(C.box_da(f'guida{s}', (XM + s * 0.14 - 0.015, -b - 0.06, H - 0.15), (XM + s * 0.14 + 0.015, -b + 0.2, H - 0.12), 'ferro_scuro', smussa=0.004, seg=1))
-    p.append(C.cil('madrevite', 0.04, 0.2, (XM, -b + 0.1, H - 0.1), 'ferro_scuro', asse='Y', seg=12))
+    # la madrevite comincia 3 mm dentro la fascia (a filo, la sua testa e il davanti della fascia erano sullo stesso piano)
+    p.append(C.cil('madrevite', 0.04, 0.197, (XM, -b + 0.1015, H - 0.1), 'ferro_scuro', asse='Y', seg=12))
     # cassetto: vano scuro sotto il piano, a destra
     p.append(C.box_da('vano_cassetto', (0.25, -b + 0.115, H - SP - 0.15), (0.95, -b + 0.13, H - SP - 0.005), 'legno_scuro', smussa=0, seg=1))
     p.append(C.box_da('guscio_cassetto', (0.23, -b + 0.12, H - SP - 0.17), (0.97, b - 0.12, H - SP), 'legno_chiaro', smussa=0.006, seg=1))
@@ -125,15 +130,16 @@ def costruisci(contorno=True):
     # cassa aperta in alto: fondo e tre sponde
     zf, zs = H - SP - 0.14, H - SP - 0.03
     xa, xb, yr = 0.28, 0.92, b - 0.15
-    r.append(C.box_da('cassa_fondo', (xa, yc, zf), (xb, yr, zf + 0.012), 'compensato', smussa=0.003, seg=1))
-    for nome, q0, q1 in (('cassa_sx', (xa, yc, zf), (xa + 0.012, yr, zs)), ('cassa_dx', (xb - 0.012, yc, zf), (xb, yr, zs)),
+    # la cassa entra 3 mm nel frontale: con il davanti sul dietro del frontale, era sullo stesso piano del vano scuro
+    r.append(C.box_da('cassa_fondo', (xa, yc - 0.003, zf), (xb, yr, zf + 0.012), 'compensato', smussa=0.003, seg=1))
+    for nome, q0, q1 in (('cassa_sx', (xa, yc - 0.003, zf), (xa + 0.012, yr, zs)), ('cassa_dx', (xb - 0.012, yc - 0.003, zf), (xb, yr, zs)),
                          ('cassa_retro', (xa, yr - 0.012, zf), (xb, yr, zs))):
         r.append(C.box_da(nome, (q0[0], q0[1], q0[2]), (q1[0], q1[1], q1[2]), 'compensato', smussa=0))
     r.append(C.box_da('pomolo', (0.54, yc - 0.05, H - SP - 0.09), (0.66, yc - 0.022, H - SP - 0.06), 'ferro_scuro', smussa=0.01, seg=1))
     # dentro: squadra, scalpello, matita
     zi = zf + 0.012
     r.append(C.box_da('squadra_lama', (0.32, -0.25, zi), (0.36, 0.2, zi + 0.004), 'acciaio_anello', smussa=0))
-    r.append(C.box_da('squadra_calcio', (0.32, -0.25, zi), (0.5, -0.21, zi + 0.02), 'legno_scuro', smussa=0.003, seg=1))
+    r.append(C.box_da('squadra_calcio', (0.32, -0.25, zi - 0.003), (0.5, -0.21, zi + 0.02), 'legno_scuro', smussa=0.003, seg=1))
     r.append(C.box_da('scalpello_manico', (0.585, -0.27, zi), (0.615, -0.13, zi + 0.03), 'legno_chiaro', smussa=0.006, seg=1))
     r.append(C.box_da('scalpello_lama', (0.588, -0.13, zi), (0.612, 0.02, zi + 0.006), 'acciaio_anello', smussa=0))
     r.append(C.cil('matita', 0.007, 0.18, (0.82, -0.1, zi + 0.007), 'plastica_rossa', asse='Y', seg=6))
