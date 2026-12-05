@@ -47,8 +47,8 @@ const VISTE := [
 	# (le tre che seguono vanno guardate con --porte chiuse)
 	# il regolamento della sala comune (I5) da otto metri, sopra le teste, col teleobiettivo
 	["regolamento", "pt", 22.4, 7.4, 2.3, 29.4, 3.95, 1.55, 9.0, null],
-	# la porta a vetri dell'ufficio posta e telefoni (A7), dal corridoio
-	["vetri_ufficio", "pt", 42.3, 4.75, 1.5, 43.47, 4.75, 1.05, 60.0, null],
+	# i vetri blindati dello sportello della portineria (A30), dal corridoio
+	["vetri_portineria", "pt", 44.6, 35.2, 1.55, 46.04, 35.2, 1.2, 60.0, null],
 	# il cartello dei lavoranti nel corridoio di servizio del sotterraneo (I5), da otto metri
 	["cartello_lavoranti", "s", 11.3, 24.0, 1.6, 12.75, 31.6, 1.7, 8.0, null],
 ]

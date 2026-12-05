@@ -328,7 +328,9 @@ def _calendario():
     # con 1-2 mm i colori si contendevano i pixel guardando il calendario da lontano
     S = 0.0024
     yf = -0.005 - S
-    p.append(C.box_da('cielo', (-w / 2 + 0.02, yf, 0.02), (w / 2 - 0.02, -0.004, h / 2 - 0.035), 'azzurro', smussa=0))
+    # il cielo finisce sotto e ai lati 2 mm dentro il prato e dietro 1 mm più a fondo nel cartoncino: con i fianchi, il
+    # sotto e il dietro sugli stessi piani del prato, i due colori si contendevano i pixel
+    p.append(C.box_da('cielo', (-w / 2 + 0.022, yf, 0.022), (w / 2 - 0.022, -0.003, h / 2 - 0.035), 'azzurro', smussa=0))
     p.append(C.cil('sole', 0.025, S + 0.0005, (0.08, yf - S / 2 + 0.00025, 0.15), 'plastica_gialla', asse='Y', seg=12))
     p.append(_piatto('monte1', [(-w / 2 + 0.02, 0.02), (-0.03, 0.17), (0.06, 0.06), (0.12, 0.13), (w / 2 - 0.02, 0.07), (w / 2 - 0.02, 0.02)], yf - S, 'verde_istituto'))
     p.append(_piatto('neve', [(-0.07, 0.13), (-0.03, 0.17), (0.005, 0.135), (-0.03, 0.145)], yf - 2 * S, 'bianco_smalto'))
@@ -519,7 +521,9 @@ def _carrello():
         xi0, xi1 = KX0 + T + 0.006, KXD - 0.016
         yi1 = KY1 - T - 0.015
         h = z1 - z0 - 0.015
-        q.append(C.box_da('fondo', (xi0, KY0, z0 + 0.004), (xi1, yi1, z0 + 0.012), 'ferro_scuro', smussa=0.002, seg=1))
+        # il fondo entra 3 mm nel frontale e comincia 2 mm sopra le sponde: con il davanti e il sotto sugli stessi piani
+        # delle sponde, il ferro e il rosso si contendevano i pixel
+        q.append(C.box_da('fondo', (xi0, KY0 - 0.003, z0 + 0.006), (xi1, yi1, z0 + 0.012), 'ferro_scuro', smussa=0.002, seg=1))
         for nome, q0, q1 in (('sponda_sx', (xi0, KY0, z0 + 0.004), (xi0 + 0.008, yi1, z0 + h)), ('sponda_dx', (xi1 - 0.008, KY0, z0 + 0.004), (xi1, yi1, z0 + h)),
                              ('sponda_retro', (xi0, yi1 - 0.008, z0 + 0.004), (xi1, yi1, z0 + h))):
             q.append(C.box_da(nome, q0, q1, 'rosso_sicurezza', smussa=0.002, seg=1))

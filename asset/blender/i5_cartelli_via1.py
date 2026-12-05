@@ -143,9 +143,10 @@ def _foglio_guasti():
     W, H, S = 0.42, 0.297, 0.002
     y0 = -0.025                                   # davanti ai fogli della bacheca I4
     p.append(C.box_da('foglio', (-W / 2, y0 - S, -H / 2), (W / 2, y0, H / 2), 'carta', smussa=0))
-    # il cartone dietro il foglio comincia STACCO più indietro: la sua faccia davanti, a 2 mm da quella del foglio,
-    # sfarfallava attraverso il foglio guardandolo da lontano
-    p.append(C.box_da('spessore', (-W / 2 + 0.02, y0 + STACCO, -H / 2 + 0.02), (W / 2 - 0.02, 0.0, H / 2 - 0.02), 'cartone', smussa=0))
+    # il cartone dietro il foglio comincia mezzo millimetro più indietro: la sua faccia davanti sta 2,5 mm dietro quella
+    # del foglio (a 2 mm sfarfallava attraverso il foglio guardandolo da lontano) e 2,5 mm davanti alla testata della
+    # bacheca I4 (più indietro finiva a un millimetro dall'inchiostro dei suoi fogli)
+    p.append(C.box_da('spessore', (-W / 2 + 0.02, y0 + 0.0005, -H / 2 + 0.02), (W / 2 - 0.02, 0.0, H / 2 - 0.02), 'cartone', smussa=0))
     yf = y0 - S - STACCO
     p.append(scritta('titolo', 'GUASTI', 0.046, (0, yf, H / 2 - 0.04), 'rosso_sicurezza'))
     p.append(C.box_da('sottolineato', (-0.08, yf, H / 2 - 0.07), (0.08, y0 - S + 0.0005, H / 2 - 0.064), 'rosso_sicurezza', smussa=0))

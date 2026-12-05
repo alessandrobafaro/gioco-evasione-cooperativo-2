@@ -308,7 +308,8 @@ def costruisci(contorno=True):
     # cordino della penna, legato all'occhiello avvitato sul bordo di dietro del piano
     occ = (0.98, 0.34, ZT)
     p.append(C._oggetto('occhiello', C._toro(0.012, 0.0035, 12, 6), 'ferro_medio', (occ[0], occ[1], ZT + 0.012), (math.pi / 2, 0, 0), 0, 1))
-    p.append(C.cil('occhiello_vite', 0.006, 0.006, (occ[0], occ[1], ZT + 0.0), 'ferro_medio', seg=8))
+    # la testa della vite sporge 4,8 mm, 2,4 sopra le righe del tappetino (con 3 mm era a 0,6 mm dalla riga)
+    p.append(C.cil('occhiello_vite', 0.006, 0.0096, (occ[0], occ[1], ZT + 0.0), 'ferro_medio', seg=8))
     p.append(_tubo('cordino', [(occ[0], occ[1], ZT + 0.004), (0.95, 0.15, ZT + 0.003), (0.9, 0.0, ZT + 0.02), capo], 0.0025, 'plastica_rossa', passi=3))
     tavolo = C.unisci('F15_Tavolo', p, (0, 0, 0))
     figli = [cassetto, coperchio, pila, stracci]

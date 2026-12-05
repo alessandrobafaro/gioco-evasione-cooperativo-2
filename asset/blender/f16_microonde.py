@@ -88,9 +88,9 @@ def cavo(nome, punti, r, mat, ris=3):
     return ob
 
 
-def macchia(nome, x, y, z, r, mat, asse='Y', sx=1.0, sz=0.7, giro=0.0):
+def macchia(nome, x, y, z, r, mat, asse='Y', sx=1.0, sz=0.7, giro=0.0, alto=0.003):
     """Schizzo piatto e storto (sugo secco): un dischetto schiacciato, girato nel suo piano."""
-    ob = C.cil(nome, r, 0.003, (x, y, z), mat, asse=asse, seg=8)
+    ob = C.cil(nome, r, alto, (x, y, z), mat, asse=asse, seg=8)
     ob.scale = (sx, sz, 1.0)
     if asse == 'Y':
         ob.rotation_euler = (math.pi / 2, giro, 0)
@@ -144,7 +144,9 @@ def _microonde(nome, nome_sp, vecchio=False):
     else:
         # sugo schizzato sul piatto, sul cielo del vano e sui fianchi
         for i, (u, v, r) in enumerate(((-0.05, 0.03, 0.03), (0.05, -0.04, 0.022))):
-            p.append(macchia(f'sugo_piatto{i}', xm + u, ym + v, zs + 0.001, r, 'f16_sugo_secco', asse='Z', sx=1.3, sz=0.8, giro=i))
+            # le macchie sul piatto affondano a metà del vetro (4 mm sotto la faccia di sopra e sopra quella di sotto):
+            # a 0,5 mm, attraverso il vetro il loro fondo sfarfallava con la faccia di sopra del piatto
+            p.append(macchia(f'sugo_piatto{i}', xm + u, ym + v, zs - 0.00075, r, 'f16_sugo_secco', asse='Z', sx=1.3, sz=0.8, giro=i, alto=0.0065))
         for i, (u, v, r) in enumerate(((-0.08, -0.06, 0.025), (0.02, 0.03, 0.03), (0.07, -0.1, 0.018))):
             p.append(macchia(f'sugo_cielo{i}', xm + u, v, z1 - k - 0.002, r, 'f16_sugo_secco', asse='Z', sx=1.4, sz=0.8, giro=i * 0.7))
         p.append(macchia('sugo_fianco', x0 + k + 0.002, 0.0, z0 + 0.12, 0.025, 'f16_sugo_secco', asse='X', sx=1.0, sz=0.6))

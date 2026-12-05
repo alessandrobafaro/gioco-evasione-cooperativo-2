@@ -321,7 +321,8 @@ def _cucinotto():
     yc = (yb0 + yb1) / 2
     q.append(C.tornio('bottiglia', [(0.0, 0.308), (0.032, 0.308), (0.034, 0.318), (0.034, 0.5), (0.027, 0.54), (0.013, 0.565)], (XFC - 0.14, yc, 0), 'acqua', seg=10))
     q.append(C.cil('bottiglia_tappo', 0.015, 0.02, (XFC - 0.14, yc, 0.575), 'plastica_blu', seg=8))
-    q.append(C.box_da('succo', (XFC - 0.07, yc - 0.03, 0.308), (XFC + 0.0, yc + 0.03, 0.52), 'arancio', smussa=0.01, seg=1))
+    # il succo sta 3 mm prima del bordo trasparente (a 0,6 mm, attraverso il velo il suo dietro sfarfallava)
+    q.append(C.box_da('succo', (XFC - 0.07, yc - 0.0324, 0.308), (XFC + 0.0, yc + 0.0276, 0.52), 'arancio', smussa=0.01, seg=1))
     q.append(C.cil('vasetto', 0.034, 0.08, (XFC + 0.1, yc, 0.828), 'rosso_etichetta', seg=10))
     q.append(C.cil('vasetto_tappo', 0.036, 0.02, (XFC + 0.1, yc, 0.878), 'ottone', seg=10))
     q.append(C.box_da('foglietto', (xf + 0.22, y0 - 0.004, 1.0), (xf + 0.44, y0, 1.28), 'carta', smussa=0.002, seg=1))
