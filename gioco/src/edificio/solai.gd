@@ -43,12 +43,15 @@ static func costruisci(ctx: C) -> void:
 		var su := T.mat("asfalto") if piano == "t" else (T.mat("cemento") if piano == "s" else T.mat("pavimento"))
 		var giu: Material = null if piano == "s" else T.mat("intonaco")
 		var f := ctx.fusore(piano)
-		for r: Rect2 in lastre(ctx, piano):
+		var piene := lastre(ctx, piano)
+		for r: Rect2 in R.sottrai_tutti(piene, ctx.fori_visti[piano]):
+			if r.get_area() >= 1e-4:
+				f.scatola(Vector3(r.position.x, q - C.SOLAIO, r.position.y), Vector3(r.end.x, q, r.end.y), {"su": su, "giu": giu, "lati": T.mat("cemento")})
+		for r: Rect2 in piene:
 			if r.get_area() < 1e-4:
 				continue
 			var a := Vector3(r.position.x, q - C.SOLAIO, r.position.y)
 			var b := Vector3(r.end.x, q, r.end.y)
-			f.scatola(a, b, {"su": su, "giu": giu, "lati": T.mat("cemento")})
 			ctx.solido_da(piano, "solaio", a, b)
 			ctx.occlusore(piano, a, b)
 		if piano != "t":
@@ -58,7 +61,7 @@ static func costruisci(ctx: C) -> void:
 ## Le finiture del pavimento stanza per stanza (un velo sopra la lastra, ritagliato sui buchi).
 static func _finiture(ctx: C, piano: String) -> void:
 	var q := ctx.quota(piano)
-	var lastre_piano := lastre(ctx, piano)
+	var lastre_piano := R.sottrai_tutti(lastre(ctx, piano), ctx.fori_visti[piano])
 	var f := ctx.fusore(piano)
 	for v: Array in finiture(ctx.pianta(piano), piano):
 		var rs: Rect2 = v[0]

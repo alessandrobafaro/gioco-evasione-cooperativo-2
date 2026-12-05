@@ -59,7 +59,8 @@ def _scrivania():
         p.append(C.box_da(f'piede{s}', (x - 0.03, -b + 0.02, 0), (x + 0.03, b - 0.02, 0.03), 'ferro_medio', smussa=0.008))
         p.append(C.box_da(f'traverso{s}', (x - 0.025, -b + 0.06, DH - 0.07), (x + 0.025, b - 0.06, DH - 0.03), 'ferro_medio', smussa=0.008))
     p.append(C.box_da('pannello', (-a + 0.07, b - 0.08, 0.3), (a - 0.07, b - 0.06, DH - 0.03), 'plastica_grigia', smussa=0.006))
-    p.append(C.box_da('piano', (-a, -b, DH - 0.03), (a, b, DH), 'plastica_bianca', smussa=0.01))
+    # il piano finisce 3 mm sopra il fondo del bordo (le due facce di sotto sullo stesso piano si contenderebbero i pixel)
+    p.append(C.box_da('piano', (-a, -b, DH - 0.027), (a, b, DH), 'plastica_bianca', smussa=0.01))
     p.append(C.box_da('bordo', (-a - 0.003, -b - 0.003, DH - 0.03), (a + 0.003, b + 0.003, DH - 0.012), 'plastica_grigia', smussa=0.004))
     p.append(C.cil('passacavi', 0.03, 0.004, (0.45, b - 0.12, DH + 0.001), 'plastica_nera', seg=12))
     # sul piano: pila di pratiche, tazza, portapenne, piantina grassa
@@ -86,17 +87,27 @@ def _pc():
     p.append(C.box('cornice', (0.56, 0.04, 0.36), (0, 0.1, zs), 'plastica_nera', smussa=0.012, seg=3))
     ys = 0.1 - 0.021
     p.append(C.box('vetro', (0.51, 0.006, 0.31), (0, ys, zs + 0.005), 'schermo_acceso', smussa=0))
-    # finestre aperte sul desktop
+    # Il desktop a strati: ogni lastrina ha la faccia L davanti allo strato sotto e il retro appoggiato a quello, ed è un
+    # millimetro più dentro dei suoi bordi (due facce verso chi guarda a meno di un paio di millimetri, o due fianchi
+    # sullo stesso piano, si contendono i pixel: z-fighting).
+    L = 0.002
+    yv = ys - 0.003                  # faccia del vetro
+
+    def strato(nome, w, h, x, z, k, mat):
+        p.append(C.box(nome, (w, L, h), (x, yv - (k - 0.5) * L, z), mat, smussa=0))
+
+    # finestre aperte sul desktop (la seconda sopra la prima)
     for k, (x, z, w, h, mat) in enumerate(((-0.08, 0.03, 0.28, 0.2, 'carta'), (0.1, -0.04, 0.24, 0.16, 'plastica_bianca'))):
-        p.append(C.box(f'finestra{k}', (w, 0.004, h), (x, ys - 0.004 - k * 0.002, zs + z), mat, smussa=0))
-        p.append(C.box(f'barra{k}', (w, 0.004, 0.025), (x, ys - 0.005 - k * 0.002, zs + z + h / 2 - 0.0125), 'plastica_blu', smussa=0))
+        strato(f'finestra{k}', w, h, x, zs + z, 1 + 2 * k, mat)
+        strato(f'barra{k}', w - 0.002, 0.025, x, zs + z + h / 2 - 0.0135, 2 + 2 * k, 'plastica_blu')
         for j in range(3):
-            p.append(C.box(f'testo{k}{j}', (w * 0.7, 0.004, 0.01), (x - w * 0.1, ys - 0.0055 - k * 0.002, zs + z + h / 2 - 0.06 - j * 0.03), 'stoffa_grigia', smussa=0))
-    p.append(C.box('barra_basso', (0.51, 0.004, 0.02), (0, ys - 0.003, zs - 0.14), 'blu_agenti', smussa=0))
-    # foglietto giallo con la password sulla cornice
-    p.append(C.box('postit', (0.07, 0.003, 0.07), (0.24, 0.1 - 0.022, zs - 0.16), 'plastica_gialla', smussa=0, rot=(0, math.radians(8), 0)))
+            strato(f'testo{k}{j}', w * 0.7, 0.01, x - w * 0.1, zs + z + h / 2 - 0.06 - j * 0.03, 2 + 2 * k, 'stoffa_grigia')
+    strato('barra_basso', 0.508, 0.02, 0, zs - 0.139, 1, 'blu_agenti')
+    # foglietto giallo con la password sulla cornice, davanti alla barra in basso
+    yc = 0.1 - 0.02                  # faccia della cornice
+    p.append(C.box('postit', (0.07, yc - (yv - 2 * L), 0.07), (0.24, (yc + yv - 2 * L) / 2, zs - 0.16), 'plastica_gialla', smussa=0, rot=(0, math.radians(8), 0)))
     for j in range(2):
-        p.append(C.box(f'postit_riga{j}', (0.045, 0.002, 0.007), (0.24, 0.1 - 0.0245, zs - 0.15 - j * 0.02), 'inchiostro', smussa=0, rot=(0, math.radians(8), 0)))
+        p.append(C.box(f'postit_riga{j}', (0.045, L, 0.007), (0.24, yv - 2.5 * L, zs - 0.15 - j * 0.02), 'inchiostro', smussa=0, rot=(0, math.radians(8), 0)))
     # tastiera e mouse
     p.append(C.box('tastiera', (0.44, 0.15, 0.02), (0, -0.2, 0.01), 'plastica_nera', smussa=0.006))
     p.append(C.box('tasti', (0.4, 0.11, 0.006), (0, -0.2, 0.022), 'plastica_grigia', smussa=0.002, seg=1))

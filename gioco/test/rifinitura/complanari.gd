@@ -432,9 +432,10 @@ func casi(coppie: Array) -> Array:
 
 ## Quali casi stanno dentro un solido e non si vedono da nessuna parte: per ogni caso, da qualche punto della zona in
 ## comune (i centri delle sue coppie, fino a 4), cinque raggi verso fuori (lungo la normale e inclinati di 50° nelle
-## quattro direzioni) partono 6 mm davanti alla superficie: se tutti colpiscono per prima una faccia da dietro (sono
-## dentro un muro, dentro un altro pezzo) o una faccia davanti a meno di ACCOSTATO (il fondo di un piedino sul
-## pavimento: lì in mezzo non ci sta nessuno) il punto è sepolto; il caso è sepolto se lo sono tutti i suoi punti. I raggi
+## quattro direzioni) partono 6 mm davanti alla superficie: se nessuno esce (entro 1,5 m colpiscono tutti qualcosa) e
+## almeno tre colpiscono per prima una faccia da dietro (sono dentro un muro, dentro un altro pezzo) o una faccia davanti
+## a meno di ACCOSTATO (il fondo di un piedino sul pavimento: lì in mezzo non ci sta nessuno) il punto è sepolto; il
+## caso è sepolto se lo sono tutti i suoi punti. I raggi
 ## sono quelli della fisica, su corpi di prova fatti con i triangoli opachi vicini ai casi (strato STRATO_PROVA, figli di
 ## `nodo`, tolti alla fine). Mette `sepolto` (bool) in ogni caso. Vuole le coppie da cui vengono i casi.
 const STRATO_PROVA := 1 << 20
@@ -553,6 +554,7 @@ func _punto_sepolto(spazio: PhysicsDirectSpaceState3D, p: Vector3, n: Vector3, t
 	for t: Vector3 in [t1, -t1, t2, -t2]:
 		dirs.append((n * cos(deg_to_rad(50.0)) + t * sin(deg_to_rad(50.0))).normalized())
 	var o := p + n * 0.006
+	var dentro := 0
 	for d: Vector3 in dirs:
 		var q := PhysicsRayQueryParameters3D.create(o, o + d * 1.5, STRATO_PROVA)
 		q.hit_back_faces = true
@@ -563,9 +565,11 @@ func _punto_sepolto(spazio: PhysicsDirectSpaceState3D, p: Vector3, n: Vector3, t
 		var fi: int = r.get("face_index", -1)
 		if fi < 0 or fi >= lista.size():
 			return false
-		if nrm[lista[fi]].dot(d) <= 0.0 and o.distance_to(r["position"]) > ACCOSTATO:
-			return false          # colpisce una faccia davanti, lontana: è fuori, guarda un'altra superficie
-	return true
+		if nrm[lista[fi]].dot(d) > 0.0 or o.distance_to(r["position"]) <= ACCOSTATO:
+			dentro += 1
+	# basta la maggioranza: dentro un solido un raggio può colpire per prima una faccia davanti che sta sullo stesso
+	# piano di una da dietro (la testa di un muro sotto la faccia di sotto del solaio, alla stessa quota)
+	return dentro >= 3
 
 
 ## Quanto sono diversi due colori sRGB (0xRRGGBB): la differenza più grande fra i tre canali, da 0 a 255.
