@@ -1,5 +1,5 @@
 extends Node
-## Fotografie del pannello delle opzioni: nel menu iniziale e, sopra la partita, nel menu di pausa (con il contatore
+## Fotografie del pannello delle opzioni: nel menu iniziale (anche le pagine «Suoni» e «Crediti») e, sopra la partita, nel menu di pausa (con il contatore
 ## dei fotogrammi acceso). Non salva niente: le opzioni si cambiano senza scriverle e alla fine si rileggono.
 ## Uso: strumenti/foto.sh res://test/rifinitura/foto_opzioni.tscn
 
@@ -12,6 +12,13 @@ func _ready() -> void:
 		await get_tree().process_frame
 	menu.mostra_opzioni()
 	await _foto("opzioni_menu_iniziale")
+	# le altre pagine del pannello: i volumi e i crediti
+	var pannello := _con_pagine(menu)
+	if pannello:
+		pannello.call("mostra_pagina", "Suoni")
+		await _foto("opzioni_suoni")
+		pannello.call("mostra_pagina", "Crediti")
+		await _foto("opzioni_crediti")
 	menu.queue_free()
 	# la partita con il menu di pausa e le opzioni, contatore acceso
 	var partita: Node = load("res://scene/partita.tscn").instantiate()
@@ -29,6 +36,16 @@ func _ready() -> void:
 	o.carica()
 	o.applica_tutto()
 	get_tree().quit()
+
+
+func _con_pagine(n: Node) -> Node:
+	if n.has_method("mostra_pagina"):
+		return n
+	for c in n.get_children():
+		var r := _con_pagine(c)
+		if r:
+			return r
+	return null
 
 
 func _foto(nome: String) -> void:
