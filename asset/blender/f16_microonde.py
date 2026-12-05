@@ -245,7 +245,8 @@ def _tavolino():
     p.append(C.tornio('piatti', prof, (0.02, 0.0, zr), 'plastica_bianca', seg=14))
     xt = 0.19
     p.append(C.box_da('tovaglioli', (xt - 0.075, -0.075, zr), (xt + 0.075, 0.075, zr + 0.07), 'carta', smussa=0.012, seg=1))
-    p.append(C.box_da('tovaglioli_fascia', (xt - 0.077, -0.025, zr - 0.001), (xt + 0.077, 0.025, zr + 0.072), 'plastica_blu', smussa=0.01, seg=1))
+    # la fascia entra 3 mm nel ripiano (con 1 mm il suo fondo e quello del pacco si contendevano i pixel)
+    p.append(C.box_da('tovaglioli_fascia', (xt - 0.077, -0.025, zr - 0.003), (xt + 0.077, 0.025, zr + 0.072), 'plastica_blu', smussa=0.01, seg=1))
     # presa multipla sul piano, a destra, con la spina del microonde e il caricabatterie di un telefono
     xp, y0, y1 = 0.258, -0.06, 0.19
     zp = ZT

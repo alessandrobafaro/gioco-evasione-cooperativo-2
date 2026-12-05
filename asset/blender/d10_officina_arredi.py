@@ -375,10 +375,12 @@ def _rastrelliera():
         p.append(C.box_da(f'tappo{s}', (x - 0.05, YC0 - 0.005, RH), (x + 0.05, YC1 + 0.005, RH + 0.015), 'plastica_nera', smussa=0.005, seg=1))
         # base a terra con la piastra e i tasselli
         p.append(C.box_da(f'base{s}', (x - 0.05, YB, 0), (x + 0.05, RP / 2, zb), 'arancio', smussa=0.008, seg=1))
-        p.append(C.box_da(f'puntale{s}', (x - 0.055, YB - 0.012, 0.0), (x + 0.055, YB + 0.02, zb + 0.02), 'plastica_nera', smussa=0.006, seg=1))
+        # puntale e piastra affondano 3 mm nel pavimento: con i fondi sullo stesso piano di quello della base, i colori
+        # si contendevano i pixel
+        p.append(C.box_da(f'puntale{s}', (x - 0.055, YB - 0.012, -0.003), (x + 0.055, YB + 0.02, zb + 0.02), 'plastica_nera', smussa=0.006, seg=1))
         for y in (YB + 0.06, RP / 2 - 0.05):
             p.append(C.cil(f'tassello{s}{y}', 0.012, 0.01, (x + 0.065, y, 0.005), 'ferro_scuro', seg=6))
-        p.append(C.box_da(f'piastra{s}', (x - 0.08, YB + 0.03, 0), (x + 0.08, RP / 2, 0.008), 'ferro_scuro', smussa=0.003, seg=1))
+        p.append(C.box_da(f'piastra{s}', (x - 0.08, YB + 0.03, -0.003), (x + 0.08, RP / 2, 0.008), 'ferro_scuro', smussa=0.003, seg=1))
         # bracci a sbalzo con il fermo in punta
         for k, z in enumerate(LIVELLI):
             p.append(C.box_da(f'braccio{s}{k}', (x - 0.03, YB, z - SB / 2), (x + 0.03, YC0, z + SB / 2), 'arancio', smussa=0.006, seg=1))

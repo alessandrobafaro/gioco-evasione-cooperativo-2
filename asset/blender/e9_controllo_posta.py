@@ -157,9 +157,10 @@ def _tavolo():
     p += sposta(_foglio('foglio2', righe=6), 0.5, 0.0, z, 0.3)
     p += sposta(_busta('aperta2', 0.22, 0.11, 'bianco_smalto', 'plastica_blu', tagliata=True), 0.52, -0.33, z, -0.15)
     # il coperchio della latta dei biscotti, tolto e lasciato sul tavolo (oggetto a parte: si rimette sulla latta).
-    # L'orlo comincia 1 mm più su del coperchio: con i due fondi sullo stesso piano i colori si contendevano i pixel
+    # L'orlo comincia 1,5 mm più su del coperchio: con i due fondi sullo stesso piano (e poi a 1 mm) i colori si
+    # contendevano i pixel
     coperchio = C.unisci('E9_CoperchioLatta', [C.cil('coperchio_latta', 0.09, 0.016, (-0.24, -0.33, z + 0.008), 'e9_latta', seg=16),
-                                                C.cil('coperchio_orlo', 0.092, 0.005, (-0.24, -0.33, z + 0.0035), 'ottone', seg=16)], (-0.24, -0.33, z))
+                                                C.cil('coperchio_orlo', 0.092, 0.0045, (-0.24, -0.33, z + 0.00375), 'ottone', seg=16)], (-0.24, -0.33, z))
     # il taglierino giallo con la lama fuori
     t = []
     t.append(C.box('taglierino', (0.15, 0.03, 0.02), (0, 0, 0.01), 'plastica_gialla', smussa=0.008, seg=2))
