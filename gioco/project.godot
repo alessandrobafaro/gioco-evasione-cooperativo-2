@@ -17,6 +17,7 @@ Stile="*res://src/stile/stile.gd"
 Rete="*res://src/rete/rete.gd"
 Sim="*res://src/sim/sim.gd"
 Gioco="*res://src/gioco/gioco.gd"
+Suoni="*res://src/suoni/suoni.gd"
 
 [display]
 

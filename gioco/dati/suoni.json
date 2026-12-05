@@ -3,14 +3,14 @@
 	"radice": "res://suoni/",
 	"predefiniti": {"volume": 0.0, "variazione": 1.5, "intonazione": [0.95, 1.05], "distanza": 16.0, "vicino": 1.5, "bus": "Effetti", "priorita": 5, "limite": 4},
 	"eventi": {
-		"passo_cemento": {"file": ["passi/cemento/congusbongus-scarpe-{0-8}.ogg"], "livello": -21, "variazione": 2.0, "intonazione": [0.92, 1.08], "distanza": 14, "vicino": 1.2, "priorita": 2, "limite": 10, "volume": -7.5},
-		"passo_linoleum": {"file": ["passi/cemento/congusbongus-scarpe-{0-8}.ogg"], "livello": -24, "variazione": 2.0, "intonazione": [1.02, 1.14], "distanza": 12, "vicino": 1.2, "priorita": 2, "limite": 10, "volume": -10.5},
-		"passo_piastrelle": {"file": ["passi/piastrelle/congusbongus-piastrelle-{0-8}.ogg"], "livello": -21, "variazione": 2.0, "intonazione": [0.92, 1.08], "distanza": 14, "vicino": 1.2, "priorita": 2, "limite": 10, "volume": -8.0},
-		"passo_metallo": {"file": ["passi/metallo/congusbongus-metallo-{0-7}.ogg"], "livello": -19, "variazione": 2.0, "intonazione": [0.92, 1.08], "distanza": 16, "vicino": 1.2, "priorita": 2, "limite": 10, "volume": -3.5, "correzioni": {"passi/metallo/congusbongus-metallo-3.ogg": 2.0, "passi/metallo/congusbongus-metallo-7.ogg": -2.5}},
-		"passo_erba": {"file": ["passi/erba-terra/congusbongus-erba-{0-8}.ogg"], "livello": -24, "variazione": 2.0, "intonazione": [0.92, 1.08], "distanza": 10, "vicino": 1.2, "priorita": 2, "limite": 10, "volume": -17.0},
-		"passo_terra": {"file": ["passi/erba-terra/fantozzi-sandl{1-3}.ogg", "passi/erba-terra/fantozzi-sandr{1-3}.ogg"], "livello": -24, "variazione": 2.0, "intonazione": [0.9, 1.05], "distanza": 10, "vicino": 1.2, "priorita": 2, "limite": 10, "volume": -8.5, "correzioni": {"passi/erba-terra/fantozzi-sandr2.ogg": 2.0, "passi/erba-terra/fantozzi-sandr3.ogg": -3.0}},
-		"passo_ghiaia": {"file": ["passi/ghiaia/congusbongus-ghiaia-{0-9}.ogg"], "livello": -21, "variazione": 2.0, "intonazione": [0.92, 1.08], "distanza": 14, "vicino": 1.2, "priorita": 2, "limite": 10, "volume": -2.5, "correzioni": {"passi/ghiaia/congusbongus-ghiaia-2.ogg": 2.5, "passi/ghiaia/congusbongus-ghiaia-3.ogg": -2.0, "passi/ghiaia/congusbongus-ghiaia-6.ogg": -5.0, "passi/ghiaia/congusbongus-ghiaia-8.ogg": 3.0, "passi/ghiaia/congusbongus-ghiaia-9.ogg": 2.0}},
-		"passo_scarponi": {"file": ["passi/scarponi/thimras-metal_steps_{01-25}.ogg"], "livello": -19, "variazione": 2.0, "intonazione": [0.92, 1.05], "distanza": 16, "vicino": 1.2, "priorita": 3, "limite": 10, "volume": 0.0, "correzioni": {"passi/scarponi/thimras-metal_steps_03.ogg": -2.0, "passi/scarponi/thimras-metal_steps_04.ogg": 2.0, "passi/scarponi/thimras-metal_steps_09.ogg": -2.5, "passi/scarponi/thimras-metal_steps_15.ogg": 3.5}},
+		"passo_cemento": {"gruppo": "passi", "file": ["passi/cemento/congusbongus-scarpe-{0-8}.ogg"], "livello": -21, "variazione": 2.0, "intonazione": [0.92, 1.08], "distanza": 14, "vicino": 1.2, "priorita": 2, "limite": 10, "volume": -7.5},
+		"passo_linoleum": {"gruppo": "passi", "file": ["passi/cemento/congusbongus-scarpe-{0-8}.ogg"], "livello": -24, "variazione": 2.0, "intonazione": [1.02, 1.14], "distanza": 12, "vicino": 1.2, "priorita": 2, "limite": 10, "volume": -10.5},
+		"passo_piastrelle": {"gruppo": "passi", "file": ["passi/piastrelle/congusbongus-piastrelle-{0-8}.ogg"], "livello": -21, "variazione": 2.0, "intonazione": [0.92, 1.08], "distanza": 14, "vicino": 1.2, "priorita": 2, "limite": 10, "volume": -8.0},
+		"passo_metallo": {"gruppo": "passi", "file": ["passi/metallo/congusbongus-metallo-{0-7}.ogg"], "livello": -19, "variazione": 2.0, "intonazione": [0.92, 1.08], "distanza": 16, "vicino": 1.2, "priorita": 2, "limite": 10, "volume": -3.5, "correzioni": {"passi/metallo/congusbongus-metallo-3.ogg": 2.0, "passi/metallo/congusbongus-metallo-7.ogg": -2.5}},
+		"passo_erba": {"gruppo": "passi", "file": ["passi/erba-terra/congusbongus-erba-{0-8}.ogg"], "livello": -24, "variazione": 2.0, "intonazione": [0.92, 1.08], "distanza": 10, "vicino": 1.2, "priorita": 2, "limite": 10, "volume": -17.0},
+		"passo_terra": {"gruppo": "passi", "file": ["passi/erba-terra/fantozzi-sandl{1-3}.ogg", "passi/erba-terra/fantozzi-sandr{1-3}.ogg"], "livello": -24, "variazione": 2.0, "intonazione": [0.9, 1.05], "distanza": 10, "vicino": 1.2, "priorita": 2, "limite": 10, "volume": -8.5, "correzioni": {"passi/erba-terra/fantozzi-sandr2.ogg": 2.0, "passi/erba-terra/fantozzi-sandr3.ogg": -3.0}},
+		"passo_ghiaia": {"gruppo": "passi", "file": ["passi/ghiaia/congusbongus-ghiaia-{0-9}.ogg"], "livello": -21, "variazione": 2.0, "intonazione": [0.92, 1.08], "distanza": 14, "vicino": 1.2, "priorita": 2, "limite": 10, "volume": -2.5, "correzioni": {"passi/ghiaia/congusbongus-ghiaia-2.ogg": 2.5, "passi/ghiaia/congusbongus-ghiaia-3.ogg": -2.0, "passi/ghiaia/congusbongus-ghiaia-6.ogg": -5.0, "passi/ghiaia/congusbongus-ghiaia-8.ogg": 3.0, "passi/ghiaia/congusbongus-ghiaia-9.ogg": 2.0}},
+		"passo_scarponi": {"gruppo": "passi", "file": ["passi/scarponi/thimras-metal_steps_{01-25}.ogg"], "livello": -19, "variazione": 2.0, "intonazione": [0.92, 1.05], "distanza": 16, "vicino": 1.2, "priorita": 3, "limite": 10, "volume": 0.0, "correzioni": {"passi/scarponi/thimras-metal_steps_03.ogg": -2.0, "passi/scarponi/thimras-metal_steps_04.ogg": 2.0, "passi/scarponi/thimras-metal_steps_09.ogg": -2.5, "passi/scarponi/thimras-metal_steps_15.ogg": 3.5}},
 		"mocio_strofina": {"file": ["oggetti/vari/rubberduck-sfx-splash_{01-02}.ogg"], "livello": -30, "intonazione": [1.1, 1.3], "distanza": 8, "vicino": 1.0, "priorita": 1, "limite": 3, "volume": -11.5},
 		"porta_cella_apri": {"file": ["porte/metallo/rubberduck-mw-metal_open_01.ogg"], "livello": -15, "intonazione": [0.9, 1.0], "distanza": 22, "vicino": 2.0, "priorita": 6, "volume": -1.5},
 		"porta_cella_chiudi": {"file": ["porte/metallo/rubberduck-mw-metal_close_01.ogg"], "livello": -14, "intonazione": [0.9, 1.0], "distanza": 24, "vicino": 2.0, "priorita": 6, "volume": -1.5},
@@ -168,7 +168,8 @@
 			"porta_in_braccio": [0.07, 0.57],
 			"porta_borsa": [0.06, 0.56],
 			"corri_urgente": [0.02, 0.52],
-			"strofina": [0.07, 0.57]
+			"strofina": [0.07, 0.57],
+			"sali_scala_a_pioli": [0.0, 0.5]
 		},
 		"andature": {
 			"cammina": {"volume": 0.0, "distanza": 1.0},
@@ -178,9 +179,9 @@
 			"corri": {"volume": 4.0, "distanza": 1.5},
 			"corri_urgente": {"volume": 4.0, "distanza": 1.5},
 			"accovacciato_cammina": {"volume": -9.0, "distanza": 0.5},
-			"strofina": {"volume": 0.0, "distanza": 1.0, "evento": "mocio_strofina"}
+			"strofina": {"volume": 0.0, "distanza": 1.0, "evento": "mocio_strofina"},
+			"sali_scala_a_pioli": {"volume": -2.0, "distanza": 1.0, "evento": "passo_metallo"}
 		},
-		"scala_a_pioli": {"evento": "passo_metallo", "ogni": 0.5, "volume": -2.0},
 		"persone_metri": 14.0,
 		"persone_massimo": 10,
 		"agenti": {"tipi": ["agente"], "superfici": ["cemento", "pavimento", "linoleum", "piastrelle", "metallo"], "evento": "passo_scarponi"}
@@ -198,13 +199,14 @@
 			"ghiaia": "passo_ghiaia"
 		},
 		"rettangoli": [
-			{"nome": "scala A14 del cortile", "piano": "pt", "r": [35.3, 5.4, 39.9, 6.6], "quota": [0.05, 3.6], "superficie": "metallo"},
+			{"nome": "scala A14 del cortile", "piano": "*", "r": [35.3, 5.4, 39.9, 6.6], "quota": [0.05, 3.6], "superficie": "metallo"},
 			{"nome": "campo da calcetto", "piano": "pt", "r": [19.0, 16.5, 35.0, 26.5], "quota": [-1.0, 1.0], "superficie": "erba"},
 			{"nome": "strada e marciapiedi", "piano": "pt", "r": [-60.0, 44.2, 114.0, 54.8], "quota": [-1.0, 1.0], "superficie": "cemento"}
 		],
 		"stanze": {
 			"ballatoi": "metallo",
 			"cortile": "cemento",
+			"isolamento": "pavimento",
 			"mensa": "piastrelle",
 			"docce": "piastrelle",
 			"bagni_p1": "piastrelle",
@@ -295,11 +297,11 @@
 			"staffe": "staffa",
 			"lettino": "tela"
 		},
-		"serie": {"B2_Armadietto": "armadietto", "I4_Cestino": "cestino", "I8_StaffaEstintore": "staffa"},
+		"serie": {"armadietti": "armadietto", "cestini": "cestino", "staffe_estintore": "staffa"},
 		"uscite": ["scivolo_carrello_arrivo"]
 	},
 	"scena": {
-		"_leggimi": "Le azioni tenute premute (stato «int/tieni»: l'inizio dell'id dell'interagibile) → un suono a ciclo finché si tiene (ciclo) e uno alla fine (fine). «distributori»: i nodi dei distributori (un oggetto che nasce in mano lì accanto fa moneta e caduta). «tv»: il nodo dei televisori.",
+		"_leggimi": "Le azioni tenute premute (stato «int/tieni»: l'inizio dell'id dell'interagibile) → un suono a ciclo finché si tiene (ciclo) e uno alla fine (fine). Un oggetto che nasce in mano accanto a un distributore (le sorgenti «distributore_ronzio» di «ambiente») fa moneta e caduta. «tv»: il nodo dei televisori.",
 		"tenute": {
 			"scena:lavabo": {"ciclo": "rubinetto"},
 			"scena:doccia": {"ciclo": "doccia"},
@@ -307,7 +309,6 @@
 			"via1:saracinesca": {"inizio": "saracinesca"},
 			"via1:valvola": {"inizio": "valvola"}
 		},
-		"distributori": ["E8_DistributoreSnack", "E8_DistributoreCaffe"],
 		"tv": "B15_TV",
 		"pose": {"seduto": "sedersi", "sdraiato": "stendersi"}
 	},

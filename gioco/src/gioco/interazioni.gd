@@ -62,6 +62,7 @@ extends Node
 ##   func a_tiro() -> Dictionary     (client) { id, nome, azioni: [{ indice, tasto, testo, attiva, no, durata, in_due }] }
 ##   func tenuta() -> Dictionary     (client) { id, indice, testo, progresso: 0..1, aspetta: bool (serve un compagno) }
 ##   signal a_tiro_cambiato()        (client)
+##   signal negata(id, motivo)       (client) ho premuto un'azione che adesso non si può (la porta chiusa a chiave: i suoni)
 ## Solo server:
 ##   func mostra_testo(personaggio, titolo, testo, id := "")    a chi controlla il personaggio: riquadro di lettura
 ##   func dici(personaggio, chi_parla, frase, a_tutti := false)  una frase con il nome di chi parla
@@ -74,6 +75,7 @@ extends Node
 ## STATO: "int/tieni" { "<id>|<a>": [personaggi che tengono premuto] }, "int/frase/<id>" int.
 
 signal a_tiro_cambiato()
+signal negata(id: String, motivo: String)
 signal letto(personaggio: String, id: String, titolo: String, testo: String)
 signal detto(personaggio: String, chi_parla: String, frase: String)
 signal fatto(personaggio: String, id: String, indice: int)
@@ -442,6 +444,7 @@ func _premi(tasto: String, g: Giocatore) -> void:
 	if az.is_empty():
 		return
 	if not az["attiva"]:
+		negata.emit(String(_a_tiro["id"]), String(az["no"]))
 		_avviso(String(az["no"]))
 		return
 	if az["durata"] > 0.0 or az["in_due"]:
