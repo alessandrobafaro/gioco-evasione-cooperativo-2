@@ -10,7 +10,8 @@ extends Node
 ##   sbatte           si richiude per lo stato condiviso (la chiusura automatica del server) senza un giocatore entro
 ##                    «vicino_per_chiudere»: se l'ha chiusa un giocatore con E, ce n'è uno lì accanto.
 ##   serratura        aprendosi, una porta di tipo «chiave» o «chiusa» (porte.json) fa sentire la serratura (la chiave
-##                    giusta, o l'agente con il suo mazzo); una «elettrica» il ronzio dello sblocco.
+##                    giusta, o l'agente con il suo mazzo: le «chiusa», che aprono solo agenti e personale, anche il
+##                    tintinnio del mazzo, «mazzo»); una «elettrica» il ronzio dello sblocco.
 ##   sblocca          una porta che entra in «sbloccate» (la chiave del tecnico, la botola forzata): la serratura.
 ##   chiusa a chiave  premere E su una porta che non si apre (Interazioni.negata, solo su questo computer): la
 ##                    maniglia che non cede.
@@ -85,6 +86,8 @@ func _su_porta(p: Porta) -> void:
 	if ora:
 		var tipo := _tipo(p.id)
 		if tipo in dati.get("serratura", []) and not _per_fermaporta(p.id):
+			if tipo in dati.get("mazzo", []):
+				sp.suona_mondo("porta_mazzo_chiavi", pos, opz)
 			sp.suona_mondo("porta_serratura", pos, opz)
 		elif tipo in dati.get("elettrica", []) and Gioco.porte and Gioco.porte.corrente():
 			sp.suona_mondo("porta_elettrica", pos, opz)

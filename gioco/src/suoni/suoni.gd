@@ -43,7 +43,7 @@ extends Node
 ## muto_senza_fuoco il gioco tace quando la finestra perde il fuoco.
 ##
 ## PULSANTI: ogni BaseButton che entra nell'albero suona «ui_sopra» quando il mouse ci passa sopra e «ui_clic» quando
-## lo si preme, se non ha il meta «senza_suono».
+## lo si preme, se non ha il meta «senza_suono». SALA: un altro giocatore che entra o esce, «ui_entra» / «ui_esce».
 
 const DATI := "res://dati/suoni.json"
 const BUS: Array[String] = ["Effetti", "Voci", "Interfaccia", "Ambiente"]
@@ -85,6 +85,7 @@ var _muto_fuoco := false
 var _generale := 1.0
 var _muto_senza_fuoco := true
 var _stanze_cache: Dictionary = {}   # "piano|x|y" (dm) → id stanza
+var _sala_quieta_fino := 0
 
 
 func _ready() -> void:
@@ -98,6 +99,11 @@ func _ready() -> void:
 			applica_opzione(k, o.call("valore", k))
 		applica_opzione("muto_senza_fuoco", o.call("valore", "muto_senza_fuoco"))
 	get_tree().node_added.connect(_nodo_aggiunto)
+	var rete: Node = get_node_or_null("/root/Rete")
+	if rete and rete.has_signal("giocatore_entrato"):
+		rete.connect("giocatore_entrato", _su_giocatore.bind("ui_entra"))
+		rete.connect("giocatore_uscito", _su_giocatore.bind("ui_esce"))
+		rete.connect("entrato", func() -> void: _sala_quieta_fino = Time.get_ticks_msec() + 2000)
 	if attivo():
 		_precarica()
 
@@ -647,6 +653,15 @@ func _notification(cosa: int) -> void:
 # =====================================================================================================================
 # Pulsanti
 # =====================================================================================================================
+
+## Un altro giocatore entra o esce (Rete.giocatore_entrato / _uscito). Non io, e non tutti quelli che c'erano già
+## quando entro io (la prima sala che arriva li elenca tutti come «entrati»).
+func _su_giocatore(id: int, evento: String) -> void:
+	var rete: Node = get_node_or_null("/root/Rete")
+	if rete == null or id == int(rete.call("mio_id")) or Time.get_ticks_msec() < _sala_quieta_fino:
+		return
+	suona(evento)
+
 
 func _nodo_aggiunto(n: Node) -> void:
 	if n is BaseButton and not n.has_meta("senza_suono"):

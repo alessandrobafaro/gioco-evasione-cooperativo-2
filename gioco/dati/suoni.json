@@ -101,7 +101,6 @@
 		"distributore_caduta": {"file": ["oggetti/cadere-urti/bmaczero-clink{1-3}.ogg", "oggetti/cadere-urti/rubberduck-sfx-metal_0{2-3}.ogg"], "livello": -18, "intonazione": [0.7, 0.8], "distanza": 10, "vicino": 1.0, "volume": -5.0, "correzioni": {"oggetti/cadere-urti/bmaczero-clink3.ogg": -2.5}},
 		"sedersi": {"file": ["porte/cigolii/rubberduck-mw-wood_squeak_0{1-2}.ogg", "oggetti/prendere-posare/artisticdude-cloth-heavy.ogg"], "livello": -24, "distanza": 7, "vicino": 1.0, "priorita": 3, "volume": -8.0, "correzioni": {"porte/cigolii/rubberduck-mw-wood_squeak_01.ogg": 2.5, "porte/cigolii/rubberduck-mw-wood_squeak_02.ogg": 3.0, "oggetti/prendere-posare/artisticdude-cloth-heavy.ogg": -5.5}},
 		"stendersi": {"file": ["oggetti/attrezzi/rubberduck-sfx-spring_0{1-2}.ogg", "oggetti/attrezzi/rubberduck-sfx-spring_0{4,6}.ogg"], "livello": -24, "intonazione": [0.8, 0.95], "distanza": 7, "vicino": 1.0, "priorita": 3, "volume": -9.0},
-		"interruttore": {"file": ["oggetti/vari/rubberduck-sfx-switch_0{1-2}.ogg"], "livello": -20, "distanza": 7, "vicino": 1.0, "volume": -3.5},
 		"rubinetto": {"file": ["sintesi/rubinetto.ogg"], "livello": -24, "distanza": 10, "vicino": 1.0, "ciclo": true, "variazione": 0, "intonazione": [0.95, 1.05], "volume": -4.5},
 		"doccia": {"file": ["sintesi/doccia.ogg"], "livello": -22, "distanza": 12, "vicino": 1.0, "ciclo": true, "variazione": 0, "intonazione": [0.95, 1.05], "volume": -3.5},
 		"sciacquone": {"file": ["oggetti/vari/rubberduck-sfx-toilet_0{1-2}.ogg"], "livello": -18, "distanza": 14, "vicino": 1.5, "priorita": 5, "limite": 2, "volume": -4.0},
@@ -148,13 +147,10 @@
 		"ui_scorri": {"file": ["interfaccia/kenney-interface/kenney-toggle_00{1-3}.ogg"], "livello": -26, "distanza": 0, "bus": "Interfaccia", "variazione": 0, "intonazione": [0.95, 1.05], "priorita": 6, "limite": 1, "volume": -16.0},
 		"ui_taccuino_apri": {"file": ["oggetti/prendere-posare/kenney-bookOpen.ogg"], "livello": -22, "distanza": 0, "bus": "Interfaccia", "variazione": 0, "intonazione": [1.0, 1.0], "priorita": 6, "limite": 1, "volume": 5.0},
 		"ui_taccuino_chiudi": {"file": ["oggetti/prendere-posare/kenney-bookClose.ogg"], "livello": -24, "distanza": 0, "bus": "Interfaccia", "variazione": 0, "intonazione": [1.0, 1.0], "priorita": 6, "limite": 1, "volume": -14.0},
-		"ui_pagina": {"file": ["oggetti/prendere-posare/kenney-bookFlip{1-3}.ogg"], "livello": -24, "distanza": 0, "bus": "Interfaccia", "variazione": 0, "intonazione": [1.0, 1.1], "priorita": 5, "limite": 1, "volume": -0.5, "correzioni": {"oggetti/prendere-posare/kenney-bookFlip1.ogg": -8.0, "oggetti/prendere-posare/kenney-bookFlip2.ogg": 6.5}},
 		"ui_indizio": {"file": ["interfaccia/kenney-interface/kenney-confirmation_00{1,4}.ogg"], "livello": -22, "distanza": 0, "bus": "Interfaccia", "variazione": 0, "intonazione": [1.0, 1.0], "priorita": 8, "limite": 1, "volume": -16.0},
 		"ui_avviso": {"file": ["interfaccia/kenney-interface/kenney-error_004.ogg"], "livello": -26, "distanza": 0, "bus": "Interfaccia", "variazione": 0, "intonazione": [1.0, 1.0], "priorita": 7, "limite": 1, "volume": -14.5},
 		"ui_minimappa": {"file": ["interfaccia/kenney-interface/kenney-maximize_008.ogg"], "livello": -26, "distanza": 0, "bus": "Interfaccia", "variazione": 0, "intonazione": [1.0, 1.0], "priorita": 6, "limite": 1, "volume": -16.5},
 		"ui_mappa_apri": {"file": ["interfaccia/kenney-interface/kenney-scratch_00{1-2}.ogg"], "livello": -26, "distanza": 0, "bus": "Interfaccia", "variazione": 0, "intonazione": [0.8, 0.9], "priorita": 6, "limite": 1, "volume": -15.5},
-		"ui_conto": {"file": ["interfaccia/kenney-interface/kenney-tick_002.ogg"], "livello": -22, "distanza": 0, "bus": "Interfaccia", "variazione": 0, "intonazione": [1.0, 1.0], "priorita": 7, "limite": 1, "volume": -3.5},
-		"ui_conto_fine": {"file": ["interfaccia/kenney-interface/kenney-bong_001.ogg"], "livello": -20, "distanza": 0, "bus": "Interfaccia", "variazione": 0, "intonazione": [1.0, 1.0], "priorita": 7, "limite": 1, "volume": -7.5},
 		"ui_entra": {"file": ["interfaccia/kenney-interface/kenney-confirmation_003.ogg"], "livello": -24, "distanza": 0, "bus": "Interfaccia", "variazione": 0, "intonazione": [1.0, 1.0], "priorita": 7, "limite": 1, "volume": -16.0},
 		"ui_esce": {"file": ["interfaccia/kenney-interface/kenney-back_00{2,4}.ogg"], "livello": -24, "distanza": 0, "bus": "Interfaccia", "variazione": 0, "intonazione": [0.9, 0.9], "priorita": 7, "limite": 1, "volume": -9.0}
 	},
@@ -225,7 +221,7 @@
 		"cunicolo_sotto": -4.2
 	},
 	"porte": {
-		"_leggimi": "Il suono di ogni porta dipende dal modello (Porta.modello: il .glb; le prime lettere bastano) e cade su una classe; gli eventi sono porta_<classe>_apri / _chiudi / _sbatte (sbatte: si è richiusa da sola, senza un giocatore accanto; se la classe non ha «sbatte» suona «chiudi»). Le porte di tipo «chiave» o «chiusa» (porte.json) aprendosi fanno sentire la serratura, quelle «elettrica» il ronzio. «chiusa_metallo»: le classi che per «chiusa a chiave» fanno il suono più basso.",
+		"_leggimi": "Il suono di ogni porta dipende dal modello (Porta.modello: il .glb; le prime lettere bastano) e cade su una classe; gli eventi sono porta_<classe>_apri / _chiudi / _sbatte (sbatte: si è richiusa da sola, senza un giocatore accanto; se la classe non ha «sbatte» suona «chiudi»). Le porte di tipo «chiave» o «chiusa» (porte.json) aprendosi fanno sentire la serratura (le «mazzo», che aprono solo agenti e personale, anche il mazzo di chiavi), quelle «elettrica» il ronzio. «chiusa_metallo»: le classi che per «chiusa a chiave» fanno il suono più basso.",
 		"modelli": {
 			"A3-": "cella",
 			"A5-": "sbarre",
@@ -246,6 +242,7 @@
 		"predefinita": "legno",
 		"chiusa_metallo": ["cella", "sbarre", "blindata", "portone", "serranda", "botola", "tombino"],
 		"serratura": ["chiave", "chiusa"],
+		"mazzo": ["chiusa"],
 		"elettrica": ["elettrica"],
 		"vicino_per_chiudere": 2.2
 	},

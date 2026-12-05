@@ -15,9 +15,12 @@ extends Node
 ##   sensibilita      moltiplica la sensibilità del mouse (0,25–3); la legge TelecameraGiocatore
 ##   contatore_fps    il contatore dei fotogrammi in basso a destra (anche con F2, azione "contatore_fps")
 ##   minimappa        la minimappa in basso a destra durante la partita (src/ui/hud/minimappa.gd, che la legge da sé)
+##   volume_generale, volume_effetti, volume_voci, volume_interfaccia, volume_ambiente
+##                    0–1: i volumi dei bus dei suoni (Master, Effetti, Voci, Interfaccia, Ambiente; li applica
+##                    l'autoload Suoni, src/suoni/suoni.gd, che all'avvio li legge da qui)
+##   muto_senza_fuoco true: il gioco tace quando la finestra perde il fuoco
 ##
 ## valore(chiave), imposta(chiave, valore, salva := true), salva(), carica(), applica_tutto(); segnale cambiate(chiave).
-## Il volume non c'è: il gioco per ora non ha suoni.
 
 signal cambiate(chiave: String)
 
@@ -33,6 +36,12 @@ const PREDEFINITE := {
 	"sensibilita": 1.0,
 	"contatore_fps": false,
 	"minimappa": true,
+	"volume_generale": 0.8,
+	"volume_effetti": 1.0,
+	"volume_voci": 1.0,
+	"volume_interfaccia": 0.8,
+	"volume_ambiente": 1.0,
+	"muto_senza_fuoco": true,
 }
 ## ombre: 2 sole con due fasce fino a 30 m, 1 una fascia fino a 20 m, 0 niente (nel renderer compatibility il sole non
 ## ha mai ombre); msaa: Viewport.MSAA (2 = 4×, quello che il progetto aveva già);
@@ -119,6 +128,8 @@ func _pulisci(chiave: String, v: Variant) -> Variant:
 			return 0.0 if f <= 0.0 else clampf(f, 0.5, 1.0)
 		"sensibilita":
 			return clampf(float(v), 0.25, 3.0)
+		"volume_generale", "volume_effetti", "volume_voci", "volume_interfaccia", "volume_ambiente":
+			return clampf(float(v), 0.0, 1.0) if (v is float or v is int) else float(PREDEFINITE[chiave])
 		_:
 			return bool(v)
 
@@ -144,6 +155,11 @@ func _applica(chiave: String) -> void:
 			var vp := get_viewport() if is_inside_tree() else null
 			if vp:
 				vp.use_occlusion_culling = bool(valore("occlusione")) and bool(ProjectSettings.get_setting("rendering/occlusion_culling/use_occlusion_culling", false))
+		"volume_generale", "volume_effetti", "volume_voci", "volume_interfaccia", "volume_ambiente", "muto_senza_fuoco":
+			# l'autoload Suoni viene dopo Stile: all'avvio non c'è ancora e si prende i valori da sé
+			var suoni := get_node_or_null("/root/Suoni")
+			if suoni:
+				suoni.call("applica_opzione", chiave, valore(chiave))
 
 
 func _applica_qualita() -> void:
