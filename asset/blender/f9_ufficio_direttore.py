@@ -185,10 +185,12 @@ def _tavolo():
     # cartelline e una caraffa con i bicchieri
     p.append(C.box('cartella1', (0.24, 0.32, 0.012), (-0.6, -0.2, 0.766), 'cartella_rossa', smussa=0.003, seg=1, rot=(0, 0, math.radians(5))))
     p.append(C.box('cartella2', (0.24, 0.32, 0.012), (0.5, 0.22, 0.766), 'cartella_azzurra', smussa=0.003, seg=1, rot=(0, 0, math.radians(-8))))
-    p.append(C.tornio('caraffa', [(0.05, 0.0), (0.06, 0.08), (0.045, 0.2), (0.05, 0.24)], (0.0, 0.05, 0.76), 'vetro', seg=12))
-    p.append(C.tornio('acqua', [(0.048, 0.005), (0.057, 0.08), (0.048, 0.15)], (0.0, 0.05, 0.76), 'acqua', seg=12))
+    # caraffa e bicchieri 2 mm sopra il piano: a contatto, attraverso il vetro il legno del piano si contendeva i pixel
+    # con il fondo
+    p.append(C.tornio('caraffa', [(0.05, 0.0), (0.06, 0.08), (0.045, 0.2), (0.05, 0.24)], (0.0, 0.05, 0.762), 'vetro', seg=12))
+    p.append(C.tornio('acqua', [(0.048, 0.005), (0.057, 0.08), (0.048, 0.15)], (0.0, 0.05, 0.762), 'acqua', seg=12))
     for k, (x, y) in enumerate(((0.16, -0.05), (-0.15, 0.13))):
-        p.append(C.tornio(f'bicchiere{k}', [(0.03, 0.0), (0.036, 0.1)], (x, y, 0.76), 'vetro', seg=10))
+        p.append(C.tornio(f'bicchiere{k}', [(0.03, 0.0), (0.036, 0.1)], (x, y, 0.762), 'vetro', seg=10))
     return C.unisci('F9_TavoloRiunioni', p, (0, 0, 0))
 
 

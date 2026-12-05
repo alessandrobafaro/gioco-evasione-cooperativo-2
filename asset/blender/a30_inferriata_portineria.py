@@ -30,21 +30,24 @@ def _inferriata():
         p.append(C.box_da(f'montante{s}', (s * a, -YM, 0), (s * (a - P), YM, H), 'ferro_scuro', smussa=0.012))
     p.append(C.box_da('traverso_alto', (-a + P, -YM, H - P), (a - P, YM, H), 'ferro_scuro', smussa=0.012))
     # pannello basso di lamiera, con la cornice e la piastra paracolpi
-    p.append(C.box_da('pannello_basso', (-a + P, -0.02, 0.0), (a - P, 0.02, ZV0), 'verde_blindo', smussa=0.008))
+    # il pannello si ferma 2 mm sotto la cima del traverso sotto il vetro, dentro di lui (con le due cime sullo stesso
+    # piano i colori si contendevano i pixel); quello in cima comincia 2 mm sopra il fondo del suo traverso
+    p.append(C.box_da('pannello_basso', (-a + P, -0.02, 0.0), (a - P, 0.02, ZV0 - 0.002), 'verde_blindo', smussa=0.008))
     for f in (-1, 1):
         y0, y1 = sorted((f * 0.02, f * 0.03))
         p.append(C.box_da(f'specchiatura{f}', (-a + P + 0.08, y0, 0.25), (a - P - 0.08, y1, ZV0 - 0.12), 'verde_blindo', smussa=0.01))
     p.append(C.box_da('paracolpi', (-a + P, -0.035, 0.0), (a - P, -0.02, 0.2), 'acciaio_zincato', smussa=0.005))
     # traverso sotto il vetro e pannello pieno in cima
     p.append(C.box_da('traverso_vetro', (-a + P, -YM, ZV0 - 0.04), (a - P, YM, ZV0), 'ferro_scuro', smussa=0.008))
-    p.append(C.box_da('pannello_alto', (-a + P, -0.02, ZV1), (a - P, 0.02, H - P), 'verde_blindo', smussa=0.008))
+    p.append(C.box_da('pannello_alto', (-a + P, -0.02, ZV1 + 0.002), (a - P, 0.02, H - P), 'verde_blindo', smussa=0.008))
     p.append(C.box_da('traverso_alto_vetro', (-a + P, -YM, ZV1), (a - P, YM, ZV1 + 0.04), 'ferro_scuro', smussa=0.008))
-    # vetro blindato con i fermavetri, spostato verso la portineria
+    # vetro blindato con i fermavetri, spostato verso la portineria. I fermavetri entrano 3 mm nello spessore del vetro:
+    # a contatto, guardando attraverso il vetro, la sua faccia e quella del ferro si contendevano i pixel
     yv0, yv1 = 0.015, 0.045
     p.append(C.box_da('vetro', (-a + P - 0.01, yv0, ZV0 - 0.01), (a - P + 0.01, yv1, ZV1 + 0.01), 'vetro_blindato', smussa=0.004))
     for k, (q0, q1) in enumerate((((-a + P, ZV0), (-a + P + 0.025, ZV1)), ((a - P - 0.025, ZV0), (a - P, ZV1)),
                                   ((-a + P, ZV0), (a - P, ZV0 + 0.025)), ((-a + P, ZV1 - 0.025), (a - P, ZV1)))):
-        p.append(C.box_da(f'fermavetro{k}', (q0[0], yv1, q0[1]), (q1[0], yv1 + 0.02, q1[1]), 'ferro_scuro', smussa=0.005))
+        p.append(C.box_da(f'fermavetro{k}', (q0[0], yv1 - A10.INCASSO, q0[1]), (q1[0], yv1 + 0.02, q1[1]), 'ferro_scuro', smussa=0.005))
     for f, y in ((-1, yv0), (1, yv1)):
         A10._passavoce(p, -0.22, 1.58, y, f)
     # bancone d'acciaio dal lato del corridoio, sotto il vetro, con i sostegni

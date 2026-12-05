@@ -62,8 +62,9 @@ def _carico(p):
         p.append(C.box_da(f'nastro_cima{k}', (x - 0.025, y - 0.294, z + 0.26), (x + 0.025, y + 0.294, z + 0.322), 'giallo_sicurezza', smussa=0.002, seg=1))
     # film: avvolge i due strati pieni
     p.append(C.box_da('film', (-PX / 2 - 0.012, -PY / 2 - 0.012, z0 + 0.05), (PX / 2 + 0.012, PY / 2 + 0.012, z0 + 0.72), 'c8_film', smussa=0.03, seg=2))
-    p.append(C.box_da('bolla', (-0.12, -PY / 2 - 0.016, z0 + 0.42), (0.12, -PY / 2 - 0.012, z0 + 0.62), 'carta', smussa=0.002, seg=1))
-    p.append(C.box_da('bolla_righe', (-0.09, -PY / 2 - 0.018, z0 + 0.5), (0.09, -PY / 2 - 0.016, z0 + 0.58), 'inchiostro', smussa=0, seg=1))
+    # la bolla sta 3 mm fuori dal film: appoggiata sulla sua faccia, attraverso il velo la carta si contendeva i pixel
+    p.append(C.box_da('bolla', (-0.12, -PY / 2 - 0.018, z0 + 0.42), (0.12, -PY / 2 - 0.015, z0 + 0.62), 'carta', smussa=0.002, seg=1))
+    p.append(C.box_da('bolla_righe', (-0.09, -PY / 2 - 0.020, z0 + 0.5), (0.09, -PY / 2 - 0.018, z0 + 0.58), 'inchiostro', smussa=0, seg=1))
 
 
 def _transpallet():

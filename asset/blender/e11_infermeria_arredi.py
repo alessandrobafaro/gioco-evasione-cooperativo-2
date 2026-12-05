@@ -137,7 +137,8 @@ def _comodino():
         q.append(C.box_da(f'cassa_lato{sx}', (sx * (a - t - 0.005) - 0.01 * (sx > 0), yf, zc0), (sx * (a - t - 0.005) + 0.01 * (sx < 0), b - t - 0.01, zc0 + 0.1), 'bianco_smalto', smussa=0))
     q.append(C.box_da('cassa_retro', (-a + t + 0.005, b - t - 0.02, zc0), (a - t - 0.005, b - t - 0.01, zc0 + 0.1), 'bianco_smalto', smussa=0))
     q.append(C.box('lettera', (0.16, 0.1, 0.003), (-0.05, -0.02, zc0 + 0.012), 'carta', smussa=0, rot=(0, 0, 0.15)))
-    q.append(C.box('lettera_bollo', (0.02, 0.024, 0.001), (0.005, 0.005, zc0 + 0.014), 'rosso_etichetta', smussa=0, rot=(0, 0, 0.15)))
+    # il francobollo sporge 2 mm dalla lettera: con 1 mm i due colori si contendevano i pixel
+    q.append(C.box('lettera_bollo', (0.02, 0.024, 0.0024), (0.005, 0.005, zc0 + 0.0143), 'rosso_etichetta', smussa=0, rot=(0, 0, 0.15)))
     q.append(C.toro('rosario', 0.045, 0.005, (0.08, 0.06, zc0 + 0.015), 'legno_scuro', schiaccia=1.0, seg=12))
     cas = C.unisci('E11_Cassetto', q, (0, yf - 0.02, (ZC[0] + ZC[1]) / 2))
     C.figlio(cas, com)
@@ -163,9 +164,11 @@ def _tavolo():
     for sx in (-1, 1):
         p.append(C.box_da(f'fascia_testa{sx}', (sx * (a - 0.07) - 0.01, -b + 0.09, TH - 0.1), (sx * (a - 0.07) + 0.01, b - 0.09, TH - 0.025), 'bianco_smalto', smussa=0.005, seg=1))
     z = TH
-    # caraffa di plastica trasparente con il coperchio azzurro, mezza d'acqua
+    # caraffa di plastica trasparente con il coperchio azzurro, mezza d'acqua. Il fondo sta 2 mm sopra il piano e la
+    # bocca 2 mm sotto il coperchio: sugli stessi piani, attraverso la plastica il verde del piano e l'azzurro del
+    # coperchio si contendevano i pixel con il suo velo
     xc, yc = -0.38, 0.12
-    p.append(C.tornio('caraffa', [(0.0, z), (0.06, z), (0.066, z + 0.03), (0.062, z + 0.19), (0.058, z + 0.2), (0.0, z + 0.2)], (xc, yc, 0), 'e11_sacca', seg=14))
+    p.append(C.tornio('caraffa', [(0.0, z + 0.002), (0.06, z + 0.002), (0.066, z + 0.03), (0.062, z + 0.19), (0.058, z + 0.198), (0.0, z + 0.198)], (xc, yc, 0), 'e11_sacca', seg=14))
     p.append(C.tornio('caraffa_acqua', [(0.0, z + 0.004), (0.058, z + 0.004), (0.06, z + 0.12), (0.0, z + 0.12)], (xc, yc, 0), 'acqua', seg=14))
     p.append(C.cil('coperchio', 0.064, 0.02, (xc, yc, z + 0.21), 'plastica_blu', seg=14))
     p.append(C.cil('coperchio_pomolo', 0.018, 0.02, (xc, yc, z + 0.23), 'plastica_blu', seg=8))

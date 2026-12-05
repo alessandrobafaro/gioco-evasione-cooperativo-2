@@ -184,7 +184,8 @@ def _scrivania():
         elif k == 1:
             # il ricettario e due scatole di campioni di farmaci
             q.append(C.box('ricettario', (0.15, 0.21, 0.018), (xm - 0.08, -0.12, zf + 0.009), 'carta', smussa=0.003, seg=1, rot=(0, 0, 0.08)))
-            q.append(C.box('ricettario_dorso', (0.152, 0.03, 0.02), (xm - 0.08 - 0.008, -0.225, zf + 0.009), 'plastica_verde', smussa=0.003, seg=1, rot=(0, 0, 0.08)))
+            # il dorso sporge 3 mm sopra le pagine (con 1 mm il verde e la carta si contendevano i pixel)
+            q.append(C.box('ricettario_dorso', (0.152, 0.03, 0.022), (xm - 0.08 - 0.008, -0.225, zf + 0.010), 'plastica_verde', smussa=0.003, seg=1, rot=(0, 0, 0.08)))
             for j, col in enumerate(('plastica_bianca', 'azzurro')):
                 q.append(C.box(f'campione{j}', (0.12, 0.06, 0.04), (xm + 0.09, 0.05 + j * 0.08, zf + 0.02), col, smussa=0.004, seg=1, rot=(0, 0, -0.1 * j)))
         else:

@@ -115,8 +115,10 @@ def _frigo():
     for i, z in enumerate(RIPIANI):
         p.append(C.box_da(f'vetro{i}', (-XI + k, YR0, z - 0.006), (XI - k, yi1, z), 'f17_trasparente', smussa=0, seg=1))
         p.append(C.box_da(f'profilo{i}', (-XI + k, YR0 - 0.008, z - 0.016), (XI - k, YR0 + 0.012, z + 0.004), 'plastica_grigia', smussa=0.004, seg=1))
+        # le nervature finiscono 2 mm sotto il vetro: a contatto, attraverso il vetro la loro cima si contendeva i pixel
+        # con il suo fondo
         for s in (-1, 1):
-            p.append(C.box_da(f'nervatura{i}{s}', (s * (XI - k) - 0.008, YR0 + 0.02, z - 0.018), (s * (XI - k) + 0.008, yi1, z - 0.006), 'f17_interno', smussa=0, seg=1))
+            p.append(C.box_da(f'nervatura{i}{s}', (s * (XI - k) - 0.008, YR0 + 0.02, z - 0.018), (s * (XI - k) + 0.008, yi1, z - 0.008), 'f17_interno', smussa=0, seg=1))
     # lucina e manopola del termostato sul fianco sinistro, in alto
     p.append(C.box_da('lampada', (-XI + k, -0.1, ZR1 - 0.13), (-XI + 0.03, 0.04, ZR1 - 0.04), 'plastica_bianca', smussa=0.008, seg=1))
     p.append(C.box_da('lampada_luce', (-XI + 0.03, -0.085, ZR1 - 0.115), (-XI + 0.033, 0.025, ZR1 - 0.055), 'luce_gialla', smussa=0, seg=1))
@@ -125,6 +127,8 @@ def _frigo():
     for s in (-1, 1):
         xa, xb = sorted((s * (XI - k), s * (XI - k - 0.01)))
         p.append(C.box_da(f'guida{s}', (xa, YF + 0.04, 0.345), (xb, yi1, 0.355), 'f17_interno', smussa=0, seg=1))
+    # (i cassetti trasparenti stanno 2 mm sopra quello che li regge, pavimento del vano o guide: a contatto, attraverso il
+    # loro fondo si vedeva la faccia di sotto sullo stesso piano e i due colori si contendevano i pixel)
     p.append(C.box_da('brina_cielo', (-XI + 0.02, YF + 0.05, ZF1 - 0.02), (XI - 0.02, yi1, ZF1 - k), 'f17_brina', smussa=0.008, seg=1))
     # zoccolo con la griglia d'aerazione e le coperture delle cerniere a sinistra
     p.append(C.box_da('zoccolo', (-A + 0.01, YP + 0.012, 0.02), (A - 0.01, YF, 0.076), 'plastica_grigia', smussa=0.006, seg=1))
@@ -156,7 +160,7 @@ def _cassetti(frigo):
     yi1 = YB - 0.03
     xc0, xc1 = -XI + 0.012, XI - 0.012
     # cassetto delle verdure sotto il primo ripiano: insalata, carote e un peperone
-    zc0, zc1 = ZR0 + k, RIPIANI[0] - 0.02
+    zc0, zc1 = ZR0 + k + 0.002, RIPIANI[0] - 0.02
     roba = [C.sfera('insalata', 0.09, (-0.12, 0.08, zc0 + 0.085), 'f17_insalata', seg=10, scala=(1.0, 1.0, 0.85))]
     for i in range(3):
         roba.append(C.cil(f'carota{i}', 0.02, 0.22, (0.1 + i * 0.035, 0.06 - i * 0.02, zc0 + 0.028 + (i % 2) * 0.03), 'arancio', asse='Y', seg=8, r2=0.004))
@@ -165,7 +169,7 @@ def _cassetti(frigo):
     verdure = _cassetto('F17_CassettoVerdure', xc0, xc1, YR0, 0.008, yi1 - 0.01, zc0, zc1, zc1 - 0.03, (YR0 - 0.012, YR0 + 0.004, zc1 - 0.0235, 0.1), roba)
     # freezer: due cassetti, dentro surgelati e un po' di brina
     freezer = []
-    for i, (z0, z1, mat) in enumerate(((0.355, ZF1 - 0.02, 'plastica_verde'), (ZF0 + k, 0.345, 'cartella_rossa'))):
+    for i, (z0, z1, mat) in enumerate(((0.357, ZF1 - 0.02, 'plastica_verde'), (ZF0 + k + 0.002, 0.345, 'cartella_rossa'))):
         roba = [C.box_da(f'surgelato{i}', (-0.2, YF + 0.06, z0 + 0.008), (0.02, 0.2, z1 - 0.07), mat, smussa=0.01, seg=1),
                 C.box_da(f'brina{i}', (0.04, YF + 0.06, z0 + 0.008), (0.22, 0.2, z1 - 0.09), 'f17_brina', smussa=0.02, seg=1)]
         freezer.append(_cassetto(f'F17_CassettoFreezer_{i + 1}', xc0, xc1, YF + 0.03, 0.01, yi1 - 0.01, z0, z1, z1 - 0.05,
@@ -184,7 +188,9 @@ def _porta_frigo(frigo):
     yb1 = YR0 - 0.012
     for i, zb in enumerate((0.71, 1.11, 1.47)):
         q.append(C.box_da(f'balcone{i}', (-xb, yi, zb), (xb, yb1, zb + 0.008), 'plastica_bianca', smussa=0, seg=1))
-        q.append(C.box_da(f'balcone_bordo{i}', (-xb, yb1 - 0.008, zb), (xb, yb1, zb + 0.05), 'f17_trasparente', smussa=0.003, seg=1))
+        # il bordo trasparente sta 2 mm dentro il davanti del ripiano e dei fianchi, e comincia 2 mm sopra il fondo
+        # (sugli stessi piani, attraverso il bordo il bianco si contendeva i pixel con il suo velo)
+        q.append(C.box_da(f'balcone_bordo{i}', (-xb, yb1 - 0.010, zb + 0.002), (xb, yb1 - 0.002, zb + 0.05), 'f17_trasparente', smussa=0.003, seg=1))
         for s in (-1, 1):
             q.append(C.box_da(f'balcone_fianco{i}{s}', (s * xb - 0.004, yi, zb), (s * xb + 0.004, yb1, zb + 0.05), 'plastica_bianca', smussa=0, seg=1))
     yc = (yi + yb1) / 2

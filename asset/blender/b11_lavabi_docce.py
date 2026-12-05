@@ -167,7 +167,8 @@ def _lavabo():
     ], 'inox'))
     # piletta a griglia fissa (niente tappo)
     p.append(C.cil('piletta', 0.03, 0.005, (0, YV, ZB - 0.142), 'acciaio_anello', seg=16))
-    p.append(C.cil('piletta_foro', 0.018, 0.006, (0, YV, ZB - 0.141), 'inchiostro', seg=12))
+    # il fondo nero del foro comincia 1,5 mm sopra il fondo della piletta, non 0,5: due fondi così vicini sfarfallano
+    p.append(C.cil('piletta_foro', 0.018, 0.005, (0, YV, ZB - 0.1405), 'inchiostro', seg=12))
     p.append(C.box('piletta_croce_a', (0.036, 0.007, 0.006), (0, YV, ZB - 0.139), 'acciaio_anello', smussa=0))
     p.append(C.box('piletta_croce_b', (0.007, 0.036, 0.006), (0, YV, ZB - 0.139), 'acciaio_anello', smussa=0))
     # piastra a muro: sotto regge la vasca, sopra fa da alzatina paraspruzzi dietro il ripiano

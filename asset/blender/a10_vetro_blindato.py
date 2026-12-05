@@ -19,13 +19,16 @@ P = 0.09                 # profilo del telaio
 YM = 0.11                # mezzo spessore del telaio (sporge 1 cm dalle facce del muro)
 FERRO = 'ferro_scuro'
 CW = 0.21                # mezza larghezza del tunnel del cassetto
+INCASSO = 0.003          # quanto fermavetri e passavoce entrano nello spessore del vetro (anche in A30): a contatto,
+                         # guardando attraverso il vetro, la sua faccia e quella del metallo si contendevano i pixel
 ZC0, ZC1 = Z0 + 0.012, Z0 + 0.075   # quote del tunnel
 
 
 def _passavoce(p, x, z, y, verso):
-    """Disco d'acciaio forato, incastrato nel vetro."""
-    p.append(C.cil(f'passavoce_anello{verso}', 0.085, 0.012, (x, y + verso * 0.006, z), 'inox', asse='Y', smussa=0.004, seg=24))
-    p.append(C.cil(f'passavoce_fondo{verso}', 0.066, 0.014, (x, y + verso * 0.007, z), 'ferro_medio', asse='Y', seg=24))
+    """Disco d'acciaio forato, incastrato nel vetro: l'anello entra INCASSO nel vetro, il fondo il doppio (le facce di
+    dentro dei due, che si vedono attraverso il vetro, non stanno sullo stesso piano)."""
+    p.append(C.cil(f'passavoce_anello{verso}', 0.085, 0.012 + INCASSO, (x, y + verso * (0.006 - INCASSO / 2), z), 'inox', asse='Y', smussa=0.004, seg=24))
+    p.append(C.cil(f'passavoce_fondo{verso}', 0.066, 0.014 + 2 * INCASSO, (x, y + verso * (0.007 - INCASSO), z), 'ferro_medio', asse='Y', seg=24))
     for i in range(-2, 3):
         for j in range(-2, 3):
             if i * i + j * j > 5:
@@ -49,7 +52,7 @@ def _telaio():
     # vetro e fermavetri
     p.append(C.box_da('vetro', (-a + P - 0.01, -0.02, zb - 0.01), (a - P + 0.01, 0.02, Z1 - P + 0.01), 'vetro_blindato', smussa=0.004))
     for f in (-1, 1):
-        y0, y1 = sorted((f * 0.02, f * 0.045))
+        y0, y1 = sorted((f * (0.02 - INCASSO), f * 0.045))
         for k, (q0, q1) in enumerate((((-a + P, zb), (-a + P + 0.025, Z1 - P)), ((a - P - 0.025, zb), (a - P, Z1 - P)),
                                       ((-a + P, zb), (a - P, zb + 0.025)), ((-a + P, Z1 - P - 0.025), (a - P, Z1 - P)))):
             p.append(C.box_da(f'fermavetro{f}{k}', (q0[0], y0, q0[1]), (q1[0], y1, q1[1]), FERRO, smussa=0.006))

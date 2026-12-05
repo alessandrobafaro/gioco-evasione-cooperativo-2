@@ -106,9 +106,10 @@ def sposta(pezzi, x, y, z=0.0, rz=0.0):
 def _busta(nome, w, h, mat='carta', francobollo='rosso_etichetta', tagliata=False):
     """Busta distesa (lato lungo su X), centrata nell'origine, con il francobollo e l'indirizzo."""
     q = [C.box(nome, (w, h, 0.003), (0, 0, 0.0015), mat, smussa=0.0012, seg=1)]
-    q.append(C.box(nome + '_bollo', (0.022, 0.026, 0.001), (w / 2 - 0.022, h / 2 - 0.024, 0.0034), francobollo, smussa=0))
+    # francobollo e indirizzo sporgono 1,9 mm dalla carta: con meno di 1,2 mm i colori si contendono i pixel
+    q.append(C.box(nome + '_bollo', (0.022, 0.026, 0.002), (w / 2 - 0.022, h / 2 - 0.024, 0.0039), francobollo, smussa=0))
     for k, l in enumerate((0.09, 0.07, 0.08)):
-        q.append(C.box(f'{nome}_riga{k}', (l, 0.005, 0.001), (0.01 + l / 2 - 0.03, -0.005 - k * 0.014, 0.0034), 'inchiostro', smussa=0))
+        q.append(C.box(f'{nome}_riga{k}', (l, 0.005, 0.002), (0.01 + l / 2 - 0.03, -0.005 - k * 0.014, 0.0039), 'inchiostro', smussa=0))
     if tagliata:
         # la striscia tagliata via dall'orlo alto, lasciata accanto
         q.append(C.box(nome + '_striscia', (w * 0.9, 0.008, 0.002), (0.01, h / 2 + 0.018, 0.001), mat, smussa=0, rot=(0, 0, 0.12)))
@@ -120,7 +121,8 @@ def _foglio(nome, w=0.21, h=0.297, righe=8, mat='carta'):
     q = [C.box(nome, (w, h, 0.002), (0, 0, 0.001), mat, smussa=0.0008, seg=1)]
     for k in range(righe):
         l = (0.15, 0.16, 0.14, 0.165, 0.12, 0.16, 0.15, 0.09)[k % 8]
-        q.append(C.box(f'{nome}_riga{k}', (l, 0.0045, 0.001), (-w / 2 + 0.025 + l / 2, h / 2 - 0.05 - k * (h - 0.08) / righe, 0.0024), 'e9_penna', smussa=0))
+        # le righe scritte sporgono 1,9 mm dal foglio (vedi _busta)
+        q.append(C.box(f'{nome}_riga{k}', (l, 0.0045, 0.002), (-w / 2 + 0.025 + l / 2, h / 2 - 0.05 - k * (h - 0.08) / righe, 0.0029), 'e9_penna', smussa=0))
     return q
 
 
@@ -147,15 +149,17 @@ def _tavolo():
         w, h = (0.24, 0.16) if mat == 'cartella_gialla' else (0.22, 0.11)
         g = _busta(f'pila{k}', w, h, mat)
         p += sposta(g, -0.82 + 0.01 * (k % 3), 0.12 - 0.012 * k, z + k * 0.0045, r)
-    p.append(C.box('elastico', (0.008, 0.13, 0.03), (-0.84, 0.08, z + 0.014), 'plastica_rossa', smussa=0.003, seg=1, rot=(0, 0, 0.05)))
+    # l'elastico entra 2 mm nel piano: con 1 mm il suo fondo stava troppo vicino a quello della prima busta
+    p.append(C.box('elastico', (0.008, 0.13, 0.031), (-0.84, 0.08, z + 0.0135), 'plastica_rossa', smussa=0.003, seg=1, rot=(0, 0, 0.05)))
     # in mezzo: lettere aperte e buste tagliate (la lettera da raccogliere si mette davanti, nell'anteprima)
     p += sposta(_foglio('foglio1'), 0.08, 0.14, z, -0.35)
     p += sposta(_busta('aperta1', 0.22, 0.11, 'carta', tagliata=True), 0.4, 0.29, z, 0.1)
     p += sposta(_foglio('foglio2', righe=6), 0.5, 0.0, z, 0.3)
     p += sposta(_busta('aperta2', 0.22, 0.11, 'bianco_smalto', 'plastica_blu', tagliata=True), 0.52, -0.33, z, -0.15)
-    # il coperchio della latta dei biscotti, tolto e lasciato sul tavolo (oggetto a parte: si rimette sulla latta)
+    # il coperchio della latta dei biscotti, tolto e lasciato sul tavolo (oggetto a parte: si rimette sulla latta).
+    # L'orlo comincia 1 mm più su del coperchio: con i due fondi sullo stesso piano i colori si contendevano i pixel
     coperchio = C.unisci('E9_CoperchioLatta', [C.cil('coperchio_latta', 0.09, 0.016, (-0.24, -0.33, z + 0.008), 'e9_latta', seg=16),
-                                                C.cil('coperchio_orlo', 0.092, 0.006, (-0.24, -0.33, z + 0.003), 'ottone', seg=16)], (-0.24, -0.33, z))
+                                                C.cil('coperchio_orlo', 0.092, 0.005, (-0.24, -0.33, z + 0.0035), 'ottone', seg=16)], (-0.24, -0.33, z))
     # il taglierino giallo con la lama fuori
     t = []
     t.append(C.box('taglierino', (0.15, 0.03, 0.02), (0, 0, 0.01), 'plastica_gialla', smussa=0.008, seg=2))
@@ -256,7 +260,8 @@ def _pacco():
     # la latta dei biscotti, aperta, con i biscotti in vista
     xl, yl = 0.1, 0.0
     zl = t + 0.12
-    q = [C.cil('latta', 0.085, 0.09, (xl, yl, zl + 0.045), 'e9_latta', seg=16)]
+    # la latta finisce 3 mm sotto la cima del bordo, che la copre (a filo, le due cime si contendevano i pixel)
+    q = [C.cil('latta', 0.085, 0.087, (xl, yl, zl + 0.0435), 'e9_latta', seg=16)]
     q.append(C.cil('latta_bordo', 0.087, 0.012, (xl, yl, zl + 0.084), 'ottone', seg=16))
     q.append(C.cil('latta_carta', 0.078, 0.004, (xl, yl, zl + 0.091), 'carta', seg=16))
     for k in range(5):

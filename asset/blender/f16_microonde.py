@@ -127,7 +127,9 @@ def _microonde(nome, nome_sp, vecchio=False):
         p.append(C.box_da(f'griglia_vapore{kk}', (XC - k - 0.002, -0.1 + kk * 0.025, z1 - 0.1), (XC - k, -0.09 + kk * 0.025, z1 - 0.02), 'plastica_grigia', smussa=0, seg=1))
     # piatto girevole di vetro sul suo anello
     zp = z0 + k
-    p.append(C.cil('anello_rulli', 0.075, 0.01, (xm, ym, zp + 0.005), 'plastica_grigia', seg=12))
+    # l'anello è 2 mm più basso del fondo del piatto: a contatto, la sua cima si vedeva attraverso il vetro sullo stesso
+    # piano e i due colori si contendevano i pixel
+    p.append(C.cil('anello_rulli', 0.075, 0.008, (xm, ym, zp + 0.004), 'plastica_grigia', seg=12))
     p.append(C.cil('piatto', 0.135, 0.008, (xm, ym, zp + 0.014), 'f16_piatto', seg=20))
     zs = zp + 0.018                                  # sopra il piatto
     if not vecchio:

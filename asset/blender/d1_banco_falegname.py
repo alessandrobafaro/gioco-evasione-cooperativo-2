@@ -72,10 +72,13 @@ def costruisci(contorno=True):
     # piano massiccio, con la fascia davanti più spessa e la vaschetta portattrezzi dietro
     p.append(C.box_da('piano', (-a, -b + 0.12, H - SP), (a, b - 0.2, H), 'd1_faggio', smussa=0.012, seg=2))
     p.append(C.box_da('fascia', (-a, -b, H - 0.14), (a, -b + 0.125, H), 'd1_listello', smussa=0.012, seg=2))
-    p.append(C.box_da('vaschetta', (-a, b - 0.205, H - SP), (a, b, H - SP + 0.02), 'compensato', smussa=0.006, seg=1))
-    p.append(C.box_da('vaschetta_sponda', (-a, b - 0.025, H - SP), (a, b, H + 0.04), 'd1_listello', smussa=0.008, seg=1))
+    # il fondo della vaschetta è 2 mm più stretto dietro e ai lati, così le sue facce restano dentro sponda e teste
+    p.append(C.box_da('vaschetta', (-a + 0.002, b - 0.205, H - SP), (a - 0.002, b - 0.002, H - SP + 0.02), 'compensato', smussa=0.006, seg=1))
+    # sponda e teste cominciano 2 mm sopra il fondo della vaschetta, dentro il suo spessore: con i fondi sullo stesso
+    # piano i due legni si contendevano i pixel
+    p.append(C.box_da('vaschetta_sponda', (-a, b - 0.025, H - SP + 0.002), (a, b, H + 0.04), 'd1_listello', smussa=0.008, seg=1))
     for s in (-1, 1):
-        p.append(C.box_da(f'vaschetta_testa{s}', (s * (a - 0.025), b - 0.2, H - SP), (s * a, b, H + 0.04), 'd1_listello', smussa=0.008, seg=1))
+        p.append(C.box_da(f'vaschetta_testa{s}', (s * (a - 0.025), b - 0.2, H - SP + 0.002), (s * a, b, H + 0.04), 'd1_listello', smussa=0.008, seg=1))
     # nella vaschetta: matita, metro pieghevole e qualche chiodo
     p.append(C.box_da('metro', (0.2, b - 0.15, H - SP + 0.02), (0.45, b - 0.12, H - SP + 0.035), 'giallo_sicurezza', smussa=0.004, seg=1))
     p.append(C.cil('matita', 0.007, 0.18, (-0.4, b - 0.1, H - SP + 0.028), 'plastica_rossa', asse='X', seg=6))
