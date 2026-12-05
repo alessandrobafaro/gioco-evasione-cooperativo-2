@@ -41,9 +41,10 @@ extends Node3D
 ## letti, sgabelli, panche): lo dicono i triangoli del modello (_classe). Niente sotto quello che è appeso o posato
 ## sopra un altro arredo (alza > 0), sotto i tappeti e sotto le strutture aperte (la gabbia degli attrezzi).
 ## Un MultiMesh per piano (Ombre/Ombre_<piano>/Macchie, con lo strato del piano). I carrelli hanno invece la macchia come
-## figlio ("Ombra"), così la portano con sé quando sono spinti; e se un altro arredo si sposta o sparisce (le regole,
-## Movimenti.spingibile), entro CONTROLLO_OMBRE secondi la sua macchia ferma si spegne e, se si è spostato, ne prende
-## una figlia: nessuna macchia resta indietro sul pavimento.
+## figlio ("Ombra"), così la portano con sé quando sono spinti; e se un altro arredo si sposta, si nasconde o sparisce
+## (le regole, Movimenti.spingibile), entro CONTROLLO_OMBRE secondi la sua macchia ferma si spegne (e si riaccende se
+## torna visibile allo stesso posto); se è stato spinto sul pavimento ne prende una figlia: nessuna macchia resta
+## indietro sul pavimento, nessuna va per aria.
 ## Gli oggetti piccoli smettono di essere disegnati da lontano (visibility range), così i 32 blocchi di celle e le
 ## decine di tavoli costano poco quando non si vedono. Le superfici di colore pieno di ogni modello sono unite in una
 ## (Stile.unisci_superfici) e ogni piano ha il suo strato di resa (Visibilita.CONTENUTO): la telecamera disegna solo
@@ -85,6 +86,7 @@ var _allungati := {}        # "modello|nodo" → prototipo con le mesh allungate
 var _classi := {}           # "modello|nodo" → "pieno", "gambe" o "" (vedi _classe)
 var _da_ombreggiare: Array = []     # [arredo, voce di arredi.json, chiave del prototipo usato] (durante costruisci)
 var _ombre_ferme: Array = []        # [arredo, MultiMesh, indice, transform, visibile, macchia locale, finita]
+var _buffer_ombre := {}             # MultiMesh delle macchie ferme → il suo buffer (per spegnerne una senza rileggerlo)
 var _attesa_ombre := 0.0
 
 
@@ -103,6 +105,7 @@ func costruisci() -> void:
 	_appoggi.clear()
 	_da_ombreggiare.clear()
 	_ombre_ferme.clear()
+	_buffer_ombre.clear()
 	var voci: Array = _leggi(FILE)
 	_leggi_proporzioni()
 	var piani := {}
@@ -612,9 +615,10 @@ func _metti_ombre(piani: Dictionary) -> Dictionary:
 			Visibilita.etichetta(n, Visibilita.CONTENUTO[piano])
 		if piani.has(piano) and not (piani[piano] as Node3D).visible:
 			cp.visible = false
+		_buffer_ombre[n.multimesh] = _Ombre.buffer(voci)
 		for i in lista.size():
 			var a: Node3D = lista[i][0]
-			_ombre_ferme.append([a, n.multimesh, i, a.transform, true, lista[i][1], false])
+			_ombre_ferme.append([a, n.multimesh, i, a.global_transform if a.is_inside_tree() else a.transform, true, lista[i][1], false])
 		conta[piano] = voci.size()
 	return conta
 
@@ -647,8 +651,12 @@ func _ombra_figlia(a: Node3D, locale: Array) -> void:
 		n.layers = corpo.layers
 
 
-# Le macchie ferme degli arredi che si spostano o spariscono si spengono (entro CONTROLLO_OMBRE secondi); chi si è
-# spostato prende una macchia figlia, che da lì in poi lo segue.
+# Le macchie ferme seguono i loro arredi (un controllo ogni CONTROLLO_OMBRE secondi):
+#   - nascosto o fuori dall'albero: la macchia si spegne, e si riaccende quando torna visibile allo stesso posto;
+#   - spostato (o messo sotto un altro genitore): la macchia ferma si spegne per sempre e, se l'arredo è ancora
+#     dritto sul pavimento di prima (spinto, girato), ne prende una figlia che da lì in poi lo segue; se è stato
+#     sollevato o rovesciato niente (una macchia figlia resterebbe per aria);
+#   - liberato: la macchia si spegne per sempre.
 func _process(dt: float) -> void:
 	if _ombre_ferme.is_empty():
 		return
@@ -660,25 +668,33 @@ func _process(dt: float) -> void:
 		if voce[6]:
 			continue
 		var a: Node3D = voce[0] if is_instance_valid(voce[0]) else null
-		if a == null or not a.is_inside_tree():
+		if a == null:
 			_accendi_ferma(voce, false)
 			voce[6] = true
-		elif not a.transform.is_equal_approx(voce[3]):
+			continue
+		var vis := a.is_inside_tree() and a.is_visible_in_tree()
+		if a.is_inside_tree() and not a.global_transform.is_equal_approx(voce[3]):
 			_accendi_ferma(voce, false)
-			_ombra_figlia(a, voce[5])
 			voce[6] = true
-		else:
-			var vis := a.is_visible_in_tree()
-			if vis != bool(voce[4]):
-				_accendi_ferma(voce, vis)
-				voce[4] = vis
+			var xf := a.global_transform
+			if xf.basis.y.normalized().dot(Vector3.UP) > 0.95 and absf(xf.origin.y - (voce[3] as Transform3D).origin.y) < 0.05:
+				_ombra_figlia(a, voce[5])
+		elif vis != bool(voce[4]):
+			_accendi_ferma(voce, vis)
+			voce[4] = vis
 
 
+# Accende o spegne (forza 0) una macchia ferma. Si riscrive il buffer intero (poche decine di kB, e succede di rado):
+# così non si rilegge dalla scheda e vale anche con il renderer finto delle prove senza schermo.
 func _accendi_ferma(voce: Array, si: bool) -> void:
-	var c: Color = voce[5][1]
-	if not si:
-		c.r = 0.0
-	(voce[1] as MultiMesh).set_instance_custom_data(int(voce[2]), c)
+	var mm: MultiMesh = voce[1]
+	var b: PackedFloat32Array = _buffer_ombre.get(mm, PackedFloat32Array())
+	var k := int(voce[2]) * 16 + 12
+	if k >= b.size():
+		return
+	b[k] = float((voce[5][1] as Color).r) if si else 0.0
+	_buffer_ombre[mm] = b
+	mm.buffer = b
 
 
 # Com'è appoggiato a terra un prototipo ("modello|nodo"): "pieno" se la base tocca terra quasi dappertutto

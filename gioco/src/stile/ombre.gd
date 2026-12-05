@@ -199,14 +199,16 @@ func _process(_dt: float) -> void:
 		return
 	for g in _gruppi_rid.values():
 		g["n"] = 0
-	for p: Node3D in _persone.keys():
-		if not is_instance_valid(p):
-			_persone.erase(p)
+	for k in _persone.keys():           # non tipizzato: una persona liberata senza togliersi non fa errore qui
+		if not is_instance_valid(k):
+			_persone.erase(k)
 			continue
+		var p: Node3D = k
 		if not p.is_inside_tree() or not p.is_visible_in_tree():
 			continue
-		var corpo: GeometryInstance3D = _persone[p]
-		if corpo == null or not is_instance_valid(corpo) or not corpo.is_inside_tree():
+		var c: Variant = _persone[p]
+		var corpo: GeometryInstance3D = c if is_instance_valid(c) and (c as Node).is_inside_tree() else null
+		if corpo == null:
 			corpo = _corpo(p)
 			_persone[p] = corpo
 		if corpo == null:
