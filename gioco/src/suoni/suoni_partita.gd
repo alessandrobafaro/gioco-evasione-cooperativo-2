@@ -11,7 +11,8 @@ extends Node
 ## LO STATO INIZIALE NON È UN EVENTO. Chi entra a partita iniziata riceve lo stato prima della scena (i sistemi lo
 ## applicano senza segnali) e i cicli (macchine, allarme, tv) lo seguono da sé. Per i suoni singoli c'è il
 ## «silenzio»: niente suoni del mondo nei primi SILENZIO_INIZIO secondi della partita, nei SILENZIO_GIORNO dopo
-## Gioco.giorno_iniziato (il mondo si rimette com'era la mattina: porte, oggetti) e di notte (fase «notte»).
+## Gioco.giorno_iniziato (il mondo si rimette com'era la mattina: porte, oggetti) e dopo il ritorno alla fase «gioco»,
+## e di notte (fase «notte»: niente, nemmeno passi e macchine).
 ##
 ## I FIGLI: Passi (passi.gd), PorteSuoni (porte_suoni.gd), Ambiente (ambiente.gd). Qui: ascoltatore, oggetti e
 ## contenitori, scena (sedersi, acqua, tv), via 1, giornata (allarme, vittoria, sconfitta), sguardo, voci, interfaccia
@@ -267,7 +268,9 @@ func _su_spostato(id: String, prima: Dictionary, dopo: Dictionary) -> void:
 		if c != "":
 			suona_mondo(c, posizione_posto(id, dopo))
 		return
-	if prima.is_empty():
+	# un oggetto nuovo (crea_addosso lo crea «nessuno» e poi lo mette addosso: sono due cambi, uguali su tutti i
+	# computer) o che torna da «nessuno»: dal distributore, se ce n'è uno accanto
+	if prima.is_empty() or a0 == "nessuno":
 		if a1 in addosso:
 			var pos := posizione_posto(id, dopo)
 			if _vicino_a_distributore(pos):
@@ -345,12 +348,19 @@ func _su_contenitore(id: String, aperto: bool) -> void:
 
 func _su_stato(chiave: String, valore: Variant) -> void:
 	if chiave == "giornata/esito":
+		# vittoria: tutti fuori; sconfitta: l'allarme. La giornata finita o chiusa da chi ospita non ha un suo suono:
+		# poco dopo viene la notte, con il suo
 		if valore is Dictionary:
 			var t := String(valore.get("tipo", ""))
-			Suoni.suona("vittoria" if t == "vittoria" else "sconfitta")
+			if t == "vittoria" or t == "allarme":
+				Suoni.suona("vittoria" if t == "vittoria" else "sconfitta")
 	elif chiave == "giornata/fase":
-		if String(valore) == "notte":
+		var fase := String(valore) if valore != null else "gioco"     # (la fase «gioco» nello stato è null)
+		if fase == "notte":
 			Suoni.suona("notte")
+		elif fase == "gioco":
+			# la mattina dopo la notte: la simulazione ricomincia da capo (persone davanti alle porte), un attimo di quiete
+			_zitto_fino = maxi(_zitto_fino, Time.get_ticks_msec() + int(SILENZIO_GIORNO * 1000.0))
 	elif chiave == "buio" or chiave.begins_with("via1/"):
 		_via1_cambiata(chiave, valore)
 	elif chiave.begins_with("scena/posa/"):

@@ -151,8 +151,15 @@ func _accesa(s: Dictionary, buio: bool) -> bool:
 	return true
 
 
+## Un valore dello stato «acceso»: non null, non false, non "" (l'allarme è il suo motivo, via1/acqua un nome…).
 static func _vero(v: Variant) -> bool:
-	return v != null and v != false and v != ""
+	if v == null:
+		return false
+	if v is bool:
+		return v
+	if v is String or v is StringName:
+		return String(v) != ""
+	return true
 
 
 func _persona_vicina(pos: Vector3, piano: String, cond: Dictionary) -> bool:
@@ -254,10 +261,15 @@ func campanella_al_minuto(m: float) -> void:
 	var sp: Node = get_parent()
 	if sp and sp.has_method("zitto") and sp.zitto():
 		return
+	# più fasce possono cominciare allo stesso minuto: una campanella sola, doppia se una è la conta
+	var suona := false
+	var conta := false
 	for f in _fasce:
 		var inizio := float(f[0])
 		if prima < inizio and m >= inizio:
-			Suoni.suona("campanella")
-			if String(f[2]) == "conta":
-				get_tree().create_timer(2.8, false).timeout.connect(func() -> void: Suoni.suona("campanella"))
-			return
+			suona = true
+			conta = conta or String(f[2]) == "conta"
+	if suona:
+		Suoni.suona("campanella")
+		if conta:
+			get_tree().create_timer(2.8, false).timeout.connect(func() -> void: Suoni.suona("campanella"))

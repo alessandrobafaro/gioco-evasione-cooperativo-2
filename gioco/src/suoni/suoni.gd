@@ -101,8 +101,9 @@ func _ready() -> void:
 	get_tree().node_added.connect(_nodo_aggiunto)
 	var rete: Node = get_node_or_null("/root/Rete")
 	if rete and rete.has_signal("giocatore_entrato"):
-		rete.connect("giocatore_entrato", _su_giocatore.bind("ui_entra"))
-		rete.connect("giocatore_uscito", _su_giocatore.bind("ui_esce"))
+		# differiti: chi entra riceve la sala (tutti «entrati») prima di Rete.entrato, che segna la quiete
+		rete.connect("giocatore_entrato", _su_giocatore.bind("ui_entra"), CONNECT_DEFERRED)
+		rete.connect("giocatore_uscito", _su_giocatore.bind("ui_esce"), CONNECT_DEFERRED)
 		rete.connect("entrato", func() -> void: _sala_quieta_fino = Time.get_ticks_msec() + 2000)
 	if attivo():
 		_precarica()
