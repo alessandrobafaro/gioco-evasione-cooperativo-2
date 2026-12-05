@@ -125,8 +125,9 @@ func _ready() -> void:
 	Gioco.giornata.durata_esito = 1.0
 	Gioco.giornata.durata_notte = 1.0
 	Rete.chiedi_personaggio("A")
-	# il silenzio dell'inizio (SILENZIO_INIZIO)
-	await aspetta(maxf(SP.SILENZIO_INIZIO + 0.3 - 1.0, 0.3))
+	# il silenzio dell'inizio (SILENZIO_INIZIO, contato a fotogrammi)
+	ok(await finche(func() -> bool: return not SP.zitto(), 20.0), "il silenzio dell'inizio finisce")
+	await aspetta(0.3)
 	var a := OS.get_cmdline_user_args()
 	var scelte := a[a.find("--solo") + 1].split(",") if a.has("--solo") and a.find("--solo") + 1 < a.size() else PackedStringArray()
 	var prove := [_dati, _senza_schermo, _superfici, _porte, _oggetti, _voci, _passi, _ambiente, _tetto, _opzioni,

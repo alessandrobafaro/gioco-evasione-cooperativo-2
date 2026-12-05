@@ -12,7 +12,9 @@ extends Node
 ## applicano senza segnali) e i cicli (macchine, allarme, tv) lo seguono da sé. Per i suoni singoli c'è il
 ## «silenzio»: niente suoni del mondo nei primi SILENZIO_INIZIO secondi della partita, nei SILENZIO_GIORNO dopo
 ## Gioco.giorno_iniziato (il mondo si rimette com'era la mattina: porte, oggetti) e dopo il ritorno alla fase «gioco»,
-## e di notte (fase «notte»: niente, nemmeno passi e macchine).
+## e di notte (fase «notte»: niente, nemmeno passi e macchine). Il silenzio si conta a fotogrammi, al più
+## PASSO_SILENZIO per fotogramma: i fotogrammi lunghi del caricamento (chi entra a partita iniziata) non lo consumano
+## prima che il mondo si sia messo a posto.
 ##
 ## I FIGLI: Passi (passi.gd), PorteSuoni (porte_suoni.gd), Ambiente (ambiente.gd). Qui: ascoltatore, oggetti e
 ## contenitori, scena (sedersi, acqua, tv), via 1, giornata (allarme, vittoria, sconfitta), sguardo, voci, interfaccia
@@ -31,12 +33,13 @@ const Voci := preload("res://src/suoni/voci.gd")
 
 const SILENZIO_INIZIO := 2.0
 const SILENZIO_GIORNO := 1.5
+const PASSO_SILENZIO := 0.05
 const PERQUISIZIONE_OGNI := 0.9
 
 var passi: Node
 var porte: Node
 var ambiente: Node
-var _zitto_fino := 0
+var _zitto_per := 0.0               # secondi di silenzio che restano (vedi «LO STATO INIZIALE» in cima)
 var _tipi: Dictionary = {}          # id oggetto → tipo (per sentire il tipo che cambia in mano: bere, mangiare)
 var _frasi: Dictionary = {}         # testo → ms (la stessa frase arriva più volte: fumetto e messaggio, a più giocatori)
 var _scorri: Dictionary = {}        # personaggio → ms dell'ultimo «tasca» (Q sposta più oggetti insieme)
@@ -52,7 +55,7 @@ var _pagine_collegate := false
 
 func _ready() -> void:
 	Gioco.iscrivi("suoni", self)
-	_zitto_fino = Time.get_ticks_msec() + int(SILENZIO_INIZIO * 1000.0)
+	_zitto_per = SILENZIO_INIZIO
 	passi = Passi.new()
 	passi.name = "Passi"
 	add_child(passi)
@@ -129,6 +132,7 @@ func _exit_tree() -> void:
 
 func _process(dt: float) -> void:
 	var t0 := Time.get_ticks_usec()
+	_zitto_per = maxf(_zitto_per - minf(dt, PASSO_SILENZIO), 0.0)
 	_aggiorna_ascolto()
 	_aggiorna_perquisizioni(dt)
 	_aggiorna_carrelli()
@@ -153,7 +157,7 @@ func _aggiorna_ascolto() -> void:
 
 
 func zitto() -> bool:
-	return Time.get_ticks_msec() < _zitto_fino or zitto_tutto()
+	return _zitto_per > 0.0 or zitto_tutto()
 
 
 func zitto_tutto() -> bool:
@@ -161,7 +165,7 @@ func zitto_tutto() -> bool:
 
 
 func _su_giorno(_g: int) -> void:
-	_zitto_fino = Time.get_ticks_msec() + int(SILENZIO_GIORNO * 1000.0)
+	_zitto_per = maxf(_zitto_per, SILENZIO_GIORNO)
 	_frasi.clear()
 
 
@@ -360,7 +364,7 @@ func _su_stato(chiave: String, valore: Variant) -> void:
 			Suoni.suona("notte")
 		elif fase == "gioco":
 			# la mattina dopo la notte: la simulazione ricomincia da capo (persone davanti alle porte), un attimo di quiete
-			_zitto_fino = maxi(_zitto_fino, Time.get_ticks_msec() + int(SILENZIO_GIORNO * 1000.0))
+			_zitto_per = maxf(_zitto_per, SILENZIO_GIORNO)
 	elif chiave == "buio" or chiave.begins_with("via1/"):
 		_via1_cambiata(chiave, valore)
 	elif chiave.begins_with("scena/posa/"):
