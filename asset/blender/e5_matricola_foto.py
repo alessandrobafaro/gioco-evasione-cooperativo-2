@@ -16,6 +16,7 @@
 #                    origine al centro del frontale; si aprono scorrendo verso -Y da 0 a 0,35 m
 import math
 import bpy
+from mathutils import Euler, Vector
 import comune as C
 
 NOME = 'E5-matricola-foto'
@@ -136,6 +137,15 @@ def _tampone():
 DL, DP, DH = 2.80, 0.60, 0.75
 
 
+def sul_vetro(nome, dim, centro, rot, sp_vetro, du, dv, mat, sporge=0.0024):
+    """Lastrina sul vetro inclinato di uno schermo (centro e rotazione del vetro, spesso sp_vetro): (du, dv) spostamento
+    nel piano del vetro dal suo centro; la faccia davanti sta `sporge` davanti al vetro (2,4 mm: 2 mm dopo la scala,
+    puliti fino a una ventina di metri) e il retro dentro il vetro."""
+    m = Euler(rot).to_matrix()
+    c = Vector(centro) + m @ Vector((du, -(sp_vetro / 2 + sporge - dim[1] / 2), dv))
+    return C.box(nome, dim, tuple(c), mat, smussa=0, rot=rot)
+
+
 def _scrivania():
     p = []
     zs = 1.05            # piano dello sportello, verso il pubblico
@@ -170,10 +180,12 @@ def _scrivania():
     p.append(C.box('monitor_piede', (0.2, 0.14, 0.015), (xm, 0.1, DH + 0.008), 'plastica_nera', smussa=0.006))
     p.append(C.box('monitor_collo', (0.05, 0.03, 0.12), (xm, 0.12, DH + 0.07), 'plastica_nera', smussa=0.01))
     p.append(C.box('monitor', (0.5, 0.05, 0.32), (xm, 0.09, DH + 0.28), 'plastica_nera', smussa=0.015, seg=2, rot=(math.radians(-6), 0, math.radians(8))))
-    p.append(C.box('schermo', (0.45, 0.008, 0.27), (xm - 0.004, 0.063, DH + 0.285), 'schermo_acceso', smussa=0.003, seg=1, rot=(math.radians(-6), 0, math.radians(8))))
-    # sullo schermo: la scheda con la foto segnaletica
-    p.append(C.box('scheda_foto', (0.1, 0.006, 0.13), (xm - 0.14, 0.04, DH + 0.3), 'stoffa_grigia', smussa=0, rot=(math.radians(-6), 0, math.radians(8))))
-    p.append(C.box('scheda_testo', (0.24, 0.006, 0.15), (xm + 0.06, 0.07, DH + 0.29), 'bianco_smalto', smussa=0, rot=(math.radians(-6), 0, math.radians(8))))
+    rs = (math.radians(-6), 0, math.radians(8))
+    cs = (xm - 0.004, 0.063, DH + 0.285)
+    p.append(C.box('schermo', (0.45, 0.008, 0.27), cs, 'schermo_acceso', smussa=0.003, seg=1, rot=rs))
+    # sullo schermo: la scheda con la foto segnaletica (2,4 mm davanti al vetro, il retro dentro il vetro)
+    p.append(sul_vetro('scheda_foto', (0.1, 0.006, 0.13), cs, rs, 0.008, -0.138, 0.0145, 'stoffa_grigia'))
+    p.append(sul_vetro('scheda_testo', (0.24, 0.006, 0.15), cs, rs, 0.008, 0.0644, 0.0048, 'bianco_smalto'))
     p.append(C.box('tastiera', (0.42, 0.14, 0.022), (xm, -0.15, DH + 0.011), 'plastica_nera', smussa=0.008))
     for r in range(3):
         p.append(C.box(f'tasti{r}', (0.38, 0.028, 0.008), (xm, -0.195 + r * 0.04, DH + 0.024), 'plastica_grigia', smussa=0.002, seg=1))

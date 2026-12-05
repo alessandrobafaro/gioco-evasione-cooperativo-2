@@ -122,7 +122,8 @@ def _tavolo(p):
     x0, x1, y0, y1 = -a + m, a - m, -b + m, b - m - 0.01
     for nome, q0, q1 in (('riga_d', (x0, y0), (x1, y0 + t)), ('riga_f', (x0, y1 - t), (x1, y1)),
                          ('riga_s', (x0, y0 + t), (x0 + t, y1 - t)), ('riga_x', (x1 - t, y0 + t), (x1, y1 - t))):
-        p.append(faccia(nome, [(q0[0], q0[1]), (q1[0], q0[1]), (q1[0], q1[1]), (q0[0], q1[1])], ZT + 0.0008, 'f15_righe'))
+        # le righe stanno 2,4 mm sopra il tappetino (con 0,8 mm i due verdi si contendevano i pixel)
+        p.append(faccia(nome, [(q0[0], q0[1]), (q1[0], q0[1]), (q1[0], q1[1]), (q0[0], q1[1])], ZT + 0.0024, 'f15_righe'))
     # telaio: gambe di tubo quadro, traversi sotto il piano e ripiano in basso
     for sx in (-1, 1):
         for sy in (-1, 1):

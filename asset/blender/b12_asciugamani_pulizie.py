@@ -445,7 +445,9 @@ def _carrello():
     p.append(C.box_da('paracolpi', (-RX - 0.006, -RY - 0.006, 0.135), (RX + 0.006, RY + 0.006, 0.16), 'gomma_nera', smussa=0.012, seg=1))
     # secchio giallo con l'acqua
     p.append(_guscio('secchio', 0.17, 0.19, 0.045, [(0.022, 0.15), (0.0, ZS - 0.022), (-0.012, ZS - 0.016), (-0.012, ZS), (0.01, ZS), (0.032, 0.165)], 'plastica_gialla', (XS, YS, 0)))
-    p.append(_guscio('acqua', 0.17, 0.19, 0.045, [(0.03, 0.2), (0.017, 0.37)], 'acqua', (XS, YS, 0)))
+    # l'acqua ha i fianchi 4 mm dentro la plastica del secchio (spessa un centimetro): a 0,6 mm dalla parete di dentro
+    # il velo d'acqua e il giallo si contendevano i pixel
+    p.append(_guscio('acqua', 0.17, 0.19, 0.045, [(0.0253, 0.2), (0.0125, 0.37)], 'acqua', (XS, YS, 0)))
     # strizzatore: cestello grigio sulla metà dietro del secchio, staffe sull'orlo, orecchie e perno della leva
     p.append(_guscio('cestello', 0.11, 0.09, 0.03, [(0.045, 0.40), (0.0, 0.60), (0.012, 0.60), (0.05, 0.415)], 'plastica_grigia', (XS, 0.08, 0)))
     for s in (-1, 1):

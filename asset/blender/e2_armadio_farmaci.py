@@ -13,6 +13,7 @@
 #                   terzo (cartelle cliniche appese); come il primo: origine al centro del frontale, scorrono verso
 #                   -Y da 0 a 0,35 m. I cassetti sono scatole aperte in alto.
 import math
+from mathutils import Euler, Vector
 import comune as C
 
 NOME = 'E2-armadio-farmaci'
@@ -120,6 +121,15 @@ def _scatola(nome, p0, p1, mat, s=0.008):
     return q
 
 
+def sul_vetro(nome, dim, centro, rot, sp_vetro, du, dv, mat, sporge=0.0024):
+    """Lastrina sul vetro inclinato di uno schermo (centro e rotazione del vetro, spesso sp_vetro): (du, dv) spostamento
+    nel piano del vetro dal suo centro; la faccia davanti sta `sporge` davanti al vetro (2,4 mm: 2 mm dopo la scala,
+    puliti fino a una ventina di metri) e il retro dentro il vetro."""
+    m = Euler(rot).to_matrix()
+    c = Vector(centro) + m @ Vector((du, -(sp_vetro / 2 + sporge - dim[1] / 2), dv))
+    return C.box(nome, dim, tuple(c), mat, smussa=0, rot=rot)
+
+
 def _scrivania():
     p = []
     p.append(C.box_da('piano', (-SW / 2, -SD / 2, SH - 0.03), (SW / 2, SD / 2, SH), 'legno_chiaro', smussa=0.01, seg=3))
@@ -146,9 +156,12 @@ def _scrivania():
     p.append(C.box('monitor_piede', (0.2, 0.14, 0.015), (-0.1, 0.18, SH + 0.008), 'plastica_nera', smussa=0.006))
     p.append(C.box('monitor_collo', (0.05, 0.03, 0.12), (-0.1, 0.2, SH + 0.07), 'plastica_nera', smussa=0.01))
     p.append(C.box('monitor', (0.5, 0.05, 0.32), (-0.1, 0.17, SH + 0.28), 'plastica_nera', smussa=0.015, seg=2, rot=(math.radians(-6), 0, 0)))
-    p.append(C.box('schermo', (0.45, 0.008, 0.27), (-0.1, 0.143, SH + 0.285), 'schermo_acceso', smussa=0.003, seg=1, rot=(math.radians(-6), 0, 0)))
-    p.append(C.box('schermo_riga', (0.3, 0.006, 0.03), (-0.14, 0.137, SH + 0.36), 'azzurro', smussa=0, rot=(math.radians(-6), 0, 0)))
-    p.append(C.box('schermo_riga2', (0.36, 0.006, 0.12), (-0.11, 0.137, SH + 0.25), 'bianco_smalto', smussa=0, rot=(math.radians(-6), 0, 0)))
+    rs = (math.radians(-6), 0, 0)
+    cs = (-0.1, 0.143, SH + 0.285)
+    p.append(C.box('schermo', (0.45, 0.008, 0.27), cs, 'schermo_acceso', smussa=0.003, seg=1, rot=rs))
+    # le due fasce della cartella clinica sul vetro inclinato: 2,4 mm davanti al vetro, il retro dentro il vetro
+    p.append(sul_vetro('schermo_riga', (0.3, 0.006, 0.03), cs, rs, 0.008, -0.04, 0.074, 'azzurro'))
+    p.append(sul_vetro('schermo_riga2', (0.36, 0.006, 0.12), cs, rs, 0.008, -0.01, -0.035, 'bianco_smalto'))
     p.append(C.box('tastiera', (0.42, 0.14, 0.022), (-0.1, -0.12, SH + 0.011), 'plastica_bianca', smussa=0.008, rot=(0, 0, 0.03)))
     for r in range(3):
         p.append(C.box(f'tasti{r}', (0.38, 0.028, 0.008), (-0.1, -0.165 + r * 0.04, SH + 0.024), 'plastica_grigia', smussa=0.002, seg=1, rot=(0, 0, 0.03)))

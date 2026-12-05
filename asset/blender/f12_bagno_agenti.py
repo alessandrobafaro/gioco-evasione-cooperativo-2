@@ -392,7 +392,8 @@ def _lavabo():
         poli = [(-1, zc + b0 - m), (1, zc + b0 + m), (1, zc + b1 + m), (-1, zc + b1 - m)]
         poli = _ritaglia(poli, -0.21, 0.21, ZS0 + 0.05, ZS1 - 0.05)
         if len(poli) >= 3:
-            p.append(_lastra(f'riflesso{k}', poli, ys0 - 0.0015, ys0 + 0.0005, 'f12_riflesso'))
+            # 2,4 mm davanti allo specchio: con 1,5 mm i due grigi si contendevano i pixel da lontano
+            p.append(_lastra(f'riflesso{k}', poli, ys0 - 0.0024, ys0 + 0.0005, 'f12_riflesso'))
     # dispenser del sapone a muro: corpo bianco, finestrella del sapone, pulsante grigio e beccuccio
     zd = 1.13
     p.append(C.box_da('dispenser', (XD - 0.055, -0.095, zd - 0.1), (XD + 0.055, 0, zd + 0.1), 'plastica_bianca', smussa=0.022, seg=3))

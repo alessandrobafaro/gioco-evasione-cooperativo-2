@@ -106,7 +106,9 @@ def costruisci(contorno=True):
     x0c = L / 2 - 0.035 - lc / 2
     coperta_a = _pezzo('B1_CopertaSopra', [C.box('coperta_a', (lc, W - 0.07, 0.10), (x0c, 0, sopra - 0.025), 'coperta', smussa=0.03, seg=3)], letto)
     lenzuolo_a = _pezzo('B1_LenzuoloSopra', [
-        C.box('risvolto_a', (0.13, W - 0.06, 0.106), (x0c - lc / 2 + 0.05, 0, sopra - 0.02), 'lenzuolo', smussa=0.03, seg=3),
+        # il risvolto scende 3 mm sotto la coperta: con il fondo 2 mm più su, lungo lo spigolo arrotondato di sotto le
+        # due stoffe si incrociavano e si contendevano i pixel
+        C.box('risvolto_a', (0.13, W - 0.06, 0.111), (x0c - lc / 2 + 0.05, 0, sopra - 0.0225), 'lenzuolo', smussa=0.03, seg=3),
         C.box_da('telo_a', (x0c - lc / 2 + 0.04, -ym + 0.06, sopra - 0.012), (L / 2 - 0.115, ym - 0.06, sopra + 0.004), 'lenzuolo', smussa=0.003, seg=1),
     ], letto)
     # sotto: cuscino e coperta piegata ai piedi, sul materasso che si alza

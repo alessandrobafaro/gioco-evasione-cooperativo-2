@@ -371,22 +371,25 @@ def _bacheca():
     # foglio dei turni: intestazione e griglia 7 giorni × 3 turni, a colori
     xg, zg, wg, hg = -0.38, 0.0, 0.92, 0.7
     p.append(C.box_da('foglio_turni', (xg - wg / 2, ys - 0.002, zg - hg / 2), (xg + wg / 2, ys, zg + hg / 2), 'carta', smussa=0.002, seg=1))
-    p.append(scritta('titolo', 'TURNI', 0.07, (xg, ys - 0.004, zg + hg / 2 - 0.07), DAVANTI, 'inchiostro'))
+    # caselle, scritte e righe stanno 2,4 mm davanti al loro foglio: con 2 mm sfarfallavano guardando la bacheca da
+    # lontano
+    yd = ys - 0.002 - 0.0024
+    p.append(scritta('titolo', 'TURNI', 0.07, (xg, yd, zg + hg / 2 - 0.07), DAVANTI, 'inchiostro'))
     colori = ['plastica_gialla', 'plastica_arancio', 'plastica_blu']
     cw, ch = 0.11, 0.14
     for g in range(7):
         x = xg - 3 * cw + g * cw
-        p.append(scritta(f'giorno{g}', 'LMMGVSD'[g], 0.04, (x, ys - 0.004, zg + 0.17), DAVANTI, 'inchiostro'))
+        p.append(scritta(f'giorno{g}', 'LMMGVSD'[g], 0.04, (x, yd, zg + 0.17), DAVANTI, 'inchiostro'))
         for t in range(3):
             if (g, t) in ((5, 1), (6, 0)):
                 continue
             z = zg + 0.06 - t * ch
-            p.append(C.box_da(f'casella{g}{t}', (x - cw / 2 + 0.008, ys - 0.004, z - ch / 2 + 0.008), (x + cw / 2 - 0.008, ys - 0.002, z + ch / 2 - 0.008), colori[(t + g) % 3], smussa=0, seg=1))
+            p.append(C.box_da(f'casella{g}{t}', (x - cw / 2 + 0.008, yd, z - ch / 2 + 0.008), (x + cw / 2 - 0.008, ys - 0.0015, z + ch / 2 - 0.008), colori[(t + g) % 3], smussa=0, seg=1))
     # foglio dell'ordine di servizio, con le righe
     xo = 0.45
     p.append(C.box('foglio_ordine', (0.34, 0.002, 0.48), (xo, ys - 0.001, 0.08), 'carta', smussa=0, rot=(0, math.radians(-3), 0)))
     for k in range(8):
-        p.append(C.box(f'riga{k}', (0.24 if k else 0.16, 0.002, 0.012), (xo, ys - 0.003, 0.26 - k * 0.05), 'inchiostro', smussa=0, rot=(0, math.radians(-3), 0)))
+        p.append(C.box(f'riga{k}', (0.24 if k else 0.16, 0.003, 0.012), (xo, ys - 0.0029, 0.26 - k * 0.05), 'inchiostro', smussa=0, rot=(0, math.radians(-3), 0)))
     # foglietti adesivi e puntine
     for k, (x, z, mat, r) in enumerate(((0.78, 0.25, 'plastica_gialla', 6), (0.8, -0.05, 'cartella_azzurra', -8), (0.3, -0.3, 'plastica_gialla', 4),
                                        (0.66, -0.3, 'plastica_verde', -3))):

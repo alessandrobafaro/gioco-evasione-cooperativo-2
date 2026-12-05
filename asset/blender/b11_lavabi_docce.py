@@ -207,9 +207,10 @@ def _specchio():
     p.append(_lastra('cornice', W, H, 0.01, 0.045, (0, 0, 0), 'inox', smussa=0.003))
     w, h = W - 0.04, H - 0.04
     p.append(_lastra('lastra', w, h, 0.004, 0.028, (0, -0.01, 0), 'b11_specchio'))
-    # due strisce di riflesso in diagonale, in alto a sinistra
+    # due strisce di riflesso in diagonale, in alto a sinistra: entrano 1 mm nella lastra e ne sporgono 2,4 mm (con
+    # 1,5 mm i due grigi si contendevano i pixel guardando lo specchio da lontano)
     for k, (c0, c1) in enumerate(((0.02, 0.12), (0.17, 0.205))):
-        p.append(_striscia(f'riflesso{k}', -w / 2 + 0.03, w / 2 - 0.03, -h / 2 + 0.03, h / 2 - 0.03, c0, c1, -0.014, 0.0015, 'b11_riflesso'))
+        p.append(_striscia(f'riflesso{k}', -w / 2 + 0.03, w / 2 - 0.03, -h / 2 + 0.03, h / 2 - 0.03, c0, c1, -0.013, 0.0034, 'b11_riflesso'))
     for x in (-w / 2 + 0.025, w / 2 - 0.025):
         for z in (-h / 2 + 0.025, h / 2 - 0.025):
             p.append(_vite(f'vite{x}{z}', (x, -0.014, z)))

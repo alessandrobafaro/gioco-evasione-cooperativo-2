@@ -97,16 +97,17 @@ def _pianta(nome, x, y, z, w, d, p, cunicolo=False, rot=0.0):
         u0, u1 = (x0 - 27) * k, (x1 - 27) * k
         v0, v1 = (22 - y1) * k, (22 - y0) * k
         for j, (cu, cv, lu, lv) in enumerate((((u0 + u1) / 2, v0, u1 - u0, t), ((u0 + u1) / 2, v1, u1 - u0, t), (u0, (v0 + v1) / 2, t, v1 - v0), (u1, (v0 + v1) / 2, t, v1 - v0))):
-            p.append(C.box(f'{nome}_ala{i}{j}', (lu, lv, 0.001), P(cu, cv, 0.0045), 'f8_linee', smussa=0, rot=r))
+            # le linee sporgono 2,4 mm dal foglio (con 1 mm il blu e la carta si contendevano i pixel da lontano)
+            p.append(C.box(f'{nome}_ala{i}{j}', (lu, lv, 0.0024), P(cu, cv, 0.0052), 'f8_linee', smussa=0, rot=r))
     # celle dell'Ala A
     for xc in (13, 16.5, 20, 23.5, 27, 30.5, 34, 37.5):
-        p.append(C.box(f'{nome}_cella{xc}', (t * 0.6, 12 * k, 0.001), P((xc - 27) * k, 16 * k, 0.0045), 'f8_linee', smussa=0, rot=r))
+        p.append(C.box(f'{nome}_cella{xc}', (t * 0.6, 12 * k, 0.0024), P((xc - 27) * k, 16 * k, 0.0052), 'f8_linee', smussa=0, rot=r))
     if cunicolo:
-        # il cunicolo: tratteggio rosso dal cortile verso l'esterno, con un cerchio
+        # il cunicolo: tratteggio rosso dal cortile verso l'esterno, con un cerchio, 2,4 mm sopra le linee blu
         for j in range(6):
             u = (30 - 27) * k + j * 0.045
-            p.append(C.box(f'{nome}_tratto{j}', (0.03, 0.016, 0.002), P(u, -0.05, 0.005), 'rosso_sicurezza', smussa=0, rot=r))
-        p.append(C.toro(f'{nome}_cerchio', 0.05, 0.009, P((30 - 27) * k + 0.29, -0.05, 0.005), 'rosso_sicurezza', schiaccia=0.2, seg=16))
+            p.append(C.box(f'{nome}_tratto{j}', (0.03, 0.016, 0.0048), P(u, -0.05, 0.0064), 'rosso_sicurezza', smussa=0, rot=r))
+        p.append(C.toro(f'{nome}_cerchio', 0.05, 0.009, P((30 - 27) * k + 0.29, -0.05, 0.007), 'rosso_sicurezza', schiaccia=0.2, seg=16))
 
 
 def _cassettiera():
