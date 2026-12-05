@@ -228,8 +228,11 @@ func _tv() -> void:
 	var tv_sc: Node3D = Gioco.arredi().trova("sala_comune_tv")
 	var av_tv := -tv_sc.global_basis.z.slide(Vector3.UP).normalized()
 	var occhio_tv := tv_sc.global_position + av_tv * 1.4 + av_tv.cross(Vector3.UP) * 0.4 + Vector3.DOWN * 0.15
+	# la tv della sala comune parte accesa (Scena.TV_ACCESE): nello stato ci va chi l'ha spenta
+	Rete.imposta_stato("scena/tv", {"sala_comune_tv": true})
+	await _attendi(0.3)
 	await _foto("tv_spenta", occhio_tv, tv_sc.global_position + av_tv * 0.2, 50.0)
-	Rete.imposta_stato("scena/tv", {"sala_comune_tv": true, "cella_C4_tv": true})
+	Rete.imposta_stato("scena/tv", {"cella_C4_tv": true})
 	await _attendi(0.3)
 	await _foto("tv_accesa", occhio_tv, tv_sc.global_position + av_tv * 0.2, 50.0)
 	await _foto("tv_sala_comune", Mondo.a_mondo("pt", 30.5, 7.0, 1.6), tv_sc.global_position, 65.0)

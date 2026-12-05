@@ -46,6 +46,9 @@ extends Node
 
 signal rimproverato(personaggio: String, agente: int, motivo: String)
 
+## Le tv accese fin dall'inizio della giornata (le altre partono spente): vedi tv_accesa().
+const TV_ACCESE := ["sala_comune_tv"]
+
 const FILE := "res://dati/scena.json"
 const Visibilita := preload("res://src/edificio/visibilita.gd")
 const K: float = preload("res://src/nucleo/mondo.gd").SCALA_ALTEZZE
@@ -121,9 +124,11 @@ func posa(personaggio: String) -> Dictionary:
 	return v if v is Dictionary else {}
 
 
+## Lo stato «scena/tv» elenca le tv a cui un giocatore ha cambiato lo stato da inizio giornata: accese quelle delle
+## celle (che partono spente), spenta quella della sala comune (TV_ACCESE: parte accesa, i detenuti la guardano).
 func tv_accesa(arredo: String) -> bool:
 	var v: Variant = Rete.leggi_stato("scena/tv", {})
-	return v is Dictionary and (v as Dictionary).has(arredo)
+	return (v is Dictionary and (v as Dictionary).has(arredo)) != (arredo in TV_ACCESE)
 
 
 ## Il gruppo di stanze `gruppo` (dati/scena.json → zone) contiene il punto?
@@ -955,15 +960,15 @@ func _su_giorno(_g: int) -> void:
 ## Le tv: il modello ha sullo schermo il paesaggio (la tv accesa); a quelle spente si mette davanti uno schermo scuro
 ## (una lastra con un materiale non illuminato, uno solo per tutte).
 func _aggiorna_tv() -> void:
-	var accese: Dictionary = Rete.leggi_stato("scena/tv", {}) if Rete.leggi_stato("scena/tv", {}) is Dictionary else {}
 	for v in _voci.get("tv", []):
 		var id := String(v["chiave"])
 		if _schermi.has(id) and not is_instance_valid(_schermi[id]):
 			_schermi.erase(id)
-		if accese.has(id) and _schermi.has(id):
+		var accesa := tv_accesa(id)
+		if accesa and _schermi.has(id):
 			(_schermi[id] as Node).queue_free()
 			_schermi.erase(id)
-		elif not accese.has(id) and not _schermi.has(id):
+		elif not accesa and not _schermi.has(id):
 			var s := _schermo_spento(v["nodo"] as Node3D)
 			if s:
 				_schermi[id] = s

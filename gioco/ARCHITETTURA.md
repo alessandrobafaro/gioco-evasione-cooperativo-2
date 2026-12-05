@@ -406,7 +406,7 @@ Regole in `REGOLE.md` («Le cose di tutti i giorni», «Il rimprovero»); l'inte
   terra con chi e quando (`_rifiuti`). Ogni mezzo secondo guarda gli oggetti fuori posto che un agente vede
   (`fuori_posto(id)`): dopo `Regole.ABBANDONATO_SECONDI` tornano al loro posto.
 - **Le tv**: il modello `B15_TV` ha sullo schermo un paesaggio (accesa); davanti a quelle spente c'è una lastra scura
-  (una `BoxMesh` con un materiale non illuminato, uno solo per tutte). Lo stato è `scena/tv` (le accese).
+  (una `BoxMesh` con un materiale non illuminato, uno solo per tutte). Lo stato è `scena/tv`: le tv a cui un giocatore ha cambiato lo stato da inizio giornata (quelle delle celle e del ristoro partono spente, quella della sala comune accesa, `Scena.TV_ACCESE`: i detenuti la guardano nel tempo libero).
 - **I modelli nuovi** sono in `I8-oggetti-di-scena.glb` (`asset/blender/i8_oggetti_di_scena.py`): la staffa
   dell'estintore, la merendina, la cartaccia, il bicchierino pieno e vuoto, la bottiglietta vuota, la foto. L'estintore
   (`I4_Estintore`), il cestino (`I4_Cestino`), i distributori, gli armadietti, i vassoi, la cesta, il mocio, il libro,

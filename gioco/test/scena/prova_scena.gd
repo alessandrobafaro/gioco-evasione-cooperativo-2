@@ -723,5 +723,6 @@ func _giorno_nuovo() -> void:
 	var staffe_piene: bool = Gioco.arredi().con_etichetta("staffa").all(func(s: Node3D) -> bool: return O.contenuto(String(s.name)).size() == 1)
 	ok(staffe_piene and mano("A") == "", "tutti gli estintori sulle staffe")
 	ok(not O.aperto("cella_C4_armadietto_2") and not O.dotato("cella_C4_armadietto_2"), "gli armadietti chiusi")
-	ok(Rete.leggi_stato("scena/tv", null) == null and O.di_tipo("cartaccia").is_empty(), "tv spente, niente cartacce")
+	ok(Rete.leggi_stato("scena/tv", null) == null and O.di_tipo("cartaccia").is_empty(), "tv come al mattino, niente cartacce")
+	ok(SC.tv_accesa("sala_comune_tv") and not SC.tv_accesa("cella_C4_tv"), "accesa quella della sala comune, spente quelle delle celle")
 	ok(Gioco.PERSONAGGI.all(func(p: String) -> bool: return SC.posa(p).is_empty()), "nessuno seduto")

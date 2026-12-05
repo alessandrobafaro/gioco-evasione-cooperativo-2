@@ -137,7 +137,7 @@ entra a partita iniziata lo trova così. Le azioni con una durata si fanno fermi
 | **carrello dei vassoi** in mensa | `E` Rimetti il vassoio sul carrello | il vassoio sparisce |
 | **letto di sotto** di ogni cella | `E` Stenditi sul letto (a mani vuote); `E` Alzati | sul letto di un'altra cella è un'infrazione |
 | **lavandini**, **gabinetti**, **docce** | `E` Lavati le mani, `F` Bevi un sorso d'acqua; Usa il gabinetto; Fatti la doccia (1–3 s) | un messaggio |
-| **televisori** (sala comune, cella C4, sala ristoro) | `E` Accendi / Spegni la tv | lo schermo si accende per tutti |
+| **televisori** (sala comune, cella C4, sala ristoro) | `E` Accendi / Spegni la tv | lo schermo si accende per tutti; quella della sala comune è già accesa al mattino |
 | **mocio** sul carrello delle pulizie | `E` Prendi; in mano `E` Passa il mocio (2 s); `E` sul carrello lo rimette | il pavimento luccica |
 | **ceste del bucato** in lavanderia | `E` Prendi, `G` posa | restano in lavanderia |
 
