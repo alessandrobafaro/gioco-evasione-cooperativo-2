@@ -839,9 +839,12 @@ muro e quella dello stipite del telaio A3 stavano sullo stesso piano, tutte e du
   - modelli fusi nella struttura: fondo e teste dei moduli del muro di cinta A24 (sul muro dell'Ala B), sbarre delle
     inferriate piantate nei davanzali, piedi delle altane, ferri del cunicolo A20.
 
-  Il controllo a immagine, sulle undici viste, è passato da 78 601 pixel sfarfallanti a 434 (quelli che restano sono
-  spigoli sottili di una grata e di un cartello ai bordi dell'immagine e, nella vista lontana, l'aliasing delle
-  ringhiere).
+  Con `--modelli` restano 457 casi in 56 modelli oltre ai tipi già ammessi nel mondo (quella prova non ha un elenco
+  suo e non passa): soprattutto gli oggetti che si tengono in mano (L*, 183 casi: etichette a 0,4–0,8 mm su
+  oggetti di pochi centimetri), vetri a filo dei telai (H4, A10) e pezzi che il gioco non usa (la cabina A22: il
+  montacarichi ha la sua piattaforma). Il controllo a immagine, sulle undici viste, è passato da 78 601 pixel sfarfallanti a 434 con la
+  qualità alta e da 83 646 a 520 con la media (quelli che restano sono spigoli sottili, a puntini, di grate, telai e
+  cartelli, che con l'antialiasing si spostano di un pixel, e l'aliasing delle ringhiere lontane).
 
 ## Gli oggetti in mano agli NPC
 
