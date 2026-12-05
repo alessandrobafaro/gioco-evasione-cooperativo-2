@@ -1,7 +1,7 @@
 extends RefCounted
 ## Copione di Dario: entra a partita iniziata (quando il server ha scritto `pronto_tardi`), con una porta tenuta
 ## aperta dal fermaporta e un oggetto in mano a Bruno. Lo stato che riceve non deve suonare: né la porta né il
-## fermaporta né l'oggetto, niente «ui_entra» per chi c'era già, e nei primi 2 s nessun suono del mondo (tranne
+## fermaporta né l'oggetto, niente «ui_entra» per chi c'era già, e nei primi 1,5 s nessun suono del mondo (tranne
 ## passi e cicli). Dopo, le porte che si aprono davanti alle persone della simulazione suonano: è la vita di sempre.
 
 const Comune := preload("res://test/suoni/copioni/comune.gd")
@@ -27,7 +27,7 @@ func esegui(a: Object) -> void:
 	a.controlla(Gioco.inventario("B").get("mano", "") == "lassativo", "e Bruno ha l'oggetto in mano")
 
 	var entrati := 0
-	var primi := []           # nei primi 2 s della partita: suoni del mondo che non sono passi o cicli
+	var primi := []           # nei primi 1,5 s della partita: suoni del mondo che non sono passi o cicli
 	var di_stato := []        # suoni dello stato ricevuto: la porta del fermaporta, il fermaporta, l'oggetto di Bruno
 	var b: Vector3 = Gioco.giocatore("B").global_position
 	for v in r.voci:
@@ -38,14 +38,16 @@ func esegui(a: Object) -> void:
 		if not v["dove"] is Vector3:
 			continue
 		var d: Vector3 = v["dove"]
-		if t >= t_in and t <= t_in + 2000 and not ev.begins_with("passo_") and not bool(v["ciclo"]):
+		# 1,5 s e non 2: il silenzio (SILENZIO_INIZIO, 2 s) parte quando nasce il sistema dei suoni, qualche decimo
+		# prima di t_in; in quel margine una porta aperta davvero da qualcuno suona, ed è giusto
+		if t >= t_in and t <= t_in + 1500 and not ev.begins_with("passo_") and not bool(v["ciclo"]):
 			primi.append(ev)
 		if (ev.begins_with("porta_") and d.distance_to(p_tardi.global_position) < Comune.RAGGIO) or ev == "porta_fermaporta" \
 				or (d.distance_to(b) < Comune.RAGGIO and OGGETTI.any(func(s: String) -> bool: return ev.begins_with(s))):
 			di_stato.append(ev)
 	a.nota("raccolti %d suoni dall'ingresso" % r.voci.size())
 	a.controlla(entrati == 0, "Dario non sente «entrare» chi c'era già (%d)" % entrati)
-	a.controlla(primi.is_empty(), "nei primi 2 s nessun suono del mondo tranne passi e cicli (%s)" % [primi])
+	a.controlla(primi.is_empty(), "nei primi 1,5 s nessun suono del mondo tranne passi e cicli (%s)" % [primi])
 	a.controlla(di_stato.is_empty(), "la porta aperta, il fermaporta e l'oggetto in mano, arrivati con lo stato, non suonano (%s)" % [di_stato])
 	await a.barriera("visto", 4, 120.0)
 	await a.barriera("fine", 4)
