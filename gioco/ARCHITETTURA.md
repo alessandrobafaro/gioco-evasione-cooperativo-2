@@ -162,7 +162,9 @@ attrezzati, finestre, porte, scale a rampa percorribili, montacarichi, scivolo, 
   `scivolo_dentro_pt`, `scivolo_arrivo`, `carrello_scivolo`, `botola_cunicolo`, `cunicolo_ovest`, `cunicolo_bivio`,
   `cunicolo_est`, `botola_portineria`, `portineria`, `porta_atrio`, `portone`, `strada`, `fuori`…);
   `scale_a_pioli()` (i pozzi con i pioli: botola del cunicolo, botola della portineria, tombino, due marinare);
-  `montacarichi()` (`vai("s"|"pt")`, segnale `arrivato`); `percorso_collegamento(id, piano_da, piano_a)`.
+  `montacarichi()` (`vai("s"|"pt")`, segnale `arrivato`); `percorso_collegamento(id, piano_da, piano_a)`;
+  `quota_calpestio(punto)` (il gradino disegnato o la finitura del pavimento sotto il punto, NAN se non è a terra:
+  per le ombre di contatto delle persone).
 - **Il cunicolo ha il pavimento a −5,80 m**, sotto il sotterraneo: ci si scende dalla botola `s:botola` e si risale
   dalla `pt:botola`, per pozzi a pioli. Lo scivolo ha la bocca a 0,70 m da terra: non ci si entra camminando.
 - **Telecamere**: 16 nodi (gruppo `"telecamere"`) con `piano`, `x`, `y`, `direzione`, `portata`, `apertura`, `tipo`,

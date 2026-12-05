@@ -114,7 +114,6 @@ func _ready() -> void:
 	costruito.emit()
 
 
-## La porta (o botola, o sportello) con quell'id, o null.
 ## La quota del calpestio che si vede sotto il punto (per le ombre di contatto delle persone): sulle scale il gradino
 ## disegnato (il corpo scivola su una rampa liscia, sopra o sotto i gradini); a terra su un piano la finitura del
 ## pavimento (il corpo poggia sulla lastra, la finitura sta qualche millimetro sopra); altrimenti NAN (sopra un mobile,
@@ -130,6 +129,7 @@ func quota_calpestio(p: Vector3) -> float:
 	return NAN
 
 
+## La porta (o botola, o sportello) con quell'id, o null.
 func porta(id: String) -> Porta:
 	return _porte.get(id, null)
 
