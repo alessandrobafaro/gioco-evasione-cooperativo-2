@@ -138,7 +138,9 @@ static func _stanza(ctx: C, piano: String, id: String, stanza: Rect2, soffitto: 
 		var lx: bool = d[0]
 		dorsale = _dorsale(ctx, piano, lx, d[1], (rect.position.x if lx else rect.position.y) - 0.1, (rect.end.x if lx else rect.end.y) + 0.1, q + H_DORSALE, hc)
 	elif id == "ballatoi":
-		dorsale = _dorsale(ctx, piano, true, 4.33, 13.05, 40.95, q + H_DORSALE, hc)
+		# 4,32 e non 4,33: con 4,33 il fianco della dorsale cadeva a z = 4,00, sullo stesso piano della testata del
+		# motore del cancello A4 che le passa dentro, e i due grigi si contendevano i pixel
+		dorsale = _dorsale(ctx, piano, true, 4.32, 13.05, 40.95, q + H_DORSALE, hc)
 	if dorsale.size != Vector2.ZERO:
 		ingombri.append(dorsale)
 		_conta(stato, "dorsale", id)
