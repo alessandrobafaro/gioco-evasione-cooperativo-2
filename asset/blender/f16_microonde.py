@@ -226,7 +226,8 @@ def _tavolino():
         for z in (ZT - 0.08, zr - 0.05):
             p.append(C.box_da(f'traverso{sx}{z}', (sx * (a - 0.03) - 0.012, -b + 0.045, z), (sx * (a - 0.03) + 0.012, b - 0.045, z + 0.03), 'ferro_medio', smussa=0.005, seg=1))
     p.append(C.box_da('fascia_dietro', (-a + 0.045, b - 0.042, ZT - 0.08), (a - 0.045, b - 0.018, ZT - 0.03), 'ferro_medio', smussa=0.005, seg=1))
-    p.append(C.box_da('piano', (-a, -b, ZT - 0.03), (a, b, ZT), 'legno_chiaro', smussa=0.012))
+    # il piano finisce 2 mm sopra il fondo del bordo (due facce di sotto sullo stesso piano si contendono i pixel)
+    p.append(C.box_da('piano', (-a, -b, ZT - 0.028), (a, b, ZT), 'legno_chiaro', smussa=0.012))
     p.append(C.box_da('bordo', (-a - 0.004, -b - 0.004, ZT - 0.03), (a + 0.004, b + 0.004, ZT - 0.014), 'plastica_grigia', smussa=0.005, seg=1))
     p.append(C.box_da('ripiano', (-a + 0.012, -b + 0.012, zr - 0.02), (a - 0.012, b - 0.012, zr), 'legno_chiaro', smussa=0.006, seg=1))
     p.append(C.box_da('sponda', (-a + 0.045, b - 0.03, zr), (a - 0.045, b - 0.015, zr + 0.06), 'ferro_medio', smussa=0.005, seg=1))

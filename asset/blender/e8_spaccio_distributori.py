@@ -172,7 +172,8 @@ def _caffe():
     p.append(C.box_da('pannello', (x0, yf - 0.02, z0), (x1, yf + 0.004, z1), 'e8_marrone_caffe', smussa=0.012))
     xm, zm = (x0 + x1) / 2, (z0 + z1) / 2 - 0.05
     p.append(C.tornio('tazzina', [(0.0, zm - 0.09), (0.08, zm - 0.09), (0.11, zm - 0.02), (0.12, zm + 0.08)], (xm, yf - 0.05, 0), 'bianco_smalto', seg=20))
-    p.append(C.cil('caffe', 0.115, 0.01, (xm, yf - 0.05, zm + 0.075), 'cibo', seg=20))
+    # il caffè sporge 2 mm dall'orlo della tazzina (a filo, il disco e il fondo bianco si contenderebbero i pixel)
+    p.append(C.cil('caffe', 0.115, 0.01, (xm, yf - 0.05, zm + 0.077), 'cibo', seg=20))
     p.append(C.toro('manico', 0.04, 0.012, (xm + 0.12, yf - 0.05, zm), 'bianco_smalto', rot=(math.pi / 2, 0, 0), seg=14))
     p.append(C.cil('piattino', 0.16, 0.016, (xm, yf - 0.05, zm - 0.1), 'bianco_smalto', smussa=0.006, seg=20))
     for k, dx in enumerate((-0.05, 0.0, 0.05)):

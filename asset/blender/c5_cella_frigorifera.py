@@ -88,7 +88,9 @@ def costruisci(contorno=True):
         p.append(C.box_da(f'fianco{s}', (s * a - (T if s > 0 else 0), -b, ZF), (s * a + (T if s < 0 else 0), b, HZ - T), 'c5_pannello', smussa=0.012))
     p.append(C.box_da('fondo', (-a + T, b - T, ZF), (a - T, b, HZ - T), 'c5_pannello', smussa=0.012))
     davanti = C.box_da('davanti', (-a + T, -b, ZF), (a - T, -b + T, HZ - T), 'c5_pannello', smussa=0.012)
-    C.buca(davanti, 'vano', (VANO[1] - VANO[0], 0.3, VANO[3] - VANO[2] + 0.1), ((VANO[0] + VANO[1]) / 2, -b + T / 2, (VANO[2] + VANO[3] - 0.1) / 2))
+    # il foro nel pannello è 5 mm più largo e più alto del vano: i fianchi e la testa finiscono dentro stipiti e
+    # architrave (a filo, le facce del foro e quelle del telaio si contenderebbero i pixel)
+    C.buca(davanti, 'vano', (VANO[1] - VANO[0] + 0.01, 0.3, VANO[3] - VANO[2] + 0.105), ((VANO[0] + VANO[1]) / 2, -b + T / 2, (VANO[2] + VANO[3] - 0.095) / 2))
     p.append(davanti)
     # profili d'angolo e giunti fra i pannelli, che fanno capire che è un box prefabbricato
     for sx in (-1, 1):

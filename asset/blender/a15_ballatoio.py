@@ -67,7 +67,9 @@ def fascia(pref, x0, x1, y, verso, p, alta=0.10, fino=None):
     """Trave di bordo a C (alta 30 cm) con il risvolto che fa da fermapiede sopra il grigliato.
     verso = +1 se il vuoto è verso +Y. fino: tratti (x0, x1) dove il fermapiede si interrompe (varchi)."""
     t = 0.02
-    ya, yb = (y - t, y) if verso > 0 else (y, y + t)
+    # la faccia verso il vuoto sporge 2 mm oltre il bordo del grigliato: a filo, la testa della lamiera e la trave si
+    # contenderebbero i pixel (si vedono dalla sala comune)
+    ya, yb = (y - t, y + 0.002) if verso > 0 else (y - 0.002, y + t)
     p.append(C.box_da(f'{pref}_anima', (x0, ya, -0.20), (x1, yb, 0), 'ferro_scuro', smussa=0.004))
     tratti = [(x0, x1)] if not fino else fino
     for i, (a, b) in enumerate(tratti):

@@ -381,7 +381,9 @@ static func _interseca(a: Array[Vector2], b: Array[Vector2]) -> Array:
 	return out
 
 
-## Le coppie raccolte in casi: stesse due sorgenti, stessi due colori, zona in comune entro 40 cm. Ogni caso:
+## Le coppie raccolte in casi: stesse due sorgenti, stessi due colori, stesso piano, zona in comune entro 40 cm (il
+## piano conta: il fondo di una forma di formaggio posato sul ripiano e la sua cima 2 mm sotto la faccia tagliata sono
+## due casi, uno sepolto e uno no). Ogni caso:
 ## { a, b (sorgenti), ca, cb (colori), area, distanza (la più grande), minima, centro,
 ## coppie, opposte, normale (della prima coppia) }. In ordine di area.
 func casi(coppie: Array) -> Array:
@@ -402,7 +404,7 @@ func casi(coppie: Array) -> Array:
 			cb = t
 		var centro: Vector3 = c["centro"]
 		var cella := Vector3i((centro / 0.4).floor())
-		var k := "%d|%d|%d|%d" % [sa, sb, ca, cb]
+		var k := _chiave_caso_coppia(c)
 		if not per_chiave.has(k):
 			per_chiave[k] = []
 		var lista: Array = per_chiave[k]
@@ -420,7 +422,7 @@ func casi(coppie: Array) -> Array:
 				messo = true
 				break
 		if not messo:
-			lista.append({"a": sa, "b": sb, "ca": ca, "cb": cb, "area": c["area"], "distanza": c["distanza"],
+			lista.append({"a": sa, "b": sb, "ca": ca, "cb": cb, "chiave": k, "area": c["area"], "distanza": c["distanza"],
 				"minima": c["distanza"], "centro": centro, "coppie": 1, "opposte": c["opposte"], "celle": {cella: true},
 				"normale": nrm[i]})
 	var out: Array = []
@@ -433,8 +435,9 @@ func casi(coppie: Array) -> Array:
 ## Quali casi stanno dentro un solido e non si vedono da nessuna parte: per ogni caso, da qualche punto della zona in
 ## comune (i centri delle sue coppie, fino a 4), cinque raggi verso fuori (lungo la normale e inclinati di 50° nelle
 ## quattro direzioni) partono 6 mm davanti alla superficie: se nessuno esce (entro 1,5 m colpiscono tutti qualcosa) e
-## almeno tre colpiscono per prima una faccia da dietro (sono dentro un muro, dentro un altro pezzo) o una faccia davanti
-## a meno di ACCOSTATO (il fondo di un piedino sul pavimento: lì in mezzo non ci sta nessuno) il punto è sepolto; il
+## almeno tre colpiscono per prima una faccia da dietro (sono dentro un muro, dentro un altro pezzo), una faccia davanti
+## a meno di ACCOSTATO (il fondo di un piedino sul pavimento: lì in mezzo non ci sta nessuno) o una faccia davanti che
+## nello stesso punto ne ha una da dietro sullo stesso piano (_gemella_da_dietro) il punto è sepolto; il
 ## caso è sepolto se lo sono tutti i suoi punti. I raggi
 ## sono quelli della fisica, su corpi di prova fatti con i triangoli opachi vicini ai casi (strato STRATO_PROVA, figli di
 ## `nodo`, tolti alla fine). Mette `sepolto` (bool) in ogni caso. Vuole le coppie da cui vengono i casi.
@@ -458,7 +461,7 @@ func segna_sepolti(casi: Array, coppie: Array, nodo: Node) -> void:
 	for ci in casi.size():
 		var caso: Dictionary = casi[ci]
 		var lista: Array = []
-		for c: Dictionary in per_coppia.get("%d|%d|%d|%d" % [caso["a"], caso["b"], caso["ca"], caso["cb"]], []):
+		for c: Dictionary in per_coppia.get(caso["chiave"], []):
 			if (c["centro"] as Vector3).distance_to(caso["centro"]) < 1.0:
 				lista.append(c)
 		lista.sort_custom(func(x: Dictionary, y: Dictionary) -> bool: return float(x["area"]) > float(y["area"]))
@@ -524,16 +527,17 @@ func segna_sepolti(casi: Array, coppie: Array, nodo: Node) -> void:
 		corpo.queue_free()
 
 
+## La chiave del caso di una coppia: le due sorgenti, i due colori e il piano (la normale a 1/20 e la distanza
+## dall'origine a 5 mm, presi dal triangolo della prima sorgente).
 func _chiave_caso_coppia(c: Dictionary) -> String:
 	var i: int = c["i"]
 	var j: int = c["j"]
-	var sa := src[i]
-	var sb := src[j]
-	var ca := col[i]
-	var cb := col[j]
-	if sa > sb or (sa == sb and ca > cb):
-		return "%d|%d|%d|%d" % [sb, sa, cb, ca]
-	return "%d|%d|%d|%d" % [sa, sb, ca, cb]
+	if src[i] > src[j] or (src[i] == src[j] and col[i] > col[j]):
+		var t := i
+		i = j
+		j = t
+	var nq := Vector3i((nrm[i] * 20.0).round())
+	return "%d|%d|%d|%d|%d,%d,%d|%d" % [src[i], src[j], col[i], col[j], nq.x, nq.y, nq.z, roundi(dist[i] / 0.005)]
 
 
 static func _in_cella_raggi(facce: Dictionary, indici: Dictionary, k: Vector3i, a: Vector3, b: Vector3, c: Vector3, t: int) -> void:
@@ -565,11 +569,36 @@ func _punto_sepolto(spazio: PhysicsDirectSpaceState3D, p: Vector3, n: Vector3, t
 		var fi: int = r.get("face_index", -1)
 		if fi < 0 or fi >= lista.size():
 			return false
-		if nrm[lista[fi]].dot(d) > 0.0 or o.distance_to(r["position"]) <= ACCOSTATO:
+		var h: Vector3 = r["position"]
+		if nrm[lista[fi]].dot(d) > 0.0 or o.distance_to(h) <= ACCOSTATO or _gemella_da_dietro(lista, lista[fi], h):
 			dentro += 1
 	# basta la maggioranza: dentro un solido un raggio può colpire per prima una faccia davanti che sta sullo stesso
 	# piano di una da dietro (la testa di un muro sotto la faccia di sotto del solaio, alla stessa quota)
 	return dentro >= 3
+
+
+## true se fra i triangoli `lista` ce n'è uno sullo stesso piano di `f`, girato al contrario, che contiene `h`: il raggio
+## che colpisce `f` da davanti in `h` esce in quel punto da un pezzo che tocca quello di `f` (la faccia di dietro di
+## una specchiatura sulla faccia di un'anta, al di là dell'anta), quindi partiva da dentro.
+func _gemella_da_dietro(lista: PackedInt32Array, f: int, h: Vector3) -> bool:
+	for g in lista:
+		if g == f or nrm[g].dot(nrm[f]) > -0.999 or absf(dist[g] + dist[f]) > 0.00005:
+			continue
+		var a := v[g * 3]
+		var e0 := v[g * 3 + 1] - a
+		var e1 := v[g * 3 + 2] - a
+		var w := h - a
+		var d00 := e0.dot(e0)
+		var d01 := e0.dot(e1)
+		var d11 := e1.dot(e1)
+		var den := d00 * d11 - d01 * d01
+		if den < 1e-14:
+			continue
+		var bv := (d11 * w.dot(e0) - d01 * w.dot(e1)) / den
+		var bw := (d00 * w.dot(e1) - d01 * w.dot(e0)) / den
+		if bv >= -1e-4 and bw >= -1e-4 and bv + bw <= 1.0001:
+			return true
+	return false
 
 
 ## Quanto sono diversi due colori sRGB (0xRRGGBB): la differenza più grande fra i tre canali, da 0 a 255.

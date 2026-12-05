@@ -4,7 +4,7 @@ extends Node
 ##
 ## Uso:  strumenti/prova.sh res://test/rifinitura/prova_complanari.tscn [-- opzioni]
 ##   --modelli [A3,B2,…]   ogni modello di modelli/ da solo, chiuso, con lo stile e le superfici unite come nel gioco
-##                         (i pezzi dello stesso modello fra loro); senza nomi, tutti
+##                         (i pezzi dello stesso modello fra loro, posati su un pavimento); senza nomi, tutti
 ##   --soglia 5            mm: fin dove cercare (predefinita SOGLIA_GRANDI + 1 mm, per vedere con --tutti i quasi)
 ##   --tutti               elenca anche i casi con due colori uguali (non si vedono) e quelli già ammessi
 ##   --dove x,y,piano      solo i casi entro 3 m da quel punto di pianta (per guardarli da vicino)
@@ -102,6 +102,7 @@ func _modelli() -> void:
 	nomi.sort()
 	var tot_casi := 0
 	var tot_uguali := 0
+	var tot_ammessi := 0
 	var per_modello := {}
 	for nome: String in nomi:
 		var radice: Node3D = Stile.modello(nome)
@@ -117,26 +118,51 @@ func _modelli() -> void:
 			if not (pezzo is Node3D):
 				continue
 			var c := _nuovo()
+			var scatola := AABB()
+			var prima := true
 			for mi in pezzo.find_children("*", "MeshInstance3D", true, false) + ([pezzo] if pezzo is MeshInstance3D else []):
 				if (mi as MeshInstance3D).is_visible_in_tree():
 					c.aggiungi(mi, _percorso_in(mi, radice))
+					var b: AABB = (mi as MeshInstance3D).global_transform * (mi as MeshInstance3D).get_aabb()
+					scatola = b if prima else scatola.merge(b)
+					prima = false
+			# il pavimento sotto il modello, come nel gioco (se non scende sotto terra): il fondo dei piedini posati a
+			# terra ci resta sepolto, come nel mondo
+			if not prima and scatola.position.y > -0.001:
+				var pav := MeshInstance3D.new()
+				var box := BoxMesh.new()
+				box.size = Vector3(scatola.size.x + 2.0, 0.1, scatola.size.z + 2.0)
+				box.material = Stile.materiale_palette("cemento")
+				pav.mesh = box
+				var centro := scatola.get_center()
+				c.aggiungi(pav, "pavimento", 0, [], Transform3D(Basis.IDENTITY, Vector3(centro.x, -0.05, centro.z)))
+				pav.free()
 			var coppie := c.cerca()
 			var casi := c.casi(coppie)
 			await c.segna_sepolti(casi, coppie, self)
 			for caso: Dictionary in casi:
-				if _visibile(caso):
+				var testo := "%s: %s" % [nome, _descrivi(c, caso)]
+				var ammesso := ""
+				for k: String in AMMESSI:
+					if k in testo:
+						ammesso = AMMESSI[k]
+				if _visibile(caso) and ammesso == "":
 					visibili += 1
-					print("  %s: %s" % [nome, _descrivi(c, caso)])
+					print("  " + testo)
+				elif _visibile(caso):
+					tot_ammessi += 1
+					if _tutti:
+						print("  (ammesso: %s) %s" % [ammesso, testo])
 				else:
 					tot_uguali += 1
 					if _tutti:
-						print("  (%s) %s: %s" % [_perche_no(caso), nome, _descrivi(c, caso)])
+						print("  (%s) %s" % [_perche_no(caso), testo])
 		if visibili > 0:
 			per_modello[nome] = visibili
 		tot_casi += visibili
 		radice.queue_free()
 		await get_tree().process_frame
-	print("\nmodelli provati: %d; casi visibili: %d in %d modelli; altri (stesso colore, abbastanza lontane, sepolti): %d" % [nomi.size(), tot_casi, per_modello.size(), tot_uguali])
+	print("\nmodelli provati: %d; casi visibili: %d in %d modelli; ammessi: %d; altri (stesso colore, abbastanza lontane, sepolti): %d" % [nomi.size(), tot_casi, per_modello.size(), tot_ammessi, tot_uguali])
 	for nome in per_modello:
 		print("  %-40s %d" % [nome, per_modello[nome]])
 	_controlla(tot_casi == 0, "nessun modello ha pezzi di colore diverso sullo stesso piano (%d casi)" % tot_casi)

@@ -36,7 +36,8 @@ def _cabina():
             y = -ay + 0.04 + (j + 0.5) * (LY - 0.08) / 9
             a = math.radians(45 if (i + j) % 2 else -45)
             p.append(C.box(f'bugna{i}_{j}', (0.12, 0.03, 0.008), (x, y, 0.0), 'ferro_medio', smussa=0, rot=(0, 0, a)))
-    p.append(C.box_da('soglia', (-ax, -ay - 0.02, -0.15), (ax, -ay + 0.05, 0.004), 'giallo_sicurezza', smussa=0.006))
+    # (la soglia finisce 2 mm sopra il fondo della cabina: le due facce di sotto non stanno sullo stesso piano)
+    p.append(C.box_da('soglia', (-ax, -ay - 0.02, -0.148), (ax, -ay + 0.05, 0.004), 'giallo_sicurezza', smussa=0.006))
     # montanti d'angolo, cornice alta e tetto
     m = 0.08
     for sx in (-1, 1):

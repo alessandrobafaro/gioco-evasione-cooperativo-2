@@ -211,7 +211,8 @@ def costruisci(contorno=True):
     p.append(C.toro('occhiello', 0.02, 0.006, (PORTA[1] + 0.03, yf - 0.06, 1.07), 'ferro_medio', rot=(0, math.pi / 2, 0), seg=12))
 
     # pannello a sagome sul muro di fondo
-    p.append(C.box_da('pannello', (-1.45, YP, 1.05), (1.35, B, 2.32), 'd3_pannello', smussa=0.01, seg=2))
+    # (il pannello si ferma 2 mm prima del fondo della cornice: le due facce di dietro non stanno sullo stesso piano)
+    p.append(C.box_da('pannello', (-1.45, YP, 1.05), (1.35, B - 0.002, 2.32), 'd3_pannello', smussa=0.01, seg=2))
     p.append(C.box_da('pannello_cornice', (-1.47, YP + 0.004, 1.03), (1.37, B, 2.34), 'legno_chiaro', smussa=0.008, seg=1))
     attrezzi = {}
     for nome, ogg, (x, z), parti in ATTREZZI:

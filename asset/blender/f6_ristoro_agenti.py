@@ -93,7 +93,8 @@ def _tavolo():
         p.append(C.box_da(f'traverso{sx}', (sx * (L / 2 - 0.12) - 0.02, -P / 2 + 0.12, H - 0.1), (sx * (L / 2 - 0.12) + 0.02, P / 2 - 0.12, H - 0.04), 'ferro_medio', smussa=0.008))
     for sy in (-1, 1):
         p.append(C.box_da(f'fascia{sy}', (-L / 2 + 0.12, sy * (P / 2 - 0.12) - 0.02, H - 0.1), (L / 2 - 0.12, sy * (P / 2 - 0.12) + 0.02, H - 0.04), 'ferro_medio', smussa=0.008))
-    p.append(C.box_da('piano', (-L / 2, -P / 2, H - 0.04), (L / 2, P / 2, H), 'legno_chiaro', smussa=0.015, seg=2))
+    # il piano finisce 2 mm sopra il fondo del bordo (due facce di sotto sullo stesso piano si contendono i pixel)
+    p.append(C.box_da('piano', (-L / 2, -P / 2, H - 0.038), (L / 2, P / 2, H), 'legno_chiaro', smussa=0.015, seg=2))
     p.append(C.box_da('bordo', (-L / 2 - 0.004, -P / 2 - 0.004, H - 0.04), (L / 2 + 0.004, P / 2 + 0.004, H - 0.02), 'plastica_grigia', smussa=0.006))
     # sopra: due tazze, il giornale, la zuccheriera
     _tazza('tazza1', -0.6, -0.25, H, 'plastica_bianca', p, giro=-30)
