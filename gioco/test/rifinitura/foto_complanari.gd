@@ -83,11 +83,21 @@ func _ready() -> void:
 	# tutto fermo: le persone non si muovono fra un fotogramma e l'altro, le porte restano dove le mette la prova
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	get_tree().paused = true
+	# la pausa non basta: qualcuno (gli autoload della rete e della simulazione) muove ancora le persone
+	partita.process_mode = Node.PROCESS_MODE_DISABLED
+	for c in get_tree().root.get_children():
+		if c != self:
+			c.process_mode = Node.PROCESS_MODE_DISABLED
 	# niente evidenziatura di quello che il giocatore ha a tiro: pulsa col tempo (TIME), anche a scena ferma
-	for e in get_tree().root.find_children("Evidenzia", "", true, false):
-		if e.has_method("mostra"):
-			e.mostra(null, Vector3.INF)
-			e.process_mode = Node.PROCESS_MODE_DISABLED
+	# (le interazioni si fermano, se no la rimettono)
+	for n in get_tree().root.find_children("*", "", true, false):
+		var s: Script = n.get_script()
+		if s and s.resource_path.ends_with("gioco/interazioni.gd"):
+			n.process_mode = Node.PROCESS_MODE_DISABLED
+	for n in get_tree().root.find_children("*", "", true, false):
+		var s: Script = n.get_script()
+		if s and s.resource_path.ends_with("interazioni/evidenzia.gd"):
+			n.mostra(null, Vector3.INF)
 	var edificio: Node = partita.get_node("Edificio")
 	var f := 1.0 if stato == "aperte" else (0.5 if stato == "meta" else 0.0)
 	for p: Porta in edificio.porte().values():
