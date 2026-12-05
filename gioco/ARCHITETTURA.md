@@ -779,8 +779,10 @@ muro e quella dello stipite del telaio A3 stavano sullo stesso piano, tutte e du
 - **Le regole nell'edificio.**
   - Porte con modello (`Muri.RISVOLTO`, 5 mm): il telaio si stringe di 2 × RISVOLTO, così gli stipiti stanno davanti
     alle mazzette del muro e non sul loro piano, e il muro disegnato sopra il vano parte RISVOLTO sopra la testa del
-    telaio; la collisione resta quella del vano. Il telaio del cancello A4 si scosta dal filo del muro
-    (`FILO_ANTA_CANCELLO`), e le ante scorrevoli di A4 e A22 hanno corse che non le posano sul muro accanto.
+    telaio; la collisione resta quella del vano. Il telaio del cancello A4 sta `Muri.SPOSTA_CANCELLO` (1 cm) fuori dal
+    filo del muro (più quanto serve oltre `FILO_ANTA_CANCELLO` nei muri spessi: con 5 mm la cornice dall'altra parte e la
+    costa di gomma dell'anta restavano a 1 mm da un muro), e le ante scorrevoli di A4 e A22 hanno corse che non le
+    posano sul muro accanto.
   - Finiture dei pavimenti tutte `Solai.ALZA_FINITURE` (5 mm) sopra la lastra, senza sovrapporsi (`Solai.finiture`).
   - Buchi dei solai foderati da un modello (botole A18 e A28, vasca G8): `ctx.fori_visti` buca solo il solaio
     disegnato, fino alla faccia esterna del modello (`Via1.cornice_botola`, 1,07 m); collisione e occlusori restano sul
@@ -800,10 +802,12 @@ muro e quella dello stipite del telaio A3 stavano sullo stesso piano, tutte e du
   colore (dal materiale o dai vertici delle superfici unite; niente ombre di contatto né evidenziatura, che non
   scrivono la profondità; quelli che si vedono dalle due parti contano anche girati), li ordina per piano, trova le
   coppie che si sovrappongono (zona in comune con Sutherland–Hodgman) entro la soglia e le raccoglie in casi (stesse
-  due sorgenti, stessi colori, stesso piano, entro 40 cm). Un caso dentro un solido non si vede: da alcuni punti del
-  caso partono cinque raggi della fisica, e se nessuno esce e la maggioranza colpisce una faccia da dietro, una faccia
-  a meno di 1 cm (il fondo di un piedino sul pavimento) o una faccia con una gemella girata nello stesso punto (un
-  pezzo che ne tocca un altro), il caso è sepolto.
+  due sorgenti, stessi colori, stesso piano, entro 40 cm). Due veli trasparenti (che non scrivono la profondità: vetri,
+  acqua, pellicole) non si contendono i pixel, si mescolano: la coppia non conta; un velo contro un opaco sì. Un caso
+  dentro un solido non si vede: da alcuni punti del caso partono cinque raggi della fisica (lunghi 1,5 m), e se ne esce
+  al più uno (quello che corre per il lungo dentro un muro alto 3,5 m non trova niente) e la maggioranza colpisce una
+  faccia da dietro, una faccia a meno di 1 cm (il fondo di un piedino sul pavimento) o una faccia con una gemella
+  girata nello stesso punto (un pezzo che ne tocca un altro), il caso è sepolto.
 - **La prova** `test/rifinitura/prova_complanari.tscn`: costruisce edificio e arredi e guarda il mondo intero in tre
   passate (tutto fermo con le porte chiuse; porte e cancelli a metà e aperti; ante, sportelli e cassetti degli arredi
   aperti), con i casi per luogo, piano e sorgente; con `-- --modelli [A3,B2,…]` ogni modello da solo, posato su un

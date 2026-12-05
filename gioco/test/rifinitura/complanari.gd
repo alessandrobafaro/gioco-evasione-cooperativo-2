@@ -455,8 +455,9 @@ func casi(coppie: Array) -> Array:
 
 ## Quali casi stanno dentro un solido e non si vedono da nessuna parte: per ogni caso, da qualche punto della zona in
 ## comune (i centri delle sue coppie, fino a 4), cinque raggi verso fuori (lungo la normale e inclinati di 50° nelle
-## quattro direzioni) partono 6 mm davanti alla superficie: se nessuno esce (entro 1,5 m colpiscono tutti qualcosa) e
-## almeno tre colpiscono per prima una faccia da dietro (sono dentro un muro, dentro un altro pezzo), una faccia davanti
+## quattro direzioni) partono 6 mm davanti alla superficie: se ne esce al più uno (entro 1,5 m gli altri colpiscono
+## qualcosa: dentro un muro alto 3,5 m o lungo 4, il raggio che va per il lungo non trova niente, quelli inclinati sì
+## escono dai fianchi) e almeno tre colpiscono per prima una faccia da dietro (sono dentro un muro, dentro un altro pezzo), una faccia davanti
 ## a meno di ACCOSTATO (il fondo di un piedino sul pavimento: lì in mezzo non ci sta nessuno) o una faccia davanti che
 ## nello stesso punto ne ha una da dietro sullo stesso piano (_gemella_da_dietro) il punto è sepolto; il
 ## caso è sepolto se lo sono tutti i suoi punti. I raggi
@@ -580,12 +581,16 @@ func _punto_sepolto(spazio: PhysicsDirectSpaceState3D, p: Vector3, n: Vector3, t
 		dirs.append((n * cos(deg_to_rad(50.0)) + t * sin(deg_to_rad(50.0))).normalized())
 	var o := p + n * 0.006
 	var dentro := 0
+	var fuori := 0
 	for d: Vector3 in dirs:
 		var q := PhysicsRayQueryParameters3D.create(o, o + d * 1.5, STRATO_PROVA)
 		q.hit_back_faces = true
 		var r := spazio.intersect_ray(q)
 		if r.is_empty():
-			return false          # esce: da lì si vede
+			fuori += 1
+			if fuori > 1:
+				return false      # escono: da lì si vede
+			continue              # uno solo può essere quello che corre dentro un solido lungo
 		var lista: PackedInt32Array = tri_di.get(r["rid"], PackedInt32Array())
 		var fi: int = r.get("face_index", -1)
 		if fi < 0 or fi >= lista.size():

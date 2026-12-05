@@ -100,10 +100,11 @@ def costruisci(contorno=True):
         for y in (-0.35, 0.35):
             p.append(C.box_da(f'giunto{s}{y}', (s * a - 0.006, y - 0.012, ZF), (s * a + 0.006, y + 0.012, HZ - T), 'c5_profilo', smussa=0.003, seg=1))
     p.append(C.box_da('zoccolo', (-a - 0.01, -b - 0.01, 0), (a + 0.01, b + 0.01, 0.12), 'c5_profilo', smussa=0.01, seg=1))
-    # telaio del vano, soglia, riscontro della leva e cerniere fisse
+    # telaio del vano, soglia, riscontro della leva e cerniere fisse. Il telaio finisce 2 mm prima della faccia di dentro
+    # del pannello: a filo, dentro la cella le due facce si contenderebbero i pixel
     x0, x1, z0, z1 = VANO
     for nome, q0, q1 in (('stipite_s', (x0 - 0.06, z0), (x0, z1 + 0.06)), ('stipite_d', (x1, z0), (x1 + 0.06, z1 + 0.06)), ('architrave', (x0, z1), (x1, z1 + 0.06))):
-        p.append(C.box_da(nome, (q0[0], -b - 0.015, q0[1]), (q1[0], -b + T, q1[1]), 'c5_profilo', smussa=0.006, seg=1))
+        p.append(C.box_da(nome, (q0[0], -b - 0.015, q0[1]), (q1[0], -b + T - 0.002, q1[1]), 'c5_profilo', smussa=0.006, seg=1))
     p.append(C.box_da('soglia', (x0, -b - 0.06, 0.0), (x1, -b + T, ZF + 0.012), 'alluminio', smussa=0.006, seg=1))
     p.append(C.box_da('riscontro', (x1 + 0.06, -b - 0.06, 1.02), (x1 + 0.14, -b, 1.14), 'ferro_medio', smussa=0.008, seg=2))
     for z in (0.35, 1.75):
