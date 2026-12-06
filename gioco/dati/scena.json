@@ -3,6 +3,7 @@
   "zone": {
     "_come_si_legge": "Gruppo → piano → stanze di piante.json. «celle»: tutte le celle del piano. «*»: tutto il piano. I gruppi speciali: «ovunque» (sempre al suo posto) e «nessuna» (mai: chi lo ha in mano è sempre in infrazione).",
     "mensa": {"pt": ["mensa"]},
+    "officina": {"pt": ["officina"]},
     "lavanderia": {"s": ["lavanderia", "corr_serv", "scivolo", "disimpegno_s", "deposito"]},
     "pulizie": {"pt": ["pulizie", "docce", "disimpegno_o", "biancheria", "nodo_ovest", "nodo_est", "sala_comune", "corr_b", "corr_c", "corr_d", "mensa", "biblioteca", "spaccio", "posta", "disimpegno_e", "pian_s4"],
                 "p1": ["ballatoi", "sala_comune_p1", "nodo_ovest_p1", "disimpegno_p1o", "deposito_p1"]},

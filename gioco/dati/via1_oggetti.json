@@ -46,7 +46,7 @@
         {
           "piano": "pt",
           "x": 25.42,
-          "y": 43.95,
+          "y": 43.73,
           "dir": 270,
           "altezza": 1.34,
           "su": "D11_Sagoma",
@@ -68,7 +68,7 @@
     },
     {
       "id": "pannello_sagome_leva",
-      "descrizione": "Il piede di porco appeso al pannello a sagome della gabbia degli attrezzi, con la sua sagoma gialla: quando manca resta la sagoma vuota (il capo d’arte se ne accorge al controllo delle 12:00).",
+      "descrizione": "Il piede di porco appeso al pannello a sagome (D12) sul muro sud della gabbia degli attrezzi, con la sua sagoma gialla: quando manca resta la sagoma vuota (il capo d’arte se ne accorge al controllo delle 12:00).",
       "passi": [
         1
       ],
@@ -79,9 +79,9 @@
           "nome": "D11_PiedeDiPorco",
           "tipo": "si_toglie",
           "perno": [
-            1.17,
-            1.546,
-            1.586
+            -1.433,
+            -0.077,
+            1.585
           ],
           "nota": "si stacca tirandolo verso -Y e si nasconde; al giocatore va L19_PiedeDiPorco. Rimesso, torna lì con rotazione nulla."
         }
@@ -90,11 +90,11 @@
       "posizione": [
         {
           "piano": "pt",
-          "x": 24.25,
-          "y": 42.4,
+          "x": 24.21,
+          "y": 43.8,
           "dir": 270,
           "altezza": 0.0,
-          "nota": "stessa posizione e rotazione di D3_Gabbia"
+          "nota": "stessa posizione, rotazione e scala (uniforme, K) di D12_Pannello (arredo officina_pannello_attrezzi), sul muro sud della gabbia"
         }
       ],
       "stato": "nuovo",
@@ -102,7 +102,7 @@
     },
     {
       "id": "gabbia_attrezzi",
-      "descrizione": "Gabbia degli attrezzi dell’officina con il pannello a sagome (gli altri attrezzi).",
+      "descrizione": "Gabbia degli attrezzi dell’officina: quattro lati di rete, la porta sul moncone di muro a est; dentro la scrivania del capo d’arte e, sul muro sud, il pannello a sagome (D12).",
       "passi": [
         1
       ],
@@ -130,15 +130,15 @@
       "posizione": [
         {
           "piano": "pt",
-          "x": 24.25,
-          "y": 42.4,
+          "x": 24.2,
+          "y": 42.3,
           "dir": 270,
           "altezza": 0.0
         }
       ],
       "stato": "esistente",
       "chi_lo_mette": "arredi",
-      "nota": "Il pannello di D3 non ha il piede di porco: lo aggiunge D11, nella stessa posizione."
+      "nota": "La gabbia non ha attrezzi: il pannello a sagome è D12 (solo le sagome; gli attrezzi sono oggetti del gioco, oggetti.json, officina_pannello_*), e il piede di porco lo aggiunge D11, con la stessa origine di D12."
     },
     {
       "id": "porta_officina",

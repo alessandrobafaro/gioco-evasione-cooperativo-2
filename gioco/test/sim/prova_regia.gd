@@ -35,8 +35,8 @@ func pila(id: int) -> Array:
 
 # ---- il tecnico (via 1): il suo posto in officina, il pannello degli attrezzi che non deve vedere, i salti
 
-const POSTO_TECNICO := Vector2(13.625, 42.625)                  # officina.tecnico (variante.gd)
-const PANNELLO := [Vector2(25.4, 42.95), Vector2(24.3, 43.25)]   # dove sta C quando stacca la leva; il pannello
+const POSTO_TECNICO := Vector2(13.875, 42.875)                  # officina.tecnico (variante.gd)
+const PANNELLO := [Vector2(25.4, 42.95), Vector2(24.2, 43.6)]    # dove sta C quando stacca la leva; il pannello
 const SALTO_MASSIMO := 0.7        # m in 0,2 s: la corsa (2,1 m/s) ne fa 0,42
 var _ultimo := {}                 # l'ultimo campione del tecnico fuori dalle scale
 var _sulle_scale := ""            # la scala su cui è passato dall'ultimo campione fuori dalle scale

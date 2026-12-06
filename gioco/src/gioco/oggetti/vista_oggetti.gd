@@ -303,7 +303,10 @@ func _disponi(c: String) -> void:
 	var presenti := {}
 	var si_vede: bool = String(d.get("contenuto", "sempre")) == "sempre" or (String(d.get("contenuto", "")) == "aperto" and sistema.aperto(c))
 	var posti: Array = d.get("posti", [])
+	# i tipi con i posti loro (la rastrelliera: i listelli su un braccio, le tavole su un altro) li contano a parte
+	var posti_tipo: Dictionary = d.get("posti_tipo", {})
 	var k := 0
+	var k_tipo := {}
 	for id in dentro:
 		var tipo: String = sistema.tipo_di(id)
 		if parti.has(tipo) and not presenti.has(tipo):
@@ -311,17 +314,23 @@ func _disponi(c: String) -> void:
 			continue
 		if not si_vede or rif == null:
 			continue
-		var a: Array = posti[k % posti.size()] if not posti.is_empty() else [0, 0.5, 0]
+		var suoi := posti_tipo.has(tipo)
+		var lista: Array = posti_tipo[tipo] if suoi else posti
+		var i: int = int(k_tipo.get(tipo, 0)) if suoi else k
+		var a: Array = lista[i % lista.size()] if not lista.is_empty() else [0, 0.5, 0]
 		# un posto con la rotazione: [x, y, z, ry] (gradi attorno a Y, l'oggetto posato come a terra) o
 		# [x, y, z, rx, ry, rz] (l'oggetto girato così com'è, col centro nel punto: gli attrezzi appesi alle sagome)
 		var n := _crea(id, tipo, "posto" if a.size() >= 6 else "a_terra")
 		rif.add_child(n)
-		n.position = _locale(c, Vector3(float(a[0]), float(a[1]) + 0.02 * int(k / maxi(posti.size(), 1)), float(a[2])))
+		n.position = _locale(c, Vector3(float(a[0]), float(a[1]) + 0.02 * int(i / maxi(lista.size(), 1)), float(a[2])))
 		if a.size() >= 4:
 			n.basis = _rotazione_posto(c, a)
 		_a_misura(n)
 		_strato(n)
-		k += 1
+		if suoi:
+			k_tipo[tipo] = i + 1
+		else:
+			k += 1
 	if rif:
 		# un contenitore con la dotazione non ancora nata (l'armadietto mai aperto) mostra le parti com'è il modello
 		var intatto: bool = d.has("dotazione") and not sistema.dotato(c)

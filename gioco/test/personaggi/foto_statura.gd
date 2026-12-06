@@ -14,7 +14,7 @@ const VISTE := [
 	["cella_scrittoio", "pt", 29.9, 3.3, 1.55, 28.8, 0.9, 0.6],
 	["cella_letto", "pt", 29.7, 2.9, 1.75, 27.7, 1.5, 0.75],
 	["letto_di_lato", "pt", 30.1, 1.4, 1.2, 27.65, 1.4, 1.0],
-	["officina", "pt", 18.3, 42.2, 1.5, 16.3, 39.2, 0.85],
+	["officina", "pt", 17.4, 40.4, 1.5, 16.5, 42.9, 0.85],
 	["cucina", "pt", 7.4, 23.0, 1.5, 4.8, 25.0, 0.8],
 	["corridoio_agente", "pt", 11.8, 14.6, 1.6, 11.8, 24.0, 1.1],
 	["visite", "pt", 34.0, 36.9, 1.5, 32.2, 39.0, 0.6],
@@ -38,8 +38,8 @@ const PERSONE := [
 	["M4_Detenuto_04", "pt", 27.55, 1.25, 90, "sdraiato"],
 	["M4_Detenuto_11", "pt", 27.8, 1.6, 90, "sdraiato"],
 	# officina: al banco 1
-	["M4_Detenuto_08", "pt", 15.7, 39.8, 270, "lavora_in_piedi"],
-	["M3_CapoDArte", "pt", 16.9, 39.8, 270, "lavora_in_piedi"],
+	["M4_Detenuto_08", "pt", 16.125, 42.625, 90, "lavora_in_piedi"],
+	["M3_CapoDArte", "pt", 17.875, 42.625, 90, "lavora_in_piedi"],
 	# cucina: all'isola di cottura
 	["M4_Detenuto_10", "pt", 4.5, 24.55, 90, "lavora_in_piedi"],
 	["M4_Detenuto_12", "pt", 6.3, 24.55, 90, "fermo"],

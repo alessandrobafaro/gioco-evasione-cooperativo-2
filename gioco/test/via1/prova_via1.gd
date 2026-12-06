@@ -223,7 +223,7 @@ func _fase_tecnico() -> void:
 	att.ok(not Gioco.porte.aperta("s:0"), "la centrale termica è di nuovo chiusa")
 	var in_officina := func() -> bool:
 		var pe: Dictionary = att.persona("T1")
-		return pe.get("visibile", false) and pe.get("piano") == "pt" and att.dove("T1").distance_to(Vector2(13.625, 42.625)) < 0.4
+		return pe.get("visibile", false) and pe.get("piano") == "pt" and att.dove("T1").distance_to(Vector2(13.875, 42.875)) < 0.4
 	att.ok(await att.fino_alle("12:00", 6.0, in_officina), "il tecnico è tornato al suo posto in officina (alle %s)" % Sim.ora())
 	# a 0,4 m dal posto sta ancora facendo gli ultimi passi: il segnale «in_officina» arriva quando ci è sopra
 	att.ok(await att.finche(func() -> bool: return String(via.stato("tecnico", "")) == "", 10.0),

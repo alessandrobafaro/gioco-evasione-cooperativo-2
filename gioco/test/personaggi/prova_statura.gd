@@ -36,7 +36,7 @@ const PERSONE := [
 	["M4_Detenuto_04", "pt", 27.55, 1.25, 90, "sdraiato", "letto di sotto", 0.49],
 	["M4_Detenuto_11", "pt", 27.8, 1.6, 90, "sdraiato", "letto di sopra", 1.49],
 	["M4_Detenuto_10", "pt", 4.5, 24.55, 90, "lavora_in_piedi", "isola della cucina", 0.90],
-	["M4_Detenuto_08", "pt", 15.7, 39.8, 270, "lavora_in_piedi", "banco dell'officina (sgabello alto)", 0.70],
+	["M4_Detenuto_08", "pt", 16.125, 42.625, 90, "lavora_in_piedi", "banco dell'officina (sgabello alto)", 0.70],
 ]
 ## Il letto a castello della cella C5 (B1, 1,95 × 0,85 m, centro 27,65 1,375): chi è sdraiato ci deve stare dentro.
 const LETTO_C5 := Rect2(27.225, 0.4, 0.85, 1.95)

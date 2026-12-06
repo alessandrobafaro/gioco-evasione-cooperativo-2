@@ -188,14 +188,289 @@
       "in_mano": {"": "libro"},
       "a_terra": {"alza": 0.0, "rot": [0, 0, 0]},
       "scena": {"lecito": true, "dove": "libri", "usa": {"testo": "Leggi", "libro": true}}
+    },
+    "martello": {
+      "nome": "Martello", "con_articolo": "il martello", "descrizione": "Martello da falegname col manico di legno.",
+      "modello": "L24-oggetti-lavoro", "nodo": "L24_Martello", "grande": true, "rubato": false, "etichette": ["attrezzo", "officina"],
+      "presa": {"pos": [0.0, 0.035, 0.0], "rot": [0, 0, 0]},
+      "in_mano": {"": "mano_martello"},
+      "a_terra": {"alza": 0.016, "rot": [-90, 0, 0]},
+      "scena": {"lecito": true, "dove": "officina"}
+    },
+    "sega": {
+      "nome": "Sega", "con_articolo": "la sega", "descrizione": "Sega a mano per il legno, coi denti un po' consumati.",
+      "modello": "L25-attrezzi-officina", "nodo": "L25_Sega", "grande": true, "rubato": false, "etichette": ["attrezzo", "officina"],
+      "presa": {"pos": [0.0, 0.26, 0.0], "rot": [0, 0, 90]},
+      "in_mano": {"": "mano_sega", "accovacciato": "mano_sega_basso"},
+      "a_terra": {"alza": 0.014, "rot": [0, 0, 0]},
+      "scena": {"lecito": true, "dove": "officina"}
+    },
+    "seghetto": {
+      "nome": "Seghetto", "con_articolo": "il seghetto", "descrizione": "Seghetto ad arco per il ferro.",
+      "modello": "L3-attrezzi", "nodo": "L3_Seghetto", "grande": true, "rubato": false, "etichette": ["attrezzo", "officina"],
+      "presa": {"pos": [0.0, 0.2, 0.0], "rot": [0, 0, 90]},
+      "in_mano": {"": "mano_seghetto", "accovacciato": "mano_seghetto_basso"},
+      "a_terra": {"alza": 0.015, "rot": [0, 0, 0]},
+      "scena": {"lecito": true, "dove": "officina"}
+    },
+    "trapano_a_mano": {
+      "nome": "Trapano a mano", "con_articolo": "il trapano a mano", "descrizione": "Trapano a manovella, di quelli di una volta.",
+      "modello": "L25-attrezzi-officina", "nodo": "L25_TrapanoAMano", "grande": true, "rubato": false, "etichette": ["attrezzo", "officina"],
+      "presa": {"pos": [0.0, 0.19, 0.0], "rot": [0, 0, 90]},
+      "in_mano": {"": "mano_trapano_a_mano", "accovacciato": "mano_trapano_a_mano_basso"},
+      "a_terra": {"alza": 0.049, "rot": [0, 0, 0]},
+      "scena": {"lecito": true, "dove": "officina"}
+    },
+    "chiave_inglese": {
+      "nome": "Chiave inglese", "con_articolo": "la chiave inglese", "descrizione": "Chiave regolabile, pesante.",
+      "modello": "L25-attrezzi-officina", "nodo": "L25_ChiaveInglese", "grande": false, "rubato": false, "etichette": ["attrezzo", "officina"],
+      "presa": {"pos": [0.0, 0.07, 0.0], "rot": [0, 0, 90]},
+      "in_mano": {"": "mano_chiave_inglese"},
+      "a_terra": {"alza": 0.008, "rot": [0, 0, 0]},
+      "scena": {"lecito": true, "dove": "officina"}
+    },
+    "pinze": {
+      "nome": "Pinze", "con_articolo": "le pinze", "descrizione": "Pinze universali coi manici rossi.",
+      "modello": "L25-attrezzi-officina", "nodo": "L25_Pinze", "grande": false, "rubato": false, "etichette": ["attrezzo", "officina"],
+      "presa": {"pos": [0.0, 0.055, 0.0], "rot": [0, 0, 90]},
+      "in_mano": {"": "mano_pinze"},
+      "a_terra": {"alza": 0.008, "rot": [0, 0, 0]},
+      "scena": {"lecito": true, "dove": "officina"}
+    },
+    "cacciavite": {
+      "nome": "Cacciavite", "con_articolo": "il cacciavite", "descrizione": "Cacciavite a taglio.",
+      "modello": "L3-attrezzi", "nodo": "L3_Cacciavite", "grande": false, "rubato": false, "etichette": ["attrezzo", "officina"],
+      "presa": {"pos": [0.0, 0.065, 0.0], "rot": [0, 0, 90]},
+      "in_mano": {"": "mano_cacciavite"},
+      "a_terra": {"alza": 0.018, "rot": [0, 0, 0]},
+      "scena": {"lecito": true, "dove": "officina"}
+    },
+    "scalpello": {
+      "nome": "Scalpello", "con_articolo": "lo scalpello", "descrizione": "Scalpello da falegname, affilato.",
+      "modello": "L25-attrezzi-officina", "nodo": "L25_Scalpello", "grande": false, "rubato": false, "etichette": ["attrezzo", "officina"],
+      "presa": {"pos": [0.0, 0.08, 0.0], "rot": [0, 0, 90]},
+      "in_mano": {"": "mano_scalpello"},
+      "a_terra": {"alza": 0.016, "rot": [0, 0, 0]},
+      "scena": {"lecito": true, "dove": "officina"}
+    },
+    "lima": {
+      "nome": "Lima", "con_articolo": "la lima", "descrizione": "Lima per il ferro.",
+      "modello": "L3-attrezzi", "nodo": "L3_Lima", "grande": false, "rubato": false, "etichette": ["attrezzo", "officina"],
+      "presa": {"pos": [0.0, 0.115, 0.0], "rot": [0, 0, 90]},
+      "in_mano": {"": "mano_lima"},
+      "a_terra": {"alza": 0.016, "rot": [0, 0, 0]},
+      "scena": {"lecito": true, "dove": "officina"}
+    },
+    "squadra": {
+      "nome": "Squadra", "con_articolo": "la squadra", "descrizione": "Squadra da falegname, di legno e acciaio.",
+      "modello": "L25-attrezzi-officina", "nodo": "L25_Squadra", "grande": false, "rubato": false, "etichette": ["attrezzo", "officina"],
+      "presa": {"pos": [0.0, 0.09, -0.04], "rot": [0, 0, 90]},
+      "in_mano": {"": "mano_squadra"},
+      "a_terra": {"alza": 0.011, "rot": [0, 0, 0]},
+      "scena": {"lecito": true, "dove": "officina"}
+    },
+    "metro": {
+      "nome": "Metro", "con_articolo": "il metro", "descrizione": "Metro pieghevole di legno, chiuso.",
+      "modello": "L25-attrezzi-officina", "nodo": "L25_Metro", "grande": false, "rubato": false, "etichette": ["attrezzo", "officina"],
+      "presa": {"pos": [0.0, 0.0, 0.0], "rot": [0, 0, 90]},
+      "in_mano": {"": "mano_metro"},
+      "a_terra": {"alza": 0.016, "rot": [0, 0, 0]},
+      "scena": {"lecito": true, "dove": "officina"}
+    },
+    "pialla": {
+      "nome": "Pialla", "con_articolo": "la pialla", "descrizione": "Pialla di legno con la lama regolabile.",
+      "modello": "L24-oggetti-lavoro", "nodo": "L24_Pialla", "grande": true, "rubato": false, "etichette": ["attrezzo", "officina"],
+      "presa": {"pos": [-0.11, 0.0, -0.02], "rot": [90, 0, -90]},
+      "in_mano": {"": "mano_pialla"},
+      "a_terra": {"alza": 0.0, "rot": [0, 0, 0]},
+      "scena": {"lecito": true, "dove": "officina"}
+    },
+    "carta_vetrata": {
+      "nome": "Carta vetrata", "con_articolo": "la carta vetrata", "descrizione": "Un tampone avvolto nella carta vetrata.",
+      "modello": "L24-oggetti-lavoro", "nodo": "L24_CartaVetrata", "grande": false, "rubato": false, "etichette": ["attrezzo", "officina"],
+      "presa": {"pos": [-0.04, 0.0, -0.03], "rot": [90, 0, -90]},
+      "in_mano": {"": "mano_carta_vetrata"},
+      "a_terra": {"alza": 0.0, "rot": [0, 0, 0]},
+      "scena": {"lecito": true, "dove": "officina"}
+    },
+    "morsetto": {
+      "nome": "Morsetto", "con_articolo": "il morsetto", "descrizione": "Morsetto a vite, per tenere fermi i pezzi incollati.",
+      "modello": "L25-attrezzi-officina", "nodo": "L25_Morsetto", "grande": true, "rubato": false, "etichette": ["attrezzo", "officina"],
+      "presa": {"pos": [0.0, 0.1, 0.0], "rot": [0, 0, 90]},
+      "in_mano": {"": "mano_morsetto"},
+      "a_terra": {"alza": 0.015, "rot": [0, 0, 0]},
+      "scena": {"lecito": true, "dove": "officina"}
+    },
+    "nastro_isolante": {
+      "nome": "Nastro isolante", "con_articolo": "il nastro isolante", "descrizione": "Un rotolo di nastro isolante nero.",
+      "modello": "L25-attrezzi-officina", "nodo": "L25_NastroIsolante", "grande": false, "rubato": false, "etichette": ["attrezzo", "officina"],
+      "presa": {"pos": [0.0, 0.0, -0.03], "rot": [90, 0, 0]},
+      "in_mano": {"": "mano_nastro_isolante"},
+      "a_terra": {"alza": 0.01, "rot": [0, 0, 0]},
+      "scena": {"lecito": true, "dove": "officina"}
+    },
+    "listello": {
+      "nome": "Listello", "con_articolo": "il listello", "descrizione": "Un listello di legno grezzo, da tagliare.",
+      "modello": "L24-oggetti-lavoro", "nodo": "L24_Listello", "grande": true, "rubato": false, "etichette": ["officina"],
+      "presa": {"pos": [0.018, 0.0, 0.0], "rot": [0, 0, 90]},
+      "in_mano": {"": "listello_portato", "accovacciato": "listello_basso", "seduto": "listello_a_terra"},
+      "a_terra": {"alza": 0.0, "rot": [0, 0, 0]},
+      "scena": {"lecito": true, "dove": "officina"}
+    },
+    "tavola": {
+      "nome": "Tavola", "con_articolo": "la tavola", "descrizione": "Una tavola d'abete lunga più di un metro.",
+      "modello": "L25-attrezzi-officina", "nodo": "L25_Tavola", "grande": true, "rubato": false, "etichette": ["officina"],
+      "presa": {"pos": [0.0, 0.0, 0.1], "rot": [0, 0, 90]},
+      "in_mano": {"": "tavola_portata", "accovacciato": "tavola_bassa", "seduto": "tavola_a_terra"},
+      "a_terra": {"alza": 0.011, "rot": [0, 0, 0]},
+      "scena": {"lecito": true, "dove": "officina"}
+    },
+    "scatola_viti": {
+      "nome": "Scatola di viti", "con_articolo": "la scatola di viti", "descrizione": "Una scatoletta di cartone piena di viti.",
+      "modello": "L25-attrezzi-officina", "nodo": "L25_ScatolaViti", "grande": false, "rubato": false, "etichette": ["officina"],
+      "presa": {"pos": [0.0, 0.0, -0.03], "rot": [90, 0, 0]},
+      "in_mano": {"": "mano_scatola_viti"},
+      "a_terra": {"alza": 0.027, "rot": [0, 0, 0]},
+      "scena": {"lecito": true, "dove": "officina"}
+    },
+    "barattolo_vernice": {
+      "nome": "Barattolo di vernice", "con_articolo": "il barattolo di vernice", "descrizione": "Vernice verde, un litro. Il coperchio è chiuso bene.",
+      "modello": "L25-attrezzi-officina", "nodo": "L25_BarattoloVernice", "grande": true, "rubato": false, "etichette": ["officina"],
+      "presa": {"pos": [0.0, 0.0, -0.09], "rot": [90, 0, 0]},
+      "in_mano": {"": "mano_barattolo_vernice"},
+      "a_terra": {"alza": 0.093, "rot": [0, 0, 0]},
+      "scena": {"lecito": true, "dove": "officina"}
+    },
+    "guanti": {
+      "nome": "Guanti da lavoro", "con_articolo": "i guanti da lavoro", "descrizione": "Un paio di guanti di crosta, induriti dal lavoro.",
+      "modello": "L25-attrezzi-officina", "nodo": "L25_Guanti", "grande": false, "rubato": false, "etichette": ["officina"],
+      "presa": {"pos": [0.0, 0.0, -0.05], "rot": [90, 0, 0]},
+      "in_mano": {"": "mano_guanti"},
+      "a_terra": {"alza": 0.015, "rot": [0, 0, 0]},
+      "scena": {"lecito": true, "dove": "officina"}
+    },
+    "registro": {
+      "nome": "Registro degli attrezzi", "con_articolo": "il registro degli attrezzi", "descrizione": "Chi prende un attrezzo firma qui, e lo riporta prima della fine del turno.",
+      "modello": "L25-attrezzi-officina", "nodo": "L25_Registro", "grande": true, "rubato": false, "etichette": ["officina"],
+      "presa": {"pos": [0.0, 0.0, -0.03], "rot": [90, 0, 0]},
+      "in_mano": {"": "mano_registro"},
+      "a_terra": {"alza": 0.017, "rot": [0, 0, 0]},
+      "scena": {"lecito": true, "dove": "officina"}
     }
   },
   "contenitori": {
     "officina_pannello": {
       "nome": "Pannello degli attrezzi", "con_articolo": "il pannello degli attrezzi", "arredo": "officina_sagoma_piede_di_porco",
       "capienza": 1, "accetta": ["piede_di_porco"], "contenuto": "sempre",
-      "parti": {"piede_di_porco": "D11_PiedeDiPorco"}, "punto": [1.17, 1.55, -1.55],
+      "parti": {"piede_di_porco": "D11_PiedeDiPorco"}, "punto": [-1.433, 1.585, 0.13],
       "metti": "Rimetti %s al suo posto"
+    },
+    "officina_pannello_sega": {
+      "nome": "Pannello degli attrezzi", "con_articolo": "il pannello degli attrezzi", "arredo": "officina_pannello_attrezzi",
+      "capienza": 1, "accetta": ["sega"], "contenuto": "sempre", "posti": [[1.5274, 1.6197, 0.074, 0.0, -90.0, -90.0]], "punto": [1.527, 1.62, 0.118], "raggio": 0.8,
+      "metti": "Rimetti %s al suo posto"
+    },
+    "officina_pannello_seghetto": {
+      "nome": "Pannello degli attrezzi", "con_articolo": "il pannello degli attrezzi", "arredo": "officina_pannello_attrezzi",
+      "capienza": 1, "accetta": ["seghetto"], "contenuto": "sempre", "posti": [[1.3024, 1.6857, 0.075, 0.0, -90.0, -90.0]], "punto": [1.302, 1.686, 0.12], "raggio": 0.8,
+      "metti": "Rimetti %s al suo posto"
+    },
+    "officina_pannello_squadra": {
+      "nome": "Pannello degli attrezzi", "con_articolo": "il pannello degli attrezzi", "arredo": "officina_pannello_attrezzi",
+      "capienza": 1, "accetta": ["squadra"], "contenuto": "sempre", "posti": [[1.0774, 1.819, 0.071, 0.0, -90.0, -90.0]], "punto": [1.077, 1.819, 0.112], "raggio": 0.8,
+      "metti": "Rimetti %s al suo posto"
+    },
+    "officina_pannello_martello": {
+      "nome": "Pannello degli attrezzi", "con_articolo": "il pannello degli attrezzi", "arredo": "officina_pannello_attrezzi",
+      "capienza": 1, "accetta": ["martello"], "contenuto": "sempre", "posti": [[0.86, 1.71, 0.076, 0.0, 0.0, 0.0]], "punto": [0.852, 1.795, 0.122], "raggio": 0.8,
+      "metti": "Rimetti %s al suo posto"
+    },
+    "officina_pannello_trapano_a_mano": {
+      "nome": "Pannello degli attrezzi", "con_articolo": "il pannello degli attrezzi", "arredo": "officina_pannello_attrezzi",
+      "capienza": 1, "accetta": ["trapano_a_mano"], "contenuto": "sempre", "posti": [[0.6275, 1.705, 0.109, 0.0, -90.0, -90.0]], "punto": [0.628, 1.705, 0.188], "raggio": 0.8,
+      "metti": "Rimetti %s al suo posto"
+    },
+    "officina_pannello_chiave_inglese": {
+      "nome": "Pannello degli attrezzi", "con_articolo": "il pannello degli attrezzi", "arredo": "officina_pannello_attrezzi",
+      "capienza": 1, "accetta": ["chiave_inglese"], "contenuto": "sempre", "posti": [[0.4026, 1.8242, 0.0681, 0.0, -90.0, -90.0]], "punto": [0.403, 1.824, 0.106], "raggio": 0.8,
+      "metti": "Rimetti %s al suo posto"
+    },
+    "officina_pannello_pinze": {
+      "nome": "Pannello degli attrezzi", "con_articolo": "il pannello degli attrezzi", "arredo": "officina_pannello_attrezzi",
+      "capienza": 1, "accetta": ["pinze"], "contenuto": "sempre", "posti": [[0.1776, 1.8434, 0.068, 0.0, -90.0, -90.0]], "punto": [0.178, 1.843, 0.106], "raggio": 0.8,
+      "metti": "Rimetti %s al suo posto"
+    },
+    "officina_pannello_cacciavite_1": {
+      "nome": "Pannello degli attrezzi", "con_articolo": "il pannello degli attrezzi", "arredo": "officina_pannello_attrezzi",
+      "capienza": 1, "accetta": ["cacciavite"], "contenuto": "sempre", "posti": [[-0.0474, 1.839, 0.0778, 0.0, -90.0, -90.0]], "punto": [-0.047, 1.839, 0.126], "raggio": 0.8,
+      "metti": "Rimetti %s al suo posto"
+    },
+    "officina_pannello_cacciavite_2": {
+      "nome": "Pannello degli attrezzi", "con_articolo": "il pannello degli attrezzi", "arredo": "officina_pannello_attrezzi",
+      "capienza": 1, "accetta": ["cacciavite"], "contenuto": "sempre", "posti": [[-0.2723, 1.839, 0.0778, 0.0, -90.0, -90.0]], "punto": [-0.272, 1.839, 0.126], "raggio": 0.8,
+      "metti": "Rimetti %s al suo posto"
+    },
+    "officina_pannello_scalpello": {
+      "nome": "Pannello degli attrezzi", "con_articolo": "il pannello degli attrezzi", "arredo": "officina_pannello_attrezzi",
+      "capienza": 1, "accetta": ["scalpello"], "contenuto": "sempre", "posti": [[-0.4973, 1.8165, 0.076, 0.0, -90.0, -90.0]], "punto": [-0.497, 1.816, 0.122], "raggio": 0.8,
+      "metti": "Rimetti %s al suo posto"
+    },
+    "officina_pannello_lima": {
+      "nome": "Pannello degli attrezzi", "con_articolo": "il pannello degli attrezzi", "arredo": "officina_pannello_attrezzi",
+      "capienza": 1, "accetta": ["lima"], "contenuto": "sempre", "posti": [[-0.7222, 1.7863, 0.076, 0.0, -90.0, -90.0]], "punto": [-0.722, 1.786, 0.122], "raggio": 0.8,
+      "metti": "Rimetti %s al suo posto"
+    },
+    "officina_pannello_metro": {
+      "nome": "Pannello degli attrezzi", "con_articolo": "il pannello degli attrezzi", "arredo": "officina_pannello_attrezzi",
+      "capienza": 1, "accetta": ["metro"], "contenuto": "sempre", "posti": [[-0.9472, 1.8325, 0.0765, 0.0, -90.0, -90.0]], "punto": [-0.947, 1.832, 0.123], "raggio": 0.8,
+      "metti": "Rimetti %s al suo posto"
+    },
+    "officina_banco_1": {
+      "nome": "Banco da falegname", "con_articolo": "il banco", "arredo": "officina_banco_1",
+      "capienza": 2, "accetta": ["attrezzo"], "contenuto": "sempre", "posti": [[0.48, 0.88, -0.04, 6], [-0.12, 0.88, -0.08, -4]],
+      "punto": [0.2, 0.9, 0.3], "metti": "Posa %s sul banco"
+    },
+    "officina_banco_2": {
+      "nome": "Banco da falegname", "con_articolo": "il banco", "arredo": "officina_banco_2",
+      "capienza": 2, "accetta": ["attrezzo"], "contenuto": "sempre", "posti": [[0.48, 0.88, -0.04, 6], [-0.12, 0.88, -0.08, -4]],
+      "punto": [0.2, 0.9, 0.3], "metti": "Posa %s sul banco"
+    },
+    "officina_banco_3": {
+      "nome": "Banco da falegname", "con_articolo": "il banco", "arredo": "officina_banco_3",
+      "capienza": 2, "accetta": ["attrezzo"], "contenuto": "sempre", "posti": [[0.48, 0.88, -0.04, 6], [-0.12, 0.88, -0.08, -4]],
+      "punto": [0.2, 0.9, 0.3], "metti": "Posa %s sul banco"
+    },
+    "officina_banco_4": {
+      "nome": "Banco da falegname", "con_articolo": "il banco", "arredo": "officina_banco_4",
+      "capienza": 2, "accetta": ["attrezzo"], "contenuto": "sempre", "posti": [[0.48, 0.88, -0.04, 6], [-0.12, 0.88, -0.08, -4]],
+      "punto": [0.2, 0.9, 0.3], "metti": "Posa %s sul banco"
+    },
+    "officina_rastrelliera": {
+      "nome": "Rastrelliera dei materiali", "con_articolo": "la rastrelliera", "arredo": "officina_rastrelliera",
+      "capienza": 5, "accetta": ["listello", "tavola"], "contenuto": "sempre",
+      "posti_tipo": {"listello": [[-0.02, 0.6475, 0.0, 0], [0.03, 0.6475, 0.07, 0], [0.0, 0.6475, 0.14, 0]],
+                     "tavola": [[0.0, 1.1275, 0.06, 0], [0.03, 1.1495, 0.075, 0]]},
+      "punto": [0.0, 0.95, 0.3], "metti": "Rimetti %s sulla rastrelliera"
+    },
+    "officina_scaffale": {
+      "nome": "Scaffale dei materiali", "con_articolo": "lo scaffale", "arredo": "officina_scaffale",
+      "capienza": 5, "accetta": ["scatola_viti", "barattolo_vernice", "guanti"], "contenuto": "sempre",
+      "posti_tipo": {"scatola_viti": [[-0.38, 0.57, 0.02, 0], [-0.22, 0.57, 0.03, 6]],
+                     "barattolo_vernice": [[0.27, 1.02, 0.0, 0], [0.42, 1.02, 0.02, 30]],
+                     "guanti": [[-0.3, 1.02, 0.03, 15]]},
+      "punto": [0.0, 0.9, 0.3], "metti": "Rimetti %s sullo scaffale"
+    },
+    "officina_carrello": {
+      "nome": "Carrello del tecnico", "con_articolo": "il carrello del tecnico", "arredo": "officina_carrello",
+      "capienza": 4, "accetta": ["attrezzo"], "contenuto": "sempre",
+      "posti_tipo": {"nastro_isolante": [[-0.38, 0.955, 0.05, 0]], "chiave_inglese": [[0.0, 0.955, 0.03, 12]]},
+      "posti": [[0.25, 0.955, -0.05, -6], [-0.15, 0.955, -0.1, 3]],
+      "punto": [-0.05, 0.95, 0.3], "metti": "Posa %s sul carrello"
+    },
+    "officina_scrivania": {
+      "nome": "Scrivania del capo d'arte", "con_articolo": "la scrivania", "arredo": "officina_scrivania",
+      "capienza": 1, "accetta": ["registro"], "contenuto": "sempre", "posti": [[-0.22, 0.76, 0.2, 4]],
+      "punto": [-0.22, 0.8, 0.25], "raggio": 0.85, "metti": "Rimetti %s sulla scrivania"
     },
     "biancheria_carrello_1": {
       "nome": "Carrello della biancheria sporca", "con_articolo": "il carrello", "metti": "Metti %s nel carrello", "arredo": "biancheria_carrello_1",
@@ -316,6 +591,35 @@
     {"id": "pranzo_ragu", "tipo": "pranzo_ragu", "posto": {"a": "dentro", "in": "ristoro_frigo"}},
     {"id": "pranzo_cotoletta", "tipo": "pranzo_cotoletta", "posto": {"a": "dentro", "in": "ristoro_frigo"}},
     {"id": "pranzo_riso", "tipo": "pranzo_riso", "posto": {"a": "dentro", "in": "ristoro_frigo"}},
-    {"id": "pranzo_tofu", "tipo": "pranzo_tofu", "posto": {"a": "dentro", "in": "ristoro_frigo"}}
+    {"id": "pranzo_tofu", "tipo": "pranzo_tofu", "posto": {"a": "dentro", "in": "ristoro_frigo"}},
+    {"id": "sega", "tipo": "sega", "posto": {"a": "dentro", "in": "officina_pannello_sega"}, "origine": {"a": "dentro", "in": "officina_pannello_sega"}},
+    {"id": "seghetto", "tipo": "seghetto", "posto": {"a": "dentro", "in": "officina_pannello_seghetto"}, "origine": {"a": "dentro", "in": "officina_pannello_seghetto"}},
+    {"id": "squadra", "tipo": "squadra", "posto": {"a": "dentro", "in": "officina_pannello_squadra"}, "origine": {"a": "dentro", "in": "officina_pannello_squadra"}},
+    {"id": "martello", "tipo": "martello", "posto": {"a": "dentro", "in": "officina_pannello_martello"}, "origine": {"a": "dentro", "in": "officina_pannello_martello"}},
+    {"id": "trapano_a_mano", "tipo": "trapano_a_mano", "posto": {"a": "dentro", "in": "officina_pannello_trapano_a_mano"}, "origine": {"a": "dentro", "in": "officina_pannello_trapano_a_mano"}},
+    {"id": "chiave_inglese_1", "tipo": "chiave_inglese", "posto": {"a": "dentro", "in": "officina_pannello_chiave_inglese"}, "origine": {"a": "dentro", "in": "officina_pannello_chiave_inglese"}},
+    {"id": "pinze", "tipo": "pinze", "posto": {"a": "dentro", "in": "officina_pannello_pinze"}, "origine": {"a": "dentro", "in": "officina_pannello_pinze"}},
+    {"id": "cacciavite_1", "tipo": "cacciavite", "posto": {"a": "dentro", "in": "officina_pannello_cacciavite_1"}, "origine": {"a": "dentro", "in": "officina_pannello_cacciavite_1"}},
+    {"id": "cacciavite_2", "tipo": "cacciavite", "posto": {"a": "dentro", "in": "officina_pannello_cacciavite_2"}, "origine": {"a": "dentro", "in": "officina_pannello_cacciavite_2"}},
+    {"id": "scalpello", "tipo": "scalpello", "posto": {"a": "dentro", "in": "officina_pannello_scalpello"}, "origine": {"a": "dentro", "in": "officina_pannello_scalpello"}},
+    {"id": "lima", "tipo": "lima", "posto": {"a": "dentro", "in": "officina_pannello_lima"}, "origine": {"a": "dentro", "in": "officina_pannello_lima"}},
+    {"id": "metro", "tipo": "metro", "posto": {"a": "dentro", "in": "officina_pannello_metro"}, "origine": {"a": "dentro", "in": "officina_pannello_metro"}},
+    {"id": "pialla_1", "tipo": "pialla", "posto": {"a": "dentro", "in": "officina_banco_1"}, "origine": {"a": "dentro", "in": "officina_banco_1"}},
+    {"id": "morsetto", "tipo": "morsetto", "posto": {"a": "dentro", "in": "officina_banco_2"}, "origine": {"a": "dentro", "in": "officina_banco_2"}},
+    {"id": "carta_vetrata", "tipo": "carta_vetrata", "posto": {"a": "dentro", "in": "officina_banco_3"}, "origine": {"a": "dentro", "in": "officina_banco_3"}},
+    {"id": "pialla_2", "tipo": "pialla", "posto": {"a": "dentro", "in": "officina_banco_4"}, "origine": {"a": "dentro", "in": "officina_banco_4"}},
+    {"id": "listello_1", "tipo": "listello", "posto": {"a": "dentro", "in": "officina_rastrelliera"}, "origine": {"a": "dentro", "in": "officina_rastrelliera"}},
+    {"id": "listello_2", "tipo": "listello", "posto": {"a": "dentro", "in": "officina_rastrelliera"}, "origine": {"a": "dentro", "in": "officina_rastrelliera"}},
+    {"id": "listello_3", "tipo": "listello", "posto": {"a": "dentro", "in": "officina_rastrelliera"}, "origine": {"a": "dentro", "in": "officina_rastrelliera"}},
+    {"id": "tavola_1", "tipo": "tavola", "posto": {"a": "dentro", "in": "officina_rastrelliera"}, "origine": {"a": "dentro", "in": "officina_rastrelliera"}},
+    {"id": "tavola_2", "tipo": "tavola", "posto": {"a": "dentro", "in": "officina_rastrelliera"}, "origine": {"a": "dentro", "in": "officina_rastrelliera"}},
+    {"id": "scatola_viti_1", "tipo": "scatola_viti", "posto": {"a": "dentro", "in": "officina_scaffale"}, "origine": {"a": "dentro", "in": "officina_scaffale"}},
+    {"id": "scatola_viti_2", "tipo": "scatola_viti", "posto": {"a": "dentro", "in": "officina_scaffale"}, "origine": {"a": "dentro", "in": "officina_scaffale"}},
+    {"id": "barattolo_vernice_1", "tipo": "barattolo_vernice", "posto": {"a": "dentro", "in": "officina_scaffale"}, "origine": {"a": "dentro", "in": "officina_scaffale"}},
+    {"id": "barattolo_vernice_2", "tipo": "barattolo_vernice", "posto": {"a": "dentro", "in": "officina_scaffale"}, "origine": {"a": "dentro", "in": "officina_scaffale"}},
+    {"id": "guanti", "tipo": "guanti", "posto": {"a": "dentro", "in": "officina_scaffale"}, "origine": {"a": "dentro", "in": "officina_scaffale"}},
+    {"id": "nastro_isolante", "tipo": "nastro_isolante", "posto": {"a": "dentro", "in": "officina_carrello"}, "origine": {"a": "dentro", "in": "officina_carrello"}},
+    {"id": "chiave_inglese_2", "tipo": "chiave_inglese", "posto": {"a": "dentro", "in": "officina_carrello"}, "origine": {"a": "dentro", "in": "officina_carrello"}},
+    {"id": "registro", "tipo": "registro", "posto": {"a": "dentro", "in": "officina_scrivania"}, "origine": {"a": "dentro", "in": "officina_scrivania"}}
   ]
 }

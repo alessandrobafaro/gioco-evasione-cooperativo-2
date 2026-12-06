@@ -390,7 +390,7 @@ for (const piano of ['pt', 'p1']) for (let i = 0; i < 8; i++) { cella(piano, i, 
   dentro('officina_trapano', 'D2-macchine-utensili', 'D2_Trapano', P, F(P, 18.125, 36.55), 90, { etichette: ['macchina', 'rumore'] });
   dentro('officina_cassone', 'D10-officina-arredi', 'D10_Cassone', P, F(P, 19.915, 36.55), 90, { etichette: ['finiti'] });
   dentro('officina_scaffale', 'D10-officina-arredi', 'D10_Scaffale', P, F(P, 13.13, 37.9), 0, { etichette: ['scaffale', 'materiali'] });
-  dentro('officina_rastrelliera', 'D10-officina-arredi', 'D10_Rastrelliera', P, F(P, 13.13, 39.3), 0, { etichette: ['materiali'] });
+  dentro('officina_rastrelliera', 'D10-officina-arredi', 'D10_Rastrelliera', P, F(P, 13.13, 39.5), 0, { etichette: ['materiali'] });
   dentro('officina_carrello', 'D10-officina-arredi', 'D10_Carrello', P, F(P, 13.25, 43.2), 270, { etichette: ['carrello', 'attrezzi'] });
   aMuro('officina_calendario', 'D10-officina-arredi', 'D10_Calendario', P, 25.6, 39.4, 'e', 1.45, {}).fonte = 'aggiunto';
   // la gabbia degli attrezzi (via 1), senza specchio: la porta (D3_Porta, x da -1,19 a -0,33 del modello) cade sulla

@@ -187,7 +187,7 @@ func _posati(a: Node3D) -> void:
 	var posti := 0
 	for id in cat["contenitori"]:
 		var d: Dictionary = cat["contenitori"][id]
-		if not d.has("arredo") or not d.has("posti"):
+		if not d.has("arredo") or not (d.has("posti") or d.has("posti_tipo")):
 			continue
 		var ar: Node3D = a.call("trova", String(d["arredo"]))
 		if ar == null:
@@ -197,9 +197,18 @@ func _posati(a: Node3D) -> void:
 		for v in voci:
 			if String(v["id"]) == String(d["arredo"]) and v.has("scala") and float(v["scala"][0]) < 0.0:
 				specchio = -1.0
-		for q in d["posti"]:
+		var tutti: Array = (d.get("posti", []) as Array).duplicate()
+		for t in d.get("posti_tipo", {}):
+			tutti.append_array(d["posti_tipo"][t])
+		for q in tutti:
+			# i posti a sei valori sono appesi (gli attrezzi sulle sagome del pannello), non posati: li prova
+			# test/officina/prova_officina.gd contro il pannello
+			if (q as Array).size() >= 6:
+				continue
 			var w := m.global_transform * Vector3(float(q[0]) * specchio, float(q[1]), float(q[2]))
 			var h := M.sonda(M.mesh_di(ar), w + Vector3.UP * 0.02, w + Vector3.DOWN * 0.6, true)
+			if is_nan(h):
+				h = _su_due_appoggi(m, ar, q, specchio)
 			posti += 1
 			if is_nan(h):
 				fuori.append("%s %s: niente sotto" % [id, q])
@@ -210,6 +219,27 @@ func _posati(a: Node3D) -> void:
 			if absf((w.y - h) - (float(q[1]) - h_modello) * m.scale.y) > 0.01:
 				fuori.append("%s %s: %.3f sopra il piano" % [id, q, w.y - h])
 	_verifica(posti > 10 and fuori.is_empty(), "%d posti degli oggetti nei contenitori seguono il piano del loro arredo scalato %s" % [posti, fuori])
+
+
+## Un oggetto lungo che non ha niente sotto il centro poggia su due appoggi (i listelli e le tavole sui bracci della
+## rastrelliera): la quota dell'appoggio più alto fra uno a destra e uno a sinistra lungo l'oggetto, entro mezzo metro
+## dal posto; NAN se ne manca uno.
+func _su_due_appoggi(m: Node3D, ar: Node3D, q: Array, specchio: float) -> float:
+	var ry := deg_to_rad(float(q[3])) if q.size() >= 4 else 0.0
+	var lungo := Vector3(cos(ry) * specchio, 0.0, -sin(ry))
+	var quote := []
+	for verso in [-1.0, 1.0]:
+		var h := NAN
+		for i in range(1, 11):
+			var p: Vector3 = Vector3(float(q[0]) * specchio, float(q[1]), float(q[2])) + lungo * float(verso) * 0.05 * i
+			var w: Vector3 = m.global_transform * p
+			h = M.sonda(M.mesh_di(ar), w + Vector3.UP * 0.02, w + Vector3.DOWN * 0.6, true)
+			if not is_nan(h):
+				break
+		if is_nan(h):
+			return NAN
+		quote.append(h)
+	return maxf(quote[0], quote[1])
 
 
 # ------------------------------------------------------------------------------------------------ passaggi

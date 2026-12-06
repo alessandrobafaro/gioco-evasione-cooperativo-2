@@ -328,7 +328,7 @@ sheet('pt', {
   p.machine(15.89, 36.55, 0.47, 0.4); p.machine(16.75, 36.55, 0.79, 0.79); p.machine(18.125, 36.55, 0.5, 0.74);
   p.circ(19.3, 36.73, 0.18, 'fl'); p.rect(19.915, 36.55, 0.92, 0.66);
   // materiali: scaffale e rastrelliera; carrello del tecnico; estintore accanto alla porta del quadro elettrico
-  p.rect(13.13, 37.9, 0.43, 1.21); p.rect(13.13, 39.3, 0.5, 1.4); p.rect(13.25, 43.2, 1.18, 0.56, 'f cart');
+  p.rect(13.13, 37.9, 0.43, 1.21); p.rect(13.13, 39.5, 0.5, 1.0); p.rect(13.25, 43.2, 1.18, 0.56, 'f cart');
   p.rect(13.1, 41.05, 0.25, 0.2, 'f heavy');
   // gabbia: scrivania e sedia del capo d'arte, pannello a sagome sul muro sud
   p.rect(22.6, 40.945, 0.72, 1.41); p.circ(23.625, 41.625, 0.2);
@@ -338,7 +338,7 @@ sheet('pt', {
   p.lbl(18.4, 39.55, 'OFFICINA · 4 BANCHI'); p.lbl(17.2, 37.75, 'MACCHINE UTENSILI', { cls: 'sm' }); p.lbl(20.4, 37.6, 'FINITI', { cls: 'sm' });
   p.lbl(18.75, 42.2, 'BANCHI', { cls: 'sm' }); p.lbl(23.3, 40.55, 'CAPO D’ARTE', { cls: 'sm' });
   p.lbl(24.6, 42.4, 'GABBIA ATTREZZI', { cls: 'sm' }); p.lbl(24.2, 43.45, 'PANNELLO SAGOME', { cls: 'sm' });
-  p.lbl(13.95, 39.3, 'MATERIALI', { cls: 'sm', rot: -90 }); p.lbl(13.85, 43.0, 'TECNICO', { cls: 'sm' }); p.lbl(19.5, 35.3, 'CORRIDOIO ALA D', { cls: 'sm' });
+  p.lbl(13.95, 39.4, 'MATERIALI', { cls: 'sm', rot: -90 }); p.lbl(13.85, 43.0, 'TECNICO', { cls: 'sm' }); p.lbl(19.5, 35.3, 'CORRIDOIO ALA D', { cls: 'sm' });
   p.mk(1, 25.2, 42.0); p.mk(2, 18.4, 37.9); p.mk(3, 13.75, 42.05); p.mk(4, 20.5, 43.55);
   p.dimH(13, 26, '13,00'); p.dimV(34, 36.4, '2,40'); p.dimV(36.4, 44, '7,60');
 });

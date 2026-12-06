@@ -1,7 +1,7 @@
 # D10 · Arredi dell'officina: scrivania e sedia del capo d'arte, calendario, rastrelliera dei materiali, scaffale delle
 # scorte, carrello degli attrezzi del tecnico, cassone dei pezzi finiti, sgabello dei banchi.
 # Dalla pianta (Officina, Ala D): la scrivania 1,40 × 0,70 m sta dentro la gabbia degli attrezzi (D3), contro la rete,
-# con la sedia davanti: il capo d'arte ci siede guardando l'officina; la rastrelliera a bracci (1,80 × 0,50 m) e lo
+# con la sedia davanti: il capo d'arte ci siede guardando l'officina; la rastrelliera a bracci (1,00 × 0,50 m) e lo
 # scaffale (1,20 × 0,42 m) contro il muro ovest; il carrello del tecnico nell'angolo sud-ovest; il cassone sotto le
 # inferriate del corridoio; uno sgabello tondo Ø 0,34 m davanti a ogni banco (D1).
 # Niente di quello che sta sopra o dentro questi mobili è disegnato: il registro, gli attrezzi, i listelli, le tavole,
@@ -20,7 +20,7 @@
 #                    lo schienale è verso +Y (alla scrivania si gira di 180°)
 #   D10_Calendario   calendario da muro generico, 0,30 × 0,46 m: origine sul muro (piano y = 0) al centro del retro,
 #                    sporge verso -Y; si appende con il centro a circa 1,45 m
-#   D10_Rastrelliera un modulo di rastrelliera a bracci a sbalzo 1,80 × 0,50 m, h 2,50 m con la targa MATERIALI;
+#   D10_Rastrelliera un modulo di rastrelliera a bracci a sbalzo 1,00 × 0,50 m, h 2,50 m con la targa MATERIALI;
 #                    il retro (+Y) va contro il muro. Vuota: i listelli e le tavole sono oggetti, sui bracci. Fissa.
 #   D10_Tubo         tubo d'acciaio Ø 48 mm lungo 1,20 m, da raccogliere (fa da leva): origine al centro, asse lungo X,
 #                    appoggiato sul piano XY (il fondo del tubo sta a z = -0,024). Non è in officina.
@@ -321,8 +321,8 @@ def _calendario():
 
 
 # ---------------------------------------------------------------- rastrelliera dei materiali
-RL, RP, RH = 1.80, 0.50, 2.30          # modulo, profondità, cima dei montanti
-XC = 0.62                              # asse dei montanti
+RL, RP, RH = 1.00, 0.50, 2.30          # modulo, profondità, cima dei montanti
+XC = 0.42                              # asse dei montanti: i listelli (1,20 m, in gioco 1,01) e le tavole poggiano su tutti e due i bracci
 YC0, YC1 = 0.10, 0.22                  # faccia davanti e faccia dietro dei montanti
 YB = -0.235                            # punta dei bracci e della base
 LIVELLI = (0.62, 1.10, 1.58, 2.06)     # quota dei bracci
