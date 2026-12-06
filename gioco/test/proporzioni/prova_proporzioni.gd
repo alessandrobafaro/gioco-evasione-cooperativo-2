@@ -15,8 +15,9 @@ extends Node
 
 const M := preload("res://test/proporzioni/misure.gd")
 ## Le mesh prima delle proporzioni (commit 7cc6afd, test/proporzioni/misure.gd conta_mesh): non devono crescere più
-## di MARGINE_MESH.
-const MESH_PRIMA := {"edificio": {"istanze": 522, "distinte": 225}, "arredi": {"istanze": 2415, "distinte": 625}}
+## di MARGINE_MESH. Gli arredi con gli attrezzi del mestiere (modelli P1–P6, strumenti/arredi/aggiunte: sanita_cultura,
+## ingresso, agenti, esterni; 85 arredi, 6 modelli nuovi): 686 distinte e 2524 copie.
+const MESH_PRIMA := {"edificio": {"istanze": 522, "distinte": 225}, "arredi": {"istanze": 2524, "distinte": 686}}
 const MARGINE_MESH := 0.02
 ## Gli arredi da misurare e la loro misura vera: [id in arredi.json, metodo di misure.gd, misura vera, che cosa].
 const ARREDI := [
