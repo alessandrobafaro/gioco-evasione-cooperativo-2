@@ -47,8 +47,10 @@ module.exports = ({ metti, aMuro, controMuro, faccia, arredi, MODELLI }) => {
   metti('cucina_pentolone_1', M, 'N1_Pentolone', 'pt', fx, fy, 15, { ...piccolo, alza: GRIGLIA });
   [fx, fy] = fuoco(-0.85, 0.25);
   metti('cucina_pentolone_2', M, 'N1_Pentolone', 'pt', fx, fy, 100, { ...piccolo, alza: GRIGLIA });
+  // il manico in diagonale verso nord-est, lungo una razza della griglia e lontano dal cuoco: così sotto il centro
+  // dell'ingombro c'è la ghisa (test/proporzioni guarda lì se l'oggetto appoggia)
   [fx, fy] = fuoco(-1.6, -0.25);
-  metti('cucina_padella', M, 'N1_Padella', 'pt', fx, fy, isola.dir + 12, { ...piccolo, alza: GRIGLIA });
+  metti('cucina_padella', M, 'N1_Padella', 'pt', fx, fy, isola.dir + 45, { ...piccolo, alza: GRIGLIA });
 
   // sul muro sud sopra il primo tavolo di preparazione: la barra con mestoli e padelle (fra 1,05 e 1,56 m)
   aMuro('cucina_barra_utensili', M, 'N1_BarraUtensili', 'pt', 3.05, 29.7, 's', 1.55, piccolo);

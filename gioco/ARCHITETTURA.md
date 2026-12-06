@@ -1200,8 +1200,8 @@ suoni (fonte "aggiunto": la simulazione non li conosce, e non sono «fuori_piant
 - **Modelli** (`asset/blender/n1_mensa_cucina.py`, `n2_igiene.py`, `n3_lavanderia.py`, `n4_seminterrato.py` →
   `modelli/N1-mensa-cucina.glb`, `N2-igiene`, `N3-lavanderia`, `N4-seminterrato`): ogni nodo è un gruppo già composto
   (la stazione dei vassoi con le pile, le posate e le caraffe; il carrello portateglie pieno; l'angolo delle verdure
-  con cassette e sacchi; i mobili rotti accatastati…), da 70 a 810 triangoli. Pochi nodi, molte copie: 49 arredi con
-  29 mesh diverse, 16 600 triangoli in tutto.
+  con cassette e sacchi; i mobili rotti accatastati…), da 70 a 810 triangoli, una mesh e una superficie per nodo
+  (Stile unisce le superfici opache): 49 arredi, 34 mesh diverse, 16 600 triangoli in tutto.
 - **Posizioni**: `strumenti/arredi/aggiunte/mensa_cucina.js`, `igiene.js`, `seminterrato.js`, etichetta
   `oggetti_del_mestiere`; genera.js aggiunge l'etichetta `aggiunta` a tutto quello che viene da `aggiunte/`. Sopra i
   tavoli e sui fuochi `alza` è la quota del piano (i centrotavola sulla striscia fra i vassoi dei due lati, la striscia
@@ -1221,6 +1221,11 @@ suoni (fonte "aggiunto": la simulazione non li conosce, e non sono «fuori_piant
 - **Foto**: `strumenti/foto.sh res://test/arredi/foto_locali_di_lavoro.tscn -- --etichetta <nome> [--vista <nome>]`
   (21 viste dei locali, la partita ferma senza persone; `foto/locali_<nome>_<vista>.png` e la tabella delle chiamate,
   primitive e oggetti per vista in `foto/locali_<nome>.txt`).
+- **Costo** (misura_viste `--ferma`, prima → dopo): mensa 159 → 175 chiamate di disegno (+0,5% di primitive),
+  corridoio dell'Ala B 362 → 378 (si vede la mensa), lavanderia 251 → 256, sotterraneo sud 213 → 217; le viste
+  lontane non cambiano (oscillano di qualche chiamata da una misura all'altra). Sulle 21 viste dei locali, in media
+  118 → 124 chiamate. I piccoli spariscono oltre 14–24 m (`Arredi.DISTANZE`), niente script, niente luci, niente
+  `_process`.
 - Lasciati fuori di proposito: il vapore sui pentoloni, gli oggetti da prendere, gli addetti che li usano, la
   biancheria del piano terra (lì c'è la bocca dello scivolo della via 1).
 

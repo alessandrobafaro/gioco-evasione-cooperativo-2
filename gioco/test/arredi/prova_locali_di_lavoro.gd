@@ -416,6 +416,8 @@ func _passata(lista: Array, nome: String, con_ok: bool) -> int:
 						cv.append(xf * c)
 						(candidati[vicini[j]][1] as Array).append(fonte)
 	var coppie := 0
+	var vicini_tutti := 0
+	var colpiti := 0
 	for k in oggetti.size():
 		var o: Dictionary = oggetti[k]
 		var cv: Array = candidati[k][0]
@@ -438,6 +440,9 @@ func _passata(lista: Array, nome: String, con_ok: bool) -> int:
 				if p != null:
 					colpite[cf[j]] = p
 					break
+		vicini_tutti += cf.size()
+		if not colpite.is_empty():
+			colpiti += 1
 		if colpite.is_empty():
 			if con_ok:
 				ok(true, "%s: non entra in niente (%d triangoli vicini)" % [o["id"], cf.size()])
@@ -445,6 +450,8 @@ func _passata(lista: Array, nome: String, con_ok: bool) -> int:
 		for f: int in colpite:
 			var p: Vector3 = colpite[f]
 			ok(false, "%s entra in %s (%s): punto (%.2f, %.2f, %.2f)" % [o["id"], etichette_fonte[f], nome, p.x, p.y, p.z])
+	if not con_ok:
+		ok(colpiti == 0, "%s: nessun oggetto ci entra (%d triangoli vicini, %d coppie provate)" % [nome, vicini_tutti, coppie])
 	return coppie
 
 
