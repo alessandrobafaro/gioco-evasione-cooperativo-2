@@ -17,6 +17,8 @@ var prossima: Dictionary = {}
 var fatto := false
 var riavvia := false
 var tappa := -1               # la ronda segna qui la tappa verso cui va (b.tappa del JS)
+var affaccio := ""            # la ronda segna qui la porta della stanza in cui si affaccia (dall'arrivo davanti alla
+                              # porta al ritorno lì; solo nella variante del gioco, SimVariante punto 9)
 var ordine := false           # è un ordine della regia (finito o annullato, si emette ordine_finito)
 var chiamate: Array[SimCompito] = []
 

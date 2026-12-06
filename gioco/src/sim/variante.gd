@@ -52,6 +52,25 @@ extends RefCounted
 ##       - al telefono si parla (posa «parla»), non si «lavora in piedi».
 ##     Restano biblioteca, spaccio, docce, telefoni e riposo in cella; i posti sono tutti dove i detenuti possono andare
 ##     (le griglie del profilo «detenuto»: niente stanze vietate) e lontano dagli arredi e dalle ante delle celle.
+##  9. Gli affacci delle ronde (AFFACCI; misurati da test/sim/prova_affacci.gd). Lungo il giro l'agente di pattuglia si
+##     ferma alle porte piene delle stanze che incontra: va davanti alla porta, fa un passo sulla soglia (la porta si apre:
+##     porte.gd la tiene aperta finché qualcuno sta nel vano), guarda dentro qualche secondo in posa «guarda» con lo
+##     sguardo che oscilla di pochi gradi, torna indietro (la porta si richiude) e riprende il giro
+##     (SimComportamenti.Ronda). Dalla soglia, sul filo del muro, lo sguardo passa solo per il vano: gli angoli lungo il
+##     muro della porta restano fuori, chi ci si nasconde non si vede. Ogni stanza a ogni giro, sempre allo stesso modo
+##     (niente sorteggi: i giri durano già quasi mezz'ora). Stanze scelte: quelle a porta piena sulla strada o a pochi
+##     metri, dove un agente guarderebbe (ripostigli, posta, dispensa, uffici); non le celle, le docce (l'indizio della via
+##     dice che lì gli agenti non guardano), l'infermeria (il carrello dei farmaci della via è davanti alla porta), il box
+##     degli agenti e la sala ristoro (porta a vetri: si vede già dentro). Le porte a sbarre lasciano già vedere.
+## 10. Il presidio della mensa (PRESIDIO_MENSA, PRESIDIO_MENSA_ORARI; misurato da test/sim/prova_presidio_mensa.gd).
+##     Nelle routine l'agente della mensa (A13) cominciava il presidio all'inizio della fascia del pasto, partendo dalla
+##     sua ronda dell'Ala D: arrivava 4–7 minuti dopo i primi detenuti, e poi girava per gli angoli (uno sulla strada della
+##     fila, uno dietro il carrello dei vassoi) camminando metà del tempo; la sala era nel suo sguardo per circa il 35% del
+##     pasto. Qui comincia 15 minuti prima (ci arriva a passo di ronda anche dal fondo dell'Ala D) e sta lungo il muro
+##     ovest, la striscia libera fra il muro e i tavoli: accanto alla pedana dell'agente e più a sud, guardando i tavoli,
+##     la fila e il cancello, con lo sguardo che spazia (anim «guarda_in_giro»); ogni tanto si sposta dall'uno all'altro.
+##     Quei 15 minuti prima di ogni pasto erano della sua ronda dell'Ala D (corridoio dell'Ala B sud e dell'Ala D): ora
+##     lì non passa nessuno.
 
 const LAVORI_GIOCATORI := [
 	{"lavoro": "lavanderia"}, {"lavoro": "lavanderia"}, {"lavoro": "officina"}, {"lavoro": "pulizie", "settore": "pulizia_bd"},
@@ -311,7 +330,110 @@ static func applica(R0: Dictionary, piante: Dictionary) -> Dictionary:
 					p["anim"] = "parla"
 			libero.append(att)
 	R["tempoLibero"] = libero
+	# --- 9. affacci delle ronde
+	affacci(R, piante)
+	# --- 10. presidio della mensa
+	presidio_mensa(R)
 	return R
+
+
+## (punto 9) Gli affacci, percorso → elenco nell'ordine del giro. porta: l'id dell'apertura in piante.json
+## ("piano:indice"); stanza: l'id della stanza in cui guarda (il lato della porta); dopo: l'indice della tappa dopo la cui
+## sosta ci va; durata: secondi sulla soglia. I punti li calcola affacci() dalla pianta (vedi lì).
+##   celle_pt (A8): il ripostiglio delle pulizie dal nodo ovest, la posta dal nodo est (la sosta del nodo, poi 5 m a nord);
+##   ballatoi (A9): il deposito del primo piano dal nodo ovest (la biancheria è a 5 m dalla strada, dietro la sala: no);
+##   ala_b (A10): la dispensa, dalla cucina, subito dopo la sosta in cucina;
+##   ala_cd (A11): la matricola dal corridoio dell'Ala C, la segreteria e gli uffici dal corridoio del primo piano.
+## sosta (facoltativa): la nuova sosta della tappa `dopo`, quando l'affaccio la sostituisce (vedi sotto).
+const AFFACCI := {
+	"celle_pt": [{"porta": "pt:44", "stanza": "pulizie", "dopo": 0, "durata": 3.0, "sosta": 0},
+		{"porta": "pt:69", "stanza": "posta", "dopo": 6, "durata": 4.0, "sosta": 0}],
+	"ballatoi": [{"porta": "p1:43", "stanza": "deposito_p1", "dopo": 0, "durata": 3.0, "sosta": 0}],
+	"ala_b": [{"porta": "pt:76", "stanza": "dispensa", "dopo": 3, "durata": 4.0}],
+	"ala_cd": [{"porta": "pt:102", "stanza": "matricola", "dopo": 2, "durata": 4.0},
+		{"porta": "p1:75", "stanza": "segreteria", "dopo": 10, "durata": 3.0},
+		{"porta": "p1:77", "stanza": "uffici", "dopo": 10, "durata": 4.0}],
+}
+## Il punto davanti alla porta, dall'asse del muro verso il corridoio (m): ci arriva a passo di ronda.
+const AFFACCIO_FUORI := 0.8
+## Il punto sulla soglia, dall'asse del muro verso la stanza (m): −0,1 è il filo del muro dalla parte del corridoio, nel
+## vano (porte.gd: a 10 cm dal vano la porta resta aperta). Da lì nella griglia della vista (celle di 25 cm, muri
+## allargati di 8 cm) il vano di una porta da 90 cm è largo due celle e lascia vedere uno spicchio di circa ±32°: gli
+## angoli lungo il muro della porta restano dietro gli stipiti (sull'asse del muro lo spicchio sarebbe di ±40° e nei
+## ripostigli resterebbe cieca una cella per parte).
+const AFFACCIO_SOGLIA := -0.1
+## Di quanti gradi oscilla lo sguardo sulla soglia, a destra e a sinistra della direzione della stanza.
+const AFFACCIO_OSCILLA := 10.0
+
+## (punto 10) Le tappe del presidio della mensa: [piano, x, y, sosta, direzione, ampiezza]. L'ampiezza (gradi) è nuova:
+## durante la sosta lo sguardo va da direzione − ampiezza a direzione + ampiezza (SimComportamenti.Scruta). Sala
+## 0–10,6 × 12–22: tavoli a x 2,4–4 e 6,6–8,2, posti a x 2,8–3,6 e 7–7,8; la fila sale lungo x 5,3 e poi va al cancello
+## (x 10,6, y 15–16,8) lungo y 12,75 e x 9,7; banco a y 21,7–22,3; carrello dei vassoi 9,2–10 × 19,9–21,2; pedana
+## dell'agente 0,4–1,3 × 12,4–13,3. La striscia fra il muro ovest e i tavoli (x < 2,3) è libera: niente posti, niente
+## fila. Da (0,9; 13,9), guardando a 20° (est-sud-est), e da (1,1; 19), guardando a 340°, il cono di 110° prende tutti
+## i posti e la fila; con ±20° di oscillazione restano nel cono almeno l'83% e il 92% di quei punti. Soste lunghe
+## (20 e 13 minuti di gioco): da un punto all'altro sono 5 m, 1,5 minuti, mentre la sala gli è meno davanti.
+const PRESIDIO_MENSA := [["pt", 0.9, 13.9, 60, 20, 20], ["pt", 1.1, 19.0, 40, 340, 20]]
+## Quando: 15 minuti prima di ogni pasto, fino alla fine della fascia (i turni B finiscono di mangiare qualche minuto prima).
+const PRESIDIO_MENSA_ORARI := [["07:15", "08:30"], ["11:45", "13:30"], ["17:45", "19:30"]]
+
+
+## (punto 9) Calcola i punti degli affacci di R["percorsi"] dalla pianta: per ogni porta il centro del vano, la normale
+## verso la stanza (dal centro della stanza nelle routine), «fuori» a AFFACCIO_FUORI dall'asse del muro dalla parte del
+## corridoio, «soglia» a AFFACCIO_SOGLIA dalla parte della stanza, «dir» la direzione della normale (gradi).
+static func affacci(R: Dictionary, piante: Dictionary) -> void:
+	for perc in AFFACCI:
+		if not R["percorsi"].has(perc):
+			continue
+		var lista: Array = []
+		for f: Dictionary in AFFACCI[perc]:
+			var parti: PackedStringArray = String(f["porta"]).split(":")
+			var piano := parti[0]
+			var o: Dictionary = piante["piani"][piano]["aperture"][int(parti[1])]
+			var r: Array = []
+			for s in R["stanze"].get(piano, []):
+				if s["id"] == f["stanza"]:
+					r = s["r"]
+			if r.is_empty():
+				push_error("SimVariante: stanza %s dell'affaccio %s non trovata" % [f["stanza"], f["porta"]])
+				continue
+			var m: float = (float(o["a"]) + float(o["b"])) / 2.0
+			var c: float = o["c"]
+			var centro := Vector2(m, c) if o["ax"] == "h" else Vector2(c, m)
+			var n := Vector2.ZERO
+			if o["ax"] == "h":
+				n = Vector2(0, 1 if (float(r[1]) + float(r[3])) / 2.0 > c else -1)
+			else:
+				n = Vector2(1 if (float(r[0]) + float(r[2])) / 2.0 > c else -1, 0)
+			var fuori := centro - n * AFFACCIO_FUORI
+			var soglia := centro + n * AFFACCIO_SOGLIA
+			lista.append({"porta": f["porta"], "stanza": f["stanza"], "dopo": f["dopo"], "durata": f["durata"], "piano": piano,
+				"fuori": [fuori.x, fuori.y], "soglia": [soglia.x, soglia.y], "dir": rad_to_deg(n.angle()), "osc": AFFACCIO_OSCILLA})
+			if f.has("sosta"):
+				var t: Array = R["percorsi"][perc]["tappe"][int(f["dopo"])]
+				if t.size() > 3:
+					t[3] = f["sosta"]
+		R["percorsi"][perc]["affacci"] = lista
+
+
+## (punto 10) Il presidio della mensa: le tappe nuove e, per l'agente che lo faceva nelle fasce dei pasti, gli orari.
+static func presidio_mensa(R: Dictionary) -> void:
+	if not R["percorsi"].has("mensa"):
+		return
+	R["percorsi"]["mensa"]["tappe"] = PRESIDIO_MENSA.duplicate(true)
+	for g in R["agenti"]:
+		var orario: Array = g.get("orario", [])
+		for k in orario.size():
+			var o: Dictionary = orario[k]
+			if o.get("compito", {}).get("percorso", "") != "mensa" or not o.has("fasce"):
+				continue
+			var nuovi: Array = []
+			for da_a in PRESIDIO_MENSA_ORARI:
+				nuovi.append({"da": da_a[0], "a": da_a[1], "compito": o["compito"].duplicate(true)})
+			orario.remove_at(k)
+			for j in nuovi.size():
+				orario.insert(k + j, nuovi[j])
+			break
 
 
 ## Scale murate nelle griglie (vedi il punto 5): l'ingombro allargato fino ai muri, che poi si ridisegnano sopra.
