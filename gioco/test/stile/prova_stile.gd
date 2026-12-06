@@ -40,7 +40,9 @@ func _esegui() -> void:
 	var ms := (Time.get_ticks_usec() - t0) / 1000.0
 	var materiali: int = Stile._per_chiave.size()
 	_verifica(non_mie == 0, "%d modelli, %d superfici: tutte con un materiale di Stile (%d no)" % [nomi.size(), superfici, non_mie])
-	_verifica(materiali < 380, "materiali condivisi: %d per %d superfici" % [materiali, superfici])
+	# un materiale per colore: con i modelli dell'arricchimento delle stanze (M6–M7, N, P, Q, L25, D12) i colori sono
+	# passati da 361 a 484 per 5427 superfici; il limite segue, restando ben sotto una superficie su dieci
+	_verifica(materiali < 560 and materiali * 10 < superfici, "materiali condivisi: %d per %d superfici" % [materiali, superfici])
 	print("      caricare e applicare lo stile a tutti i modelli: %.0f ms" % ms)
 	# una seconda copia non crea materiali nuovi
 	var prima: int = Stile._per_chiave.size()

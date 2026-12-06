@@ -191,7 +191,9 @@ func _initialize() -> void:
 	ok(conta.get("23:00", {}).get("cella", 0) == detenuti, "di notte non sono tutti in cella")
 	ok(M.stats["bloccati"] == 0, "%d volte qualcuno non ha trovato la strada" % M.stats["bloccati"])
 	ok(M.stats["visite"] >= 3, "meno di tre visite")
-	ok(float(M.scorte["furgone"]) == 0.0 and M.stats["casse"] >= 8, "il furgone non è stato scaricato: %s casse in dispensa, %s nel furgone" % [M.stats["casse"], M.scorte["furgone"]])
+	# le 28 casse delle due consegne vanno in dispensa (4 su 10, a sorte: «casse») o al montacarichi: il furgone deve
+	# restare vuoto; quante finiscono in dispensa cambia col seme e con i percorsi (viste da 7 a 12)
+	ok(float(M.scorte["furgone"]) == 0.0 and M.stats["casse"] >= 5, "il furgone non è stato scaricato: %s casse in dispensa, %s nel furgone" % [M.stats["casse"], M.scorte["furgone"]])
 	ok(M.stats["piattiServiti"] >= 3 * (non_cucina - 1), "piatti serviti: %s" % M.stats["piattiServiti"])
 	ok(a12_generatore == 0, "l'agente del sotterraneo è rimasto al gruppo elettrogeno per %d passi" % a12_generatore)
 	ok(sotto.is_empty(), "detenuti nel sotterraneo che non sono della lavanderia: %s" % [sotto.keys()])

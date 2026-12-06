@@ -293,7 +293,9 @@ func _in_due() -> void:
 	await att.premi("interagisci")
 	att.ok(await finche_sim(func() -> bool: return pe(id).get("trattenuto", false), 1.0), "A gli parla: si ferma")
 	await att.controlla("B")
-	att.ok(await davanti("B", id, "chiacchiere:agenti", 1.4), "B gli va vicino dall'altra parte")
+	if not att.ok(await davanti("B", id, "chiacchiere:agenti", 1.4), "B gli va vicino dall'altra parte"):
+		att.nota("%s è in (%.2f; %.2f) dir %.0f, A in %s, B in %s con a tiro «%s»" % [pe(id)["codice"], pos(id).x, pos(id).y,
+			float(pe(id)["dir"]), Gioco.giocatore("A").pianta(), Gioco.giocatore("B").pianta(), att.a_tiro()])
 	await att.premi("interagisci")
 	await att.reale(0.8)
 	var c: Dictionary = Gioco.chiacchiere.in_corso(id)

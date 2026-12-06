@@ -39,6 +39,8 @@ const ECCEZIONI := [
 	["pompe_pompe", "pompe_pozzetto", "le pompe di sollevamento stanno dentro il pozzetto, sotto il pavimento"],
 	["pompe_pompe", "muro", "il tubo di mandata delle pompe, in alto, passa nel muro"],
 	["pompe_pozzetto", "muro", "il pozzetto è murato nel pavimento contro la parete (1 cm, al pavimento)"],
+	["officina_gabbia", "muro", "il montante d'angolo della gabbia dell'officina è murato nel pilastrino della pianta (5 cm)"],
+	["officina_gabbia", "porta:pt:91", "la gabbia dell'officina tocca il battente della sua porta a sbarre (pt:91, 1 cm)"],
 ]
 ## Già noti, in stanze o cose di altri (genera.js, le regole delle stanze, gli oggetti della via 1, l'officina dove
 ## nessuno mette mano): da correggere lì. Non fanno fallire la prova, ma si stampano a ogni giro.
@@ -49,8 +51,6 @@ const NOTI := [
 	["archivio_scaffale_5_*", "archivio_sedia", "archivio: la sedia entra 2 cm nello scaffale"],
 	["deposito_scaffale_*", "deposito_*", "deposito: gli oggetti sui ripiani affondano 1,7 cm nel ripiano"],
 	["spaccio_banco_*", "spaccio_registro", "spaccio: il registro (alza 0,92) entra 5 cm nel bancone"],
-	["officina_pannello_attrezzi", "muro", "officina: la gabbia degli attrezzi entra 10 cm in un muro"],
-	["officina_pannello_attrezzi", "porta:pt:91", "officina: la gabbia degli attrezzi entra 1 cm nella sua porta (pt:91)"],
 	["portineria_cartello_pausa", "muro", "via 1: il cartello della pausa della portineria entra 5 cm nel muro"],
 	["spogliatoio_doccia_2", "muro", "spogliatoio agenti: il box doccia entra nel muro 1 mm oltre la tolleranza"],
 	["generatore_targa", "porta:s:7", "via 1: la targa del generatore entra 7 mm nel telaio della porta blindata s:7"],

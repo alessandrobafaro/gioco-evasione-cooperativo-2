@@ -176,6 +176,8 @@ static func menu_per(scorte: Dictionary, minuto: int) -> int:
 
 
 func _aggiorna_lavagne(sim: Node) -> void:
+	if not sim.has_method("scorte_viste"):            # le simulazioni finte delle prove di rete non hanno scorte
+		return
 	var s: Dictionary = sim.call("scorte_viste")
 	var scelto := menu_per(s, int(sim.call("minuto"))) if not s.is_empty() else 0
 	if scelto == _menu_mostrato:
