@@ -2,6 +2,7 @@ extends Node
 ## L'officina nella partita vera, in un processo solo (server locale):
 ##   1. nessun arredo dell'officina entra in un altro: per ogni coppia di arredi i cui ingombri si toccano, i lati dei
 ##      triangoli di ognuno contro le facce dell'altro (un lato che passa da parte a parte una faccia è un incrocio);
+##      e le facce gialle delle sagome guardano la stanza (girate verso il muro non si vedrebbero);
 ##   2. il corridoio (dalla porta a sbarre fino alla porta della gabbia) e gli spazi davanti alle porte sono liberi:
 ##      niente ingombri di pianta (dati/arredi.json), niente modelli fra 5 cm e 2 m da terra, nessuna cella piena nella
 ##      griglia della simulazione, nessun posto di lavoro dentro; e la larghezza libera fra le due file;
@@ -97,6 +98,7 @@ func _ready() -> void:
 	var args := OS.get_cmdline_user_args()
 	print("\n— 1. arredi che entrano in altri")
 	_compenetrazioni()
+	_sagome_verso_la_stanza()
 	print("\n— 2. corridoio e porte")
 	_spazi_liberi()
 	print("\n— 3. A* della simulazione")
@@ -148,6 +150,65 @@ func _compenetrazioni() -> void:
 	att.ok(incroci.is_empty(), "nessun arredo entra in un altro (%d coppie con gli ingombri che si toccano, controllate triangolo per triangolo) %s" % [coppie, incroci])
 	if not parti.is_empty():
 		att.nota("parti di uno stesso arredo, che si toccano per costruzione: %s" % [parti])
+
+
+## Le facce gialle delle sagome (pannello D12 e piede di porco D11) guardano la stanza: con le facce posteriori scartate,
+## una sagoma girata verso il muro non si vede (era successo a quelle di D12, che si vedevano solo nelle anteprime).
+## Una faccia guarda la stanza se mezzo metro davanti a lei, lungo la sua normale, si è ancora nella stanza.
+func _sagome_verso_la_stanza() -> void:
+	for nome in ["officina_pannello_attrezzi", "officina_sagoma_piede_di_porco"]:
+		var n: Node3D = Gioco.arredi().trova(nome)
+		if n == null:
+			att.ok(false, "%s: arredo non trovato" % nome)
+			continue
+		var avanti := 0
+		var dietro := 0
+		for mi: MeshInstance3D in M.mesh_di(n):
+			if not _parte_dell_arredo(mi, n):
+				continue
+			var xf := mi.global_transform
+			var nb := xf.basis.inverse().transposed()
+			for s in mi.mesh.get_surface_count():
+				var a := mi.mesh.surface_get_arrays(s)
+				var v: PackedVector3Array = a[Mesh.ARRAY_VERTEX]
+				var nn: PackedVector3Array = a[Mesh.ARRAY_NORMAL]
+				# il colore: nei vertici se la superficie è unita (Stile, CUSTOM0 = r·65536 + g·256 + b), se no nel materiale;
+				# il giallo delle sagome è #F2C230 (asset/blender/d12_*.py e d11_*.py)
+				var nei_vertici: PackedFloat32Array = a[Mesh.ARRAY_CUSTOM0] if a[Mesh.ARRAY_CUSTOM0] is PackedFloat32Array else PackedFloat32Array()
+				var mat := mi.get_active_material(s)
+				var tinta := -1
+				if mat is BaseMaterial3D:
+					var c: Color = (mat as BaseMaterial3D).albedo_color
+					tinta = c.r8 * 65536 + c.g8 * 256 + c.b8
+				elif mat is ShaderMaterial and (mat as ShaderMaterial).get_shader_parameter("colore") is Color:
+					var c: Color = (mat as ShaderMaterial).get_shader_parameter("colore")
+					tinta = c.r8 * 65536 + c.g8 * 256 + c.b8
+				var idx: PackedInt32Array = a[Mesh.ARRAY_INDEX] if a[Mesh.ARRAY_INDEX] != null else PackedInt32Array(range(v.size()))
+				for t in range(0, idx.size(), 3):
+					var c := int(nei_vertici[idx[t]]) if nei_vertici.size() == v.size() else tinta
+					if c < 0 or absi((c >> 16) - 0xF2) > 3 or absi(((c >> 8) & 255) - 0xC2) > 3 or absi((c & 255) - 0x30) > 3:
+						continue
+					var w := (nb * (nn[idx[t]] + nn[idx[t + 1]] + nn[idx[t + 2]])).normalized()
+					if absf(w.y) > 0.7:
+						continue
+					var davanti := Mondo.a_pianta(xf * ((v[idx[t]] + v[idx[t + 1]] + v[idx[t + 2]]) / 3.0) + w * 0.5)
+					if STANZA.has_point(davanti):
+						avanti += 1
+					else:
+						dietro += 1
+		# la sagoma di D11 è una lastra chiusa (facce davanti e dietro), quelle di D12 sono facce sole: ne conta che ce ne
+		# siano verso la stanza
+		att.ok(avanti > 0, "%s: le facce gialle delle sagome guardano la stanza (%d verso la stanza, %d verso il muro)" % [nome, avanti, dietro])
+
+
+## Se `mi` è dell'arredo `n` e non di un oggetto appeso o posato su di lui (i nodi «Ogg_<id>» di vista_oggetti).
+func _parte_dell_arredo(mi: Node, n: Node) -> bool:
+	var p := mi
+	while p != null and p != n:
+		if String(p.name).begins_with("Ogg_"):
+			return false
+		p = p.get_parent()
+	return p == n
 
 
 ## L'ingombro ristretto di `m` per lato, ma non sotto zero (un calendario è spesso pochi millimetri).

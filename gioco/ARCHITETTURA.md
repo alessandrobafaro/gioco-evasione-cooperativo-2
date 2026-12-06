@@ -571,7 +571,7 @@ dei tre civili in `src/sim/variante.gd`.
   plafoniera sopra (`soffitti.gd`, `LUCI_STANZE`). Chi lavora siede allo sgabello guardando il banco.
 - **Muro nord: le macchine** D2 (mola, sega a nastro, trapano a colonna: x 15,9–18,6), il cassone D10 dei pezzi finiti
   (x 19,9–20,8) e il cestino; chi le usa sta in piedi davanti (y 37,625). A est, sotto le due inferriate sul corridoio
-  dell'Ala D (x 21,2–23 e 23,8–25,6), non c'è niente: da fuori si vede la stanza, non il pannello nella gabbia.
+  dell'Ala D (x 21,2–23 e 23,8–25,6), non c'è niente: da fuori si vedono i banchi e, oltre la rete della gabbia, il capo d'arte e il pannello, a 7 m.
 - **Muro ovest: i materiali**, scaffale D10 (x 13,13–13,56, y 37,9–39,1) e rastrelliera D10 (1,00 × 0,50 m, y 39,5–40,5:
   i listelli, 1,01 m in gioco, poggiano su tutti e due i bracci); la porta di servizio `pt:83` (chiusa a chiave),
   l'estintore sulla staffa (y 41,15); nell'angolo sud-ovest il **carrello del tecnico** (x 13,25–14,43, y 43,2–43,8).
@@ -627,14 +627,16 @@ contenitore, che lo ripristina la mattina.
 - **Prestazioni e rete** (misurati con `test/officina/prova_officina.tscn`): 30 modelli, 22 mesh distinte, 15 736
   triangoli in tutto; lo stato `ogg/<id>` degli oggetti dell'officina è 8,3 kB dei 29,4 kB dello stato iniziale che
   riceve chi entra (72 chiavi), uno spostamento ~260 byte.
-- **Prove**: `test/officina/prova_officina.tscn` (nessun arredo che entra in un altro, triangolo per triangolo; corridoio
+- **Prove**: `test/officina/prova_officina.tscn` (nessun arredo che entra in un altro, triangolo per triangolo; le facce
+  gialle delle sagome girate verso la stanza, perché le facce posteriori non si disegnano; corridoio
   e spazi davanti alle porte liberi negli ingombri, nei modelli e nella griglia della simulazione; posti raggiungibili
   dall'A* e da C a piedi con le collisioni; ogni oggetto preso e rimesso con i tasti, uno posato a terra e ripreso, uno
   dato; da fuori della gabbia niente a tiro; il piede di porco come prima; la mattina della simulazione: nessuno fermo
   nel corridoio; `-- --senza-giornata`, `--solo-stanza`); chi entra a partita iniziata trova il martello sul banco e la
   sua sagoma vuota (`test/gioco_base/prova_rete.sh`, Carla). Le foto: `strumenti/foto.sh
-  res://test/officina/foto_officina.tscn [-- --prefisso dopo_] [--togli martello]` (dall'alto, ad altezza d'uomo, dal
-  corridoio attraverso l'inferriata, dalla porta, dal posto del capo d'arte, il pannello con un attrezzo tolto).
+  res://test/officina/foto_officina.tscn [-- --prefisso dopo_] [--togli martello] [--ora 09:00 --avanza 50]`
+  (dall'alto, ad altezza d'uomo, dal corridoio attraverso l'inferriata, dalla porta, da dietro il capo d'arte, il
+  pannello con un attrezzo tolto; con `--avanza` la simulazione corre e i falegnami sono al lavoro).
 
 ## La statura delle persone e le proporzioni
 

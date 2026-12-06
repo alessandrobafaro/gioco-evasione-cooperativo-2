@@ -3,12 +3,15 @@ extends Node
 ## occhio prima e dopo un cambio della disposizione. Le foto vanno in foto/officina_<prefisso><nome>.png.
 ## Uso (dalla cartella gioco/):
 ##   strumenti/foto.sh res://test/officina/foto_officina.tscn [-- --prefisso dopo_] [--solo alto] [--ora 09:40]
+##       [--avanza 50]               fa correre la simulazione di tanti minuti prima delle foto (con --ora 09:00:
+##                                   i falegnami al lavoro; senza, le persone sono ancora per strada)
 ##       [--togli martello]          prima della foto «pannello» toglie quell'oggetto dal suo posto (il posto vuoto;
 ##                                   senza, toglie il piede di porco)
 ##       [--pannello x,y,h,gx,gy,gh] dove sta la telecamera della foto «pannello» (pianta, metri)
-## Viste: alto (dall'alto, tagliato a 2,6 m), ovest e est (ad altezza d'uomo dai due angoli verso la porta), sud
-## (dalle finestre verso il corridoio), corridoio (dal corridoio dell'Ala D attraverso l'inferriata), porta (dalla porta
-## a sbarre), capo (dal posto del capo d'arte), pannello (il pannello degli attrezzi da vicino).
+## Viste: alto (dall'alto, tagliato a 2,4 m, sotto il fondo dei condotti), ovest e est (ad altezza d'uomo dai due
+## angoli verso la porta), sud (dalle finestre verso il corridoio), corridoio (dal corridoio dell'Ala D attraverso
+## l'inferriata), porta (dalla porta a sbarre), capo (alle spalle del capo d'arte seduto alla scrivania, verso i banchi
+## e la porta), pannello (il pannello degli attrezzi da vicino).
 
 const VISTE := [
 	# nome, occhio x, y, altezza, guarda x, y, altezza
@@ -17,7 +20,7 @@ const VISTE := [
 	["sud", 19.5, 43.5, 1.65, 19.5, 36.6, 0.9],
 	["corridoio", 22.6, 35.0, 1.5, 20.0, 41.8, 0.7],
 	["porta", 14.6, 35.4, 1.55, 18.5, 41.5, 0.8],
-	["capo", 23.6, 40.8, 1.55, 16.0, 38.6, 0.9],
+	["capo", 24.25, 41.75, 1.45, 16.0, 39.2, 0.8],
 ]
 
 var prefisso := ""
@@ -37,6 +40,10 @@ func _ready() -> void:
 	var partita: Node = load("res://scene/partita.tscn").instantiate()
 	add_child(partita)
 	Sim.avvia(3, {"ora": _arg("--ora", "09:40")})
+	# la giornata parte con tutti nel punto di partenza: per trovarli al lavoro si fa correre la simulazione
+	var avanti := float(_arg("--avanza", "0"))
+	if avanti > 0.0:
+		Sim.avanza_subito(avanti * 60.0)
 	cam = Camera3D.new()
 	cam.fov = 72
 	cam.near = 0.05
@@ -62,11 +69,11 @@ func _ready() -> void:
 	cam.make_current()
 	print("ora di gioco %s; in officina: %s" % [Sim.ora(), ", ".join(_in_officina())])
 	if _vuole("alto"):
-		# dall'alto, ortogonale, tagliato a 2,6 m dal piano near (soffitto, luci e condotti restano fuori)
+		# dall'alto, ortogonale, tagliato a 2,4 m dal piano near (soffitto, luci e condotti, col fondo a 2,45, restano fuori)
 		cam.projection = Camera3D.PROJECTION_ORTHOGONAL
 		cam.keep_aspect = Camera3D.KEEP_HEIGHT
 		cam.size = 9.6
-		cam.near = 10.0 - 2.6
+		cam.near = 10.0 - 2.4
 		cam.far = 12.0
 		cam.global_position = Mondo.a_mondo("pt", 19.5, 39.7, 10.0)
 		cam.rotation_degrees = Vector3(-90, 0, 0)

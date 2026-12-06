@@ -150,8 +150,11 @@ def _sagoma(nome, mask, x0, z0):
     for i0, i1, j0, j1 in _rettangoli(mask):
         xa, xb = x0 + i0 * GRIGLIA - e, x0 + i1 * GRIGLIA + e
         za, zb = z0 + j0 * GRIGLIA - e, z0 + j1 * GRIGLIA + e
-        vs = [bm.verts.new((xa, YS, za)), bm.verts.new((xa, YS, zb)), bm.verts.new((xb, YS, zb)), bm.verts.new((xb, YS, za))]
+        vs = [bm.verts.new((xa, YS, za)), bm.verts.new((xb, YS, za)), bm.verts.new((xb, YS, zb)), bm.verts.new((xa, YS, zb))]
         bm.faces.new(vs)
+    # le facce nuove non hanno ancora la normale: senza questo il controllo sotto non girava niente e le sagome
+    # guardavano il muro (in gioco, con le facce posteriori scartate, non si vedevano)
+    bm.normal_update()
     for f in bm.faces:
         if f.normal.y > 0:
             f.normal_flip()
