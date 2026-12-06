@@ -4,7 +4,7 @@
 # lavoro, rosso visite, grigio il resto).
 #
 # Oggetti per il gioco: una radice per targa, Q4_Targa<Chiave> (elenco TARGHE), origine sul muro (y = 0) al centro
-# della targa, sporge 8,6 mm verso -Y. Le lettere stanno 2,6 mm davanti alla lastrina.
+# della targa, sporge 9 mm verso -Y. Le lettere stanno 3 mm davanti alla lastrina.
 import math
 import bpy
 import comune as C
@@ -19,7 +19,7 @@ C.colori({
     'q4_reparto_grigio': ('#8C9196', 0.70, 0),
 })
 
-D = 0.0026
+D = 0.003
 ALTO = 0.09
 LETTERE = 0.038
 

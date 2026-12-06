@@ -9,7 +9,7 @@
 #   Le lancette girano attorno all'asse Y di Blender (Z del .glb, la normale al muro): in senso orario guardando il
 #   quadrante, cioè di -360° · minuti / 60 attorno a +Z del .glb (la lancetta dei minuti) e di -360° · ore / 12
 #   (quella delle ore, con i minuti). A riposo segnano le 12 in punto.
-# Le parti davanti al quadrante ne stanno fuori almeno 2,6 mm l'una dall'altra (tacche, numeri, lancette, perno).
+# Le parti davanti al quadrante ne stanno fuori almeno 3 mm l'una dall'altra (tacche, numeri, lancette, perno).
 import math
 import bpy
 import comune as C
@@ -17,7 +17,7 @@ import comune as C
 NOME = 'Q2-orologio'
 
 R = 0.15            # raggio della cassa
-D = 0.0026          # quanto ogni decoro sta davanti a quello che ha sotto
+D = 0.003           # quanto ogni decoro sta davanti a quello che ha sotto
 Y_QUADRANTE = -0.030
 
 

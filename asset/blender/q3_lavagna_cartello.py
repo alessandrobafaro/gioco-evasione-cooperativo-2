@@ -5,7 +5,7 @@
 #                        mensolina dei gessi: origine sul muro (y = 0) al centro della lavagna, sporge verso -Y.
 #     Q3_MenuColazione   figlie: le scritte a gesso, una per pasto (quello che c'è sui vassoi del banco: res://dati/
 #     Q3_MenuPranzo      oggetti_in_mano.json, «scorte»; i vassoi sono quelli di L24), e «CHIUSO» fuori dai pasti.
-#     Q3_MenuCena        Stanno tutte nello stesso posto, 2,6 mm davanti alla lavagna: il gioco ne mostra una sola
+#     Q3_MenuCena        Stanno tutte nello stesso posto, 3 mm davanti alla lavagna: il gioco ne mostra una sola
 #     Q3_MenuChiuso      (src/arredi/tempo.gd).
 #   Q3_CartelloBagnato   cavalletto giallo a due pannelli (0,30 × 0,62 m, aperto a 30°) con l'omino che scivola e
 #                        «ATTENZIONE PAVIMENTO BAGNATO»: origine a terra al centro, il davanti verso -Y.
@@ -21,7 +21,7 @@ C.colori({
     'q3_gesso_giallo': ('#EBD77A', 0.95, 0),
 })
 
-D = 0.0026
+D = 0.003
 W, H = 0.70, 0.90
 
 MENU = {

@@ -1,5 +1,5 @@
 {
-  "_nota": "Le proporzioni degli arredi rispetto alle persone (vedi ARCHITETTURA.md, «La statura delle persone»). Le persone sono Mondo.SCALA_PERSONE volte i loro modelli; tutto quello che si misura in altezza (arredi, porte, finestre, fasce delle pareti, oggetti) è Mondo.SCALA_ALTEZZE volte la misura vera; le piante (stanze, muri, posizioni e ingombri degli arredi, punti della simulazione) restano 1:1. Qui, per ogni arredo («modello|nodo» di arredi.json), come si applica la scala delle altezze K: «solo_altezza» (1, K, 1: l'ingombro in pianta resta; è il modo di chi non è nominato), «uniforme» (K, K, K, attorno all'origine del modello: a terra al centro, o sul muro per le cose appese; per le forme tonde viste di fronte e per gli oggetti liberi o appesi). Sempre: l'«alza» di arredi.json si moltiplica per K, così ciò che sta sopra un altro arredo resta appoggiato. «ritocco»: un fattore in più sull'altezza dei modelli già più alti del vero (niente ci sta sopra). «soffitto»: [da, fino] in metri del modello: quello che sta sopra «fino» resta dov'era (condotti, tubi e tiranti che arrivano al soffitto), fra «da» e «fino» si allunga per raggiungerlo, sotto «da» è scalato come il resto. Arredi.gd fa una copia delle mesh una volta per modello. «perche» dice la ragione.",
+  "_nota": "Le proporzioni degli arredi rispetto alle persone (vedi ARCHITETTURA.md, «La statura delle persone»). Le persone sono Mondo.SCALA_PERSONE volte i loro modelli; tutto quello che si misura in altezza (arredi, porte, finestre, fasce delle pareti, oggetti) è Mondo.SCALA_ALTEZZE volte la misura vera; le piante (stanze, muri, posizioni e ingombri degli arredi, punti della simulazione) restano 1:1. Qui, per ogni arredo («modello|nodo» di arredi.json), come si applica la scala delle altezze K: «solo_altezza» (1, K, 1: l'ingombro in pianta resta; è il modo di chi non è nominato), «uniforme» (K, K, K, attorno all'origine del modello: a terra al centro, o sul muro per le cose appese; per le forme tonde viste di fronte e per gli oggetti liberi o appesi). Sempre: l'«alza» di arredi.json si moltiplica per K, così ciò che sta sopra un altro arredo resta appoggiato. «ritocco»: un fattore in più sull'altezza dei modelli già più alti del vero (niente ci sta sopra). «soffitto»: [da, fino] in metri del modello: quello che sta sopra «fino» resta dov'era (condotti, tubi e tiranti che arrivano al soffitto), fra «da» e «fino» si allunga per raggiungerlo, sotto «da» è scalato come il resto. Arredi.gd fa una copia delle mesh una volta per modello. «perche» dice la ragione. «modello|*» vale per i nodi di quel modello che non hanno una voce loro.",
   "predefinito": "solo_altezza",
   "modelli": {
     "B11-lavabi-docce|B11_Lavabo": {"modo": "uniforme", "perche": "lavabo appeso: la vasca tonda vista di fronte"},
@@ -73,6 +73,18 @@
     "I5-cartelli-via1|I5_CartelloPausa": {"modo": "uniforme", "perche": "cartello appeso"},
     "I5-cartelli-via1|I5_FoglioGuasti": {"modo": "uniforme", "perche": "foglio appeso"},
     "I5-cartelli-via1|I5_Regolamento": {"modo": "uniforme", "perche": "bacheca appesa"},
-    "I5-cartelli-via1|I5_TargaGeneratore": {"modo": "uniforme", "perche": "targa appesa"}
+    "I5-cartelli-via1|I5_TargaGeneratore": {"modo": "uniforme", "perche": "targa appesa"},
+    "Q1-pareti|*": {"modo": "uniforme", "perche": "decori a muro (manifesti, bacheche, termosifoni, idranti, prese, scritte, macchie): appesi o addossati al muro"},
+    "Q1-pareti|Q1_LineaGialla": {"modo": "solo_altezza", "perche": "linea a terra: la lunghezza è quella della pianta"},
+    "Q1-pareti|Q1_LineaVerde": {"modo": "solo_altezza", "perche": "linea a terra: la lunghezza è quella della pianta"},
+    "Q1-pareti|Q1_LineaBlu": {"modo": "solo_altezza", "perche": "linea a terra: la lunghezza è quella della pianta"},
+    "Q1-pareti|Q1_LineaRossa": {"modo": "solo_altezza", "perche": "linea a terra: la lunghezza è quella della pianta"},
+    "Q1-pareti|Q1_FrecciaGialla": {"modo": "solo_altezza", "perche": "freccia a terra, larga come la sua linea"},
+    "Q1-pareti|Q1_FrecciaVerde": {"modo": "solo_altezza", "perche": "freccia a terra, larga come la sua linea"},
+    "Q1-pareti|Q1_FrecciaBlu": {"modo": "solo_altezza", "perche": "freccia a terra, larga come la sua linea"},
+    "Q1-pareti|Q1_FrecciaRossa": {"modo": "solo_altezza", "perche": "freccia a terra, larga come la sua linea"},
+    "Q2-orologio|*": {"modo": "uniforme", "perche": "orologio tondo appeso"},
+    "Q3-lavagna-cartello|*": {"modo": "uniforme", "perche": "lavagna appesa; il cartello del pavimento bagnato è un oggetto libero"},
+    "Q4-targhe|*": {"modo": "uniforme", "perche": "targhe appese accanto alle porte"}
   }
 }

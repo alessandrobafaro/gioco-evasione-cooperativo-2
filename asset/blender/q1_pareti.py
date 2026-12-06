@@ -4,7 +4,7 @@
 # frecce. Niente si muove: il gioco li fonde in poche mesh per piano (src/arredi/decori.gd).
 #
 # Misure vere in metri. Regola dei decori (ARCHITETTURA.md, «Superfici che si contendono i pixel»): tutto quello che
-# sta davanti a qualcos'altro ne sta almeno 2,4 mm fuori (2 mm dopo la scala C.K del gioco): i fogli sul fondo, le
+# sta davanti a qualcos'altro ne sta almeno 3 mm fuori (2,5 mm dopo la scala C.K del gioco): i fogli sul fondo, le
 # scritte sui manifesti, le macchie e le crepe sul muro. Nessun velo trasparente a filo di un fondo (il vetro della
 # bacheca sta 18 mm davanti ai fogli).
 #
@@ -50,8 +50,8 @@ C.colori({
     'q1_linea_rossa': ('#D2463A', 0.70, 0),
 })
 
-# lo spessore di un decoro sopra quello che ha sotto (2,4 mm veri = 2 mm nel gioco) e un po' di più per stare larghi
-D = 0.0026
+# lo spessore di un decoro sopra quello che ha sotto (3 mm veri = 2,5 mm nel gioco, sopra i 2,4 della regola)
+D = 0.003
 
 
 def B(nome, p0, p1, mat, smussa=0.0):
@@ -404,7 +404,7 @@ def _scritta_manca_poco():
 def _macchia(nome, seme, rx, rz):
     p = []
     # alone esterno appena più scuro dell'intonaco, poi il cuore umido e due puntini di muffa vicino a terra: ognuno
-    # 2,6 mm davanti all'altro, tagliati in basso dal pavimento
+    # 3 mm davanti all'altro, tagliati in basso dal pavimento
     p.append(poligono('alone', macchia_punti(0, rz * 0.5, rx, rz, 30, seme, 0.35, piatta_sotto=True), 0.0, -D, 'q1_umido'))
     p.append(poligono('scuro', macchia_punti(0.03, rz * 0.22, rx * 0.62, rz * 0.5, 24, seme + 1, 0.4, piatta_sotto=True), -D, -2 * D, 'q1_umido_scuro'))
     import random
