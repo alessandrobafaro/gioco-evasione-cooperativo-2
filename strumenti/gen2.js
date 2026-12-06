@@ -105,8 +105,9 @@ const floors = [];
   p.rect(10.9, 0.4, 1.8, 0.4);
   stairS1(p);
   p.vent(9.6, 10.9, 0.8, 0.8); p.rect(5.5, 10.4, 0.7, 1.1, 'f cart');
-  // sala comune
+  // sala comune (con il calcio balilla fra i tavoli 1 e 2: mobile e manopole, 1,40 × 1,08)
   for (const cx of [16.6, 20.8, 32.6]) p.table4(cx, 6.0);
+  p.rect(18.0, 5.46, 1.4, 1.08);
   p.steps(35.6, 5.4, 4, 1.2, 12, 'h');
   // testata est
   p.rect(41.3, 0.35, 1.8, 0.22, 'f heavy');
@@ -243,6 +244,7 @@ const floors = [];
   p.rect(2.4, 13.2, 0.9, 1.9); p.circ(1.75, 14.15, 0.22); p.circ(3.75, 13.7, 0.18); p.circ(3.75, 14.6, 0.18);
   p.rect(0.4, 12.35, 0.8, 0.8, 'f heavy'); p.rect(4.4, 15.05, 1.6, 0.45); p.rect(6.3, 12.3, 4.9, 1.3, 'fl dash');
   p.table4(3, 2.6); p.table4(6.6, 2.6); p.rect(0.3, 4.7, 3, 0.5); p.rect(10.9, 0.4, 1.8, 0.4);
+  p.rect(8.49, 1.485, 1.02, 1.83);   // sala comune del primo piano: il ping pong (1,83 × 0,915 più i paletti della rete)
   stairS1(p);
   p.vent(9.6, 10.9, 0.8, 0.8); p.rect(5.5, 10.4, 0.7, 1.1, 'f cart');
   p.rect(41.4, 2.9, 1.7, 0.6); p.circ(42.2, 2.4, 0.2);

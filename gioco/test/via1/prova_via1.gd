@@ -392,7 +392,13 @@ func _detenuto_in_sala() -> Dictionary:
 		if pe.get("tipo") == "detenuto" and pe.get("visibile", false) and pe.get("piano") == "pt" and int(pe.get("andatura", 0)) == 0:
 			var x := float(pe["x"])
 			var y := float(pe["y"])
-			if x > 14.0 and x < 40.0 and y > 4.6 and y < 7.4 and not String(pe.get("codice", "")) in via.cuochi():
+			# A va messo 1,1 m davanti a lui: non chi guarda un muro (la bacheca, i distributori), dove A finirebbe
+			# contro la bacheca e avrebbe a tiro quella
+			var d := deg_to_rad(float(pe.get("dir", 0.0)))
+			var dx := x + cos(d) * 1.1
+			var dy := y + sin(d) * 1.1
+			var davanti := dx > 14.0 and dx < 40.0 and dy > 4.9 and dy < 7.1 and Sim.linea_libera("pt", x, y, dx, dy)
+			if x > 14.0 and x < 40.0 and y > 4.6 and y < 7.4 and davanti and not String(pe.get("codice", "")) in via.cuochi():
 				return pe
 	return {}
 

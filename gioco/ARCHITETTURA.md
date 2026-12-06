@@ -222,6 +222,38 @@ matricola, visite, controllo, atrio), `agenti.js` (box, posto dell'isolamento, u
   porte chiuse/a metà/aperte e parti mobili, passaggi e luoghi della simulazione); foto e chiamate di disegno:
   `test/arredi/foto_servizi_e_uffici.tscn`.
 
+#### La vita nelle celle e i giochi della sala comune (`strumenti/arredi/aggiunte/celle.js`, `sala_comune.js`)
+
+Modelli `M6-vita-celle` (`asset/blender/m6_vita_celle.py`: foto e disegni attaccati con lo scotch, calendario, tre
+poster, santino, asciugamani, filo del bucato, ciabatte, tappetino, pesi fatti di bottiglie, radiolina, tazza, libri,
+lettere, carte, scacchiera da viaggio, barattoli, tacche e scritta per l'isolamento) e `M7-sala-comune`
+(`m7_sala_comune.py`: calcio balilla, tavolo da ping pong, racchetta, scacchiera, dama, carte, giornali, riviste), più
+la moka di B15 (proporzione «uniforme»). Tutti senza collisione e con la distanza di disegno, tranne calcio balilla e
+ping pong.
+
+- **Celle C1–C32**: ogni cella ha un *carattere* (15, fra cui famiglia, sportivo, giocatore di carte, preghiera,
+  veterano, appena arrivato, cuoco…: `CARATTERI`), scelto dal numero della cella senza caso (`(7·n) mod 15`), con le
+  sue voci e un oggetto in più che cambia fra le celle con lo stesso carattere; varianti (colore delle ciabatte e
+  dell'asciugamano, quale poster, quale filo) e piccoli spostamenti vengono da un hash del numero (`caso(n, k)`). Da 4
+  a 7 oggetti per cella, nessuna uguale a un'altra; la C4 dei giocatori ha il suo allestimento (`GIOCATORI`). I posti
+  sono fissi (`posti` in `celle.js`): muro ovest accanto al letto basso (foto e disegni) e sopra il letto alto
+  (poster), sotto il televisore (calendario), muro della porta (poster o filo del bucato, mai a terra: ci si mette in
+  piedi), muro est (asciugamano, santino), mensola, tavolino (il terzo posto no se c'è il fornelletto), a terra
+  ciabatte, tappetino e pesi, fuori dal letto basso (nascondiglio) e dalla corsa delle ante degli armadietti. Chi
+  cucina senza fornelletto ne ha uno; la moka sta sul fornelletto. Nell'isolamento solo tacche sopra la branda e, in
+  due celle, una scritta.
+- I quadri e i fogli stanno con il retro a 3 mm dal muro (2,5 mm dopo la scala), le cose a terra a 6 mm dal pavimento,
+  quelle posate a 1 mm dal piano: fuori dalle bande d'ombra degli spigoli e dalle macchie (z-fighting).
+- **Sala comune** (piano terra): calcio balilla fra i tavoli 1 e 2 (18–19,4 × 5,46–6,54, ostacolo nella pianta, gen2.js
+  e gen3.js), scacchiera e dama sul tavolo 1, carte sul 2, giornali e riviste sul 3. **Primo piano**: il ping pong
+  (8,49–9,51 × 1,485–3,315, nella pianta) e una dama per coppia di posti sui due tavoli. Niente sui muri delle sale.
+- Nella simulazione (variante, punto 8) ci si gioca: `salaComune.scacchi`, `salaComune.dama` (in due, uno di fronte
+  all'altro), `salaComune.calcetto` (in piedi ai lati lunghi, posa `lavora_in_piedi`, da due a quattro),
+  `salaComuneP1.pingpong` (uno per lato corto, posa `in_guardia` con la racchetta in mano, allestimento `ping_pong`);
+  chi è da solo al suo gioco aspetta guardandosi intorno.
+- Prova: `test/arredi/prova_celle_vive.tscn` (vedi «Prove»); foto `strumenti/foto.sh
+  res://test/arredi/foto_celle_vive.tscn [-- --cerca calcetto|scacchi|dama|pingpong|carte]` (`foto/cv_*.png`).
+
 ### `sim` — autoload `Sim`, `scene/popolazione.tscn`, `src/sim/`
 
 Il motore delle routine in GDScript, identico al JS a parità di seme (`test/sim/prova_giornata.gd`). Sul server gira
@@ -237,10 +269,11 @@ tornare a piedi in officina (`via1.gd`, «L'acqua e il tecnico»).
 **Il tempo libero dei detenuti** (variante, `variante.gd` punto 8: `LUOGHI_TEMPO_LIBERO`, `TEMPO_LIBERO`). Fra un
 turno e l'altro (fasce `giorno`, `sezione` e, finito il pasto, `pasto`) `Svago` sceglie un'attività pesata per gusto,
 come nelle routine; al posto della «sala comune» delle routine (21 posti seduti, di cui 9 in mezzo alla stanza senza
-sgabello) ci sono: carte, chiacchiere e lettere ai tavoli 1 e 2, la tv al tavolo 3, i capannelli in piedi (posa
+sgabello) ci sono: carte, chiacchiere e lettere al tavolo 2, scacchi e dama al tavolo 1, il calcio balilla, la tv al
+tavolo 3, i capannelli in piedi (posa
 `parla`), caffè, acqua e merendine ai distributori (in fila; si consuma lì, passeggiando o al tavolo e il vuoto va nel
 cestino), il passeggio in sala comune (con la bacheca), nei corridoi delle Ali B, C e D e sui ballatoi (soste in posa
-`guarda`); al primo piano dama ai tavoli, chiacchiere sulla panca e in piedi. Restano biblioteca, spaccio, docce,
+`guarda`); al primo piano dama ai tavoli, ping pong, chiacchiere sulla panca e in piedi. Restano biblioteca, spaccio, docce,
 telefoni (in posa `parla`) e riposo in cella. Nessuno si siede dove non c'è un sedile. I passi hanno quattro chiavi
 nuove, che esistono solo nei dati della variante (con `fedele` il motore resta quello del JS): `gruppo` (il posto si
 prenota nel gruppo di posti, un tavolo o un capannello, dove c'è già qualcuno: `SimMotore.prenota`, «gruppo», e
@@ -547,6 +580,10 @@ Regole in `REGOLE.md` («Le cose di tutti i giorni», «Il rimprovero»); l'inte
   `test/via1/prova_chiacchiere.tscn` (la partita vera: ronda fermata e ripresa, limite, in due, occupato, personale;
   con `foto.sh` le foto `foto/chiacchiere_*.png`, con il riquadro della frase); in rete, `test/gioco_base/prova_rete.sh`
   (Bruno, client, parla a un agente di ronda: lo vede fermo, in posa «parla», girato verso di lui).
+- La vita nelle celle e i giochi della sala comune: `test/arredi/prova_celle_vive.tscn` (ogni oggetto nuovo c'è, sta
+  nella sua stanza, poggia sul muro, sul pavimento o su un mobile, non entra nei triangoli veri di edificio, arredi,
+  macchie e bande d'ombra, né nella corsa delle porte e delle ante vicine; le celle sono diverse; con `--dettagli` su
+  che cosa poggia ognuno e a che distanza).
 - Il tempo libero dei detenuti: `godot --headless -s res://test/sim/prova_tempo_libero.gd [-- --semi 3,5,7
   --dettagli --solo-misura]` fa girare la giornata della partita (dalle 06:50 alle 21:30, un minuto ogni 3 s) e, fascia
   per fascia, conta i detenuti che camminano, sono seduti, in branda, fanno qualcosa che si vede, sono in fila, alla
@@ -1154,6 +1191,7 @@ altro modello), un allestimento e la riga del passo; `test/oggetti_in_mano/prova
 | tempo libero | prende l'asciugamano / si fa la doccia / lo butta nello scivolo | asciugamano | `asciugamano` / — / `butta_asciugamano` | mano, gesto |
 | tempo libero | sceglie un libro / legge | libro | `libro` / `legge` (libro aperto) | mano / appoggio, `scrivi_seduto` |
 | tempo libero (variante) | scrive una lettera | — | `scrive_lettera` (`E9_Lettera` sul tavolo) | appoggio, `scrivi_seduto` |
+| tempo libero (variante) | gioca a ping pong | — | `ping_pong` (`M7_Racchetta`, il gesto `interagisci` ogni 1,3 s) | mano, `in_guardia` |
 | tempo libero (variante) | prende un caffè / una bottiglietta d'acqua / una merendina al distributore | — | `distributore` (nessun pezzo: il gesto `interagisci` ogni 1,6 s) | gesto |
 | tempo libero (variante) | beve il caffè / beve l'acqua passeggiando / mangia la merendina al tavolo | caffè, bottiglietta, merendina | `mano_caffe` / `mano_bottiglia` / `mano_merendina` | mano |
 | tempo libero (variante) | butta il bicchierino / la bottiglietta vuota / la carta della merendina nel cestino | il vuoto | `mano_bicchierino` … → `butta_bicchierino` / `butta_bottiglia` / `butta_cartaccia` | mano, gesto |

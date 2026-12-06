@@ -9192,6 +9192,571 @@
    "tri": 1146
   }
  },
+ "M6-vita-celle": {
+  "M6_Asciugamano1": {
+   "figli": [],
+   "max": [
+    0.134,
+    0.02,
+    0.052
+   ],
+   "mesh": 1,
+   "min": [
+    -0.134,
+    -0.42,
+    0.003
+   ],
+   "superfici": 2,
+   "trasformata_radice": false,
+   "tri": 420
+  },
+  "M6_Asciugamano2": {
+   "figli": [],
+   "max": [
+    0.134,
+    0.02,
+    0.052
+   ],
+   "mesh": 1,
+   "min": [
+    -0.134,
+    -0.42,
+    0.003
+   ],
+   "superfici": 2,
+   "trasformata_radice": false,
+   "tri": 420
+  },
+  "M6_Barattoli": {
+   "figli": [],
+   "max": [
+    0.142,
+    0.255,
+    0.046
+   ],
+   "mesh": 1,
+   "min": [
+    -0.139,
+    0.0,
+    -0.046
+   ],
+   "superfici": 8,
+   "trasformata_radice": false,
+   "tri": 804
+  },
+  "M6_Calendario": {
+   "figli": [],
+   "max": [
+    0.13,
+    0.21,
+    0.015
+   ],
+   "mesh": 1,
+   "min": [
+    -0.13,
+    -0.2,
+    0.0
+   ],
+   "superfici": 10,
+   "trasformata_radice": false,
+   "tri": 271
+  },
+  "M6_Carte": {
+   "figli": [],
+   "max": [
+    0.144,
+    0.012,
+    0.104
+   ],
+   "mesh": 1,
+   "min": [
+    -0.15,
+    0.0,
+    -0.106
+   ],
+   "superfici": 4,
+   "trasformata_radice": false,
+   "tri": 540
+  },
+  "M6_CiabatteBlu": {
+   "figli": [],
+   "max": [
+    0.113,
+    0.049,
+    0.152
+   ],
+   "mesh": 1,
+   "min": [
+    -0.111,
+    0.0,
+    -0.142
+   ],
+   "superfici": 2,
+   "trasformata_radice": false,
+   "tri": 944
+  },
+  "M6_CiabatteNere": {
+   "figli": [],
+   "max": [
+    0.113,
+    0.049,
+    0.152
+   ],
+   "mesh": 1,
+   "min": [
+    -0.111,
+    0.0,
+    -0.142
+   ],
+   "superfici": 2,
+   "trasformata_radice": false,
+   "tri": 944
+  },
+  "M6_DisegnoArcobaleno": {
+   "figli": [],
+   "max": [
+    0.135,
+    0.106,
+    0.008
+   ],
+   "mesh": 1,
+   "min": [
+    -0.135,
+    -0.095,
+    0.003
+   ],
+   "superfici": 9,
+   "trasformata_radice": false,
+   "tri": 267
+  },
+  "M6_DisegnoCasa": {
+   "figli": [],
+   "max": [
+    0.135,
+    0.106,
+    0.011
+   ],
+   "mesh": 1,
+   "min": [
+    -0.135,
+    -0.095,
+    0.003
+   ],
+   "superfici": 10,
+   "trasformata_radice": false,
+   "tri": 333
+  },
+  "M6_Filo1": {
+   "figli": [],
+   "max": [
+    0.606,
+    0.011,
+    0.114
+   ],
+   "mesh": 1,
+   "min": [
+    -0.606,
+    -0.562,
+    0.003
+   ],
+   "superfici": 7,
+   "trasformata_radice": false,
+   "tri": 1048
+  },
+  "M6_Filo2": {
+   "figli": [],
+   "max": [
+    0.606,
+    0.011,
+    0.114
+   ],
+   "mesh": 1,
+   "min": [
+    -0.606,
+    -0.511,
+    0.003
+   ],
+   "superfici": 7,
+   "trasformata_radice": false,
+   "tri": 1020
+  },
+  "M6_Foto": {
+   "figli": [],
+   "max": [
+    0.136,
+    0.111,
+    0.014
+   ],
+   "mesh": 1,
+   "min": [
+    -0.128,
+    -0.105,
+    0.003
+   ],
+   "superfici": 14,
+   "trasformata_radice": false,
+   "tri": 159
+  },
+  "M6_Lettere": {
+   "figli": [],
+   "max": [
+    0.098,
+    0.018,
+    0.075
+   ],
+   "mesh": 1,
+   "min": [
+    -0.087,
+    0.0,
+    -0.066
+   ],
+   "superfici": 5,
+   "trasformata_radice": false,
+   "tri": 268
+  },
+  "M6_Libri": {
+   "figli": [],
+   "max": [
+    0.12,
+    0.086,
+    0.087
+   ],
+   "mesh": 1,
+   "min": [
+    -0.12,
+    0.0,
+    -0.083
+   ],
+   "superfici": 4,
+   "trasformata_radice": false,
+   "tri": 432
+  },
+  "M6_Pesi": {
+   "figli": [],
+   "max": [
+    0.488,
+    0.11,
+    0.086
+   ],
+   "mesh": 1,
+   "min": [
+    -0.488,
+    0.0,
+    -0.086
+   ],
+   "superfici": 4,
+   "trasformata_radice": false,
+   "tri": 1428
+  },
+  "M6_PosterCalcio": {
+   "figli": [],
+   "max": [
+    0.21,
+    0.161,
+    0.014
+   ],
+   "mesh": 1,
+   "min": [
+    -0.21,
+    -0.161,
+    0.003
+   ],
+   "superfici": 9,
+   "trasformata_radice": false,
+   "tri": 232
+  },
+  "M6_PosterMare": {
+   "figli": [],
+   "max": [
+    0.15,
+    0.221,
+    0.014
+   ],
+   "mesh": 1,
+   "min": [
+    -0.15,
+    -0.221,
+    0.003
+   ],
+   "superfici": 11,
+   "trasformata_radice": false,
+   "tri": 79
+  },
+  "M6_PosterMoto": {
+   "figli": [],
+   "max": [
+    0.21,
+    0.161,
+    0.014
+   ],
+   "mesh": 1,
+   "min": [
+    -0.21,
+    -0.161,
+    0.003
+   ],
+   "superfici": 10,
+   "trasformata_radice": false,
+   "tri": 103
+  },
+  "M6_Radiolina": {
+   "figli": [],
+   "max": [
+    0.1,
+    0.273,
+    0.043
+   ],
+   "mesh": 1,
+   "min": [
+    -0.1,
+    0.0,
+    -0.032
+   ],
+   "superfici": 6,
+   "trasformata_radice": false,
+   "tri": 976
+  },
+  "M6_Santino": {
+   "figli": [],
+   "max": [
+    0.073,
+    0.072,
+    0.014
+   ],
+   "mesh": 1,
+   "min": [
+    -0.075,
+    -0.073,
+    0.0
+   ],
+   "superfici": 7,
+   "trasformata_radice": false,
+   "tri": 433
+  },
+  "M6_Scacchiera": {
+   "figli": [],
+   "max": [
+    0.11,
+    0.065,
+    0.11
+   ],
+   "mesh": 1,
+   "min": [
+    -0.11,
+    0.0,
+    -0.11
+   ],
+   "superfici": 4,
+   "trasformata_radice": false,
+   "tri": 1640
+  },
+  "M6_Scritta": {
+   "figli": [],
+   "max": [
+    0.14,
+    0.022,
+    0.003
+   ],
+   "mesh": 1,
+   "min": [
+    -0.14,
+    -0.037,
+    0.002
+   ],
+   "superfici": 1,
+   "trasformata_radice": false,
+   "tri": 362
+  },
+  "M6_Tacche": {
+   "figli": [],
+   "max": [
+    0.12,
+    0.06,
+    0.004
+   ],
+   "mesh": 1,
+   "min": [
+    -0.122,
+    -0.06,
+    0.003
+   ],
+   "superfici": 1,
+   "trasformata_radice": false,
+   "tri": 86
+  },
+  "M6_Tappetino": {
+   "figli": [],
+   "max": [
+    0.31,
+    0.008,
+    0.563
+   ],
+   "mesh": 1,
+   "min": [
+    -0.31,
+    0.0,
+    -0.563
+   ],
+   "superfici": 3,
+   "trasformata_radice": false,
+   "tri": 356
+  },
+  "M6_Tazza": {
+   "figli": [],
+   "max": [
+    0.072,
+    0.09,
+    0.043
+   ],
+   "mesh": 1,
+   "min": [
+    -0.043,
+    0.0,
+    -0.043
+   ],
+   "superfici": 3,
+   "trasformata_radice": false,
+   "tri": 428
+  }
+ },
+ "M7-sala-comune": {
+  "M7_CalcioBalilla": {
+   "figli": [],
+   "max": [
+    0.7,
+    0.959,
+    0.54
+   ],
+   "mesh": 1,
+   "min": [
+    -0.7,
+    0.0,
+    -0.54
+   ],
+   "superfici": 12,
+   "trasformata_radice": false,
+   "tri": 6636
+  },
+  "M7_CarteTavolo": {
+   "figli": [],
+   "max": [
+    0.237,
+    0.015,
+    0.123
+   ],
+   "mesh": 1,
+   "min": [
+    -0.2,
+    0.0,
+    -0.117
+   ],
+   "superfici": 6,
+   "trasformata_radice": false,
+   "tri": 626
+  },
+  "M7_Dama": {
+   "figli": [],
+   "max": [
+    0.2,
+    0.031,
+    0.2
+   ],
+   "mesh": 1,
+   "min": [
+    -0.2,
+    0.0,
+    -0.2
+   ],
+   "superfici": 5,
+   "trasformata_radice": false,
+   "tri": 1364
+  },
+  "M7_Giornali": {
+   "figli": [],
+   "max": [
+    0.259,
+    0.015,
+    0.157
+   ],
+   "mesh": 1,
+   "min": [
+    -0.21,
+    0.0,
+    -0.197
+   ],
+   "superfici": 4,
+   "trasformata_radice": false,
+   "tri": 1096
+  },
+  "M7_PingPong": {
+   "figli": [],
+   "max": [
+    0.915,
+    0.9,
+    0.506
+   ],
+   "mesh": 1,
+   "min": [
+    -0.915,
+    0.001,
+    -0.507
+   ],
+   "superfici": 6,
+   "trasformata_radice": false,
+   "tri": 912
+  },
+  "M7_Racchetta": {
+   "figli": [],
+   "max": [
+    0.078,
+    0.208,
+    0.012
+   ],
+   "mesh": 1,
+   "min": [
+    -0.078,
+    -0.05,
+    -0.012
+   ],
+   "superfici": 3,
+   "trasformata_radice": false,
+   "tri": 380
+  },
+  "M7_Riviste": {
+   "figli": [],
+   "max": [
+    0.213,
+    0.015,
+    0.158
+   ],
+   "mesh": 1,
+   "min": [
+    -0.191,
+    0.0,
+    -0.175
+   ],
+   "superfici": 8,
+   "trasformata_radice": false,
+   "tri": 240
+  },
+  "M7_Scacchiera": {
+   "figli": [],
+   "max": [
+    0.2,
+    0.102,
+    0.2
+   ],
+   "mesh": 1,
+   "min": [
+    -0.2,
+    0.0,
+    -0.2
+   ],
+   "superfici": 5,
+   "trasformata_radice": false,
+   "tri": 2536
+  }
+ },
  "N1-mensa-cucina": {
   "N1_Affettatrice": {
    "figli": [],
