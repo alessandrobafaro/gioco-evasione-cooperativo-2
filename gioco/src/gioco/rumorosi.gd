@@ -43,7 +43,8 @@ const MODELLO := "R1-oggetti-rumorosi"
 const CADUTI := {"R1_Secchio": "R1_SecchioCaduto", "R1_PilaVassoi": "R1_VassoiCaduti"}
 ## [suono della caduta, suono di quando lo rimettono a posto] (dati/suoni.json)
 const SUONI := {"R1_Secchio": ["cade_duro", "posa_metallo"], "R1_PilaVassoi": ["vassoi_cadono", "metti_vassoi"]}
-const NOMI := {"R1_Secchio": "il secchio", "R1_PilaVassoi": "la pila dei vassoi"}
+## [il nome, come cade] per il messaggio a chi l'ha urtato
+const NOMI := {"R1_Secchio": ["il secchio", "è caduto"], "R1_PilaVassoi": ["la pila dei vassoi", "è caduta"]}
 const CONTROLLO := 0.1               # secondi veri fra un controllo degli urti e l'altro
 const CONTROLLO_CADUTI := 0.25       # e fra un controllo degli oggetti per terra e l'altro
 const DAVANTI := 0.9                 # metri davanti all'oggetto: il punto del rumore
@@ -145,7 +146,8 @@ func fai_cadere(id: String, chi: String) -> bool:
 	var q := punto_rumore(id)
 	var r: Dictionary = Sim.rumore(String(o["piano"]), q.x, q.y, Regole.RUMOROSO_TIPO)
 	if chi != "":
-		Gioco.messaggio("Hai urtato %s: è caduto con un gran fracasso." % String(NOMI.get(o["tipo"], "qualcosa")), chi, "avviso")
+		var nome: Array = NOMI.get(o["tipo"], ["qualcosa", "è caduto"])
+		Gioco.messaggio("Hai urtato %s: %s con un gran fracasso." % nome, chi, "avviso")
 	caduto_ora.emit(id, chi, r.get("sentito", []))
 	return true
 

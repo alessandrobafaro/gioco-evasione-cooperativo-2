@@ -1,5 +1,5 @@
 extends RefCounted
-## Quello che guardano i tre attori della prova in rete degli oggetti che servono a giocare (prova_oggetti_rete.sh).
+## Quello che guardano i tre attori della prova in rete degli oggetti che servono a giocare (prova_rete.sh).
 
 const PILA := "mensa_pila_vassoi"
 const RADIO := "sala_comune_radio"

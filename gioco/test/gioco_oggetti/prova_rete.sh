@@ -9,13 +9,13 @@
 #   legge anche lei (si apre da lei, non da Bruno); infine il server rimette su la pila e spegne la radio: tutti lo
 #   vedono.
 # Copioni in test/gioco_oggetti/copioni/rete_*.gd (vedi test/gioco_base/attore_gioco.gd).
-# Uso (da qualunque cartella): test/gioco_oggetti/prova_oggetti_rete.sh     Esce con 0 se va tutto bene.
+# Uso (da qualunque cartella): test/gioco_oggetti/prova_rete.sh     Esce con 0 se va tutto bene.
 
 set -u
 cd "$(dirname "$0")/../.." || exit 2          # la cartella gioco/
 godot --headless --import >/dev/null 2>&1
 
-base="$(mktemp -d "${TMPDIR:-/tmp}/prova_oggetti_rete.XXXXXX")"
+base="$(mktemp -d "${TMPDIR:-/tmp}/prova_gioco_oggetti_rete.XXXXXX")"
 porta=$((21000 + (RANDOM % 1000) * 7))
 attore() {   # attore NOME COPIONE
 	local n="$1" c="$2"
@@ -51,6 +51,6 @@ for n in Anna Bruno Carla; do
 	fi
 done
 echo "  ($(($(date +%s) - inizio)) s; registri in $base)"
-if [ $problemi = 0 ]; then echo "prova_oggetti_rete: tutto a posto"; exit 0; fi
-echo "prova_oggetti_rete: $problemi problemi"
+if [ $problemi = 0 ]; then echo "prova_gioco_oggetti_rete: tutto a posto"; exit 0; fi
+echo "prova_gioco_oggetti_rete: $problemi problemi"
 exit 1

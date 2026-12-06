@@ -1,13 +1,13 @@
 extends Node
 ## Fotografie dei posti degli oggetti che servono a giocare (REGOLE.md, «Gli oggetti che servono a giocare»), da
 ## guardare a occhio prima e dopo:
-##   strumenti/foto.sh res://test/gioco_oggetti/foto_oggetti.tscn -- [--prefisso prima] [--vista nome] [--ora 10:40]
+##   strumenti/foto.sh res://test/gioco_oggetti/foto_giocare.tscn -- [--prefisso prima] [--vista nome] [--ora 10:40]
 ##        [--senza-oggetti] [--caduti] [--radio] [--lavagna]
 ## La partita vera: la simulazione gira qualche secondo all'ora data, poi si ferma e persone, giocatori e interfaccia
 ## si nascondono. --senza-oggetti: la stessa partita senza la lavagna, la pila, i secchi, la mensola e la radio (il
 ## «prima»). --caduti: la pila e i secchi per terra. --radio: la radio accesa (la spia). --lavagna: in più la foto
-## dello schermo con la lavagna letta (foto/oggetti_<prefisso>_lavagna_hud.png), l'interfaccia accesa.
-## Le foto vanno in foto/oggetti_<prefisso>_<vista>.png.
+## dello schermo con la lavagna letta (foto/giocare_<prefisso>_lavagna_hud.png), l'interfaccia accesa.
+## Le foto vanno in foto/giocare_<prefisso>_<vista>.png.
 
 const NUOVI := ["box_lavagna_turni", "mensa_pila_vassoi", "cucina_secchio_lamiera", "deposito_secchio_lamiera",
 	"sala_comune_mensola_radio", "sala_comune_radio"]
@@ -54,7 +54,7 @@ func _ready() -> void:
 		while Gioco.mio() != "A":
 			await get_tree().process_frame
 		Gioco.lavagna.leggi("A")
-		await _scatta(cam, vis, edificio, VISTE[0], "res://foto/oggetti_%s_lavagna_hud.png" % prefisso)
+		await _scatta(cam, vis, edificio, VISTE[0], "res://foto/giocare_%s_lavagna_hud.png" % prefisso)
 		Gioco.interfaccia.chiudi_riquadri()
 	Sim.ferma()
 	partita.get_node("Popolazione").visible = false
@@ -78,7 +78,7 @@ func _ready() -> void:
 	for v in VISTE:
 		if solo != "" and v[0] != solo:
 			continue
-		await _scatta(cam, vis, edificio, v, "res://foto/oggetti_%s_%s.png" % [prefisso, v[0]])
+		await _scatta(cam, vis, edificio, v, "res://foto/giocare_%s_%s.png" % [prefisso, v[0]])
 		fatte += 1
 	get_tree().quit(0 if fatte > 0 else 1)
 

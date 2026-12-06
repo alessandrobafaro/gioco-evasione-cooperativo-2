@@ -16,7 +16,7 @@ extends Node
 ##      radio si spegne; dalla cella dietro il muro no); un agente che ha già lasciato il giro
 ##      Regole.DISTRAZIONE_MASSIMO_AGENTE volte non ci va più.
 ## Uso:  strumenti/prova.sh res://test/gioco_oggetti/prova_oggetti.tscn
-##       strumenti/foto.sh  res://test/gioco_oggetti/prova_oggetti.tscn     (in più: foto/oggetti_*.png)
+##       strumenti/foto.sh  res://test/gioco_oggetti/prova_oggetti.tscn     (in più: foto/giocare_*.png)
 
 const Attrezzi := preload("res://test/via1/attrezzi.gd")
 const LAVAGNA := Vector2(43.25, 1.95)
@@ -35,7 +35,7 @@ var conti := {"richiami": 0, "allarmi": 0, "rimproveri": [], "fumetti": [], "cad
 func _ready() -> void:
 	att = Attrezzi.new()
 	att.name = "Attrezzi"
-	att.prefisso_foto = "oggetti"
+	att.prefisso_foto = "giocare"
 	add_child(att)
 	await att.apri()
 	Gioco.richiamo.connect(func(_p: String, _a: int, _m: String) -> void: conti["richiami"] += 1)

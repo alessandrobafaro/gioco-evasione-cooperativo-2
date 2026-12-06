@@ -609,6 +609,9 @@ Regole in `REGOLE.md` («Le cose di tutti i giorni», «Il rimprovero»); l'inte
   `foto/lavanderia_*.png` con `foto.sh … -- --solo-foto`, che fa ripartire la simulazione a metà turno).
 - Gli oggetti in mano agli NPC: `test/oggetti_in_mano/prova_oggetti.gd`, `bash test/oggetti_in_mano/prova_oggetti_rete.sh`,
   le foto `foto_vetrina.tscn`, `foto_oggetti.tscn` e `foto_addosso.gd` (vedi la sezione).
+- Gli oggetti che servono a giocare (lavagna dei turni, oggetti rumorosi, radio e televisori):
+  `test/gioco_oggetti/prova_lavagna.gd`, `test/gioco_oggetti/prova_oggetti.tscn`, `bash test/gioco_oggetti/prova_rete.sh`,
+  le foto `foto_giocare.tscn` (vedi la sezione).
 - Le cose di tutti i giorni e il rimprovero: `test/scena/prova_scena.tscn` (undici parti, `-- --solo 3,4` per farne
   solo alcune), `bash test/scena/prova_scena_rete.sh` (in rete, con chi entra a partita iniziata), le foto
   `strumenti/foto.sh res://test/scena/foto_scena.tscn` (`foto/scena_*.png`).
@@ -1617,11 +1620,14 @@ intervalli (0,1–0,5 s veri) e solo sul server; sui client non fa niente.
     di 0,9 m da un oggetto rumoroso senza un muro in mezzo. Seme 3: 324 passaggi verificati, errore medio 0,4 s,
     massimo 2,9 s; seme 7: 330, massimo 2,7 s.
   - `prova_oggetti.tscn` (la partita vera in un processo, con i tasti; `strumenti/foto.sh` per le foto
-    `foto/oggetti_*.png`): la lavagna dal vetro, letta, il riquadro, l'infrazione, i primi passaggi previsti visti
+    `foto/giocare_*.png`): la lavagna dal vetro, letta, il riquadro, l'infrazione, i primi passaggi previsti visti
     davvero; la pila urtata (accovacciati no), un agente solo e il più vicino, rimessa, attesa, il secchio che torna
     su da sé; la radio di giorno (nessuno), all'aria (la pattuglia va, la spegne, riprende il giro; l'attesa; dalla
     cella dietro il muro nessuna infrazione), il televisore della cella a pranzo, il rimprovero, il limite per agente.
-  - `prova_oggetti_rete.sh`: Anna ospita, Bruno (client) legge la lavagna, urta la pila e accende la radio con i
+  - `prova_rete.sh` (`bash test/gioco_oggetti/prova_rete.sh`): Anna ospita, Bruno (client) legge la lavagna, urta la pila e accende la radio con i
     tasti, Carla entra dopo e trova tutto così; la lavagna si apre solo da chi l'ha letta.
   - `sonda_giro.gd` (`godot --headless -s res://test/gioco_oggetti/sonda_giro.gd -- A10 14:20 100`): stampa la ronda
     passo per passo, per guardare a mano un giro.
+  - Foto: `strumenti/foto.sh res://test/gioco_oggetti/foto_giocare.tscn -- [--prefisso p] [--vista v] [--ora 10:40]
+    [--senza-oggetti] [--caduti] [--radio] [--lavagna]` (`--senza-oggetti`: la stessa partita senza gli arredi nuovi,
+    il «prima»; `--lavagna`: anche lo schermo con la lavagna letta); `foto/giocare_<prefisso>_<vista>.png`.

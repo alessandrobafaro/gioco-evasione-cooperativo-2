@@ -1,6 +1,6 @@
 extends RefCounted
 ## Copione di Anna: ospita (server, A) nella prova in rete degli oggetti che servono a giocare
-## (prova_oggetti_rete.sh). Decide il server: guarda che quello che fa Bruno (B, client) con i tasti veri arrivi qui e
+## (prova_rete.sh). Decide il server: guarda che quello che fa Bruno (B, client) con i tasti veri arrivi qui e
 ## sia deciso giusto (la lavagna letta da B, la pila urtata da B, la radio accesa da B), e che la lavagna si apra solo
 ## da chi l'ha letta. La simulazione è ferma (Sim.attiva = false): nessun agente viene a rimettere a posto la pila o a
 ## spegnere la radio prima che Carla entri. Alla fine rimette su la pila e spegne la radio: tutti lo vedono.
