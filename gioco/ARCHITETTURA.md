@@ -1219,7 +1219,8 @@ suoni (fonte "aggiunto": la simulazione non li conosce, e non sono «fuori_piant
   giornata di simulazione: nessuno ci passa attraverso, nessun carrello spinto ci entra, e le cose che gli NPC posano
   (vassoi, pentole, taglieri, scorte) hanno la stessa quota con e senza gli oggetti del mestiere.
 - **Foto**: `strumenti/foto.sh res://test/arredi/foto_locali_di_lavoro.tscn -- --etichetta <nome> [--vista <nome>]`
-  (21 viste dei locali, la partita ferma senza persone; `foto/locali_<nome>_<vista>.png` e la tabella delle chiamate,
+  (21 viste dei locali più 3 degli angoli nascosti, `--vista` accetta prefissi separati da virgole; la partita
+  ferma senza persone; `foto/locali_<nome>_<vista>.png` e la tabella delle chiamate,
   primitive e oggetti per vista in `foto/locali_<nome>.txt`).
 - **Costo** (misura_viste `--ferma`, prima → dopo): mensa 159 → 175 chiamate di disegno (+0,5% di primitive),
   corridoio dell'Ala B 362 → 378 (si vede la mensa), lavanderia 251 → 256, sotterraneo sud 213 → 217; le viste
