@@ -41,6 +41,9 @@ var mappa: Node            # la pianta a schermo
 var via1: Node             # la via di fuga 1
 var scena: Node            # le cose di tutti i giorni (estintori, distributori, armadietti…) e i rimproveri
 var chiacchiere: Node      # fermarsi a parlare con le guardie (e il personale)
+var lavagna: Node          # la lavagna dei turni nel box agenti (src/gioco/lavagna.gd)
+var rumorosi: Node         # il secchio e i vassoi che cadono se ci si va addosso (src/gioco/rumorosi.gd)
+var distrazioni: Node      # la radio e i televisori accesi per distrarre le ronde (src/gioco/distrazioni.gd)
 var suoni: Node           # che cosa suona durante la partita (src/suoni/suoni_partita.gd; il motore è l'autoload Suoni)
 
 const PERSONAGGI: Array[String] = ["A", "B", "C", "D"]

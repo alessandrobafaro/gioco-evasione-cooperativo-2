@@ -40,8 +40,8 @@ Tutti gli altri file scaricati sono **CC0** (nessun obbligo). Sono citati lo ste
 - `sintesi/`: **sintetizzati** da `strumenti/suoni_sintesi.py` (numpy e ffmpeg, seme fisso: rigenerarli dà gli stessi
   file). Sono le cose che nella raccolta mancavano: lavatrice, asciugatrice, frigorifero, caldaia, generatore,
   ventola, ronzio dei neon e dei quadri elettrici, ronzio della serratura elettrica, stacco della corrente,
-  campanella, fischietto, brusio della televisione, ruote del carrello, rubinetto, doccia. I cicli sono fatti per
-  ripetersi senza scatto.
+  campanella, fischietto, brusio della televisione, ruote del carrello, rubinetto, doccia, la musica (senza parole)
+  della radiolina della sala comune. I cicli sono fatti per ripetersi senza scatto.
 
 ## Suoni che mancano (da cercare)
 
@@ -58,6 +58,7 @@ li fa `strumenti/suoni_sintesi.py`: si possono sostituire con una registrazione 
 | lavatrice, asciugatrice, frigorifero, caldaia, generatore | sintetizzati | `washing machine loop`, `tumble dryer`, `fridge hum`, `boiler room`, `diesel generator loop` |
 | neon e quadri elettrici | sintetizzato | `fluorescent hum`, `electrical hum loop` |
 | televisione accesa | sintetizzato | `tv static murmur`, `tv in another room` |
+| radiolina accesa (musica senza parole) | sintetizzato | `old radio music loop`, `transistor radio instrumental` |
 | carrello con le ruote | sintetizzato | `cart wheels`, `trolley rolling` |
 | rubinetto, doccia | sintetizzati | `tap running loop`, `shower loop` |
 | avvio del generatore | un attrezzo | `generator pull start`, `engine start` |

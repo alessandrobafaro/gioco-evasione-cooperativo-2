@@ -42,5 +42,26 @@ const ABBANDONATO_SECONDI := 1.2          # un oggetto fuori posto visto da un a
 const NASCOSTO_METRI := 3.0               # visto con un oggetto in mano che non va, chi lo mette in tasca o lo posa (entro
                                           # tanto) mentre l'indicatore è ancora acceso è in infrazione lo stesso
 
+## Gli oggetti che servono a giocare (REGOLE.md, «Gli oggetti che servono a giocare»). Secondi veri a velocità normale.
+## La lavagna dei turni (src/gioco/lavagna.gd): si legge da fuori, dal vetro del box agenti, tenendo premuto E.
+const LAVAGNA_SECONDI := 2.5              # tenere premuto tanto per leggerla
+const LAVAGNA_RAGGIO := 3.2               # metri dalla lavagna (dal vetro del box ci si arriva solo dal lato ovest)
+const LAVAGNA_SOSPETTO_SECONDI := 4.0     # chi l'ha appena letta, finché resta lì davanti, sta ancora sbirciando
+const LAVAGNA_SOSPETTO_METRI := 3.5       # (rimprovero, se lo vede un agente)
+## Gli oggetti rumorosi (src/gioco/rumorosi.gd): il secchio e la pila di vassoi cadono se ci si va addosso.
+const RUMOROSO_CONTATTO := 0.12           # metri fra il corpo del giocatore e l'oggetto: più vicino di così lo tocca
+const RUMOROSO_VELOCITA := 0.6            # m/s: chi lo tocca andando almeno così (in piedi) lo fa cadere
+const RUMOROSO_ATTESA_SECONDI := 45.0     # rimesso a posto, per tanto non cade più (niente rumore doppio)
+const RUMOROSO_RIMESSO_SECONDI := 150.0   # se nessun agente viene a vedere, dopo tanto lo raddrizza qualcuno di passaggio
+const RUMOROSO_RIMETTE_METRI := 1.6       # un agente così vicino all'oggetto caduto lo rimette a posto
+const RUMOROSO_TIPO := "vassoio"          # il rumore della simulazione (Sim.rumore): 15 m a piedi, un agente
+## La radio e i televisori (src/gioco/distrazioni.gd): accesi fuori orario richiamano la pattuglia che li sente.
+const DISTRAZIONE_RAGGIO_SILENZIO := 16.0 # metri a piedi: alle conte (e di notte) si sentono fin qui…
+const DISTRAZIONE_RAGGIO := 11.0          # …ai pasti e all'ora d'aria (la sezione è vuota) fin qui
+const DISTRAZIONE_ATTESA_SECONDI := 120.0 # spento da un agente, per tanto quell'apparecchio non richiama più nessuno
+const DISTRAZIONE_MASSIMO_AGENTE := 3     # volte al giorno che lo stesso agente lascia il giro per spegnere qualcosa
+const DISTRAZIONE_SECONDI_SPEGNERE := 2.0 # davanti all'apparecchio, prima di spegnerlo
+const DISTRAZIONE_DAVANTI_METRI := 3.0    # chi l'ha acceso e gli resta così vicino è in infrazione (rimprovero)
+
 ## Il lavoro di ogni personaggio (decide divisa e luoghi permessi).
 const LAVORO := {"A": "lavanderia", "B": "lavanderia", "C": "officina", "D": "pulizie"}

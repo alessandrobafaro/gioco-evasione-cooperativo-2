@@ -145,6 +145,18 @@ func tv_accesa(arredo: String) -> bool:
 	return (v is Dictionary and (v as Dictionary).has(arredo)) != (arredo in TV_ACCESE)
 
 
+## (aggiunta, per Gioco.distrazioni: l'agente che spegne la tv) Solo server: accende o spegne un televisore.
+func imposta_tv(arredo: String, accesa: bool) -> void:
+	if not Gioco.sono_server() or tv_accesa(arredo) == accesa:
+		return
+	var d: Dictionary = (Rete.leggi_stato("scena/tv", {}) as Dictionary).duplicate()
+	if d.has(arredo):
+		d.erase(arredo)
+	else:
+		d[arredo] = true
+	Rete.imposta_stato("scena/tv", d if not d.is_empty() else null)
+
+
 ## Il gruppo di stanze `gruppo` (dati/scena.json → zone) contiene il punto?
 func zona_ok(gruppo: String, piano: String, x: float, y: float) -> bool:
 	match gruppo:
@@ -267,6 +279,12 @@ func infrazione(personaggio: String) -> Dictionary:
 	var ps := posa(personaggio)
 	if ps.get("tipo") == "sdraiato" and String(ps.get("cella", "")) != "" and ps["cella"] != String(dati.get("cella", {}).get("id", "")):
 		return _inf(personaggio, "letto", "Sei sul letto di un'altra cella", "")
+	# (aggiunta) gli oggetti che servono a giocare: sbirciare la lavagna dei turni, restare davanti alla radio accesa
+	for s: Node in [Gioco.lavagna, Gioco.distrazioni]:
+		if s and s.has_method("infrazione"):
+			var r: Dictionary = s.infrazione(personaggio)
+			if not r.is_empty():
+				return r
 	return {}
 
 

@@ -1,13 +1,15 @@
 #!/usr/bin/env python3
 """Suoni sintetizzati da zero per il gioco: i rumori di fondo che nella raccolta di suoni/ non ci sono
 (ronzii elettrici, ventole, lavatrici, frigoriferi, la campanella, il brusio della tv, le ruote dei carrelli,
-l'acqua del lavandino e della doccia, il ronzio della serratura elettrica, il generatore, il fischietto).
+l'acqua del lavandino e della doccia, il ronzio della serratura elettrica, il generatore, il fischietto, la musica
+senza parole della radiolina).
 
 Sono nostri (nessuna licenza da rispettare) e sono dichiarati come «generati» in gioco/suoni/CREDITI.md.
 
 Uso, dalla radice del progetto:
     python3 strumenti/suoni_sintesi.py            # scrive gioco/suoni/sintesi/*.ogg
     python3 strumenti/suoni_sintesi.py --elenco   # stampa solo che cosa farebbe
+    python3 strumenti/suoni_sintesi.py radio_musica   # solo quelli nominati
 
 Serve numpy e ffmpeg (con libvorbis). Niente scipy: i filtri si fanno nello spettro (FFT), che li rende anche
 circolari, così i suoni «a ciclo» si ripetono senza cuciture (tutte le modulazioni hanno un numero intero di
@@ -269,13 +271,85 @@ def fischietto():
     return normalizza(x, -4)
 
 
+def _metti(x, inizio, nota):
+    """Somma `nota` a `x` da `inizio` (in campioni), girando in fondo al ciclo: niente cuciture."""
+    n = len(x)
+    i = np.arange(len(nota)) + inizio
+    np.add.at(x, i % n, nota)
+
+
+def radio_musica():
+    """La radiolina della sala comune (src/gioco/distrazioni.gd): musica leggera senza parole, un motivetto fischiato
+    da un flauto sopra organetto, basso e spazzole, sentito da un altoparlante piccolo (banda stretta, un po' saturo)
+    con un filo di fruscio. Otto battute a 120 al minuto (16 s) che girano senza cuciture. Ha un caso tutto suo: si
+    rifà uguale anche da solo (python3 strumenti/suoni_sintesi.py radio_musica)."""
+    rng = np.random.default_rng(1966)
+    d = 16.0
+    x = np.zeros(int(SR * d))
+    battito = 0.5
+    do = 261.63
+    semitono = lambda n: do * 2 ** (n / 12)
+    accordi = [(0, 4, 7), (-3, 0, 4), (-7, -3, 0), (-5, -1, 2)] * 2      # do, la-, fa, sol (due volte)
+
+    def tono(f, durata, armoniche, attacco, calo, vibrato=0.0):
+        t = tempo(durata)
+        fase = 2 * np.pi * f * t + (vibrato * np.sin(2 * np.pi * 5.2 * t) if vibrato else 0)
+        s = sum(a * np.sin(k * fase) for k, a in armoniche)
+        inv = np.clip(t / attacco, 0, 1) * np.exp(-t * calo)
+        return s * inv * np.clip((durata - t) / 0.03, 0, 1)
+
+    for b, acc in enumerate(accordi):
+        t0 = b * 4 * battito
+        radice = acc[0] if acc[0] >= -5 else acc[0] + 12
+        for k in (0, 2):                                    # il basso sull'uno e sul tre
+            # un'ottava sopra il basso vero: l'altoparlante piccolo sotto i 280 Hz non suona (resta l'armonica)
+            nota = semitono(radice - 12 + (7 if k == 2 else 0))
+            _metti(x, int(SR * (t0 + k * battito)), 0.45 * tono(nota, 0.9, ((1, 1.0), (2, 0.6), (3, 0.3)), 0.008, 3.5))
+        for k in (1, 3):                                    # l'organetto in levare
+            for n in acc:
+                _metti(x, int(SR * (t0 + k * battito)), 0.12 * tono(semitono(n), 0.42, ((1, 1.0), (3, 0.3), (5, 0.12)), 0.012, 5.0))
+        for k in range(4):                                  # le spazzole
+            lung = int(SR * 0.12)
+            colpo = banda(rng.standard_normal(lung), 3500, 9000) * np.exp(-np.linspace(0, 7, lung))
+            _metti(x, int(SR * (t0 + k * battito)), (0.05 if k % 2 else 0.08) * colpo)
+    # il motivetto: note della scala pentatonica, quelle dell'accordo sui tempi forti, a passi piccoli
+    scala = [0, 2, 4, 7, 9, 12, 14, 16]
+    pos = 0.0
+    i = 2
+    while pos < d - 0.01:
+        b = int(pos // (4 * battito))
+        forte = abs((pos / battito) % 2) < 1e-6
+        if forte:
+            vicine = [k for k, s in enumerate(scala) if (s % 12) in [(n % 12) for n in accordi[b % len(accordi)]]]
+            i = min(vicine, key=lambda k: abs(k - i))
+        else:
+            i = int(np.clip(i + rng.choice([-1, 1, 1, -2, 2]), 0, len(scala) - 1))
+        durata = battito * (2 if rng.random() < 0.3 else 1)
+        if rng.random() > 0.12:                             # ogni tanto una pausa
+            f = semitono(scala[i] + 12)
+            _metti(x, int(SR * pos), 0.22 * tono(f, durata * 0.95, ((1, 1.0), (2, 0.08)), 0.04, 1.2, vibrato=0.004))
+        pos += durata
+    # l'altoparlante piccolo e il fruscio
+    x = banda(x, 280, 3600)
+    x = np.tanh(2.2 * x / max(1e-9, np.max(np.abs(x)))) * 0.8
+    x += 0.025 * banda(caso_radio(rng, len(x)), 2000, 7000)
+    return normalizza(x, -6)
+
+
+def caso_radio(rng, n):
+    return rng.standard_normal(n)
+
+
 SUONI = [ronzio_elettrico, ventola, lavatrice, asciugatrice, frigo, caldaia, generatore, campanella, tv_brusio,
-         carrello_ruote, rubinetto, doccia, ronzio_serratura, stacco_corrente, fischietto]
+         carrello_ruote, rubinetto, doccia, ronzio_serratura, stacco_corrente, fischietto, radio_musica]
 
 
 def main():
     elenco = "--elenco" in sys.argv
+    solo = [a for a in sys.argv[1:] if not a.startswith("--")]
     for f in SUONI:
+        if solo and f.__name__ not in solo:
+            continue
         scrivi(f.__name__, f(), elenco)
 
 
