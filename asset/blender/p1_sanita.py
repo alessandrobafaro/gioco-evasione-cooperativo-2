@@ -5,7 +5,7 @@
 #   P1_SediaRotelle     sedia a rotelle pieghevole da reparto: telaio cromato, sedile e schienale di tela blu, ruote
 #                       grandi Ø 60 cm con il corrimano, ruotine davanti Ø 18 cm, pedane. 0,65 × 1,00 m, alta 0,92 m.
 #                       A terra, origine al centro dell'ingombro, il davanti (le pedane) verso -Y.
-#   P1_Stampelle        due stampelle canadesi d'alluminio appoggiate al muro (inclinate di 12°: il puntale a 24 cm dal
+#   P1_Stampelle        due stampelle canadesi d'alluminio appoggiate al muro (inclinate di 12°: il puntale a 28 cm dal
 #                       muro, la cima che lo tocca): alte 1,18 m. Origine sul muro (y = 0) a terra, sporgono verso -Y.
 #   P1_TabellaOculistica tabella ottometrica 0,36 × 0,60 m su un pannello di 8 mm: righe di lettere che scendono di
 #                       misura (le prime tre fatte a lettera, le altre a tratti), la riga rossa e la verde. Origine sul
@@ -101,7 +101,7 @@ def _stampella(nome, dx, giro):
     p.append(C.box(nome + 'bracciale', (0.09, 0.03, 0.07), (0, 0.03, zi + 0.26), 'plastica_grigia', smussa=0.012, seg=2))
     s = C.unisci(nome, p)
     s.rotation_euler = (math.radians(-12), 0, math.radians(giro))
-    s.location = (dx, -0.245, 0)
+    s.location = (dx, -0.284, 0)                # il bracciale si ferma a 3 mm dal muro
     return s
 
 
