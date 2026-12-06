@@ -18,6 +18,11 @@ const M := preload("res://test/proporzioni/misure.gd")
 ## di MARGINE_MESH.
 const MESH_PRIMA := {"edificio": {"istanze": 522, "distinte": 225}, "arredi": {"istanze": 2415, "distinte": 625}}
 const MARGINE_MESH := 0.02
+## Le mesh degli arredi aggiunti dopo, che si sommano a MESH_PRIMA (una riga per aggiunta, con chi la fa).
+const MESH_AGGIUNTE := {
+	# la vita nelle celle e i giochi della sala comune (strumenti/arredi/aggiunte/celle.js e sala_comune.js, M6 e M7)
+	"celle_e_sala_comune": {"arredi": {"istanze": 221, "distinte": 33}},
+}
 ## Gli arredi da misurare e la loro misura vera: [id in arredi.json, metodo di misure.gd, misura vera, che cosa].
 const ARREDI := [
 	["mensa_tavolo_1", "piano", 0.75, "tavolo della mensa"],
@@ -304,6 +309,10 @@ func _mesh(e: Node3D, a: Node3D) -> void:
 	print("\n— mesh (unione delle superfici, chiamate di disegno)")
 	for nome in MESH_PRIMA:
 		var c := M.conta_mesh(e if nome == "edificio" else a)
-		var p: Dictionary = MESH_PRIMA[nome]
+		var p: Dictionary = (MESH_PRIMA[nome] as Dictionary).duplicate()
+		for agg: Dictionary in MESH_AGGIUNTE.values():
+			if agg.has(nome):
+				p["istanze"] += int(agg[nome]["istanze"])
+				p["distinte"] += int(agg[nome]["distinte"])
 		_verifica(c["distinte"] <= p["distinte"] * (1.0 + MARGINE_MESH) and c["istanze"] <= p["istanze"] * (1.0 + MARGINE_MESH),
-			"%s: %d mesh distinte (prima %d), %d copie (prima %d)" % [nome, c["distinte"], p["distinte"], c["istanze"], p["istanze"]])
+			"%s: %d mesh distinte (prima, con le aggiunte, %d), %d copie (prima %d)" % [nome, c["distinte"], p["distinte"], c["istanze"], p["istanze"]])
