@@ -67,17 +67,20 @@ const LUOGHI := {
 	"infermeria.lettino": ["pt", [[45.3, 13.4, 180]], "lettino dell’infermeria"],
 	"infermeria.carrello": ["pt", [[48.15, 20.2, 90]], "carrello dei farmaci"],
 	"degenza.letti": ["pt", [[51.0, 19.6, 0], [50.4, 15.2, 270], [52.6, 15.2, 270]], "degenza"],
-	"officina.capo": ["pt", [[23.5, 42.1, 180]], "gabbia degli attrezzi"],
+	# Il capo d'arte: seduto alla sua scrivania nella gabbia (dati/arredi.json, «officina_sedia»), guarda a ovest, oltre
+	# la rete, i banchi e la porta a sbarre; il pannello degli attrezzi gli resta alle spalle, a sud-est.
+	"officina.capo": ["pt", [[23.625, 41.625, 180]], "gabbia degli attrezzi"],
 	"officina.pannello": ["pt", [[24.3, 42.9, 90]], "pannello degli attrezzi"],
-	"officina.giro": ["pt", [[17.9, 40.3, 90], [21.8, 40.4, 180], [17.9, 42.9, 270], [21.8, 39.0, 0]], "banchi dell’officina"],
+	# il giro: dietro i banchi (guardando a sud), davanti alle macchine (a nord) e davanti alla gabbia (a est)
+	"officina.giro": ["pt", [[16.875, 41.625, 90], [20.375, 41.625, 90], [18.875, 38.375, 270], [22.125, 39.375, 0]], "banchi dell’officina"],
 	# Il tecnico: nell'angolo sud-ovest, davanti al lato nord del carrello degli attrezzi (dati/arredi.json,
-	# «officina_carrello», 13,4–14,6 × 42,9–43,6), a 28 cm dal bordo: le mani di chi «lavora in piedi» arrivano sul
-	# piano del carrello. Guarda a sud (90°): il pannello degli attrezzi (a est, nella gabbia, a circa 5°) gli resta
-	# di lato a 85°, fuori dal suo sguardo (±55°). Ci arriva dalla porta a sbarre (muro nord, x 14–15,2) andando verso
+	# «officina_carrello», 13,25–14,43 × 43,21–43,76), a 33 cm dal bordo: le mani di chi «lavora in piedi» arrivano sul
+	# piano del carrello. Guarda a sud (90°): il pannello degli attrezzi (a est, nella gabbia, a circa 4°) gli resta
+	# di lato a 86°, fuori dal suo sguardo (±55°). Ci arriva dalla porta a sbarre (muro nord, x 14–15,2) andando verso
 	# sud-sud-ovest, con il pannello sempre di lato (test/sim/prova_regia.gd lo controlla per tutto il giorno).
 	# Il punto è il centro di una cella della griglia (0,25 m): così a ogni sosta del giro non fa il passetto dal
 	# centro della cella al punto, che lo girerebbe da un'altra parte.
-	"officina.tecnico": ["pt", [[13.625, 42.625, 90]], "carrello degli attrezzi"],
+	"officina.tecnico": ["pt", [[13.875, 42.875, 90]], "carrello degli attrezzi"],
 	"atrio.bagno": ["pt", [[52.6, 43.1, 0]], "bagno dell’atrio"],
 	"centrale.ingresso": ["s", [[10.0, 4.85, 180]], "porta della centrale termica"],
 	"centrale.caldaie": ["s", [[2.35, 3.1, 270]], "caldaie"],
@@ -212,7 +215,7 @@ const CIVILI := [
 		"base": {"tipo": "fuori", "piano": "pt", "x": 50.0, "y": 43.5, "fai": "esce dal carcere"}},
 	{"id": "K1", "nome": "Sig. Ferrante", "ruolo": "Capo d’arte dell’officina", "aspetto": "M3_CapoDArte",
 		"orario": [{"da": "08:15", "a": "17:30", "compito": {"tipo": "giro", "id": "officina", "nome": "Officina", "passi": [
-			{"luogo": "officina.capo", "fai": "distribuisce e segna gli attrezzi", "durata": [50, 80], "anim": "fermo"},
+			{"luogo": "officina.capo", "fai": "distribuisce e segna gli attrezzi", "durata": [50, 80], "anim": "scrivi_seduto"},
 			{"luogo": "officina.giro", "fai": "controlla il lavoro ai banchi", "durata": [8, 12], "anim": "fermo", "caso": true},
 			{"luogo": "officina.giro", "fai": "controlla il lavoro ai banchi", "durata": [8, 12], "anim": "fermo", "caso": true},
 			{"luogo": "officina.pannello", "fai": "ricontrolla il pannello degli attrezzi", "durata": [5, 8], "anim": "lavora_in_piedi"},

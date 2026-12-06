@@ -119,7 +119,9 @@ func riferimento(c: String) -> Node3D:
 
 
 ## Che cosa si illumina quando il contenitore è a tiro: la parte che fa le veci di un oggetto, se ce n'è una in vista
-## e il contenitore non ha altri posti (il piede di porco sul pannello); se no l'arredo intero, la porta, il modello.
+## e il contenitore non ha altri posti (il piede di porco sul pannello); l'oggetto, se il contenitore è il posto di un
+## oggetto solo (un posto, capienza 1: gli attrezzi dell'officina) e l'oggetto c'è; se no l'arredo intero, la porta,
+## il modello.
 func evidenziabile(c: String) -> Node3D:
 	var d: Dictionary = sistema.contenitore(c)
 	var rif := riferimento(c)
@@ -128,6 +130,14 @@ func evidenziabile(c: String) -> Node3D:
 			var parte := rif.find_child(String(d["parti"][t]), true, false) as Node3D
 			if parte and parte.visible:
 				return parte
+	if rif and (d.get("posti", []) as Array).size() == 1 and int(d.get("capienza", 0)) == 1:
+		var dentro: Array = sistema.contenuto(c)
+		if dentro.size() == 1:
+			var n := nodo(String(dentro[0]))
+			if n and n.is_inside_tree():
+				return n
+		# il posto vuoto: niente da illuminare (la sagoma resta com'è); a tiro c'è solo per rimetterlo
+		return null
 	if d.has("arredo") and Gioco.arredi():
 		return Gioco.arredi().trova(String(d["arredo"]))
 	if d.has("porta"):
@@ -301,10 +311,14 @@ func _disponi(c: String) -> void:
 			continue
 		if not si_vede or rif == null:
 			continue
-		var n := _crea(id, tipo, "a_terra")
-		rif.add_child(n)
 		var a: Array = posti[k % posti.size()] if not posti.is_empty() else [0, 0.5, 0]
+		# un posto con la rotazione: [x, y, z, ry] (gradi attorno a Y, l'oggetto posato come a terra) o
+		# [x, y, z, rx, ry, rz] (l'oggetto girato così com'è, col centro nel punto: gli attrezzi appesi alle sagome)
+		var n := _crea(id, tipo, "posto" if a.size() >= 6 else "a_terra")
+		rif.add_child(n)
 		n.position = _locale(c, Vector3(float(a[0]), float(a[1]) + 0.02 * int(k / maxi(posti.size(), 1)), float(a[2])))
+		if a.size() >= 4:
+			n.basis = _rotazione_posto(c, a)
 		_a_misura(n)
 		_strato(n)
 		k += 1
@@ -318,6 +332,17 @@ func _disponi(c: String) -> void:
 				parte.visible = presenti.has(tipo) or intatto
 				if presenti.has(tipo):
 					_nodi[presenti[tipo]] = parte
+
+
+## La rotazione di un posto con 4 valori (gradi attorno a Y) o con 6 (gradi attorno a X, Y, Z, nell'ordine di
+## Basis.from_euler: prima Z, poi X, poi Y). In un arredo specchiato (X girata) le rotazioni attorno a Y e a Z cambiano
+## verso. Sotto un arredo scalato solo in altezza vanno bene solo le rotazioni attorno a Y (le altre lo storcerebbero):
+## i posti a 6 valori stanno sugli arredi a scala uniforme (il pannello a sagome).
+func _rotazione_posto(c: String, a: Array) -> Basis:
+	var r := Vector3(0.0, float(a[3]), 0.0) if a.size() < 6 else Vector3(float(a[3]), float(a[4]), float(a[5]))
+	if _specchiato(c):
+		r = Vector3(r.x, -r.y, -r.z)
+	return Basis.from_euler(Vector3(deg_to_rad(r.x), deg_to_rad(r.y), deg_to_rad(r.z)))
 
 
 ## Apre o chiude la parte mobile di un contenitore (su ogni computer, quando cambia lo stato).

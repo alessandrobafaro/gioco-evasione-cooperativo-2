@@ -126,10 +126,16 @@ const floors = [];
   p.rect(0.5, 37.5, 1, 1); p.rect(0.5, 38.8, 1, 1);
   stairS4(p);
   p.rect(11.05, 41.0, 0.3, 2.6, 'f heavy');
-  // officina
-  for (const [x, y] of [[15, 38.6], [18.6, 38.6], [15, 41.2], [18.6, 41.2]]) { p.rect(x, y, 2.6, 0.9); p.circ(x + 0.7, y + 1.2, 0.17); p.circ(x + 1.9, y + 1.2, 0.17); }
-  p.machine(22.7, 37.2, 0.9, 0.9); p.machine(24.3, 37.2, 0.9, 0.9);
-  p.rect(22.9, 43.4, 2.8, 0.25, 'f heavy');
+  // officina: i quattro banchi contro il muro sud (sotto le finestre) con lo sgabello davanti; le macchine contro il
+  // muro nord, a ovest delle inferriate (la mola, la sega a nastro, il trapano a colonna), poi il cestino e il cassone
+  // dei pezzi finiti; scaffale e rastrelliera dei materiali sul muro ovest, il carrello del tecnico nell'angolo sud-ovest;
+  // nella gabbia la scrivania del capo d'arte con la sedia e, sul muro sud, il pannello a sagome
+  for (const cx of [16.125, 17.875, 19.625, 21.375]) { p.rect(cx - 0.8, 42.83, 1.6, 0.93); p.circ(cx, 42.625, 0.17); }
+  p.machine(15.89, 36.55, 0.47, 0.4); p.machine(16.75, 36.55, 0.79, 0.79); p.machine(18.125, 36.55, 0.5, 0.74);
+  p.rect(19.915, 36.55, 0.92, 0.66);
+  p.rect(13.13, 37.9, 0.43, 1.21); p.rect(13.13, 39.3, 0.5, 1.4); p.rect(13.25, 43.2, 1.18, 0.56, 'f cart');
+  p.rect(22.6, 40.945, 0.72, 1.41); p.circ(23.625, 41.625, 0.2);
+  p.rect(22.79, 43.66, 2.84, 0.14, 'f heavy');
   // perquisizione, visite
   p.rect(26.3, 41.5, 0.45, 2.0);
   for (const cx of [32.2, 35.2, 38.2]) for (const cy of [38.7, 41.7]) {
@@ -168,7 +174,7 @@ const floors = [];
   p.lbl(5.3, 13.2, 'MENSA · 24 POSTI'); p.lbl(5.3, 27.75, 'CUCINA'); p.lbl(5.2, 32.2, 'DISPENSA'); p.lbl(9.5, 31.3, 'FRIGO', { cls: 'sm' });
   p.lbl(5.0, 36.3, 'BAIA DI CARICO'); p.lbl(4.2, 40.4, 'FURGONE', { cls: 'sm' });
   p.lbl(12.05, 43.5, 'Q.E.', { cls: 'sm' });
-  p.lbl(18.6, 37.7, 'OFFICINA'); p.lbl(24.75, 42.9, 'ATTREZZI', { cls: 'sm' });
+  p.lbl(18.75, 40.4, 'OFFICINA'); p.lbl(24.25, 42.95, 'ATTREZZI', { cls: 'sm' });
   p.lbl(28.5, 41.2, 'PERQUISIZIONE', { cls: 'sm', rot: -90 });
   p.lbl(35.2, 37.35, 'SALA VISITE'); p.lbl(43.5, 37.75, 'CONTROLLO');
   p.lbl(47.7, 36.35, 'PORTINERIA', { cls: 'sm' });
@@ -181,7 +187,7 @@ const floors = [];
   p.lbl(42.25, 22, 'ALA C · SANITÀ E MATRICOLA', { cls: 'sm', rot: -90 });
   p.lbl(27, 35.4, 'ALA D · LAVORO E VISITE', { cls: 'sm' });
   p.lbl(4.2, 45.0, 'CARRAIA', { cls: 'sm' }); p.lbl(50, 45.0, 'INGRESSO PEDONALE', { cls: 'sm' }); p.lbl(27, 45.0, 'STRADA');
-  p.mk(1, 8.85, 11.3); p.mk(2, 8.2, 25.6); p.mk(3, 6.6, 39.6); p.mk(4, 28.3, 30.65); p.mk(5, 23.25, 41.55); p.mk(6, 42.2, 1.25); p.mk(7, 48.3, 32.6); p.mk(8, 47.35, 35.0);
+  p.mk(1, 8.85, 11.3); p.mk(2, 8.2, 25.6); p.mk(3, 6.6, 39.6); p.mk(4, 28.3, 30.65); p.mk(5, 24.75, 42.25); p.mk(6, 42.2, 1.25); p.mk(7, 48.3, 32.6); p.mk(8, 47.35, 35.0);
   dims(p);
   floors.push({
     p,

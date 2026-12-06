@@ -40,6 +40,13 @@ const DORSALI_STANZE := {"mensa": [false, 5.95], "cucina": [true, 22.8], "lavand
 const CONTROSOFFITTO := ["infermeria", "degenza", "matricola", "uffici", "direttore", "segreteria", "sala_controllo",
 	"sala_controllo_b", "tvcc", "comandante"]
 const VENTILATORI := ["mensa", "officina", "lavanderia", "ristoro", "uffici", "direttore", "segreteria"]
+# stanze con le plafoniere e i ventilatori messi a mano, dove la griglia regolare cadrebbe male (in pianta: x, y).
+# Officina: una plafoniera sopra ogni banco (muro sud), due sulle macchine (muro nord, oltre la dorsale), una sui
+# materiali, una in mezzo, una davanti alla gabbia e una dentro, sulla scrivania del capo d'arte; i due ventilatori nel
+# passaggio, lontani dalla gabbia (la rete arriva al soffitto) e dalle plafoniere
+const LUCI_STANZE := {"officina": [Vector2(16.125, 43.0), Vector2(17.875, 43.0), Vector2(19.625, 43.0), Vector2(21.375, 43.0),
+	Vector2(16.9, 38.1), Vector2(20.4, 38.1), Vector2(14.45, 39.6), Vector2(18.75, 40.4), Vector2(24.2, 38.6), Vector2(23.9, 42.3)]}
+const VENTILATORI_STANZE := {"officina": [Vector2(16.6, 39.6), Vector2(20.8, 39.6)]}
 const ESTRATTORI := ["docce", "bagni_p1", "cucina", "centrale", "contatori", "generatore", "pompe", "quadro"]
 const SENZA_BOCCHETTA := ["sala_comune", "ballatoi", "mc", "docce", "bagni_p1", "isolamento"]
 const ACCANTO_INFERRIATA := 0.52      # m dal bordo di un'inferriata al centro di una bocchetta (mezza bocchetta e 10 cm)
@@ -151,6 +158,8 @@ static func _stanza(ctx: C, piano: String, id: String, stanza: Rect2, soffitto: 
 		var posti: Array = []
 		if sala:
 			posti = [Vector2(20.0, 6.0), Vector2(28.4, 6.0), Vector2(36.8, 6.0)]
+		elif VENTILATORI_STANZE.has(id) and piano == "pt":
+			posti = VENTILATORI_STANZE[id]
 		else:
 			var n := clampi(roundi(rect.get_area() / 45.0), 1, 3)
 			for k in n:
@@ -191,6 +200,8 @@ static func _stanza(ctx: C, piano: String, id: String, stanza: Rect2, soffitto: 
 		for k in n:
 			var s := (rect.position.x if lungo_x else rect.position.y) + lunghezza * (k + 0.5) / n
 			posti_luce.append(Vector2(s, lat) if lungo_x else Vector2(lat, s))
+	elif LUCI_STANZE.has(id) and piano == "pt":
+		posti_luce = LUCI_STANZE[id].duplicate()
 	elif sala:
 		var x := 14.4
 		while x < 40.5:

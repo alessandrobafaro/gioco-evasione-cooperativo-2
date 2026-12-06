@@ -448,11 +448,16 @@
       },
     },
   };
-  L('officina.materiali', 'pt', [[14.2, 38.2, 180], [14.2, 39.4, 180]], 'materiali dell’officina');
-  L('officina.macchine', 'pt', [[23.15, 38.55, 270], [24.75, 38.55, 270]], 'macchine utensili');
-  L('officina.banchi', 'pt', [[15, 38.6], [18.6, 38.6], [15, 41.2], [18.6, 41.2]].flatMap(([x, y]) => [[x + 0.7, y + 1.2, 270], [x + 1.9, y + 1.2, 270]]), 'banchi dell’officina');
-  // davanti al carrello dei pezzi finiti della tavola (13,4–14,6; 42,9–43,6), guardando il carrello
-  L('officina.finiti', 'pt', [[14.0, 42.45, 90]], 'pezzi finiti');
+  // (gli arredi: strumenti/arredi/genera.js, «officina»; i punti sono centri delle celle da 25 cm della griglia)
+  // davanti alla rastrelliera dei listelli, sul muro ovest (13,13–13,63 × 39,3–40,7), guardandola
+  L('officina.materiali', 'pt', [[14.125, 39.625, 180], [14.125, 40.375, 180]], 'materiali dell’officina');
+  // davanti alla sega a nastro e al trapano a colonna, sul muro nord, guardandoli
+  L('officina.macchine', 'pt', [[17.125, 37.625, 270], [18.375, 37.625, 270]], 'macchine utensili');
+  // sugli sgabelli davanti ai quattro banchi del muro sud, guardando il banco (chi lavora in piedi su uno sgabello alto
+  // ci sta seduto: Popolazione)
+  L('officina.banchi', 'pt', [16.125, 17.875, 19.625, 21.375].map(x => [x, 42.625, 90]), 'banchi dell’officina');
+  // davanti al cassone dei pezzi finiti (19,92–20,84 × 36,55–37,21), guardandolo
+  L('officina.finiti', 'pt', [[20.375, 37.625, 270]], 'pezzi finiti');
 
   /* ---------------- tempo libero ---------------- */
   // durata in minuti di gioco; 'resto' nei passi = il tempo che avanza dell'attività
