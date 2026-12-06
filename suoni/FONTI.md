@@ -4,8 +4,8 @@ Elenco di fonti gratuite per i suoni del gioco: passi, porte, oggetti presi e la
 e i rumori tipici del carcere.
 
 I pacchetti di OpenGameArt per passi, porte, oggetti, lanci e allarmi sono già scaricati nelle cartelle
-accanto a questo file (vedi `CREDITI.md`). Le voci già pronte non le ho scaricate: al loro posto c'è la prova
-in `voci/prove/`. Gli altri siti (Kenney.nl, Freesound, Pixabay, Mixkit, ZapSplat, Sonniss) vanno usati a mano,
+accanto a questo file (vedi `CREDITI.md`). Le voci non le ho scaricate, e nel gioco non ci sono (quello che le persone dicono si legge).
+Gli altri siti (Kenney.nl, Freesound, Pixabay, Mixkit, ZapSplat, Sonniss) vanno usati a mano,
 perché chiedono un account o non permettono lo scaricamento automatico.
 
 > **Prima di scaricare, guarda sempre la licenza scritta sulla pagina del suono.**

@@ -17,19 +17,17 @@ extends Node
 ## prima che il mondo si sia messo a posto.
 ##
 ## I FIGLI: Passi (passi.gd), PorteSuoni (porte_suoni.gd), Ambiente (ambiente.gd). Qui: ascoltatore, oggetti e
-## contenitori, scena (sedersi, acqua, tv), via 1, giornata (allarme, vittoria, sconfitta), sguardo, voci, interfaccia
+## contenitori, scena (sedersi, acqua, tv), via 1, giornata (allarme, vittoria, sconfitta), sguardo, interfaccia
 ## della partita (taccuino, mappa, minimappa, Q).
 ##
 ## INTERFACCIA
 ##   suona_mondo(evento, dove, opz := {}, anche_di_giorno_nuovo := false)   come Suoni.suona, ma tace nel silenzio
 ##   zitto() -> bool             siamo nel silenzio?        zitto_tutto() -> bool   di notte (anche i passi e i cicli)
 ##   materiale(tipo) -> String   classe_contenitore(id) -> String
-##   parla(persona: Dictionary, frase: String, dove: Vector3)    il borbottio di una persona della simulazione
 
 const Passi := preload("res://src/suoni/passi.gd")
 const PorteSuoni := preload("res://src/suoni/porte_suoni.gd")
 const Ambiente := preload("res://src/suoni/ambiente.gd")
-const Voci := preload("res://src/suoni/voci.gd")
 
 const SILENZIO_INIZIO := 2.0
 const SILENZIO_GIORNO := 1.5
@@ -41,7 +39,6 @@ var porte: Node
 var ambiente: Node
 var _zitto_per := 0.0               # secondi di silenzio che restano (vedi «LO STATO INIZIALE» in cima)
 var _tipi: Dictionary = {}          # id oggetto → tipo (per sentire il tipo che cambia in mano: bere, mangiare)
-var _frasi: Dictionary = {}         # testo → ms (la stessa frase arriva più volte: fumetto e messaggio, a più giocatori)
 var _scorri: Dictionary = {}        # personaggio → ms dell'ultimo «tasca» (Q sposta più oggetti insieme)
 var _sguardo: Dictionary = {}       # personaggio → { livello, fase }
 var _perquisiti: Dictionary = {}    # personaggio → secondi al prossimo fruscio
@@ -166,7 +163,6 @@ func zitto_tutto() -> bool:
 
 func _su_giorno(_g: int) -> void:
 	_zitto_per = maxf(_zitto_per, SILENZIO_GIORNO)
-	_frasi.clear()
 
 
 ## Un suono del mondo, se non siamo nel silenzio (i passi: anche nel silenzio del giorno nuovo, non di notte).
@@ -570,75 +566,14 @@ func _aggiorna_perquisizioni(dt: float) -> void:
 
 
 # =====================================================================================================================
-# Voci e messaggi
+# Messaggi
 # =====================================================================================================================
 
 func _su_evento(nome: StringName, a: Dictionary) -> void:
-	match nome:
-		&"messaggio":
-			var tipo := String(a.get("tipo", ""))
-			var per := String(a.get("a", ""))
-			if tipo == "frase":
-				var chi := String(a.get("chi", ""))
-				var pe := _persona_di_nome(chi)
-				var dove := Vector3.INF
-				if not pe.is_empty():
-					var c: Node3D = ambiente.call("corpo", int(pe["id"]))
-					dove = (c.global_position if c else Mondo.a_mondo(String(pe["piano"]), float(pe["x"]), float(pe["y"]))) + Vector3.UP * 1.5
-				elif per == Gioco.mio() and Gioco.giocatore(per):
-					dove = Gioco.giocatore(per).global_position + Vector3.UP * 1.5
-				else:
-					return
-				parla(pe if not pe.is_empty() else {"codice": chi, "tipo": ""}, String(a.get("testo", "")), dove)
-			elif tipo == "avviso" and (per == "" or per == Gioco.mio()) and not zitto():
-				Suoni.suona("ui_avviso")
-		&"scena_fumetto":
-			var pe: Dictionary = Sim.persona_id(int(a.get("persona", -1)))
-			if pe.is_empty():
-				return
-			var c: Node3D = ambiente.call("corpo", int(pe["id"]))
-			var dove: Vector3 = (c.global_position if c else Mondo.a_mondo(String(pe["piano"]), float(pe["x"]), float(pe["y"]))) + Vector3.UP * 1.5
-			parla(pe, String(a.get("testo", "")), dove)
-
-
-func _persona_di_nome(nome: String) -> Dictionary:
-	if nome == "":
-		return {}
-	for pe in Sim.persone:
-		if String(pe.get("nome", "")) == nome:
-			return pe
-	return {}
-
-
-## Il borbottio di una persona per una frase: voce dalla persona, verso dalla frase (src/suoni/voci.gd). La stessa
-## frase entro «ripetuta_entro» secondi non si ripete (arriva come fumetto e come messaggio, a più giocatori).
-func parla(pe: Dictionary, frase: String, dove: Vector3) -> void:
-	var v: Dictionary = Suoni.sezione("voci")
-	var ora := Time.get_ticks_msec()
-	var chiave := frase.strip_edges()
-	if ora - int(_frasi.get(chiave, -100000)) < int(float(v.get("ripetuta_entro", 1.5)) * 1000.0):
-		return
-	_frasi[chiave] = ora
-	if _frasi.size() > 200:
-		_frasi.clear()
-	var codice := String(pe.get("codice", ""))
-	var tipo := String(pe.get("tipo", ""))
-	var voce_ := Voci.voce_di(v, codice, tipo)
-	var tono := Voci.tono_di(v, frase, tipo == "agente")
-	if zitto():
-		return
-	Suoni.voce(voce_, tono, dove, {"intonazione": Voci.intonazione_di(v, codice), "piano": String(pe.get("piano", ""))})
-
-
-## Una chiacchiera di sottofondo (posa «parla», tavoli): un verso a caso, più piano.
-func chiacchiera(pe: Dictionary, dove: Vector3) -> void:
-	if zitto():
-		return
-	var v: Dictionary = Suoni.sezione("voci")
-	var toni: Array = v.get("chiacchiere", ["hmm"])
-	var codice := String(pe.get("codice", ""))
-	Suoni.voce(Voci.voce_di(v, codice, String(pe.get("tipo", ""))), String(toni[randi() % toni.size()]), dove,
-		{"intonazione": Voci.intonazione_di(v, codice), "volume": float(v.get("chiacchiere_volume", -6.0)), "piano": String(pe.get("piano", ""))})
+	if nome == &"messaggio":
+		var per := String(a.get("a", ""))
+		if String(a.get("tipo", "")) == "avviso" and (per == "" or per == Gioco.mio()) and not zitto():
+			Suoni.suona("ui_avviso")
 
 
 # =====================================================================================================================

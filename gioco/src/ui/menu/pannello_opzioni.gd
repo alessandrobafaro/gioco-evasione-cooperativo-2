@@ -17,12 +17,12 @@ const SPIEGA_QUALITA := {
 }
 const PAGINE := ["Grafica e comandi", "Suoni", "Crediti"]
 const VOLUMI := [["volume_generale", "Volume generale"], ["volume_effetti", "Effetti"],
-	["volume_ambiente", "Ambiente (macchine, acqua)"], ["volume_voci", "Voci"], ["volume_interfaccia", "Interfaccia"]]
+	["volume_ambiente", "Ambiente (macchine, acqua)"], ["volume_interfaccia", "Interfaccia"]]
 ## I crediti: la prima riga (CC-BY 3.0) va citata per licenza; gli altri sono CC0 (citarli è gentile).
 const CREDITI := [
 	"Passi: \"Footsteps on different surfaces\" di congusbongus (CC-BY 3.0), da registrazioni di swuing, Eelke, ceberation, EminYILDIRIM, sabotovat e Ali_6868 su Freesound. https://opengameart.org/content/footsteps-on-different-surfaces",
 	"Gli altri suoni sono CC0, da OpenGameArt: Kenney (Kenney.nl), rubberduck, artisticdude, Thimras, qubodup (anche dalle registrazioni di Fantozzi), Cough-E, BMacZero, yd ed EZduzziteh.",
-	"Fatti per questo gioco: le macchine, l'acqua, la campanella, il fischietto, la televisione e i ronzii elettrici sono sintetizzati (strumenti/suoni_sintesi.py); i borbottii delle voci sono generati (strumenti/borbottii.py).",
+	"Fatti per questo gioco: le macchine, l'acqua, la campanella, il fischietto, la televisione e i ronzii elettrici sono sintetizzati (strumenti/suoni_sintesi.py).",
 	"L'elenco completo, pacchetto per pacchetto: gioco/suoni/CREDITI.md.",
 ]
 
@@ -195,9 +195,6 @@ func _pagina_suoni(pagina: VBoxContainer) -> void:
 		_volumi[chiave] = cursore
 	_muto = _interruttore("Quando la finestra non è in primo piano", "muto_senza_fuoco")
 	_riga(griglia, "Silenzio", _muto)
-	var nota := _etichetta("Le voci sono borbottii, non parole: una prima prova.", "Piccolo")
-	nota.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	pagina.add_child(nota)
 
 
 func _pagina_crediti(pagina: VBoxContainer) -> void:

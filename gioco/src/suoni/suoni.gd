@@ -11,7 +11,6 @@ extends Node
 ##   avvia_ciclo(chiave, evento, dove := null, opz := {})   un suono che si ripete (macchine, allarme, acqua) finché
 ##        non si chiama ferma_ciclo(chiave). Se la chiave c'è già lo sposta soltanto.
 ##   ferma_ciclo(chiave, sfuma := 0.25)     ferma_cicli(prefisso)     cicli() -> Array delle chiavi attive
-##   voce(voce, tono, dove, opz)            un borbottio (voci/prove/<voce>/<tono>.ogg), evento «voce_<voce>_<tono>»
 ##
 ## DOVE SI ASCOLTA (ascolta / smetti_di_ascoltare, le chiama Gioco.suoni a ogni fotogramma)
 ##   L'ascoltatore (AudioListener3D) sta alla testa del personaggio controllato, girato come la telecamera. In terza
@@ -38,17 +37,17 @@ extends Node
 ##   attivo() è false. Le richieste però si contano lo stesso (registro, conteggi): le prove le leggono. Le prove che
 ##   vogliono anche le voci mettono forza_attivo = true.
 ##
-## BUS: Master → Effetti, Voci, Interfaccia, Ambiente (creati qui se mancano). I volumi vengono dalle opzioni
-## (Stile.opzioni(): volume_generale, volume_effetti, volume_voci, volume_interfaccia, volume_ambiente, 0–1) e con
+## BUS: Master → Effetti, Interfaccia, Ambiente (creati qui se mancano). I volumi vengono dalle opzioni
+## (Stile.opzioni(): volume_generale, volume_effetti, volume_interfaccia, volume_ambiente, 0–1) e con
 ## muto_senza_fuoco il gioco tace quando la finestra perde il fuoco.
 ##
 ## PULSANTI: ogni BaseButton che entra nell'albero suona «ui_sopra» quando il mouse ci passa sopra e «ui_clic» quando
 ## lo si preme, se non ha il meta «senza_suono». SALA: un altro giocatore che entra o esce, «ui_entra» / «ui_esce».
 
 const DATI := "res://dati/suoni.json"
-const BUS: Array[String] = ["Effetti", "Voci", "Interfaccia", "Ambiente"]
+const BUS: Array[String] = ["Effetti", "Interfaccia", "Ambiente"]
 ## opzione → bus
-const VOLUMI := {"volume_generale": "Master", "volume_effetti": "Effetti", "volume_voci": "Voci",
+const VOLUMI := {"volume_generale": "Master", "volume_effetti": "Effetti",
 	"volume_interfaccia": "Interfaccia", "volume_ambiente": "Ambiente"}
 const VOCI_3D := 24
 const VOCI_2D := 8
@@ -133,15 +132,6 @@ func _carica() -> void:
 	var pre: Dictionary = dati.get("predefiniti", {})
 	for nome in dati.get("eventi", {}):
 		eventi[nome] = _risolvi(nome, dati["eventi"][nome], pre)
-	var v: Dictionary = dati.get("voci", {})
-	if not v.is_empty():
-		for voce_ in [String(v.get("guardia", "guardia"))] + Array(v.get("voci", [])):
-			for tono in v.get("toni", []):
-				eventi["voce_%s_%s" % [voce_, tono]] = _risolvi("voce", {
-					"file": [String(v.get("cartella", "")) + voce_ + "/" + tono + ".ogg"], "volume": v.get("volume", 0.0),
-					"variazione": 1.0, "intonazione": [1.0, 1.0], "distanza": v.get("distanza", 14.0),
-					"vicino": v.get("vicino", 1.5), "bus": "Voci", "priorita": v.get("priorita", 6),
-					"limite": v.get("limite", 4), "gruppo": "voci"}, pre)
 
 
 func _risolvi(nome: String, e: Dictionary, pre: Dictionary) -> Dictionary:
@@ -289,10 +279,6 @@ func suona(evento: String, dove: Variant = null, opz: Dictionary = {}) -> bool:
 	v["d"] = d
 	suonate += 1
 	return true
-
-
-func voce(voce_: String, tono: String, dove: Variant = null, opz: Dictionary = {}) -> bool:
-	return suona("voce_%s_%s" % [voce_, tono], dove, opz)
 
 
 func _scegli(evento: String, e: Dictionary) -> String:

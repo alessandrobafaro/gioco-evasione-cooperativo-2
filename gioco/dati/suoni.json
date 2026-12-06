@@ -24,8 +24,6 @@
 		"porta_legno_apri": {"file": ["porte/aprire/kenney-doorOpen_{1-2}.ogg", "porte/aprire/rubberduck-mw-door_open_01.ogg"], "livello": -18, "distanza": 18, "vicino": 1.5, "priorita": 5, "volume": -8.0, "correzioni": {"porte/aprire/rubberduck-mw-door_open_01.ogg": 3.0}},
 		"porta_legno_chiudi": {"file": ["porte/chiudere/rubberduck-mw-wood_close_0{1-2}.ogg", "porte/chiudere/kenney-doorClose_{1-4}.ogg"], "livello": -17, "distanza": 20, "vicino": 1.5, "priorita": 5, "volume": -9.5, "correzioni": {"porte/chiudere/rubberduck-mw-wood_close_01.ogg": 3.5, "porte/chiudere/kenney-doorClose_3.ogg": -4.0}},
 		"porta_legno_sbatte": {"file": ["porte/sbattere/rubberduck-mw-wood_slam_0{1-4}.ogg"], "livello": -13, "distanza": 26, "vicino": 2.0, "priorita": 6, "volume": 0.0, "correzioni": {"porte/sbattere/rubberduck-mw-wood_slam_01.ogg": 3.0, "porte/sbattere/rubberduck-mw-wood_slam_02.ogg": -4.0}},
-		"porta_scorrevole_apri": {"file": ["porte/elettriche/kenney-doorOpen_00{0-2}.ogg"], "livello": -17, "intonazione": [0.6, 0.7], "distanza": 20, "vicino": 2.0, "priorita": 6, "volume": -0.5, "correzioni": {"porte/elettriche/kenney-doorOpen_002.ogg": 3.0}},
-		"porta_scorrevole_chiudi": {"file": ["porte/elettriche/kenney-doorClose_00{0-2}.ogg"], "livello": -17, "intonazione": [0.6, 0.7], "distanza": 20, "vicino": 2.0, "priorita": 6, "volume": 2.5, "correzioni": {"porte/elettriche/kenney-doorClose_002.ogg": 3.0}},
 		"porta_serranda_apri": {"file": ["oggetti/cadere-urti/rubberduck-mw-metal_sheet_0{1-6}.ogg"], "livello": -16, "intonazione": [0.7, 0.8], "distanza": 22, "vicino": 2.0, "priorita": 6, "volume": -5.5, "correzioni": {"oggetti/cadere-urti/rubberduck-mw-metal_sheet_04.ogg": 2.0, "oggetti/cadere-urti/rubberduck-mw-metal_sheet_05.ogg": -2.5}},
 		"porta_serranda_chiudi": {"file": ["oggetti/cadere-urti/rubberduck-mw-metal_sheet_0{1-6}.ogg"], "livello": -14, "intonazione": [0.65, 0.75], "distanza": 24, "vicino": 2.0, "priorita": 6, "volume": -3.5, "correzioni": {"oggetti/cadere-urti/rubberduck-mw-metal_sheet_04.ogg": 2.0, "oggetti/cadere-urti/rubberduck-mw-metal_sheet_05.ogg": -2.5}},
 		"porta_portone_apri": {"file": ["porte/metallo/rubberduck-mw-metal_open_01.ogg"], "livello": -13, "intonazione": [0.7, 0.75], "distanza": 30, "vicino": 3.0, "priorita": 7, "volume": 0.5},
@@ -221,7 +219,7 @@
 		"cunicolo_sotto": -4.2
 	},
 	"porte": {
-		"_leggimi": "Il suono di ogni porta dipende dal modello (Porta.modello: il .glb; le prime lettere bastano) e cade su una classe; gli eventi sono porta_<classe>_apri / _chiudi / _sbatte (sbatte: si è richiusa da sola, senza un giocatore accanto; se la classe non ha «sbatte» suona «chiudi»). Le porte di tipo «chiave» o «chiusa» (porte.json) aprendosi fanno sentire la serratura (le «mazzo», che aprono solo agenti e personale, anche il mazzo di chiavi), quelle «elettrica» il ronzio. «chiusa_metallo»: le classi che per «chiusa a chiave» fanno il suono più basso.",
+		"_leggimi": "Il suono di ogni porta dipende dal modello (Porta.modello: il .glb; le prime lettere bastano) e cade su una classe; gli eventi sono porta_<classe>_apri / _chiudi / _sbatte (sbatte: si è richiusa da sola, senza un giocatore accanto; se la classe non ha «sbatte» suona «chiudi»). Le porte di tipo «chiave» o «chiusa» (porte.json) aprendosi fanno sentire la serratura (le «mazzo», che aprono solo agenti e personale, anche il mazzo di chiavi), quelle «elettrica» il ronzio. «chiusa_metallo»: le classi che per «chiusa a chiave» fanno il suono più basso. «senza_suono»: le classi che aprendosi e chiudendosi non suonano (i cancelli scorrevoli: si aprono di continuo davanti a chi passa; resta solo «chiusa a chiave»).",
 		"modelli": {
 			"A3-": "cella",
 			"A5-": "sbarre",
@@ -244,6 +242,7 @@
 		"serratura": ["chiave", "chiusa"],
 		"mazzo": ["chiusa"],
 		"elettrica": ["elettrica"],
+		"senza_suono": ["scorrevole"],
 		"vicino_per_chiudere": 2.2
 	},
 	"oggetti": {
@@ -310,7 +309,7 @@
 		"pose": {"seduto": "sedersi", "sdraiato": "stendersi"}
 	},
 	"ambiente": {
-		"_leggimi": "Le macchine: per ogni nodo di arredi.json un suono a ciclo, basso, che si sente solo da vicino (al massimo «massimo» insieme, i più vicini). elettrico: si ferma al buio. persona: suona solo se una persona della simulazione è entro tanti metri in una di quelle pose. «casuali»: ogni tanto, da una persona vicina in una delle pose, un suono (le posate di chi mangia, gli attrezzi di chi lavora, le voci di chi parla).",
+		"_leggimi": "Le macchine: per ogni nodo di arredi.json un suono a ciclo, basso, che si sente solo da vicino (al massimo «massimo» insieme, i più vicini). elettrico: si ferma al buio. persona: suona solo se una persona della simulazione è entro tanti metri in una di quelle pose. «casuali»: ogni tanto, da una persona vicina in una delle pose, un suono (le posate di chi mangia, gli attrezzi di chi lavora).",
 		"massimo": 8,
 		"macchine": [
 			{"nodo": "G3_Lavatrice", "evento": "lavatrice", "elettrico": true},
@@ -347,9 +346,7 @@
 				"evento": "carta_ufficio",
 				"ogni": [4.0, 9.0],
 				"metri": 7.0
-			},
-			{"pose": ["parla"], "voce": true, "ogni": [1.5, 4.0], "metri": 10.0},
-			{"pose": ["mangia_seduto", "seduto"], "voce": true, "ogni": [3.0, 7.0], "metri": 9.0}
+			}
 		]
 	},
 	"via1": {
@@ -363,33 +360,5 @@
 			"via1/tecnico": {"persona": "T1", "valori": {"steso": "colpo_leva"}},
 			"via1/ferito_fase": {"giocatore_di": "via1/ferito", "valori": {"steso": "pugno"}}
 		}
-	},
-	"voci": {
-		"_leggimi": "Borbottii al posto delle parole (prima prova, da approvare): un verso per frase, scelto dalla frase. La voce: «guardia» per gli agenti, per gli altri una delle «voci» scelta dal codice della persona (sempre la stessa), con l'intonazione spostata di poco (anche questa dal codice). Bus Voci.",
-		"cartella": "voci/prove/",
-		"guardia": "guardia",
-		"voci": ["acuta", "grave", "media", "roca"],
-		"toni": ["ah", "eh-confuso", "frase-1", "frase-2", "frase-3", "heh-heh", "hm-domanda", "hm-hm-si", "hmm", "hmmm-pensa", "hrrm", "mm-mm-no"],
-		"spostamento": 0.04,
-		"regole": [
-			{"inizia": ["ah ah", "eh eh", "ah, ah", "ahah", "haha", "eheh"], "tono": "heh-heh"},
-			{"inizia": ["sì", "si,", "va bene", "certo", "ok", "d'accordo", "giusto", "bene"], "tono": "hm-hm-si"},
-			{"inizia": ["no", "non ", "niente", "mai"], "tono": "mm-mm-no"},
-			{"finisce": ["?"], "tono": "hm-domanda"},
-			{"contiene": ["…", "...", "mah", "boh", "forse", "chissà"], "tono": "hmmm-pensa"},
-			{"finisce": ["!"], "guardia": "hrrm", "tono": "ah"},
-			{"corta": 14, "tono": "hmm"},
-			{"lunga": 60, "toni": ["frase-1", "frase-2", "frase-3"]},
-			{"toni": ["frase-1", "frase-2", "frase-3", "eh-confuso"]}
-		],
-		"chiacchiere": ["hmm", "frase-1", "frase-2", "frase-3", "heh-heh", "hm-domanda", "hm-hm-si", "eh-confuso"],
-		"livello": -18,
-		"distanza": 14,
-		"vicino": 1.5,
-		"priorita": 6,
-		"limite": 4,
-		"chiacchiere_volume": -6.0,
-		"ripetuta_entro": 1.5,
-		"volume": -6.5
 	}
 }

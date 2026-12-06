@@ -10,8 +10,7 @@ extends Node
 ##     serratura e mazzo per tipo, la porta chiusa a chiave (Interazioni.negata)
 ##  5. gli oggetti: nuovo in mano, bere, lascia, prendi, Q (tasca), dal distributore, armadietto, cestino; ogni
 ##     contenitore ha una classe
-##  6. le voci: stessa voce e intonazione per la stessa persona, guardia per gli agenti, i versi dalle frasi, la frase
-##     ripetuta suona una volta, il messaggio di un agente borbotta dove sta lui
+##  6. nessuna voce: una frase e un fumetto non fanno nessun suono, l'avviso sì
 ##  7. i passi: camminando, a tempo, sul pavimento giusto
 ##  8. l'ambiente: le lavatrici vicine a ciclo, il buio le ferma (e lo stacco), l'allarme, la campanella
 ##  9. il tetto delle voci e le priorità (forza_attivo)
@@ -20,7 +19,6 @@ extends Node
 ## 12. il costo per fotogramma (persone della giornata, quattro giocatori) e i nodi orfani
 ## Uso: strumenti/prova.sh res://test/suoni/prova_suoni.tscn [-- --solo 3,4]
 
-const Voci := preload("res://src/suoni/voci.gd")
 const OPZIONI_PROVA := "user://prova_suoni_opzioni.cfg"
 ## Le parti che toccano solo i suoni (per il controllo dei nodi orfani): senza schermo, superfici, passi, ambiente,
 ## tetto delle voci, opzioni, costo.
@@ -234,17 +232,16 @@ func _dati() -> void:
 		if String(n) != "" and not Suoni.esiste(String(n)):
 			assenti.append("%s (%s)" % [n, nominati[n]])
 	ok(assenti.is_empty(), "ogni evento nominato dalle sezioni e dal codice c'è (%d)%s" % [nominati.size(), "" if assenti.is_empty() else ": %s" % [assenti]])
-	# le voci: un file per ogni voce e verso
-	var v: Dictionary = Suoni.sezione("voci")
-	var toni_mancanti := []
-	for voce_ in [String(v["guardia"])] + Array(v["voci"]):
-		for t in v["toni"]:
-			if not Suoni.esiste("voce_%s_%s" % [voce_, t]):
-				toni_mancanti.append("%s/%s" % [voce_, t])
-	ok(toni_mancanti.is_empty(), "%d voci × %d versi, ognuno con il suo evento" % [Array(v["voci"]).size() + 1, Array(v["toni"]).size()])
-	ok(Suoni.eventi["voce_media_hmm"]["bus"] == "Voci" and Suoni.eventi["ui_clic"]["bus"] == "Interfaccia" \
+	# niente voci: nessun evento «voce_…», nessuna sezione, nessun bus
+	var di_voce := []
+	for n in Suoni.eventi:
+		if String(n).begins_with("voce_"):
+			di_voce.append(n)
+	ok(di_voce.is_empty() and Suoni.sezione("voci").is_empty() and AudioServer.get_bus_index("Voci") == -1,
+		"le voci non ci sono più: nessun evento, nessuna sezione, nessun bus")
+	ok(Suoni.eventi["ui_clic"]["bus"] == "Interfaccia" \
 		and Suoni.eventi["lavatrice"]["bus"] == "Ambiente" and Suoni.eventi["passo_cemento"]["bus"] == "Effetti",
-		"i bus: voci → Voci, interfaccia → Interfaccia, macchine → Ambiente, passi → Effetti")
+		"i bus: interfaccia → Interfaccia, macchine → Ambiente, passi → Effetti")
 
 
 func _senza_schermo() -> void:
@@ -310,10 +307,12 @@ func _porte() -> void:
 	ok(senza.is_empty(), "ogni porta ha i suoi eventi; classi: %s" % [classi])
 	ok(classi.size() >= 6, "almeno 6 classi di porte diverse (%d)" % classi.size())
 	var g := Gioco.giocatore("A")
+	var mute: Array = Suoni.sezione("porte").get("senza_suono", [])
 	await metti("A", "pt", 27.0, 30.0, 0.0)   # in mezzo al cortile, lontano dalle porte
 	# una porta per tipo: libera, chiave, chiusa, elettrica
 	for tipo in ["libera", "chiusa", "chiave", "elettrica"]:
 		var p := _porta(func(q: Porta) -> bool: return PS._tipo(q.id) == tipo and q.tipo != "botola" and not q.aperta \
+			and not PS.classe(q) in mute \
 			and q.global_position.distance_to(g.global_position) > 6.0 and Gioco.porte.fermaporta(q.id) == "")
 		if p == null:
 			ok(tipo == "elettrica", "c'è una porta «%s» per la prova" % tipo)
@@ -349,6 +348,17 @@ func _porte() -> void:
 		ok(await finche(func() -> bool: return not Gioco.porte.aperta(ps.id), 4.0), "%s si richiude da sola" % ps.id)
 		await aspetta(0.3)
 		ok(quante(PS._evento(cl, "sbatte"), t2, ps.global_position) >= 1, "   e sbatte (%s)" % PS._evento(cl, "sbatte"))
+	# i cancelli scorrevoli (senza_suono): si aprono e si chiudono in silenzio
+	var pm := _porta(func(q: Porta) -> bool: return PS.classe(q) in mute and not q.aperta and Gioco.porte.fermaporta(q.id) == "")
+	if ok(pm != null and classi.has("scorrevole"), "c'è un cancello scorrevole (%d in tutto)" % int(classi.get("scorrevole", 0))):
+		var t5 := Time.get_ticks_msec()
+		Gioco.porte.apri(pm.id, 0.0)
+		await aspetta(0.5)
+		var aperta_davvero: bool = pm.aperta
+		Gioco.porte.chiudi(pm.id)
+		await aspetta(0.5)
+		var uditi := richieste("porta_*", t5, pm.global_position)
+		ok(aperta_davvero and uditi.is_empty(), "%s (%s, «%s») si apre e si chiude senza nessun suono (%d)" % [pm.id, PS.classe(pm), PS._tipo(pm.id), uditi.size()])
 	# la porta chiusa a chiave: E su una porta che non si apre
 	var pc := _porta(func(q: Porta) -> bool: return PS._tipo(q.id) == "chiusa")
 	if pc:
@@ -441,48 +451,32 @@ func _oggetti() -> void:
 # ---------------------------------------------------------------------------------------------------- voci
 
 func _voci() -> void:
-	print("\n6. le voci")
-	var v: Dictionary = Suoni.sezione("voci")
-	var voci := {}
-	var stabile := true
-	for pe in Sim.persone:
-		var c := String(pe["codice"])
-		var vv := Voci.voce_di(v, c, String(pe["tipo"]))
-		stabile = stabile and vv == Voci.voce_di(v, c, String(pe["tipo"])) and Voci.intonazione_di(v, c) == Voci.intonazione_di(v, c)
-		if String(pe["tipo"]) == "agente":
-			stabile = stabile and vv == "guardia"
-		voci[vv] = int(voci.get(vv, 0)) + 1
-	ok(stabile, "ogni persona ha sempre la stessa voce e intonazione; gli agenti la «guardia»")
-	ok(voci.size() >= 4, "le voci fra le %d persone: %s" % [Sim.persone.size(), voci])
-	ok(Voci.voce_di(v, "D7", "detenuto") == Voci.voce_di(v, "D7", "detenuto") and absf(Voci.intonazione_di(v, "D7") - 1.0) <= 0.0401,
-		"l'intonazione si sposta al più del 4 %% (D7: %.3f)" % Voci.intonazione_di(v, "D7"))
-	var frasi := [["Sì, va bene.", false, "hm-hm-si"], ["No.", false, "mm-mm-no"], ["Non ci penso nemmeno", false, "mm-mm-no"],
-		["Nonna Pina mi ha scritto una lettera lunga", false, "frase-"], ["Dove vai?", false, "hm-domanda"],
-		["Mah, chissà…", false, "hmmm-pensa"], ["Fermo!", true, "hrrm"], ["Fermo!", false, "ah"], ["Ciao", false, "hmm"],
-		["Ah ah, bella questa", false, "heh-heh"]]
-	for f in frasi:
-		var t := Voci.tono_di(v, f[0], f[1])
-		ok(t.begins_with(String(f[2])), "«%s»%s → %s" % [f[0], " (agente)" if f[1] else "", t])
-	# la stessa frase due volte (fumetto e messaggio, a più giocatori): un borbottio solo
-	var pe: Dictionary = Sim.persone[0]
-	var dove := Gioco.giocatore("A").global_position + Vector3(2, 1.5, 0)
-	var t0 := Time.get_ticks_msec()
-	SP.parla(pe, "Una frase di prova, unica.", dove)
-	SP.parla(pe, "Una frase di prova, unica.", dove)
-	var atteso := "voce_%s_%s" % [Voci.voce_di(v, String(pe["codice"]), String(pe["tipo"])), Voci.tono_di(v, "Una frase di prova, unica.", String(pe["tipo"]) == "agente")]
-	ok(quante("voce_*", t0) == 1 and quante(atteso, t0, dove, 0.1) == 1, "la stessa frase due volte: un borbottio solo (%s)" % atteso)
-	# il messaggio di un agente (Gioco.messaggio «frase» con il suo nome): borbotta la guardia, dove sta lui
+	print("\n6. nessuna voce")
+	# quello che le persone dicono si legge soltanto: una frase (messaggio) e un fumetto non suonano niente
 	var ag := {}
 	for p in Sim.persone:
 		if String(p["tipo"]) == "agente" and p.get("visibile", false):
 			ag = p
 			break
 	if ok(not ag.is_empty(), "c'è un agente visibile"):
+		var pos := Mondo.a_mondo(String(ag["piano"]), float(ag["x"]), float(ag["y"]))
+		await metti("A", String(ag["piano"]), float(ag["x"]) + 1.0, float(ag["y"]), 0.0)
+		await aspetta(0.6)            # i passi dell'arrivo
 		var t1 := Time.get_ticks_msec()
 		Gioco.messaggio("Tu, fermati subito!", "A", "frase", String(ag["nome"]))
+		Rete.annuncia(&"scena_fumetto", {"persona": int(ag["id"]), "testo": "Rimetti a posto.", "secondi": 0.2, "per": ""})
+		await aspetta(0.3)
+		var sentiti := []
+		for r in richieste("*", t1, pos, 4.0):
+			var ev := String(r["evento"])
+			if not ev.begins_with("passo_"):
+				sentiti.append(ev)
+		ok(sentiti.is_empty(), "la frase e il fumetto di %s non fanno nessun suono%s" % [ag["nome"], "" if sentiti.is_empty() else ": %s" % [sentiti]])
+		var t2 := Time.get_ticks_msec()
+		Gioco.messaggio("Un avviso di prova.", "A", "avviso")
 		await aspetta(0.2)
-		var pos := Mondo.a_mondo(String(ag["piano"]), float(ag["x"]), float(ag["y"]))
-		ok(quante("voce_guardia_*", t1, pos, 3.0) == 1, "«Tu, fermati subito!» di %s: voce_guardia_%s, dove sta lui" % [ag["nome"], Voci.tono_di(v, "Tu, fermati subito!", true)])
+		ok(quante("ui_avviso", t2) == 1, "l'avviso suona ancora (ui_avviso)")
+		await metti("A", "pt", 27.0, 30.0, 0.0)
 
 
 # ---------------------------------------------------------------------------------------------------- passi
@@ -717,12 +711,10 @@ func _opzioni() -> void:
 	ok(is_equal_approx(Suoni.volume_bus("Master"), linear_to_db(float(o.valore("volume_generale")))), "all'avvio il Master ha il volume generale delle opzioni (%.1f dB)" % Suoni.volume_bus("Master"))
 	o.imposta("volume_effetti", 0.5)
 	o.imposta("volume_ambiente", 2.0)
-	o.imposta("volume_voci", 0.0)
 	o.imposta("volume_interfaccia", 0.25)
 	o.imposta("volume_generale", 0.7)
 	ok(absf(Suoni.volume_bus("Effetti") - linear_to_db(0.5)) < 0.01, "effetti al 50 %%: %.1f dB" % Suoni.volume_bus("Effetti"))
 	ok(absf(Suoni.volume_bus("Ambiente")) < 0.01 and float(o.valore("volume_ambiente")) == 1.0, "ambiente oltre il massimo: tagliato a 1 (0 dB)")
-	ok(AudioServer.is_bus_mute(AudioServer.get_bus_index("Voci")), "voci a zero: il bus Voci è muto")
 	ok(absf(Suoni.volume_bus("Interfaccia") - linear_to_db(0.25)) < 0.01 and absf(Suoni.volume_bus("Master") - linear_to_db(0.7)) < 0.01,
 		"interfaccia al 25 %% (%.1f dB), generale al 70 %% sul Master (%.1f dB)" % [Suoni.volume_bus("Interfaccia"), Suoni.volume_bus("Master")])
 	var c := ConfigFile.new()

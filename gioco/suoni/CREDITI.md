@@ -42,7 +42,6 @@ Tutti gli altri file scaricati sono **CC0** (nessun obbligo). Sono citati lo ste
   ventola, ronzio dei neon e dei quadri elettrici, ronzio della serratura elettrica, stacco della corrente,
   campanella, fischietto, brusio della televisione, ruote del carrello, rubinetto, doccia. I cicli sono fatti per
   ripetersi senza scatto.
-- `voci/prove/`: borbottii **generati** da `strumenti/borbottii.py` (prima prova, da approvare).
 
 ## Suoni che mancano (da cercare)
 
@@ -63,6 +62,6 @@ li fa `strumenti/suoni_sintesi.py`: si possono sostituire con una registrazione 
 | rubinetto, doccia | sintetizzati | `tap running loop`, `shower loop` |
 | avvio del generatore | un attrezzo | `generator pull start`, `engine start` |
 | bere | per ora il suono di una bottiglia | `drinking gulp`, `gulp` |
-| brusio di molte persone (mensa, cortile) | i borbottii delle persone vicine | `indoor walla`, `canteen crowd` |
+| brusio di molte persone (mensa, cortile) | niente (le voci sono state tolte) | `indoor walla`, `canteen crowd` |
 | estintore | non usato | `fire extinguisher spray` |
 | passi sul legno | la raccolta li ha, ma nell'edificio non ci sono pavimenti di legno: non copiati | — |

@@ -43,8 +43,3 @@ gentile (Kenney chiede "Kenney.nl", se si vuole).
 | [Metal Impact Sounds](https://opengameart.org/content/metal-impact-sounds) | BMacZero | CC0 | `bmaczero-` | `oggetti/cadere-urti` |
 | [Short alarm](https://opengameart.org/content/short-alarm) | yd | CC0 | `yd-` | `allarmi` |
 | [Alarm](https://opengameart.org/content/alarm-1) | EZduzziteh | CC0 | `ezduzziteh-` | `allarmi` |
-
-## Voci
-
-`voci/prove/` contiene borbottii generati da zero da `strumenti/borbottii.py`: sono nostri, nessuna licenza
-da rispettare.

@@ -10,7 +10,6 @@ Il volume: per ogni file si misura il pezzo più forte (la media dei quadrati su
 digitale; ffmpeg lo decodifica a 22050 Hz mono). Per ogni evento «volume» = «livello» (quello voluto, in suoni.json)
 meno la media dei file dell'evento; un file che si scosta dalla media di più di SOGLIA dB prende una «correzione»
 (fino a ±8 dB), così le varianti dello stesso evento suonano forti uguali (resta la variazione naturale entro SOGLIA).
-Le voci (sezione «voci») sono un gruppo solo: un «volume» per tutte.
 Dopo la copia: godot --headless --import da gioco/, per i file .import.
 """
 import json
@@ -54,10 +53,6 @@ def file_evento(ev):
     for f in ev.get("file", []):
         out += espandi(f)
     return out
-
-
-def file_voci(voci):
-    return [voci["cartella"] + v + "/" + t + ".ogg" for v in [voci["guardia"]] + voci["voci"] for t in voci["toni"]]
 
 
 def misura(percorso):
@@ -104,7 +99,6 @@ def main():
     usati = set()
     for ev in d["eventi"].values():
         usati.update(file_evento(ev))
-    usati.update(file_voci(d["voci"]))
     mancano = []
     copiati = 0
     for rel in sorted(usati):
@@ -159,9 +153,6 @@ def main():
             ev["correzioni"] = corr
         else:
             ev.pop("correzioni", None)
-    v = d["voci"]
-    media = float(np.mean([cache[f][0] for f in file_voci(v)]))
-    v["volume"] = round((v["livello"] - media) * 2) / 2
     scrivi_dati(d)
     peso = sum(os.path.getsize(os.path.join(PROGETTO, f)) for f in usati)
     durata = sum(c[1] for c in cache.values())

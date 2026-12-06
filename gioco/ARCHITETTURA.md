@@ -380,7 +380,7 @@ all'autoload `Gioco` (`src/gioco/gioco.gd`), che è il perno: segnali comuni (`g
 | `via1` | `via1/via1.gd` | la via di fuga 1: i passi, i copioni dei PNG, gli indizi | `via1/*` |
 | `scena` | `scena.gd`, `dati/scena.json` (e il blocco `scena` dei tipi in `dati/oggetti.json`) | le cose di tutti i giorni (sedersi, stendersi, lavandini, tv, distributori, scaffali, l'oggetto in mano), le infrazioni leggere e il rimprovero (vedi sotto) | `scena/tv`, `scena/posa/<A-D>` |
 | `chiacchiere` | `chiacchiere.gd`, `dati/chiacchiere.json` | «Parla» con agenti e personale: l'agente si ferma (`Sim.trattieni`), si gira e dice una battuta; limiti anti-trucco in `Regole.CHIACCHIERA_*` | — (solo server) |
-| `suoni` | `src/suoni/suoni_partita.gd` (e `passi.gd`, `porte_suoni.gd`, `ambiente.gd`, `voci.gd`), `dati/suoni.json` | che cosa suona e quando, su ogni computer; il motore è l'autoload `Suoni` (vedi «I suoni») | — (legge soltanto) |
+| `suoni` | `src/suoni/suoni_partita.gd` (e `passi.gd`, `porte_suoni.gd`, `ambiente.gd`), `dati/suoni.json` | che cosa suona e quando, su ogni computer; il motore è l'autoload `Suoni` (vedi «I suoni») | — (legge soltanto) |
 | interfaccia | `src/ui/hud.tscn`, `schermate.tscn`, `mappa.tscn`, `taccuino.tscn` | orologio e personaggi, inventario, azioni a tiro, minimappa, indicatore dello sguardo, schermate di fine giornata, mappa (`M`), taccuino (`J`) | — |
 
 Una chiave che manca dallo stato vale il suo valore della mattina (`giorno` assente = 1, `allarme` assente = "").
@@ -1117,30 +1117,31 @@ Misurate a pranzo in mensa, prima (il commit di partenza) e dopo, sulla stessa m
 
 ## I suoni
 
-I file stanno in `gioco/suoni/` (solo quelli usati: 376 OGG, 7,3 MB, presi dalla raccolta `suoni/` della radice o
+I file stanno in `gioco/suoni/` (solo quelli usati: 316 OGG, 6,8 MB, presi dalla raccolta `suoni/` della radice o
 sintetizzati), i dati in `dati/suoni.json`, i crediti in `gioco/suoni/CREDITI.md` (e nel pannello Opzioni → Crediti).
 Due pezzi, con l'interfaccia completa in testa ai loro script:
 
 - **L'autoload `Suoni`** (`src/suoni/suoni.gd`, dopo `Gioco`) è il motore: carica i dati, crea i bus, tiene le voci,
   mette l'ascoltatore, fa l'occlusione e conta tutto in un registro. `suona(evento, dove, opz)` (`dove` Vector3: suono
   del mondo, 3D e attenuato; `null`: interfaccia, 2D), `avvia_ciclo` / `sposta_ciclo` / `ferma_ciclo` per i suoni che
-  durano, `voce(voce, tono, dove)` per i borbottii. Suona da sé i pulsanti (passaggio del mouse, clic; il meta
+  durano. Suona da sé i pulsanti (passaggio del mouse, clic; il meta
   `senza_suono` li zittisce) e la sala (un altro giocatore che entra o esce).
 - **`Gioco.suoni`** (`src/suoni/suoni_partita.gd`, l'ultimo dei sistemi di `Partita`) decide che cosa suona durante la
   partita, con tre figli: `Passi` (`passi.gd`), `PorteSuoni` (`porte_suoni.gd`), `Ambiente` (`ambiente.gd`: macchine,
-  sirena, campanella, rumori di chi lavora o mangia); `voci.gd` sono funzioni pure per i borbottii.
+  sirena, campanella, rumori di chi lavora o mangia). Le persone non hanno voce: i borbottii della prima prova sono
+  stati tolti (quello che dicono si legge nei fumetti e nei messaggi).
 
 **Niente messaggi di rete in più.** Ogni computer ricava i suoni da quello che sa già, così tutti sentono lo stesso
 suono nello stesso posto, una volta sola:
 
 | Da dove | Che cosa suona |
 |---|---|
-| `Porta.cambiata` (Edificio) e lo stato `porta/<id>`, `porte` | apri, chiudi, sbatte (richiusa dal server senza un giocatore accanto), serratura e mazzo di chiavi (porte `chiave` e `chiusa`), ronzio delle elettriche, sblocco; per classe di porta (`porte.modelli`: cella, sbarre, blindata, legno, scorrevole, serranda, portone, montacarichi, sportello, botola, tombino) |
+| `Porta.cambiata` (Edificio) e lo stato `porta/<id>`, `porte` | apri, chiudi, sbatte (richiusa dal server senza un giocatore accanto), serratura e mazzo di chiavi (porte `chiave` e `chiusa`), ronzio delle elettriche, sblocco; per classe di porta (`porte.modelli`: cella, sbarre, blindata, legno, scorrevole, serranda, portone, montacarichi, sportello, botola, tombino). Le classi in `porte.senza_suono` (i cancelli scorrevoli, che si aprono di continuo davanti a chi passa) aprendosi e chiudendosi tacciono |
 | `Oggetti.spostato`, `contenitore_aperto` | prendere e posare (per materiale), dare, scorrere la tasca, mettere in un contenitore (per classe), il distributore, cadere nello scivolo, bere e mangiare (il tipo che cambia in mano), il fermaporta |
 | animazioni dei corpi (giocatori e persone vicine) | i passi, per andatura e superficie |
 | stato `giornata/*`, `allarme`, `buio`, `via1/*`, `scena/*`, `int/tieni`, `mov/*` | notte, vittoria, sconfitta, sirena, stacco e riattacco della corrente, i passi della via 1, sedersi e stendersi, la tv, lavandini, docce e gabinetti tenuti premuti, lo scivolo, le ruote del carrello spinto |
 | `Sguardo.indicatore_cambiato` | i segnali di chi è notato (solo a lui, 2D), il fischietto del richiamo, i fruscii della perquisizione |
-| `Rete.evento` (`messaggio` di tipo frase, `scena_fumetto`) | i borbottii |
+| `Rete.evento` (`messaggio` di tipo avviso) | l'avviso |
 | `Sim.minuto` e le fasce di `routine.json` | la campanella (doppia alla conta) |
 | `Interazioni.negata`, `Taccuino.scoperto`, le pagine | la maniglia che non cede, l'avviso, l'indizio, mappa e taccuino |
 
@@ -1166,8 +1167,8 @@ con `test/suoni/sonda_passi.gd`). Le macchine: al più 8 cicli, le più vicine a
 **Occlusione** (senza raggi): sorgente su un altro piano −14 dB e acuti tagliati a 900 Hz; sullo stesso piano in
 un'altra stanza (`Mondo.stanza`) −5 dB e taglio a 3000 Hz. Le stanze aperte fra loro contano come stanze diverse.
 
-**Bus**: Master → Effetti, Voci, Interfaccia, Ambiente (li crea `Suoni` se mancano). I volumi sono opzioni
-(`volume_generale`, `volume_effetti`, `volume_voci`, `volume_interfaccia`, `volume_ambiente`, 0–1, nel pannello
+**Bus**: Master → Effetti, Interfaccia, Ambiente (li crea `Suoni` se mancano). I volumi sono opzioni
+(`volume_generale`, `volume_effetti`, `volume_interfaccia`, `volume_ambiente`, 0–1, nel pannello
 Opzioni → Suoni) e `muto_senza_fuoco` zittisce il gioco quando la finestra perde il fuoco.
 
 **Senza schermo o sul server dedicato** (driver audio «Dummy») `Suoni.attivo()` è false: nessun nodo audio, nessun
@@ -1180,8 +1181,7 @@ vogliono anche le voci mettono `Suoni.forza_attivo = true`.
 `volume` e `correzioni` (li scrive lo script), `variazione`, `intonazione`, `distanza` (0 = 2D), `vicino`, `bus`,
 `priorita`, `limite`, `ciclo`; i mancanti da `predefiniti`. Le altre sezioni dicono quale evento suona per che cosa:
 `passi` (fasi, andature, scarponi degli agenti), `superfici` (rettangoli, stanze, finiture), `porte`, `oggetti`
-(materiali, consumi), `contenitori` (classi, serie, uscite), `scena`, `ambiente`, `via1` (chiave di stato → evento),
-`voci` (voci, toni, regole frase → verso). Ogni sezione ha il suo `_leggimi`.
+(materiali, consumi), `contenitori` (classi, serie, uscite), `scena`, `ambiente`, `via1` (chiave di stato → evento). Ogni sezione ha il suo `_leggimi`.
 
 ### Aggiungere un suono
 
@@ -1199,7 +1199,7 @@ vogliono anche le voci mettono `Suoni.forza_attivo = true`.
 
 - `test/suoni/prova_suoni.tscn` (`strumenti/prova.sh`, `-- --solo 4,7`): 1 i dati (ogni file c'è e si carica, ogni
   evento nominato dalle sezioni e dal codice esiste); 2 senza schermo nessun nodo; 3 le superfici; 4 le porte (apri, chiudi, sbatte, serratura, imposta_subito
-  zitto, classi di tutte le porte); 5 gli oggetti (prendere, posare, dare, tasca, contenitori, distributore); 6 le voci;
+  zitto, classi di tutte le porte); 5 gli oggetti (prendere, posare, dare, tasca, contenitori, distributore); 6 nessuna voce (le frasi non suonano);
   7 i passi (a tempo con l'animazione: un passo ogni mezzo ciclo); 8 l'ambiente (buio, allarme, campanella); 9 il tetto
   delle voci e le priorità; 10 le opzioni sui bus e il silenzio senza fuoco; 11 il giorno nuovo (niente di notte, niente
   nei primi istanti della mattina); 12 il costo con una giornata di persone e quattro giocatori e i nodi orfani.

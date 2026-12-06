@@ -15,6 +15,7 @@ extends Node
 ##   sblocca          una porta che entra in «sbloccate» (la chiave del tecnico, la botola forzata): la serratura.
 ##   chiusa a chiave  premere E su una porta che non si apre (Interazioni.negata, solo su questo computer): la
 ##                    maniglia che non cede.
+## Le classi in «senza_suono» (i cancelli scorrevoli) aprendosi e chiudendosi tacciono: resta solo «chiusa a chiave».
 ## Il fermaporta lo suona il sistema degli oggetti (posto «porta»).
 
 var dati: Dictionary = {}
@@ -81,6 +82,8 @@ func _su_porta(p: Porta) -> void:
 		return
 	var sp: Node = get_parent()
 	var cl := classe(p)
+	if cl in dati.get("senza_suono", []):
+		return                       # i cancelli scorrevoli: né il battente né la serratura
 	var pos := p.global_position + Vector3.UP * (0.1 if p.tipo == "botola" else 1.1)
 	var opz := {"piano": p.piano}
 	if ora:

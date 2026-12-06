@@ -8,12 +8,11 @@ extends Node
 ## (stato «buio») quelle elettriche tacciono: le macchine si fermano con le luci. I cicli seguono lo stato, quindi chi
 ## entra a partita iniziata le sente subito come sono (non è un evento: niente scoppio).
 ## CASUALI: ogni tanto (secondi a caso in «ogni») una persona vicina in una delle pose fa un suono: le posate di chi
-## mangia, gli attrezzi di chi lavora in officina, le pentole in cucina, le voci di chi chiacchiera.
+## mangia, gli attrezzi di chi lavora in officina, le pentole in cucina.
 ## ALLARME: il ciclo della sirena finché lo stato «allarme» non è vuoto.
 ## CAMPANELLA: a ogni cambio di fascia della giornata (routine.json, «fasce»: sveglia, colazione, aria, conta…), letta
 ## dall'orologio della simulazione (Sim.minuto, uguale su tutti i computer); due volte per la conta.
 
-const Voci := preload("res://src/suoni/voci.gd")
 const AGGIORNA := 0.3
 
 var dati: Dictionary = {}
@@ -199,10 +198,7 @@ func _aggiorna_casuali(dt: float) -> void:
 			continue
 		var c := corpo(int(pe["id"]))
 		var pos: Vector3 = c.global_position if c else Mondo.a_mondo(String(pe["piano"]), float(pe["x"]), float(pe["y"]))
-		if r.get("voce", false):
-			get_parent().chiacchiera(pe, pos + Vector3.UP * 1.5)
-		else:
-			get_parent().suona_mondo(String(r["evento"]), pos + Vector3.UP * 0.9, {"piano": String(pe["piano"])})
+		get_parent().suona_mondo(String(r["evento"]), pos + Vector3.UP * 0.9, {"piano": String(pe["piano"])})
 
 
 ## Una persona a caso, visibile, entro i metri della regola dall'ascoltatore, in una delle sue pose (e stanze).
