@@ -1,36 +1,41 @@
-# D10 · Arredi dell'officina: scrivania del capo d'arte, rastrelliera dei materiali, carrello degli attrezzi, sgabello.
-# Dalla pianta (Officina, Ala D): scrivania 1,80 × 0,70 m con la sedia davanti; rastrelliera a bracci lunga 3,60 m e
-# profonda 0,50 contro il muro (due moduli da 1,80 m, con la scritta MATERIALI); carrello 1,20 × 0,70 m; uno sgabello
-# tondo Ø 0,34 m davanti a ogni banco (D1). Il capo d'arte è il responsabile dell'officina: dalla sua scrivania tiene il
-# registro degli attrezzi che escono dalla gabbia (D3).
+# D10 · Arredi dell'officina: scrivania e sedia del capo d'arte, calendario, rastrelliera dei materiali, scaffale delle
+# scorte, carrello degli attrezzi del tecnico, cassone dei pezzi finiti, sgabello dei banchi.
+# Dalla pianta (Officina, Ala D): la scrivania 1,40 × 0,70 m sta dentro la gabbia degli attrezzi (D3), contro la rete,
+# con la sedia davanti: il capo d'arte ci siede guardando l'officina; la rastrelliera a bracci (1,80 × 0,50 m) e lo
+# scaffale (1,20 × 0,42 m) contro il muro ovest; il carrello del tecnico nell'angolo sud-ovest; il cassone sotto le
+# inferriate del corridoio; uno sgabello tondo Ø 0,34 m davanti a ogni banco (D1).
+# Niente di quello che sta sopra o dentro questi mobili è disegnato: il registro, gli attrezzi, i listelli, le tavole,
+# le scatole e i barattoli sono oggetti del gioco (gioco/dati/oggetti.json, modelli L24 e L25), nei loro posti.
 #
 # Oggetti per il gioco (radici separate, tutte esportate nell'origine; davanti verso -Y):
-#   D10_Scrivania    scrivania di lamiera grigia 1,80 × 0,70 m, piano a 0,76 m; chi ci siede sta sul lato -Y, la
-#                    cassettiera è a destra. Sopra: registro degli attrezzi aperto, telefono, lampada a braccio,
-#                    barattolo delle matite. Origine a terra al centro dell'ingombro. Fissa.
-#     D10_CassettoScrivania_1…3  figli: i tre cassetti della cassettiera, dall'alto in basso (1 con la serratura:
-#                    moduli e cucitrice; 2 cartelle; 3 thermos e scatola delle viti). Scatole aperte in alto.
-#                    Origine al centro del frontale chiuso: si aprono scorrendo verso -Y da 0 a 0,50 m.
-#     D10_CassettoCentrale       figlio: il cassetto basso sotto il piano (righello, matite, gomma). Origine al centro
-#                    del frontale chiuso: si apre scorrendo verso -Y da 0 a 0,40 m.
+#   D10_Scrivania    scrivania di lamiera grigia 1,40 × 0,70 m, piano a 0,76 m; chi ci siede sta sul lato -Y, la
+#                    cassettiera è a destra. Sopra, fissi: il telefono col filo e la lampada a braccio avvitata al piano.
+#                    Origine a terra al centro dell'ingombro. Fissa.
+#     D10_CassettoScrivania_1…3  figli: i tre cassetti della cassettiera, dall'alto in basso (1 con la serratura).
+#                    Scatole vuote, aperte in alto. Origine al centro del frontale chiuso: si aprono scorrendo verso -Y
+#                    da 0 a 0,50 m.
+#     D10_CassettoCentrale       figlio: il cassetto basso sotto il piano, vuoto. Origine al centro del frontale chiuso:
+#                    si apre scorrendo verso -Y da 0 a 0,40 m.
 #   D10_Sedia        sedia del capo d'arte, di tubo e similpelle (0,44 × 0,46 m, h 0,90): origine a terra al centro;
 #                    lo schienale è verso +Y (alla scrivania si gira di 180°)
 #   D10_Calendario   calendario da muro generico, 0,30 × 0,46 m: origine sul muro (piano y = 0) al centro del retro,
-#                    sporge verso -Y; si appende con il centro a circa 1,45 m, dietro la scrivania
+#                    sporge verso -Y; si appende con il centro a circa 1,45 m
 #   D10_Rastrelliera un modulo di rastrelliera a bracci a sbalzo 1,80 × 0,50 m, h 2,50 m con la targa MATERIALI;
-#                    il retro (+Y) va contro il muro, due moduli affiancati fanno la pianta. Carica di barre e tubi di
-#                    ferro, listelli e tavole di legno, lamiere sulla base e appoggiate davanti. Fissa.
+#                    il retro (+Y) va contro il muro. Vuota: i listelli e le tavole sono oggetti, sui bracci. Fissa.
 #   D10_Tubo         tubo d'acciaio Ø 48 mm lungo 1,20 m, da raccogliere (fa da leva): origine al centro, asse lungo X,
-#                    appoggiato sul piano XY (il fondo del tubo sta a z = -0,024)
+#                    appoggiato sul piano XY (il fondo del tubo sta a z = -0,024). Non è in officina.
 #   D10_Carrello     carrello rosso da officina su ruote, 1,18 × 0,56 m, h 0,99 m: sei cassetti a sinistra, vano a
 #                    giorno con un ripiano a destra, maniglia di spinta sul fianco +X, piano di lavoro di legno
-#     D10_Cassetto_1…6  figli: i sei cassetti, tutti apribili. I nomi 1 e 2 sono quelli di prima, gli altri sono
-#                    stati aggiunti dopo; dall'alto in basso: 1 (chiavi fisse), 3 (bussole e cricchetto), 4 (martello,
-#                    lima e metro), 2 (cacciaviti e pinze), 5 (trapano a batteria e scatola delle punte), 6 (bomboletta,
-#                    nastro e scatola delle viti). Origine al centro del frontale chiuso: si aprono scorrendo verso -Y
-#                    da 0 a 0,40 m.
+#     D10_Cassetto_1…6  figli: i sei cassetti, tutti apribili e vuoti (il tappetino di gomma sul fondo). Origine al
+#                    centro del frontale chiuso: si aprono scorrendo verso -Y da 0 a 0,40 m.
 #   D10_Sgabello     sgabello a vite dei banchi: seduta tonda di legno Ø 0,34 m a 0,70 m, quattro gambe con
 #                    l'anello poggiapiedi; origine a terra al centro. Fisso (la vite non si anima).
+#   D10_Scaffale     scaffale di lamiera zincata 1,20 × 0,42 m, h 1,80, quattro ripiani (a 0,10, 0,55, 1,00, 1,45 m)
+#                    e il cielo; vuoto. Origine a terra al centro, il retro (+Y) contro il muro. Fisso.
+#   D10_Cassone      cassone di legno dei pezzi finiti, 0,90 × 0,60 m, alto 0,60 (sotto il davanzale delle
+#                    inferriate), con la scritta PEZZI FINITI. Origine a terra al centro.
+#     D10_CoperchioCassone  figlio: il coperchio, perno sulle cerniere dietro (y = +0,29, z = 0,60): si apre ruotando
+#                    su X da 0 a -100°. Il gioco lo tiene chiuso (i pezzi finiti non si vedono).
 import math
 import bpy
 import bmesh
@@ -41,7 +46,6 @@ NOME = 'D10-officina-arredi'
 
 C.colori({
     'd10_piano':    ('#5F7469', 0.55, 0),     # linoleum del piano della scrivania
-    'd10_registro': ('#8C3A33', 0.80, 0),     # tela della copertina del registro
     'd10_telefono': ('#D9CEB4', 0.40, 0),
     'd10_faggio':   ('#D9AD72', 0.70, 0),
 })
@@ -152,11 +156,12 @@ DAVANTI = (math.pi / 2, 0, 0)       # rotazione delle scritte piatte che guardan
 
 
 # ---------------------------------------------------------------- scrivania del capo d'arte
-SL, SP, SH = 1.80, 0.70, 0.76
+SL, SP, SH = 1.40, 0.70, 0.76
 
 
-SX0, SX1 = 0.40, SL / 2 - 0.02          # cassettiera della scrivania
+SX0, SX1 = 0.20, SL / 2 - 0.02          # cassettiera della scrivania
 CASSETTI_SCRIVANIA = ((0.53, 0.69), (0.33, 0.51), (0.07, 0.31))
+CX0, CX1 = -SL / 2 + 0.1, SX0 - 0.1      # cassetto centrale, sotto il piano
 
 
 def _cassa(nome, x0, x1, y0, y1, z0, z1, q, sp=0.01, mat='grigio_armadio'):
@@ -174,43 +179,25 @@ def _cassetti_scrivania(scrivania):
     for k, (z0, z1) in enumerate(CASSETTI_SCRIVANIA):
         q = []
         q.append(C.box_da('frontale', (x0 + 0.02, -b + 0.005, z0), (x1 - 0.02, -b + 0.02, z1), 'grigio_armadio', smussa=0.006, seg=1))
-        q.append(C.box_da('maniglia', (0.56, -b - 0.012, z1 - 0.045), (0.74, -b + 0.005, z1 - 0.02), 'ferro_scuro', smussa=0.006, seg=1))
-        q.append(C.box_da('cartellino', (0.6, -b + 0.002, z1 - 0.09), (0.7, -b + 0.006, z1 - 0.06), 'targhetta', smussa=0))
+        xm = (x0 + x1) / 2
+        q.append(C.box_da('maniglia', (xm - 0.09, -b - 0.012, z1 - 0.045), (xm + 0.09, -b + 0.005, z1 - 0.02), 'ferro_scuro', smussa=0.006, seg=1))
+        q.append(C.box_da('cartellino', (xm - 0.05, -b + 0.002, z1 - 0.09), (xm + 0.05, -b + 0.006, z1 - 0.06), 'targhetta', smussa=0))
         if k == 0:
             q.append(C.cil('serratura', 0.012, 0.012, (x1 - 0.05, -b - 0.001, 0.665), 'ottone', asse='Y', seg=10))
         xi0, xi1, yi0, yi1 = x0 + 0.03, x1 - 0.03, -b + 0.02, b - 0.06
         zb = z0 + 0.012
         _cassa('cassa', xi0, xi1, yi0, yi1, zb, z1 - 0.03, q)
-        zf = zb + 0.01
-        if k == 0:
-            # moduli del carico e scarico e la cucitrice
-            q.append(C.box_da('moduli', (xi0 + 0.03, -0.25, zf), (xi0 + 0.24, 0.05, zf + 0.025), 'carta', smussa=0.003, seg=1))
-            q.append(C.box_da('cucitrice', (xi1 - 0.1, -0.2, zf), (xi1 - 0.05, -0.05, zf + 0.04), 'plastica_nera', smussa=0.012, seg=1))
-        elif k == 1:
-            # cartelle in piedi, appoggiate di sbieco
-            for j, mat in enumerate(('cartella_gialla', 'cartella_azzurra', 'cartella_rossa', 'cartella_gialla')):
-                q.append(C.box(f'cartella{j}', (0.36, 0.012, 0.15), (0.64, -0.2 + j * 0.07, zf + 0.075), mat, smussa=0.003, seg=1,
-                               rot=(math.radians(-14), 0, 0)))
-        else:
-            # thermos e scatola delle viti
-            q.append(C.cil('thermos', 0.045, 0.2, (xi0 + 0.09, -0.15, zf + 0.1), 'plastica_verde', seg=10))
-            q.append(C.cil('thermos_tappo', 0.04, 0.03, (xi0 + 0.09, -0.15, zf + 0.215), 'plastica_nera', seg=10))
-            q.append(C.box_da('scatola_viti', (xi1 - 0.22, -0.05, zf), (xi1 - 0.04, 0.15, zf + 0.09), 'cartone', smussa=0.006, seg=1))
         c = C.unisci(f'D10_CassettoScrivania_{k + 1}', q, ((x0 + x1) / 2, -b + 0.0125, (z0 + z1) / 2))
         C.figlio(c, scrivania)
         out.append(c)
     # cassetto centrale, basso, sotto il piano
     q = []
-    q.append(C.box_da('frontale', (-0.6, -b + 0.015, zp - 0.095), (0.3, -b + 0.03, zp - 0.026), 'grigio_armadio', smussa=0.005, seg=1))
-    q.append(C.box_da('maniglia', (-0.24, -b + 0.0, zp - 0.07), (-0.06, -b + 0.015, zp - 0.05), 'ferro_scuro', smussa=0.005, seg=1))
+    q.append(C.box_da('frontale', (CX0, -b + 0.015, zp - 0.095), (CX1, -b + 0.03, zp - 0.026), 'grigio_armadio', smussa=0.005, seg=1))
+    xm = (CX0 + CX1) / 2
+    q.append(C.box_da('maniglia', (xm - 0.09, -b + 0.0, zp - 0.07), (xm + 0.09, -b + 0.015, zp - 0.05), 'ferro_scuro', smussa=0.005, seg=1))
     zb = zp - 0.088
-    _cassa('cassa', -0.585, 0.285, -b + 0.03, b - 0.08, zb, zp - 0.035, q, sp=0.008)
-    zf = zb + 0.008
-    q.append(C.box_da('righello', (-0.5, -0.25, zf), (-0.1, -0.22, zf + 0.004), 'alluminio', smussa=0))
-    for j, (x, mat) in enumerate(((-0.02, 'plastica_gialla'), (0.03, 'plastica_rossa'), (0.08, 'plastica_blu'))):
-        q.append(C.cil(f'matita{j}', 0.0055, 0.17, (x, -0.1, zf + 0.0055), mat, asse='Y', seg=6))
-    q.append(C.box_da('gomma', (0.15, 0.0, zf), (0.2, 0.025, zf + 0.012), 'rosso_etichetta', smussa=0.003, seg=1))
-    c = C.unisci('D10_CassettoCentrale', q, (-0.15, -b + 0.0225, zp - 0.0605))
+    _cassa('cassa', CX0 + 0.015, CX1 - 0.015, -b + 0.03, b - 0.08, zb, zp - 0.035, q, sp=0.008)
+    c = C.unisci('D10_CassettoCentrale', q, (xm, -b + 0.0225, zp - 0.0605))
     C.figlio(c, scrivania)
     out.append(c)
     return out
@@ -238,31 +225,17 @@ def _scrivania():
     # vano del cassetto centrale sotto il piano: fondo, schiena e le due fasce ai lati del frontale
     zg = zp - 0.1
     for nome, q0, q1 in (('guscio_fondo', (-a + 0.05, -b + 0.03, zg), (x0, b - 0.05, zg + 0.01)), ('guscio_schiena', (-a + 0.05, b - 0.07, zg), (x0, b - 0.05, zc)),
-                         ('guscio_fascia_sx', (-a + 0.05, -b + 0.03, zg), (-0.6, -b + 0.05, zc)), ('guscio_fascia_dx', (0.3, -b + 0.03, zg), (x0, -b + 0.05, zc))):
+                         ('guscio_fascia_sx', (-a + 0.05, -b + 0.03, zg), (CX0, -b + 0.05, zc)), ('guscio_fascia_dx', (CX1, -b + 0.03, zg), (x0, -b + 0.05, zc))):
         p.append(C.box_da(nome, q0, q1, 'grigio_armadio', smussa=0.003, seg=1))
     for nome, q0, q1 in (('zoccolo_dx', (x0 + 0.01, -b + 0.04, 0), (x1 - 0.01, b - 0.04, 0.05)), ('zoccolo_sx', (-a + 0.015, -b + 0.04, 0), (-a + 0.055, b - 0.04, 0.05))):
         p.append(C.box_da(nome, q0, q1, 'ferro_scuro', smussa=0.006, seg=1))
 
-    # sul piano: registro degli attrezzi aperto, con le righe e la penna
+    # sul piano, fissi: il telefono e la lampada (il registro degli attrezzi è un oggetto del gioco: la lampada lo
+    # illumina, a sinistra del centro)
     zs = SH
-    xr, yr, ang = -0.22, -0.1, math.radians(-5)
-    ca, sa = math.cos(ang), math.sin(ang)
-
-    def ruota(u, v):
-        return (xr + u * ca - v * sa, yr + u * sa + v * ca)
-    rz = (0, 0, ang)
-    p.append(C.box('copertina', (0.5, 0.34, 0.008), (*ruota(0, 0), zs + 0.004), 'd10_registro', smussa=0.003, seg=1, rot=rz))
-    for s in (-1, 1):
-        p.append(C.box(f'pagine{s}', (0.225, 0.31, 0.014), (*ruota(s * 0.118, 0), zs + 0.014), 'carta', smussa=0.004, seg=1,
-                       rot=(0, math.radians(-3 * s), ang)))
-        for k in range(6):
-            v = 0.11 - k * 0.04
-            p.append(C.box(f'riga{s}{k}', (0.18, 0.003, 0.002), (*ruota(s * 0.118, v), zs + 0.0225), 'cartella_azzurra', smussa=0, rot=(0, math.radians(-3 * s), ang)))
-        p.append(C.box(f'margine{s}', (0.004, 0.27, 0.002), (*ruota(s * 0.118 - 0.06, 0), zs + 0.0225), 'rosso_etichetta', smussa=0, rot=(0, math.radians(-3 * s), ang)))
-    p.append(C.box('dorso', (0.012, 0.31, 0.02), (*ruota(0, 0), zs + 0.011), 'carta', smussa=0.004, seg=1, rot=rz))
-    p.append(_asta('penna', (xr + 0.16, yr - 0.06, zs + 0.03), (xr + 0.3, yr + 0.05, zs + 0.03), 0.006, 'plastica_blu', seg=6))
+    xr, yr = -0.22, -0.1
     # telefono da tavolo con la cornetta e il filo
-    xt, yt = 0.58, 0.14
+    xt, yt = 0.45, 0.14
     p.append(C.box('telefono', (0.2, 0.2, 0.06), (xt, yt, zs + 0.035), 'd10_telefono', smussa=0.018, seg=2, rot=(math.radians(-7), 0, 0)))
     p.append(C.box('tastiera', (0.09, 0.08, 0.01), (xt + 0.03, yt - 0.04, zs + 0.065), 'plastica_grigia', smussa=0.003, seg=1, rot=(math.radians(-7), 0, 0)))
     for i in range(3):
@@ -295,13 +268,6 @@ def _scrivania():
     luce = C.cil('lampadina', 0.088, 0.006, tuple(Vector(g3) + d * 0.1494), 'luce_gialla', seg=14)
     luce.rotation_euler = cono.rotation_euler
     p.append(luce)
-    # barattolo delle matite e due cartelle
-    xb, yb = 0.18, 0.22
-    p.append(C.cil('barattolo', 0.038, 0.11, (xb, yb, zs + 0.055), 'acciaio_zincato', seg=12))
-    for k, (dx, dy, mat) in enumerate(((0.012, 0.0, 'plastica_gialla'), (-0.012, 0.01, 'plastica_rossa'), (0.0, -0.014, 'plastica_blu'), (-0.006, 0.012, 'plastica_verde'))):
-        p.append(_asta(f'matita{k}', (xb + dx * 0.5, yb + dy * 0.5, zs + 0.02), (xb + dx * 4, yb + dy * 4, zs + 0.18), 0.0055, mat, seg=6))
-    p.append(C.box('cartella1', (0.24, 0.32, 0.02), (0.6, -0.16, zs + 0.01), 'cartella_gialla', smussa=0.004, seg=1, rot=(0, 0, math.radians(8))))
-    p.append(C.box('cartella2', (0.24, 0.32, 0.015), (0.61, -0.15, zs + 0.027), 'cartella_azzurra', smussa=0.004, seg=1, rot=(0, 0, math.radians(-4))))
     return C.unisci('D10_Scrivania', p, (0, 0, 0))
 
 
@@ -398,52 +364,6 @@ def _rastrelliera():
     p.append(C.box_da('targa', (-0.42, YC0 - 0.012, RH + 0.06), (0.42, YC0 + 0.003, RH + 0.22), 'giallo_sicurezza', smussa=0.01, seg=1))
     p.append(scritta('scritta', 'MATERIALI', 0.11, (0, YC0 - 0.014, RH + 0.14), DAVANTI, 'inchiostro'))
 
-    xs = 0.89                          # le barre non escono dal modulo: due moduli affiancati si toccano
-    ya, yz = YB + 0.03, YC0 - 0.012    # spazio utile sui bracci
-    # base: lamiere distese, e due lamiere ritte appoggiate davanti ai bracci bassi
-    for k in range(3):
-        p.append(C.box_da(f'lamiera{k}', (-xs + 0.06 + k * 0.03, ya + k * 0.01, zb + k * 0.007), (xs - 0.05 - k * 0.04, yz - 0.02 + k * 0.005, zb + 0.006 + k * 0.007),
-                          ['acciaio_zincato', 'ferro_medio', 'acciaio_zincato'][k], smussa=0.002, seg=1))
-    for k, (x0, x1, mat) in enumerate(((-0.5, -0.02, 'acciaio_zincato'), (-0.24, 0.3, 'ferro_medio'))):
-        alto = LIVELLI[0] - 0.04 - k * 0.06
-        t = math.atan2(0.03, alto)
-        p.append(C.box(f'lamiera_ritta{k}', (x1 - x0, 0.006, alto), ((x0 + x1) / 2, YB - 0.006 - k * 0.008 + 0.015, alto / 2), mat, smussa=0.002, seg=1, rot=(t, 0, 0)))
-    # primo livello: tubi zincati
-    z = LIVELLI[0] + SB / 2
-    r = 0.025
-    for k in range(5):
-        y = ya + r + k * (2 * r + 0.004)
-        p.append(_tubo_cavo(f'tubo{k}', r, 0.004, 1.74 - (k % 2) * 0.06, ((k % 3 - 1) * 0.03, y, z + r), 'acciaio_zincato', seg=10))
-    for k in range(3):
-        y = ya + 2 * r + 0.002 + k * (2 * r + 0.004)
-        p.append(_tubo_cavo(f'tubo_su{k}', r, 0.004, 1.7 - k * 0.04, ((k - 1) * 0.04, y, z + r + 0.044), 'acciaio_zincato', seg=10))
-    # secondo livello: tondini, quadri, angolari e piatti di ferro
-    z = LIVELLI[1] + SB / 2
-    for k in range(6):
-        y = ya + 0.012 + k * 0.026
-        p.append(C.cil(f'tondino{k}', 0.011, 1.76 - (k % 3) * 0.04, ((k % 2) * 0.03, y, z + 0.011), 'ferro_scuro' if k % 4 else 'ruggine', asse='X', seg=8))
-    for k in range(3):
-        y = ya + 0.16 + k * 0.03
-        p.append(C.box_da(f'quadro{k}', (-xs + 0.02 + k * 0.03, y, z), (xs - 0.04, y + 0.024, z + 0.024), 'ferro_scuro', smussa=0.002, seg=1))
-    for k in range(2):
-        y = ya + 0.03 + k * 0.08
-        p.append(C.box_da(f'angolare_a{k}', (-xs + 0.04, y, z + 0.024), (xs - 0.02, y + 0.045, z + 0.03), 'ferro_medio', smussa=0))
-        p.append(C.box_da(f'angolare_b{k}', (-xs + 0.04, y, z + 0.03), (xs - 0.02, y + 0.006, z + 0.075), 'ferro_medio', smussa=0))
-    p.append(C.box_da('piatto', (-xs + 0.1, ya + 0.17, z + 0.024), (xs - 0.08, ya + 0.24, z + 0.032), 'ruggine', smussa=0))
-    # terzo livello: listelli di legno su due strati
-    z = LIVELLI[2] + SB / 2
-    for k in range(6):
-        y = ya + k * 0.048
-        p.append(C.box_da(f'listello{k}', (-xs + 0.03 * (k % 2), y, z), (xs - 0.03 * ((k + 1) % 2), y + 0.044, z + 0.032), 'legno_chiaro', smussa=0.004, seg=1))
-    for k in range(4):
-        y = ya + 0.024 + k * 0.06
-        p.append(C.box_da(f'listello_su{k}', (-xs + 0.08, y, z + 0.032), (xs - 0.02, y + 0.044, z + 0.064), 'd10_faggio', smussa=0.004, seg=1))
-    # quarto livello: tavole
-    z = LIVELLI[3] + SB / 2
-    for k in range(3):
-        y0 = ya + (0.08 if k == 1 else 0.0) + k * 0.01
-        p.append(C.box_da(f'tavola{k}', (-xs + 0.01 * k, y0, z + k * 0.026), (xs - 0.02 * k, y0 + 0.2, z + k * 0.026 + 0.025),
-                          ['compensato', 'legno_chiaro', 'compensato'][k], smussa=0.005, seg=1))
     return C.unisci('D10_Rastrelliera', p, (0, 0, 0))
 
 
@@ -492,27 +412,14 @@ def _carrello():
     # piano di lavoro di legno con il bordino
     p.append(C.box_da('piano', (KX0 - 0.02, KY0 - 0.03, KZ1), (KX1 + 0.02, KY1 + 0.02, KZ1 + 0.035), 'd10_faggio', smussa=0.01, seg=2))
     p.append(C.box_da('bordino', (KX0 - 0.02, KY1 - 0.0, KZ1 + 0.035), (KX1 + 0.02, KY1 + 0.02, KZ1 + 0.07), 'rosso_sicurezza', smussa=0.006, seg=1))
-    # vano a giorno: ripiano, valigetta nera, latta d'olio e stracci
+    # vano a giorno con il ripiano
     p.append(C.box_da('ripiano', (KXD + 0.01, KY0 + 0.01, 0.52), (KX1 - T, KY1 - T, 0.54), 'rosso_sicurezza', smussa=0.004, seg=1))
-    p.append(C.box_da('valigetta', (KXD + 0.03, -0.17, KZ0 + T), (KX1 - 0.04, 0.17, KZ0 + T + 0.15), 'plastica_nera', smussa=0.02, seg=2))
-    p.append(C.box_da('valigetta_chiusura', (0.27, -0.177, 0.26), (0.33, -0.165, 0.29), 'ferro_medio', smussa=0.004, seg=1))
-    p.append(C.cil('latta', 0.06, 0.16, (0.23, 0.02, 0.62), 'giallo_sicurezza', seg=12))
-    p.append(_asta('beccuccio', (0.23, 0.02, 0.7), (0.23, -0.1, 0.8), 0.008, 'ferro_medio', seg=6))
-    p.append(C.box('stracci', (0.13, 0.2, 0.07), (0.37, -0.03, 0.575), 'stoffa_blu', smussa=0.03, seg=2, rot=(0, 0, math.radians(10))))
     # maniglia di spinta sul fianco destro
     xm, zm = KX1 + 0.1, 0.84
     p.append(C.cil('maniglia', 0.016, 0.46, (xm, 0, zm), 'acciaio_anello', asse='Y', seg=10))
     for y in (-0.2, 0.2):
         p.append(C.cil(f'maniglia_braccio{y}', 0.013, 0.1, (KX1 + 0.05, y, zm), 'acciaio_anello', asse='X', seg=8))
         p.append(C.cil(f'maniglia_rosetta{y}', 0.024, 0.012, (KX1 + 0.006, y, zm), 'ferro_scuro', asse='X', seg=10))
-    # sul piano: martello e chiave inglese
-    zt = KZ1 + 0.035
-    p.append(_asta('martello_manico', (-0.42, -0.12, zt + 0.014), (-0.12, -0.05, zt + 0.014), 0.013, 'legno_scuro', seg=8))
-    p.append(C.box('martello_testa', (0.035, 0.11, 0.035), (-0.43, -0.12, zt + 0.0175), 'ferro_scuro', smussa=0.006, seg=1, rot=(0, 0, math.radians(13))))
-    p.append(C.box('chiave', (0.22, 0.026, 0.008), (-0.12, 0.1, zt + 0.004), 'acciaio_anello', smussa=0.003, seg=1, rot=(0, 0, math.radians(-20))))
-    for s in (-1, 1):
-        a = math.radians(-20)
-        p.append(C.cil(f'chiave_testa{s}', 0.024, 0.009, (-0.12 + s * 0.11 * math.cos(a), 0.1 + s * 0.11 * math.sin(a), zt + 0.0045), 'acciaio_anello', seg=10))
     carrello = C.unisci('D10_Carrello', p, (0, 0, 0))
 
     cassetti = []
@@ -530,54 +437,6 @@ def _carrello():
                              ('sponda_retro', (xi0, yi1 - 0.008, z0 + 0.004), (xi1, yi1, z0 + h))):
             q.append(C.box_da(nome, q0, q1, 'rosso_sicurezza', smussa=0.002, seg=1))
         q.append(C.box_da('tappetino', (xi0 + 0.008, KY0 + 0.005, z0 + 0.012), (xi1 - 0.008, yi1 - 0.008, z0 + 0.018), 'gomma_nera', smussa=0))
-        zf = z0 + 0.018
-        if i == 0:
-            # chiavi fisse in fila, dalla più piccola alla più grande
-            for k in range(6):
-                x = xi0 + 0.06 + k * 0.095
-                lung = 0.14 + k * 0.02
-                q.append(C.box(f'chiave{k}', (0.018 + k * 0.002, lung, 0.006), (x, -0.06, zf + 0.003), 'acciaio_anello', smussa=0.002, seg=1))
-                for s in (-1, 1):
-                    q.append(C.cil(f'chiave{k}{s}', 0.018 + k * 0.002, 0.007, (x, -0.06 + s * lung / 2, zf + 0.0035), 'acciaio_anello', seg=8))
-        elif i == 1:
-            # bussole in fila sulla loro barretta e il cricchetto
-            q.append(C.box_da('barretta', (xi0 + 0.04, -0.17, zf), (xi0 + 0.44, -0.14, zf + 0.008), 'rosso_etichetta', smussa=0))
-            for k in range(7):
-                q.append(C.cil(f'bussola{k}', 0.011 + k * 0.0018, 0.035, (xi0 + 0.07 + k * 0.055, -0.155, zf + 0.026), 'acciaio_anello', seg=8))
-            q.append(_asta('cricchetto', (xi0 + 0.1, -0.02, zf + 0.012), (xi0 + 0.36, 0.06, zf + 0.012), 0.011, 'acciaio_anello', seg=6))
-            q.append(C.cil('cricchetto_testa', 0.025, 0.02, (xi0 + 0.38, 0.065, zf + 0.012), 'acciaio_anello', seg=8))
-        elif i == 2:
-            # martello, lima e metro a nastro
-            q.append(_asta('martello_manico', (xi0 + 0.05, -0.2, zf + 0.014), (xi0 + 0.33, -0.12, zf + 0.014), 0.013, 'legno_scuro', seg=8))
-            q.append(C.box('martello_testa', (0.035, 0.11, 0.032), (xi0 + 0.35, -0.115, zf + 0.016), 'ferro_scuro', smussa=0.006, seg=1, rot=(0, 0, math.radians(16))))
-            q.append(C.box_da('lima', (xi0 + 0.06, 0.0, zf), (xi0 + 0.36, 0.02, zf + 0.006), 'ferro_medio', smussa=0))
-            q.append(C.box_da('lima_manico', (xi0 + 0.36, -0.002, zf), (xi0 + 0.45, 0.022, zf + 0.022), 'legno_chiaro', smussa=0.006, seg=1))
-            q.append(C.cil('metro', 0.035, 0.03, (xi1 - 0.1, 0.1, zf + 0.015), 'giallo_sicurezza', seg=10))
-        elif i == 4:
-            # trapano a batteria e la scatola delle punte
-            xt = xi0 + 0.16
-            q.append(C.box_da('trapano_corpo', (xt - 0.04, -0.2, zf + 0.06), (xt + 0.04, -0.02, zf + 0.12), 'plastica_verde', smussa=0.02, seg=2))
-            q.append(C.box_da('trapano_impugnatura', (xt - 0.025, -0.07, zf + 0.04), (xt + 0.025, -0.03, zf + 0.12), 'plastica_nera', smussa=0.012, seg=1))
-            q.append(C.box_da('trapano_batteria', (xt - 0.04, -0.09, zf), (xt + 0.04, -0.01, zf + 0.045), 'plastica_nera', smussa=0.01, seg=1))
-            q.append(C.cil('trapano_mandrino', 0.016, 0.05, (xt, -0.225, zf + 0.09), 'ferro_scuro', asse='Y', seg=8))
-            q.append(C.box_da('scatola_punte', (xi1 - 0.2, -0.15, zf), (xi1 - 0.05, 0.05, zf + 0.04), 'plastica_rossa', smussa=0.008, seg=1))
-        elif i == 5:
-            # bomboletta, rotolo di nastro, scatola delle viti
-            q.append(C.cil('bomboletta', 0.033, 0.19, (xi0 + 0.07, -0.15, zf + 0.095), 'plastica_blu', seg=10))
-            q.append(C.cil('bomboletta_tappo', 0.025, 0.03, (xi0 + 0.07, -0.15, zf + 0.2), 'plastica_bianca', seg=10))
-            q.append(C.cil('nastro', 0.05, 0.05, (xi0 + 0.2, -0.1, zf + 0.025), 'plastica_grigia', seg=12))
-            q.append(C.cil('nastro_anima', 0.035, 0.052, (xi0 + 0.2, -0.1, zf + 0.025), 'cartone', seg=12))
-            q.append(C.box_da('scatola_viti', (xi1 - 0.22, -0.05, zf), (xi1 - 0.05, 0.15, zf + 0.09), 'cartone', smussa=0.006, seg=1))
-        else:
-            # cacciaviti col manico colorato e un paio di pinze
-            for k, mat in enumerate(('plastica_gialla', 'plastica_rossa', 'plastica_blu', 'plastica_gialla')):
-                x = xi0 + 0.06 + k * 0.06
-                q.append(_asta(f'manico{k}', (x, -0.2, zf + 0.016), (x, -0.08, zf + 0.016), 0.016, mat, seg=8))
-                q.append(_asta(f'lama{k}', (x, -0.08, zf + 0.016), (x, 0.08 - k * 0.02, zf + 0.016), 0.005, 'acciaio_anello', seg=6))
-            xp = xi1 - 0.15
-            for s in (-1, 1):
-                q.append(_asta(f'pinza{s}', (xp, -0.18, zf + 0.012), (xp + s * 0.035, 0.0, zf + 0.012), 0.011, 'rosso_etichetta', seg=6))
-                q.append(_asta(f'becco{s}', (xp + s * 0.035, 0.0, zf + 0.01), (xp + s * 0.008, 0.1, zf + 0.01), 0.008, 'ferro_scuro', seg=6))
         c = C.unisci(f'D10_Cassetto_{n + 1}', q, (((KX0 + 0.023) + (KXD - 0.003)) / 2, KY0 - 0.01, (z0 + z1) / 2))
         C.figlio(c, carrello)
         cassetti.append(c)
@@ -609,6 +468,68 @@ def _sgabello():
     return C.unisci('D10_Sgabello', p, (0, 0, 0))
 
 
+# ---------------------------------------------------------------- scaffale delle scorte
+FL, FP, FH = 1.20, 0.42, 1.80
+RIPIANI = (0.10, 0.55, 1.00, 1.45)
+
+
+def _scaffale():
+    p = []
+    a, b = FL / 2, FP / 2
+    # montanti ad angolo con i fori, piedini
+    for sx in (-1, 1):
+        for sy in (-1, 1):
+            x, y = sx * (a - 0.02), sy * (b - 0.02)
+            p.append(C.box_da(f'montante{sx}{sy}', (x - 0.02, y - 0.02, 0.008), (x + 0.02, y + 0.02, FH), 'acciaio_zincato', smussa=0.003, seg=1))
+            p.append(C.box_da(f'piedino{sx}{sy}', (x - 0.025, y - 0.025, 0), (x + 0.025, y + 0.025, 0.01), 'plastica_nera', smussa=0.003, seg=1))
+            for k in range(14):
+                z = 0.2 + k * 0.11
+                p.append(C.box_da(f'foro{sx}{sy}{k}', (x - 0.006, y - sy * 0.0215, z), (x + 0.006, y - sy * 0.019, z + 0.03), 'ferro_scuro', smussa=0))
+    # ripiani di lamiera col bordo piegato, e il cielo
+    for k, z in enumerate(RIPIANI + (FH - 0.03,)):
+        p.append(C.box_da(f'ripiano{k}', (-a + 0.004, -b + 0.004, z), (a - 0.004, b - 0.004, z + 0.02), 'acciaio_zincato', smussa=0.004, seg=1))
+        p.append(C.box_da(f'bordo{k}', (-a + 0.04, -b - 0.004, z - 0.03), (a - 0.04, -b + 0.012, z + 0.02), 'acciaio_zincato', smussa=0.003, seg=1))
+    # crociera dietro, per la stabilità
+    lung = math.hypot(FL - 0.08, FH - 0.2)
+    ang = math.atan2(FH - 0.2, FL - 0.08)
+    for s in (-1, 1):
+        p.append(C.box(f'crociera{s}', (lung, 0.006, 0.025), (0, b - 0.012, FH / 2), 'ferro_medio', smussa=0, rot=(0, s * ang, 0)))
+    return C.unisci('D10_Scaffale', p, (0, 0, 0))
+
+
+# ---------------------------------------------------------------- cassone dei pezzi finiti
+OL, OP, OH = 0.90, 0.60, 0.60
+
+
+def _cassone():
+    p = []
+    a, b, h = OL / 2, OP / 2, OH - 0.03
+    # fondo, quattro fianchi a doghe con i listelli d'angolo, piedini
+    p.append(C.box_da('fondo', (-a + 0.02, -b + 0.02, 0.06), (a - 0.02, b - 0.02, 0.08), 'compensato', smussa=0.003, seg=1))
+    for k in range(3):
+        z0 = 0.06 + k * 0.17
+        z1 = z0 + 0.16
+        for nome, q0, q1 in (('davanti', (-a + 0.02, -b, z0), (a - 0.02, -b + 0.02, z1)), ('dietro', (-a + 0.02, b - 0.02, z0), (a - 0.02, b, z1)),
+                             ('sx', (-a, -b + 0.02, z0), (-a + 0.02, b - 0.02, z1)), ('dx', (a - 0.02, -b + 0.02, z0), (a, b - 0.02, z1))):
+            p.append(C.box_da(f'doga_{nome}{k}', q0, q1, 'legno_chiaro', smussa=0.004, seg=1))
+    for sx in (-1, 1):
+        for sy in (-1, 1):
+            x, y = sx * (a - 0.02), sy * (b - 0.02)
+            p.append(C.box_da(f'angolo{sx}{sy}', (x - 0.025, y - 0.025, 0.05), (x + 0.025, y + 0.025, h), 'legno_scuro', smussa=0.005, seg=1))
+            p.append(C.box_da(f'piede{sx}{sy}', (x - 0.03, y - 0.03, 0), (x + 0.03, y + 0.03, 0.06), 'legno_scuro', smussa=0.006, seg=1))
+    # scritta a stampo sul davanti, 2,4 mm fuori dalle doghe
+    p.append(scritta('scritta', 'PEZZI FINITI', 0.07, (0, -b - 0.0024, 0.3), DAVANTI, 'inchiostro'))
+    cassone = C.unisci('D10_Cassone', p, (0, 0, 0))
+    q = [C.box_da('coperchio', (-a - 0.01, -b - 0.01, h), (a + 0.01, b + 0.01, OH), 'legno_chiaro', smussa=0.006, seg=1)]
+    for x in (-a + 0.12, a - 0.12):
+        q.append(C.box_da(f'traverso{x}', (x - 0.035, -b, OH), (x + 0.035, b, OH + 0.015), 'legno_scuro', smussa=0.004, seg=1))
+        q.append(C.cil(f'cerniera{x}', 0.012, 0.08, (x, b + 0.012, h), 'ferro_medio', asse='X', seg=8))
+    q.append(C.box_da('maniglia', (-0.08, -b - 0.035, OH - 0.02), (0.08, -b - 0.01, OH - 0.004), 'ferro_scuro', smussa=0.005, seg=1))
+    coperchio = C.unisci('D10_CoperchioCassone', q, (0, b, h))
+    C.figlio(coperchio, cassone)
+    return cassone, coperchio
+
+
 def costruisci(contorno=True):
     C.collezione('D10 Arredi dell\'officina')
     scrivania = _scrivania()
@@ -619,7 +540,9 @@ def costruisci(contorno=True):
     tubo = _tubo_leva()
     carrello, cassetti = _carrello()
     sgabello = _sgabello()
-    radici = [scrivania, sedia, calendario, rastrelliera, tubo, carrello, sgabello]
+    scaffale = _scaffale()
+    cassone, coperchio = _cassone()
+    radici = [scrivania, sedia, calendario, rastrelliera, tubo, carrello, sgabello, scaffale, cassone]
 
     cont, banco = [], []
     YM = 0.35                          # faccia del muro di fondo nel plastico
@@ -650,6 +573,9 @@ def costruisci(contorno=True):
         if banco:
             banco[0].location = (0.85, -1.6, 0)
         sgabello.location = (0.2, -2.25, 0)
+        scaffale.location = (-3.0, -1.3, 0)
+        scaffale.rotation_euler.z = math.radians(-90)
+        cassone.location = (2.4, -1.9, 0)
 
     def posa_aperto():
         posa()
@@ -663,13 +589,14 @@ def costruisci(contorno=True):
         if banco:
             banco[0].location = (-1.2, -1.6, 0)
         sgabello.location = (-2.0, -2.0, 0)
+        coperchio.rotation_euler.x = math.radians(-100)
 
-    tutti = radici + cassetti + cassetti_s + cont
+    tutti = radici + cassetti + cassetti_s + [coperchio] + cont
     return {
         'nome': NOME, 'radici': radici, 'contorno': cont,
-        'pezzi': {**{f'cassetto_{k + 1}': c for k, c in enumerate(cassetti)},
+        'pezzi': {'coperchio_cassone': coperchio, **{f'cassetto_{k + 1}': c for k, c in enumerate(cassetti)},
                   **{f'cassetto_scrivania_{k + 1}': c for k, c in enumerate(cassetti_s[:3])}, 'cassetto_centrale': cassetti_s[3]},
         'viste': [dict(nome='', azimut=22, quota=20, lente=45, posa=posa, inquadra=tutti, margine=0.96, lato=(1400, 1000)),
-                  dict(nome='aperto', azimut=14, quota=46, lente=45, posa=posa_aperto, inquadra=[scrivania, carrello] + cassetti + cassetti_s,
+                  dict(nome='aperto', azimut=14, quota=46, lente=45, posa=posa_aperto, inquadra=[scrivania, carrello, cassone, coperchio] + cassetti + cassetti_s,
                        margine=0.92, lato=(1400, 900))],
     }

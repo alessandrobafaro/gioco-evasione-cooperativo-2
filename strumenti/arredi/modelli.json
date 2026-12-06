@@ -885,7 +885,7 @@
    "max": [
     1.08,
     3.15,
-    0.204
+    0.205
    ],
    "mesh": 3,
    "min": [
@@ -1636,7 +1636,7 @@
    "mesh": 1,
    "min": [
     -2.0,
-    0.0,
+    -0.003,
     -0.411
    ],
    "superfici": 4,
@@ -1670,7 +1670,7 @@
    "mesh": 1,
    "min": [
     -2.0,
-    0.0,
+    -0.003,
     -0.445
    ],
    "superfici": 5,
@@ -2518,7 +2518,7 @@
    "max": [
     0.28,
     0.16,
-    0.258
+    0.262
    ],
    "mesh": 1,
    "min": [
@@ -2528,7 +2528,7 @@
    ],
    "superfici": 12,
    "trasformata_radice": false,
-   "tri": 1048
+   "tri": 1080
   },
   "B15_Telecomando": {
    "figli": [],
@@ -3466,7 +3466,7 @@
    "max": [
     0.412,
     1.186,
-    0.618
+    0.62
    ],
    "mesh": 1,
    "min": [
@@ -3524,25 +3524,23 @@
  "D1-banco-falegname": {
   "D1_Banco": {
    "figli": [
-    "D1_Cassetta",
-    "D1_CoperchioCassetta",
     "D1_Cassetto",
     "D1_Ganascia"
    ],
    "max": [
-    1.3,
-    0.92,
-    0.582
+    0.8,
+    0.91,
+    0.532
    ],
-   "mesh": 5,
+   "mesh": 3,
    "min": [
-    -1.3,
+    -0.8,
     0.0,
-    -0.45
+    -0.4
    ],
-   "superfici": 26,
+   "superfici": 13,
    "trasformata_radice": false,
-   "tri": 3504
+   "tri": 2392
   }
  },
  "D10-officina-arredi": {
@@ -3583,26 +3581,62 @@
     0.0,
     -0.27
    ],
-   "superfici": 53,
+   "superfici": 30,
    "trasformata_radice": false,
-   "tri": 5268
+   "tri": 2992
+  },
+  "D10_Cassone": {
+   "figli": [
+    "D10_CoperchioCassone"
+   ],
+   "max": [
+    0.46,
+    0.615,
+    0.335
+   ],
+   "mesh": 2,
+   "min": [
+    -0.46,
+    0.0,
+    -0.324
+   ],
+   "superfici": 8,
+   "trasformata_radice": false,
+   "tri": 1224
   },
   "D10_Rastrelliera": {
    "figli": [],
    "max": [
-    0.91,
+    0.7,
     2.52,
-    0.252
+    0.247
    ],
    "mesh": 1,
    "min": [
-    -0.9,
-    0.0,
+    -0.7,
+    -0.003,
     -0.25
    ],
-   "superfici": 11,
+   "superfici": 5,
    "trasformata_radice": false,
-   "tri": 3507
+   "tri": 1715
+  },
+  "D10_Scaffale": {
+   "figli": [],
+   "max": [
+    0.605,
+    1.8,
+    0.215
+   ],
+   "mesh": 1,
+   "min": [
+    -0.605,
+    0.0,
+    -0.215
+   ],
+   "superfici": 4,
+   "trasformata_radice": false,
+   "tri": 1488
   },
   "D10_Scrivania": {
    "figli": [
@@ -3612,19 +3646,19 @@
     "D10_CassettoScrivania_3"
    ],
    "max": [
-    0.905,
+    0.705,
     1.212,
     0.362
    ],
    "mesh": 5,
    "min": [
-    -0.905,
+    -0.705,
     0.0,
     -0.355
    ],
-   "superfici": 44,
+   "superfici": 21,
    "trasformata_radice": false,
-   "tri": 4468
+   "tri": 3396
   },
   "D10_Sedia": {
    "figli": [],
@@ -3684,19 +3718,38 @@
     "D11_PiedeDiPorco"
    ],
    "max": [
-    1.26,
+    -1.343,
     1.962,
-    -1.523
+    0.104
    ],
    "mesh": 2,
    "min": [
-    1.081,
+    -1.522,
     1.209,
-    -1.575
+    0.044
    ],
    "superfici": 4,
    "trasformata_radice": false,
    "tri": 792
+  }
+ },
+ "D12-pannello-attrezzi": {
+  "D12_Pannello": {
+   "figli": [],
+   "max": [
+    1.682,
+    2.062,
+    0.168
+   ],
+   "mesh": 1,
+   "min": [
+    -1.682,
+    1.138,
+    0.006
+   ],
+   "superfici": 4,
+   "trasformata_radice": false,
+   "tri": 2280
   }
  },
  "D2-macchine-utensili": {
@@ -3781,37 +3834,24 @@
  "D3-gabbia-attrezzi": {
   "D3_Gabbia": {
    "figli": [
-    "D3_Cacciavite1",
-    "D3_Cacciavite2",
-    "D3_Cacciavite3",
-    "D3_ChiaveInglese",
-    "D3_Lima",
-    "D3_Livella",
-    "D3_Pinze",
     "D3_Porta",
     "D3_Lucchetto",
-    "D3_Scalpello1",
-    "D3_Scalpello2",
-    "D3_Scritta",
-    "D3_Sega",
-    "D3_Seghetto",
-    "D3_Squadra",
-    "D3_Tronchese"
+    "D3_Scritta"
    ],
    "max": [
-    1.8,
+    1.9,
     3.2,
-    1.82
+    1.625
    ],
-   "mesh": 17,
+   "mesh": 4,
    "min": [
-    -1.77,
+    -1.211,
     0.0,
-    -1.62
+    -1.52
    ],
-   "superfici": 53,
+   "superfici": 14,
    "trasformata_radice": false,
-   "tri": 8184
+   "tri": 4304
   }
  },
  "D4-tavolo-visite": {
@@ -4300,15 +4340,15 @@
   "E10_Registro": {
    "figli": [],
    "max": [
-    0.231,
+    0.233,
     0.024,
     0.201
    ],
    "mesh": 1,
    "min": [
-    -0.231,
-    -0.02,
-    -0.151
+    -0.233,
+    -0.022,
+    -0.153
    ],
    "superfici": 10,
    "trasformata_radice": false,
@@ -5800,7 +5840,7 @@
    "figli": [],
    "max": [
     1.1,
-    1.0,
+    1.002,
     0.5
    ],
    "mesh": 1,
@@ -6968,7 +7008,7 @@
    "max": [
     0.241,
     0.179,
-    0.003
+    0.006
    ],
    "mesh": 1,
    "min": [
@@ -7019,7 +7059,7 @@
    "max": [
     0.28,
     0.2,
-    0.019
+    0.021
    ],
    "mesh": 1,
    "min": [
@@ -8816,6 +8856,246 @@
    "superfici": 8,
    "trasformata_radice": false,
    "tri": 670
+  }
+ },
+ "L25-attrezzi-officina": {
+  "L25_BarattoloVernice": {
+   "figli": [],
+   "max": [
+    0.06,
+    0.093,
+    0.057
+   ],
+   "mesh": 1,
+   "min": [
+    -0.06,
+    -0.093,
+    -0.057
+   ],
+   "superfici": 3,
+   "trasformata_radice": false,
+   "tri": 864
+  },
+  "L25_ChiaveInglese": {
+   "figli": [],
+   "max": [
+    0.126,
+    0.008,
+    0.031
+   ],
+   "mesh": 1,
+   "min": [
+    -0.126,
+    -0.008,
+    -0.031
+   ],
+   "superfici": 3,
+   "trasformata_radice": false,
+   "tri": 832
+  },
+  "L25_Guanti": {
+   "figli": [],
+   "max": [
+    0.131,
+    0.015,
+    0.081
+   ],
+   "mesh": 1,
+   "min": [
+    -0.131,
+    -0.015,
+    -0.081
+   ],
+   "superfici": 2,
+   "trasformata_radice": false,
+   "tri": 744
+  },
+  "L25_Metro": {
+   "figli": [],
+   "max": [
+    0.117,
+    0.016,
+    0.018
+   ],
+   "mesh": 1,
+   "min": [
+    -0.117,
+    -0.016,
+    -0.018
+   ],
+   "superfici": 3,
+   "trasformata_radice": false,
+   "tri": 440
+  },
+  "L25_Morsetto": {
+   "figli": [],
+   "max": [
+    0.165,
+    0.015,
+    0.063
+   ],
+   "mesh": 1,
+   "min": [
+    -0.165,
+    -0.015,
+    -0.062
+   ],
+   "superfici": 5,
+   "trasformata_radice": false,
+   "tri": 456
+  },
+  "L25_NastroIsolante": {
+   "figli": [],
+   "max": [
+    0.03,
+    0.01,
+    0.032
+   ],
+   "mesh": 1,
+   "min": [
+    -0.03,
+    -0.01,
+    -0.032
+   ],
+   "superfici": 2,
+   "trasformata_radice": false,
+   "tri": 332
+  },
+  "L25_Pinze": {
+   "figli": [],
+   "max": [
+    0.107,
+    0.008,
+    0.036
+   ],
+   "mesh": 1,
+   "min": [
+    -0.107,
+    -0.008,
+    -0.036
+   ],
+   "superfici": 3,
+   "trasformata_radice": false,
+   "tri": 708
+  },
+  "L25_Registro": {
+   "figli": [],
+   "max": [
+    0.173,
+    0.017,
+    0.138
+   ],
+   "mesh": 1,
+   "min": [
+    -0.173,
+    -0.017,
+    -0.138
+   ],
+   "superfici": 6,
+   "trasformata_radice": false,
+   "tri": 192
+  },
+  "L25_Scalpello": {
+   "figli": [],
+   "max": [
+    0.133,
+    0.016,
+    0.015
+   ],
+   "mesh": 1,
+   "min": [
+    -0.134,
+    -0.016,
+    -0.015
+   ],
+   "superfici": 4,
+   "trasformata_radice": false,
+   "tri": 364
+  },
+  "L25_ScatolaViti": {
+   "figli": [],
+   "max": [
+    0.061,
+    0.027,
+    0.041
+   ],
+   "mesh": 1,
+   "min": [
+    -0.061,
+    -0.027,
+    -0.041
+   ],
+   "superfici": 3,
+   "trasformata_radice": false,
+   "tri": 172
+  },
+  "L25_Sega": {
+   "figli": [],
+   "max": [
+    0.33,
+    0.014,
+    0.076
+   ],
+   "mesh": 1,
+   "min": [
+    -0.33,
+    -0.014,
+    -0.076
+   ],
+   "superfici": 3,
+   "trasformata_radice": false,
+   "tri": 1404
+  },
+  "L25_Squadra": {
+   "figli": [],
+   "max": [
+    0.131,
+    0.011,
+    0.075
+   ],
+   "mesh": 1,
+   "min": [
+    -0.131,
+    -0.011,
+    -0.075
+   ],
+   "superfici": 4,
+   "trasformata_radice": false,
+   "tri": 436
+  },
+  "L25_Tavola": {
+   "figli": [],
+   "max": [
+    0.675,
+    0.011,
+    0.1
+   ],
+   "mesh": 1,
+   "min": [
+    -0.675,
+    -0.011,
+    -0.1
+   ],
+   "superfici": 3,
+   "trasformata_radice": false,
+   "tri": 176
+  },
+  "L25_TrapanoAMano": {
+   "figli": [],
+   "max": [
+    0.245,
+    0.049,
+    0.116
+   ],
+   "mesh": 1,
+   "min": [
+    -0.245,
+    -0.049,
+    -0.116
+   ],
+   "superfici": 5,
+   "trasformata_radice": false,
+   "tri": 1136
   }
  },
  "L3-attrezzi": {
