@@ -70,6 +70,8 @@ const ALTEZZE_CLASSE := [0.03, 0.06, 0.10, 0.15, 0.20]
 const CONTROLLO_OMBRE := 0.2
 const _Ombre := preload("res://src/stile/ombre.gd")
 const _Solai := preload("res://src/edificio/solai.gd")
+const _Decori := preload("res://src/arredi/decori.gd")
+const _Tempo := preload("res://src/arredi/tempo.gd")
 
 var statistiche := {}
 
@@ -139,6 +141,19 @@ func costruisci() -> void:
 	var ombre := _metti_ombre(piani)
 	Rete.respira()
 	ombre["ms"] = (Time.get_ticks_usec() - t_ombre) / 1000.0
+	# i decori dei muri fusi per riquadro (dopo le ombre, che si misurano sulle mesh degli arredi) e le cose che
+	# cambiano con l'ora (lancette, lavagna del menù, cartelli del pavimento bagnato): src/arredi/decori.gd e tempo.gd
+	var t_decori := Time.get_ticks_usec()
+	var tempo := _Tempo.new()
+	tempo.name = "Tempo"
+	add_child(tempo)
+	tempo.prepara(self, piani)
+	var decori := _Decori.unisci(con_etichetta(_Decori.ETICHETTA), piani, get_parent().get_node_or_null("Edificio") if get_parent() else null)
+	for p in piani:
+		for nome in ["Decori", _Tempo.CONTENITORE]:
+			if Visibilita.CONTENUTO.has(p) and (piani[p] as Node3D).has_node(nome):
+				Visibilita.etichetta((piani[p] as Node3D).get_node(nome), Visibilita.CONTENUTO[p])
+	decori["ms"] = (Time.get_ticks_usec() - t_decori) / 1000.0
 	for k in _scene:
 		(_scene[k] as Node).free()
 	for k in _specchiati:
@@ -151,6 +166,7 @@ func costruisci() -> void:
 	_allungati.clear()
 	statistiche = _conta(Time.get_ticks_usec() - t0, fatti, voci.size())
 	statistiche["ombre"] = ombre
+	statistiche["decori"] = decori
 
 
 ## L'arredo (o il punto) con quell'id, o null.
@@ -323,7 +339,9 @@ func scala_proporzioni(chiave: String) -> Vector3:
 
 
 func _proporzione(chiave: String) -> Dictionary:
-	return _proporzioni.get("modelli", {}).get(chiave, {})
+	var m: Dictionary = _proporzioni.get("modelli", {})
+	# «modello|*»: per i nodi di quel modello che non hanno una voce loro
+	return m.get(chiave, m.get(chiave.get_slice("|", 0) + "|*", {}))
 
 
 func _leggi_proporzioni() -> void:

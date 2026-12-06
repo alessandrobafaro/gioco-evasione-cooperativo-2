@@ -2,11 +2,12 @@ extends Node
 ## Fotografie dei muri e dei pavimenti di corridoi, sale comuni, mensa e sotterraneo (decori Q1–Q4 e oggetti che
 ## cambiano con l'ora), da guardare a occhio prima e dopo:
 ##   strumenti/foto.sh res://test/arredi/foto_pareti.tscn -- [--prefisso prima] [--vista nome] [--ora 12:20]
-##        [--bagnato] [--celle-aperte]
+##        [--bagnato] [--celle-aperte] [--buio]
 ## La partita vera (edificio, arredi, decori): la simulazione gira qualche secondo all'ora data (così orologi, lavagna e
 ## vassoi sono quelli di quell'ora), poi si ferma e persone, giocatori e interfaccia si nascondono, così due versioni
 ## si confrontano fra loro. --bagnato mette un cartello «pavimento bagnato» davanti alla telecamera di ogni vista (per
-## vederlo; con la regia del tempo, src/arredi/tempo.gd, se c'è). Le foto vanno in foto/pareti_<prefisso>_<vista>.png.
+## vederlo; con la regia del tempo, src/arredi/tempo.gd, se c'è). --buio: con la luce saltata (si accendono le lampade
+## d'emergenza). Le foto vanno in foto/pareti_<prefisso>_<vista>.png.
 
 ## nome, piano, occhio x, y, altezza, guarda x, y, altezza (altezze dal pavimento del piano)
 const VISTE := [
@@ -54,16 +55,18 @@ func _ready() -> void:
 	Sim.ferma()
 	partita.get_node("Popolazione").visible = false
 	partita.get_node("Giocatori").visible = false
-	for c in partita.get_children():
-		if c is CanvasLayer:
-			c.visible = false
+	for c in get_tree().root.find_children("*", "CanvasLayer", true, false):
+		(c as CanvasLayer).visible = false
+	if a.has("--buio"):
+		partita.get_node("Edificio").imposta_buio(true)
+		Stile.imposta_buio(true)
 	if a.has("--celle-aperte"):
 		for p in partita.get_node("Edificio").porte().values():
 			if p.tipo == "bd" and p.modello == "A3-porta-cella":
 				Rete.imposta_stato("porta/" + p.id, true)
 	for k in 30:
 		await get_tree().process_frame
-	var tempo: Node = partita.find_child("Tempo", true, false)
+	var tempo: Node = get_tree().get_first_node_in_group("tempo_arredi")
 	var cam := Camera3D.new()
 	cam.fov = 70.0
 	cam.near = 0.05

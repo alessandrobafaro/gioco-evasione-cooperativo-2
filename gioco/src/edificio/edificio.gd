@@ -196,6 +196,18 @@ func percorso_collegamento(id: String, piano_da: String, piano_a: String) -> Pac
 	return out
 
 
+## Il materiale luminoso che il buio accende o spegne (costruttore.luminoso) con quel colore e quella luce propria, se
+## «inverso» (acceso solo al buio) come chiesto; se no null. Per gli arredi fatti degli stessi pezzi luminosi (le
+## lampade d'emergenza dei decori, src/arredi/decori.gd), che così si accendono e si spengono con quelli dell'edificio.
+func materiale_luce(colore: Color, luce: Vector3, inverso: bool) -> ShaderMaterial:
+	for m in _materiali_luce:
+		var mat: ShaderMaterial = m[0]
+		var c: Variant = mat.get_shader_parameter("colore")
+		if bool(m[2]) == inverso and (m[1] as Vector3).is_equal_approx(luce) and c is Color and (c as Color).is_equal_approx(colore):
+			return mat
+	return null
+
+
 ## Spegne (o riaccende) le luci dell'edificio: al buio restano le lampade d'emergenza, fioche, e le telecamere
 ## risultano spente (Telecamera.accesa). Non tocca il cielo né il sole.
 func imposta_buio(si: bool) -> void:

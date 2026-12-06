@@ -938,6 +938,10 @@ func _effetto(chi: String, id: String, u: Dictionary) -> void:
 		og.cambia_tipo(id, String(u["diventa"]))
 	if u.has("pulisci"):
 		var g := Gioco.giocatore(chi)
+		# il cartello giallo del pavimento bagnato dove si è passato il mocio (src/arredi/tempo.gd)
+		var tempo := get_tree().get_first_node_in_group("tempo_arredi")
+		if tempo and g:
+			tempo.call("bagnato_qui", g.global_position)
 		var tolti := 0
 		for x in og.ids():
 			if og.scena(x).get("rifiuto", false) and og.posto(x).get("a") == "terra" \
