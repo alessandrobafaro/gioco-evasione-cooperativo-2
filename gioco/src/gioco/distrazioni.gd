@@ -24,8 +24,8 @@ extends Node
 ##   Non si inganna all'infinito: spento da un agente (o finito l'ordine) l'apparecchio per
 ##   Regole.DISTRAZIONE_ATTESA_SECONDI non richiama più nessuno; lo stesso agente lascia il giro al più
 ##   Regole.DISTRAZIONE_MASSIMO_AGENTE volte al giorno; un apparecchio richiama un agente per volta.
-##   Chi resta davanti (entro Regole.DISTRAZIONE_DAVANTI_METRI, stesso piano) a un apparecchio acceso da un giocatore
-##   fuori orario è in infrazione (rimprovero, se lo vede un agente: di solito quello che arriva a spegnerlo); il
+##   Chi resta davanti (entro Regole.DISTRAZIONE_DAVANTI_METRI, stesso piano, senza un muro in mezzo) a un apparecchio
+##   acceso da un giocatore fuori orario è in infrazione (rimprovero, se lo vede un agente: di solito quello che arriva a spegnerlo); il
 ##   rimprovero lo spegne. Chi si allontana prima non rischia niente.
 ##
 ## INTERFACCIA
@@ -104,7 +104,7 @@ func _collega() -> void:
 			continue
 		var rid := String(id)
 		Gioco.interazioni.aggiungi("distrazioni:" + rid, {
-			"arredo": rid, "nome": "Radiolina", "raggio": 1.7, "priorita": -1.0,
+			"arredo": rid, "nome": "Radiolina", "raggio": 1.7,
 			"azioni": [{
 				"testo": func() -> String: return "Spegni la radio" if acceso(rid) else "Accendi la radio",
 				"fai": func(chi: String) -> void: accendi(rid, not acceso(rid), chi),
@@ -196,6 +196,10 @@ func infrazione(personaggio: String) -> Dictionary:
 	for id in _accesi:
 		var a: Dictionary = _app.get(id, {})
 		if a.is_empty() or a["piano"] != piano or not acceso(id) or q.distance_to(a["pos"]) > Regole.DISTRAZIONE_DAVANTI_METRI:
+			continue
+		# davanti, non dietro il muro: la radio è sul muro della cella C4, un televisore su quello della cella accanto
+		var davanti: Vector2 = a["pos"] + a["avanti"] * 0.3
+		if not Sim.linea_libera(piano, q.x, q.y, davanti.x, davanti.y):
 			continue
 		_infrazioni[personaggio] = id
 		var cosa := "la radio" if a["tipo"] == "radio" else "la tv"

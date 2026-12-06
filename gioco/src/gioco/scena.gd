@@ -54,6 +54,8 @@ extends Node
 ##   fuori_posto(id) -> String               lasciato in giro, è un'infrazione? il perché, o ""
 ##   zona_ok(gruppo, piano, x, y) -> bool    posa(personaggio) -> Dictionary    tv_accesa(arredo) -> bool
 ##   punto_cella(personaggio) -> Dictionary  { pos: Vector3, rot }
+##   imposta_tv(arredo, accesa)              (aggiunta) solo server: accende o spegne una tv (l'agente che la spegne,
+##                                            Gioco.distrazioni); infrazione() chiede anche Gioco.lavagna e Gioco.distrazioni
 ## STATO: "scena/tv" { arredo: true } (le tv accese) · "scena/posa/<A-D>" { tipo: "seduto"|"sdraiato", posto, da, pos,
 ##   rot, cella } (seduto o sdraiato: lo fa Gioco.movimenti.blocca, qui si ricorda dove e da dove)
 ## EVENTI: &"scena_fumetto" { persona, testo, secondi, per (chi è rimproverato: lui non ha il fumetto) } ·&"scena_dissolvenza" { p, secondi }

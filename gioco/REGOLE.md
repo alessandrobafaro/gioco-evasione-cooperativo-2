@@ -200,7 +200,7 @@ entra a partita iniziata lo trova così. Le azioni con una durata si fanno fermi
 | **carrello dei vassoi** in mensa | `E` Rimetti il vassoio sul carrello | il vassoio sparisce |
 | **letto di sotto** di ogni cella | `E` Stenditi sul letto (a mani vuote); `E` Alzati | sul letto di un'altra cella è un'infrazione |
 | **lavandini**, **gabinetti**, **docce** | `E` Lavati le mani, `F` Bevi un sorso d'acqua; Usa il gabinetto; Fatti la doccia (1–3 s) | un messaggio |
-| **televisori** (sala comune, cella C4, sala ristoro) | `E` Accendi / Spegni la tv | lo schermo si accende per tutti; quella della sala comune è già accesa al mattino |
+| **televisori** (sala comune, tutte le celle, sala ristoro) | `E` Accendi / Spegni la tv | lo schermo si accende per tutti; quella della sala comune è già accesa al mattino. Accesa fuori orario richiama una guardia: «Gli oggetti che servono a giocare» |
 | **mocio** sul carrello delle pulizie | `E` Prendi; in mano `E` Passa il mocio (2 s); `E` sul carrello lo rimette | il pavimento luccica |
 | **ceste del bucato** in lavanderia | `E` Prendi, `G` posa | restano in lavanderia |
 
@@ -262,7 +262,70 @@ frasi degli agenti, le zone e la cella dove si torna sono in `dati/scena.json`.
 
 Un rumore ha un punto e un raggio: gli agenti che lo sentono a piedi (secondo le routine) vanno a vedere, guardano
 attorno per qualche secondo e tornano. Fanno rumore: ferro che cade nel carrello senza lenzuola sotto (15 m), una
-persona che cade nel carrello senza lenzuola (15 m), il piede di porco sul chiusino (22 m).
+persona che cade nel carrello senza lenzuola (15 m), il piede di porco sul chiusino (22 m), la pila dei vassoi o un
+secchio urtati (15 m, qui sotto).
+
+## Gli oggetti che servono a giocare
+
+Tre cose del carcere aiutano chi gioca, se le usa con giudizio. Tutto quello che succede si vede su tutti i computer e
+chi entra a partita iniziata lo trova così (la pila per terra, la radio accesa). I numeri sono in
+`src/gioco/regole.gd` (`LAVAGNA_*`, `RUMOROSO_*`, `DISTRAZIONE_*`); un minuto di gioco dura 3 secondi.
+
+### La lavagna dei turni
+
+- È nel **box agenti** (piano terra, nodo est), appesa alla parete est. Il box è chiuso, ma la lavagna si legge da
+  fuori, **attraverso il vetro** sul lato sud del box, stando nel nodo est (entro 3,2 m).
+- `E` tenuto **2,5 secondi**, «Leggi la lavagna»: si apre un riquadro, solo per chi l'ha letta. Per ogni ronda (Moretti,
+  blocco celle; Fontana, ballatoi; Rinaldi, Ala B; Gatti, Ali C e D; Mariani, Ala B sud e Ala D) dice in che stanze
+  l'agente guarda dentro, quanto dura un giro, dove sta adesso e che cosa fa, i **prossimi tre passaggi** nei punti
+  chiave (le soste e le occhiate dentro le stanze) con l'ora, e che cosa farà dopo (il presidio della mensa, il
+  cortile, la conta). In fondo: chi presidia la mensa e quando, chi sta in cortile all'ora d'aria, chi fa le conte.
+  `E`, `F` o `Esc` la chiudono.
+- I passaggi sono quelli veri della giornata, calcolati sul giro della ronda: sbagliano di qualche secondo al più
+  (nella prova di una giornata intera mai più di un minuto di gioco). Valgono **finché nessuno disturba la ronda**:
+  un rumore, una chiacchierata, una radio accesa la portano fuori tempo, e la lavagna non lo sa (va riletta).
+- **Non dice** le pause degli agenti, il cambio del portiere a pranzo, la pattuglia del sotterraneo: lì scrive solo
+  «poi fuori dal giro per un po'», senza ora, e non prevede passaggi oltre il prossimo cambio d'orario. (Sono cose
+  della via 1, che non deve diventare più facile per caso.)
+- **Il rischio**: mentre la si legge, e per **4 secondi** dopo se si resta entro 3,5 m da dove la si è letta, si sta
+  «sbirciando nel box»: è un'infrazione (rimprovero) se la vede un agente. Davanti al box passano le ronde (Moretti e
+  Gatti si fermano nel nodo est); l'agente del box guarda il quadro delle chiavi, con il vetro alle spalle.
+
+### Gli oggetti rumorosi
+
+- La **pila dei vassoi** di scorta in mensa (nell'angolo nord-est, accanto al cestino), il **secchio di lamiera**
+  della cucina (contro il muro sud, fra la porta della dispensa e il carrello delle teglie) e quello del **deposito**
+  del sotterraneo (contro il muro est, a sud della porta).
+- Chi ci va addosso **a passo o di corsa** (almeno 0,6 m/s, toccandolo) lo fa cadere: un gran fracasso, un messaggio
+  a chi l'ha urtato e un rumore come un vassoio che cade (**15 m** a piedi): i detenuti vicini si girano e **una
+  pattuglia sola**, la più vicina a piedi fra quelle libere che l'hanno sentito, va a vedere (come per ogni rumore).
+  **Accovacciati** ci si passa accanto, e anche contro, senza farlo cadere.
+- Per terra si vedono i vassoi sparsi o il secchio rovesciato, e non ci si sbatte più contro. L'agente che arriva
+  (a 1,6 m) **lo rimette a posto** e torna al suo giro; se non viene nessuno torna su da sé dopo **150 secondi**, e
+  comunque il giorno dopo.
+- Rimesso a posto, per **45 secondi** non cade più: un fracasso per volta, la stessa guardia non si richiama a
+  ripetizione.
+- Serve a portare via una pattuglia da dove passerebbe: per qualche decina di secondi va lì. Ma chi l'ha urtato è lì
+  vicino, e l'agente arriva proprio lì.
+
+### La radio e i televisori
+
+- La **radiolina** sulla mensola della sala comune (`E` «Accendi la radio» / «Spegni la radio»: la spia verde, una
+  musica allegra senza parole, a basso volume, che si sente solo lì vicino) e i **televisori** delle celle e della sala
+  comune (`E` «Accendi / Spegni la tv»). Quello della sala ristoro degli agenti non conta: è il loro.
+- Conta solo un apparecchio **acceso da un giocatore**, e solo **fuori orario**: alla conta e di notte si sente fino a
+  **16 m** a piedi, ai pasti e all'ora d'aria (la sezione è vuota) fino a **11 m**. Di giorno (lavoro e tempo libero,
+  la sera in sezione) è normale e nessuno si muove; la tv della sala comune accesa dalla mattina non conta.
+- La pattuglia più vicina a piedi che lo sente, se è libera (in giro; non ferma a parlare, non a controllare
+  qualcos'altro; non chi fa la conta o sta a un posto fisso), **lascia il giro**: va davanti all'apparecchio, in 2
+  secondi lo spegne («Chi ha lasciato acceso? Fuori orario si spegne tutto.») e **riprende il giro** dalla tappa verso
+  cui andava.
+- Non all'infinito: spento da un agente, per **120 secondi** (40 minuti di gioco) riaccenderlo non richiama nessuno;
+  lo stesso agente lascia il giro **al più 3 volte al giorno**; un apparecchio richiama un agente per volta.
+- Chi resta **davanti** (entro 3 m, senza un muro in mezzo: dalla cella accanto no) all'apparecchio acceso fuori
+  orario è in infrazione, chiunque l'abbia acceso: se lo vede un agente (di
+  solito quello che arriva a spegnerlo) è un **rimprovero** («Spegni subito la radio! Fuori orario non si accende
+  niente. In cella!») e l'apparecchio si spegne. Chi si allontana prima non rischia niente.
 
 ## Il buio
 

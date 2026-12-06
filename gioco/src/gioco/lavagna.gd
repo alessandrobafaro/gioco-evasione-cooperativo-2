@@ -42,6 +42,7 @@ const ORIZZONTE_S := 1200.0          # secondi della simulazione: più in là no
 const ORDINE_PIANI := {"s": 0, "pt": 1, "p1": 2, "t": 3}
 const FRASE := "Che cosa guardi? Nel box non si sbircia. In cella, subito!"
 const MOTIVO := "Stai sbirciando la lavagna del box agenti"
+const PRIORITA := 3.0
 
 var _giri := {}                      # (server) percorso → piano_giro
 var _da_fare: Array = []             # (server) percorsi da preparare, un tratto per fotogramma
@@ -64,8 +65,10 @@ func _exit_tree() -> void:
 func _collega() -> void:
 	if Gioco.interazioni == null or Gioco.arredi() == null or Gioco.arredi().trova(ARREDO) == null:
 		return
+	# priorità 3 (1,8 m di vantaggio, vedi Gioco.interazioni): da dietro il vetro la lavagna è a 3 m, la porta del box
+	# (chiusa a chiave) a un metro e mezzo, e guardando la lavagna deve vincere lei
 	Gioco.interazioni.aggiungi(ID, {
-		"arredo": ARREDO, "nome": "Lavagna dei turni", "raggio": Regole.LAVAGNA_RAGGIO,
+		"arredo": ARREDO, "nome": "Lavagna dei turni", "raggio": Regole.LAVAGNA_RAGGIO, "priorita": PRIORITA,
 		"azioni": [{"testo": "Leggi la lavagna", "durata": Regole.LAVAGNA_SECONDI, "anim": "guarda",
 			"fai": func(chi: String) -> void: leggi(chi)}]})
 

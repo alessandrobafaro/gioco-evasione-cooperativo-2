@@ -474,6 +474,9 @@ all'autoload `Gioco` (`src/gioco/gioco.gd`), che è il perno: segnali comuni (`g
 | `via1` | `via1/via1.gd` | la via di fuga 1: i passi, i copioni dei PNG, gli indizi | `via1/*` |
 | `scena` | `scena.gd`, `dati/scena.json` (e il blocco `scena` dei tipi in `dati/oggetti.json`) | le cose di tutti i giorni (sedersi, stendersi, lavandini, tv, distributori, scaffali, l'oggetto in mano), le infrazioni leggere e il rimprovero (vedi sotto) | `scena/tv`, `scena/posa/<A-D>` |
 | `chiacchiere` | `chiacchiere.gd`, `dati/chiacchiere.json` | «Parla» con agenti e personale: l'agente si ferma (`Sim.trattieni`), si gira e dice una battuta; limiti anti-trucco in `Regole.CHIACCHIERA_*` | — (solo server) |
+| `lavagna` | `lavagna.gd`, `src/ui/hud/lavagna_turni.gd` | la lavagna dei turni nel box agenti: «Leggi la lavagna» manda a chi legge le ronde con i prossimi passaggi, calcolati sul giro vero (`Sim.ronde()`); «sbirciare» è un'infrazione (vedi «Gli oggetti che servono a giocare») | — (evento `&"lavagna"`) |
+| `rumorosi` | `rumorosi.gd` | il secchio e la pila dei vassoi: urtati a passo cadono, `Sim.rumore`, l'agente che arriva li rimette a posto | `rumorosi/<id>` |
+| `distrazioni` | `distrazioni.gd` | la radio della sala comune e i televisori: accesi da un giocatore fuori orario richiamano la pattuglia più vicina (`Sim.ordina`), che li spegne e torna al giro | `distrazioni/radio` (e `scena/tv`) |
 | `suoni` | `src/suoni/suoni_partita.gd` (e `passi.gd`, `porte_suoni.gd`, `ambiente.gd`), `dati/suoni.json` | che cosa suona e quando, su ogni computer; il motore è l'autoload `Suoni` (vedi «I suoni») | — (legge soltanto) |
 | interfaccia | `src/ui/hud.tscn`, `schermate.tscn`, `mappa.tscn`, `taccuino.tscn` | orologio e personaggi, inventario, azioni a tiro, minimappa, indicatore dello sguardo, schermate di fine giornata, mappa (`M`), taccuino (`J`) | — |
 

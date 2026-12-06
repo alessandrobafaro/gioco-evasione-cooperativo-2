@@ -98,6 +98,9 @@ extends Node
 ##   scorta(nome) -> float, imposta_scorta(nome, valore)   (piattiPuliti, furgone, montacarichi, addetti_lavanderia…)
 ##   avanza_subito(secondi)    fa correre la simulazione subito, senza aspettare (prove, salti di tempo)
 ##   persona_da_codice(codice) -> int, descrivi(id) -> Dictionary (pila, attività, luogo: per il debug)
+##   ronde() -> Array    (aggiunta, per Gioco.lavagna e Gioco.distrazioni) le pattuglie e il punto del loro giro (tappa,
+##       fase, affaccio, i secondi che mancano alla fine della strada che stanno facendo), e in fondo i giri della
+##       variante e le fasce dell'orario: vedi sopra la funzione. Solo lettura.
 ##
 ## TRATTENERE (solo server: chi parla con una persona, src/gioco/chiacchiere.gd, e qualunque altro sistema)
 ##   Chi la cerca: Sim.has_method("trattieni"). id_persona è l'id intero di Sim.persone scritto come testo ("12") oppure

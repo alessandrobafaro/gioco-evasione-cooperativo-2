@@ -110,7 +110,7 @@ func mostra(p: Dictionary) -> void:
 		var prossimi := String(r.get("prossimi", ""))
 		if prossimi != "":
 			blocco.add_child(_etichetta("Prossimi passaggi: " + prossimi, 17, ROSSO, false))
-		testo.append_array([nome, adesso, guarda, prossimi])
+		testo.append_array([nome, adesso, guarda, "Prossimi passaggi: " + prossimi if prossimi != "" else ""])
 		if i < righe.size() - 1:
 			var linea := ColorRect.new()
 			linea.color = Color(BLU, 0.35)

@@ -45,7 +45,7 @@ const NASCOSTO_METRI := 3.0               # visto con un oggetto in mano che non
 ## Gli oggetti che servono a giocare (REGOLE.md, «Gli oggetti che servono a giocare»). Secondi veri a velocità normale.
 ## La lavagna dei turni (src/gioco/lavagna.gd): si legge da fuori, dal vetro del box agenti, tenendo premuto E.
 const LAVAGNA_SECONDI := 2.5              # tenere premuto tanto per leggerla
-const LAVAGNA_RAGGIO := 3.2               # metri dalla lavagna (dal vetro del box ci si arriva solo dal lato ovest)
+const LAVAGNA_RAGGIO := 3.2               # metri dalla lavagna (da fuori ci si arriva solo dal vetro sul lato sud del box)
 const LAVAGNA_SOSPETTO_SECONDI := 4.0     # chi l'ha appena letta, finché resta lì davanti, sta ancora sbirciando
 const LAVAGNA_SOSPETTO_METRI := 3.5       # (rimprovero, se lo vede un agente)
 ## Gli oggetti rumorosi (src/gioco/rumorosi.gd): il secchio e la pila di vassoi cadono se ci si va addosso.
