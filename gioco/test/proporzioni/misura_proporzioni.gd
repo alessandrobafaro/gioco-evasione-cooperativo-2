@@ -300,7 +300,8 @@ func _arredi(ar: Node3D) -> void:
 			continue
 		var misure: Array = M.VERI.get(chiave, [])
 		var originale := _misura_originale(chiave) + float(v.get("alza", 0.0))
-		var prop: Dictionary = _proporzioni.get("modelli", {}).get(chiave, {})
+		var tutte: Dictionary = _proporzioni.get("modelli", {})
+		var prop: Dictionary = tutte.get(chiave, tutte.get(String(v["modello"]) + "|*", {}))
 		var modo := String(prop.get("modo", "solo_altezza"))
 		if prop.has("soffitto"):
 			# allungato fino al soffitto: la cima resta; si misura il corpo, fino a dove comincia l'allungamento

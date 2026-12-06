@@ -19,8 +19,21 @@ var _def: Dictionary
 var _pronta := false
 var _gruppi := {}                 # nome → { "pranzo"/"colazione"/"": MultiMeshInstance3D }
 var _ultimi := {}                 # nome → ultimo numero mostrato (e pasto)
-var _pasto_carrello := "pranzo"   # i vassoi sul carrello restano del pasto in cui ci sono finiti
-var _pasto_sporchi := "pranzo"
+
+
+## L'ultimo pasto cominciato all'ora `minuto` (1 colazione dalle 7:30, 2 pranzo dalle 12, 3 cena dalle 18: le fasce
+## di strumenti/routine/dati.js): di quel pasto sono i vassoi che restano sul banco e sul portavassoi fra un pasto e
+## l'altro.
+static func ultimo_pasto(minuto: int) -> int:
+	var m := posmod(minuto, 1440)
+	if m < 7 * 60 + 30 or m >= 18 * 60:
+		return 3
+	return 1 if m < 12 * 60 else 2
+
+
+## I vassoi da mostrare ("colazione" o "pranzo": la cena si mangia come il pranzo) con il pasto delle scorte (0–3).
+static func tipo_vassoi(pasto: int, minuto: int) -> String:
+	return "colazione" if (pasto if pasto > 0 else ultimo_pasto(minuto)) == 1 else "pranzo"
 
 
 func prepara(sim: Node, mondo: Node, in_mano: RefCounted) -> void:
@@ -42,16 +55,14 @@ func aggiorna() -> void:
 	if not _pronta:
 		if not _costruisci():
 			return
-	var pasto := String(SimOggetti.PASTI[clampi(int(s.get("pasto", 0)), 0, 3)])
-	var tipo := "colazione" if pasto == "colazione" else "pranzo"
-	if pasto != "":
-		if int(s.get("carrello", 0)) == 0:
-			_pasto_carrello = tipo
-		if int(s.get("sporchi", 0)) == 0:
-			_pasto_sporchi = tipo
+	# i vassoi del banco e del portavassoi sono del pasto in corso e, fra un pasto e l'altro, dell'ultimo cominciato
+	# (prima erano «pranzo» fuori dai pasti e quelli del portavassoi dipendevano da che cosa si era visto prima, così
+	# chi entrava tardi poteva vederne altri): dipende solo dalle scorte e dall'ora, che arrivano a tutti. La lavagna
+	# del menù in mensa segue la stessa regola (src/arredi/tempo.gd).
+	var tipo := tipo_vassoi(int(s.get("pasto", 0)), int(_sim.call("minuto")) if _sim.has_method("minuto") else 0)
 	_mostra("banco", int(s.get("banco", 0)), tipo)
 	_mostra("piattiPuliti", int(s.get("piattiPuliti", 0)), "")
-	_mostra("carrello", int(s.get("carrello", 0)), _pasto_carrello)
+	_mostra("carrello", int(s.get("carrello", 0)), tipo)
 	var per_pila := maxi(1, int(_def.get("sporchi", {}).get("per_pila", 4)))
 	_mostra("sporchi", ceili(float(int(s.get("sporchi", 0))) / per_pila), "")
 

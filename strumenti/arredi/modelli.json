@@ -11144,5 +11144,1330 @@
    "trasformata_radice": false,
    "tri": 852
   }
+ },
+ "Q1-pareti": {
+  "Q1_BachecaVetri": {
+   "figli": [],
+   "max": [
+    0.5,
+    0.35,
+    0.078
+   ],
+   "mesh": 1,
+   "min": [
+    -0.5,
+    -0.35,
+    0.0
+   ],
+   "superfici": 10,
+   "trasformata_radice": false,
+   "tri": 1064
+  },
+  "Q1_Crepa1": {
+   "figli": [],
+   "max": [
+    0.257,
+    0.38,
+    0.003
+   ],
+   "mesh": 1,
+   "min": [
+    -0.031,
+    -0.352,
+    0.0
+   ],
+   "superfici": 1,
+   "trasformata_radice": false,
+   "tri": 648
+  },
+  "Q1_Crepa2": {
+   "figli": [],
+   "max": [
+    0.138,
+    0.196,
+    0.003
+   ],
+   "mesh": 1,
+   "min": [
+    -0.134,
+    -0.227,
+    0.0
+   ],
+   "superfici": 1,
+   "trasformata_radice": false,
+   "tri": 216
+  },
+  "Q1_FrecciaBlu": {
+   "figli": [],
+   "max": [
+    0.24,
+    0.004,
+    0.09
+   ],
+   "mesh": 1,
+   "min": [
+    0.0,
+    -0.001,
+    -0.09
+   ],
+   "superfici": 1,
+   "trasformata_radice": false,
+   "tri": 8
+  },
+  "Q1_FrecciaGialla": {
+   "figli": [],
+   "max": [
+    0.24,
+    0.004,
+    0.09
+   ],
+   "mesh": 1,
+   "min": [
+    0.0,
+    -0.001,
+    -0.09
+   ],
+   "superfici": 1,
+   "trasformata_radice": false,
+   "tri": 8
+  },
+  "Q1_FrecciaRossa": {
+   "figli": [],
+   "max": [
+    0.24,
+    0.004,
+    0.09
+   ],
+   "mesh": 1,
+   "min": [
+    0.0,
+    -0.001,
+    -0.09
+   ],
+   "superfici": 1,
+   "trasformata_radice": false,
+   "tri": 8
+  },
+  "Q1_FrecciaVerde": {
+   "figli": [],
+   "max": [
+    0.24,
+    0.004,
+    0.09
+   ],
+   "mesh": 1,
+   "min": [
+    0.0,
+    -0.001,
+    -0.09
+   ],
+   "superfici": 1,
+   "trasformata_radice": false,
+   "tri": 8
+  },
+  "Q1_Idrante": {
+   "figli": [],
+   "max": [
+    0.275,
+    0.7,
+    0.182
+   ],
+   "mesh": 1,
+   "min": [
+    -0.275,
+    0.0,
+    0.0
+   ],
+   "superfici": 6,
+   "trasformata_radice": false,
+   "tri": 1212
+  },
+  "Q1_Interruttore": {
+   "figli": [],
+   "max": [
+    0.04,
+    0.04,
+    0.022
+   ],
+   "mesh": 1,
+   "min": [
+    -0.04,
+    -0.04,
+    0.0
+   ],
+   "superfici": 2,
+   "trasformata_radice": false,
+   "tri": 164
+  },
+  "Q1_LavagnaAvvisi": {
+   "figli": [],
+   "max": [
+    0.465,
+    0.315,
+    0.05
+   ],
+   "mesh": 1,
+   "min": [
+    -0.465,
+    -0.335,
+    0.0
+   ],
+   "superfici": 9,
+   "trasformata_radice": false,
+   "tri": 648
+  },
+  "Q1_LineaBlu": {
+   "figli": [],
+   "max": [
+    1.0,
+    0.004,
+    0.04
+   ],
+   "mesh": 1,
+   "min": [
+    0.0,
+    -0.001,
+    -0.04
+   ],
+   "superfici": 1,
+   "trasformata_radice": false,
+   "tri": 12
+  },
+  "Q1_LineaGialla": {
+   "figli": [],
+   "max": [
+    1.0,
+    0.004,
+    0.04
+   ],
+   "mesh": 1,
+   "min": [
+    0.0,
+    -0.001,
+    -0.04
+   ],
+   "superfici": 1,
+   "trasformata_radice": false,
+   "tri": 12
+  },
+  "Q1_LineaRossa": {
+   "figli": [],
+   "max": [
+    1.0,
+    0.004,
+    0.04
+   ],
+   "mesh": 1,
+   "min": [
+    0.0,
+    -0.001,
+    -0.04
+   ],
+   "superfici": 1,
+   "trasformata_radice": false,
+   "tri": 12
+  },
+  "Q1_LineaVerde": {
+   "figli": [],
+   "max": [
+    1.0,
+    0.004,
+    0.04
+   ],
+   "mesh": 1,
+   "min": [
+    0.0,
+    -0.001,
+    -0.04
+   ],
+   "superfici": 1,
+   "trasformata_radice": false,
+   "tri": 12
+  },
+  "Q1_Macchia1": {
+   "figli": [],
+   "max": [
+    0.583,
+    0.588,
+    0.009
+   ],
+   "mesh": 1,
+   "min": [
+    -0.585,
+    0.0,
+    0.0
+   ],
+   "superfici": 3,
+   "trasformata_radice": false,
+   "tri": 316
+  },
+  "Q1_Macchia2": {
+   "figli": [],
+   "max": [
+    0.335,
+    0.885,
+    0.009
+   ],
+   "mesh": 1,
+   "min": [
+    -0.35,
+    0.0,
+    0.0
+   ],
+   "superfici": 3,
+   "trasformata_radice": false,
+   "tri": 316
+  },
+  "Q1_ManifestoBiblioteca": {
+   "figli": [],
+   "max": [
+    0.174,
+    0.242,
+    0.009
+   ],
+   "mesh": 1,
+   "min": [
+    -0.174,
+    -0.242,
+    0.0
+   ],
+   "superfici": 4,
+   "trasformata_radice": false,
+   "tri": 2590
+  },
+  "Q1_ManifestoCalcio": {
+   "figli": [],
+   "max": [
+    0.224,
+    0.312,
+    0.018
+   ],
+   "mesh": 1,
+   "min": [
+    -0.224,
+    -0.312,
+    0.0
+   ],
+   "superfici": 6,
+   "trasformata_radice": false,
+   "tri": 1898
+  },
+  "Q1_ManifestoColloqui": {
+   "figli": [],
+   "max": [
+    0.174,
+    0.242,
+    0.009
+   ],
+   "mesh": 1,
+   "min": [
+    -0.174,
+    -0.242,
+    0.0
+   ],
+   "superfici": 4,
+   "trasformata_radice": false,
+   "tri": 2306
+  },
+  "Q1_ManifestoCorsi": {
+   "figli": [],
+   "max": [
+    0.174,
+    0.242,
+    0.009
+   ],
+   "mesh": 1,
+   "min": [
+    -0.174,
+    -0.242,
+    0.0
+   ],
+   "superfici": 4,
+   "trasformata_radice": false,
+   "tri": 2580
+  },
+  "Q1_ManifestoMani": {
+   "figli": [],
+   "max": [
+    0.164,
+    0.227,
+    0.011
+   ],
+   "mesh": 1,
+   "min": [
+    -0.164,
+    -0.227,
+    0.0
+   ],
+   "superfici": 5,
+   "trasformata_radice": false,
+   "tri": 768
+  },
+  "Q1_ManifestoSilenzio": {
+   "figli": [],
+   "max": [
+    0.164,
+    0.127,
+    0.006
+   ],
+   "mesh": 1,
+   "min": [
+    -0.164,
+    -0.127,
+    0.0
+   ],
+   "superfici": 3,
+   "trasformata_radice": false,
+   "tri": 828
+  },
+  "Q1_PianoEvacuazione": {
+   "figli": [],
+   "max": [
+    0.23,
+    0.17,
+    0.021
+   ],
+   "mesh": 1,
+   "min": [
+    -0.23,
+    -0.17,
+    0.0
+   ],
+   "superfici": 6,
+   "trasformata_radice": false,
+   "tri": 1520
+  },
+  "Q1_Presa": {
+   "figli": [],
+   "max": [
+    0.04,
+    0.04,
+    0.016
+   ],
+   "mesh": 1,
+   "min": [
+    -0.04,
+    -0.04,
+    0.0
+   ],
+   "superfici": 3,
+   "trasformata_radice": false,
+   "tri": 192
+  },
+  "Q1_ScrittaGiorni": {
+   "figli": [],
+   "max": [
+    0.152,
+    0.13,
+    0.006
+   ],
+   "mesh": 1,
+   "min": [
+    -0.152,
+    -0.112,
+    -0.001
+   ],
+   "superfici": 1,
+   "trasformata_radice": false,
+   "tri": 744
+  },
+  "Q1_ScrittaIniziali": {
+   "figli": [],
+   "max": [
+    0.171,
+    0.13,
+    0.003
+   ],
+   "mesh": 1,
+   "min": [
+    -0.171,
+    -0.176,
+    -0.001
+   ],
+   "superfici": 1,
+   "trasformata_radice": false,
+   "tri": 512
+  },
+  "Q1_ScrittaMancaPoco": {
+   "figli": [],
+   "max": [
+    0.201,
+    0.055,
+    0.003
+   ],
+   "mesh": 1,
+   "min": [
+    -0.199,
+    -0.034,
+    -0.001
+   ],
+   "superfici": 1,
+   "trasformata_radice": false,
+   "tri": 532
+  },
+  "Q1_Tacche": {
+   "figli": [],
+   "max": [
+    0.172,
+    0.035,
+    0.006
+   ],
+   "mesh": 1,
+   "min": [
+    -0.227,
+    -0.035,
+    0.0
+   ],
+   "superfici": 1,
+   "trasformata_radice": false,
+   "tri": 228
+  },
+  "Q1_Termosifone": {
+   "figli": [],
+   "max": [
+    0.446,
+    0.74,
+    0.14
+   ],
+   "mesh": 1,
+   "min": [
+    -0.459,
+    -0.01,
+    0.0
+   ],
+   "superfici": 4,
+   "trasformata_radice": false,
+   "tri": 892
+  },
+  "Q1_TermosifoneLungo": {
+   "figli": [],
+   "max": [
+    0.646,
+    0.74,
+    0.14
+   ],
+   "mesh": 1,
+   "min": [
+    -0.659,
+    -0.01,
+    0.0
+   ],
+   "superfici": 4,
+   "trasformata_radice": false,
+   "tri": 1156
+  }
+ },
+ "Q2-orologio": {
+  "Q2_Orologio": {
+   "figli": [
+    "Q2_LancettaMinuti",
+    "Q2_LancettaOre"
+   ],
+   "max": [
+    0.15,
+    0.15,
+    0.048
+   ],
+   "mesh": 3,
+   "min": [
+    -0.15,
+    -0.15,
+    0.0
+   ],
+   "superfici": 5,
+   "trasformata_radice": false,
+   "tri": 1822
+  }
+ },
+ "Q3-lavagna-cartello": {
+  "Q3_CartelloBagnato": {
+   "figli": [],
+   "max": [
+    0.15,
+    0.659,
+    0.165
+   ],
+   "mesh": 1,
+   "min": [
+    -0.15,
+    0.0,
+    -0.165
+   ],
+   "superfici": 2,
+   "trasformata_radice": false,
+   "tri": 2896
+  },
+  "Q3_LavagnaMenu": {
+   "figli": [
+    "Q3_MenuCena",
+    "Q3_MenuChiuso",
+    "Q3_MenuColazione",
+    "Q3_MenuPranzo"
+   ],
+   "max": [
+    0.39,
+    0.49,
+    0.085
+   ],
+   "mesh": 5,
+   "min": [
+    -0.39,
+    -0.508,
+    0.0
+   ],
+   "superfici": 9,
+   "trasformata_radice": false,
+   "tri": 8440
+  }
+ },
+ "Q4-targhe": {
+  "Q4_TargaArchivio": {
+   "figli": [],
+   "max": [
+    0.124,
+    0.045,
+    0.009
+   ],
+   "mesh": 1,
+   "min": [
+    -0.124,
+    -0.045,
+    0.0
+   ],
+   "superfici": 3,
+   "trasformata_radice": false,
+   "tri": 484
+  },
+  "Q4_TargaArmeria": {
+   "figli": [],
+   "max": [
+    0.115,
+    0.045,
+    0.009
+   ],
+   "mesh": 1,
+   "min": [
+    -0.115,
+    -0.045,
+    0.0
+   ],
+   "superfici": 3,
+   "trasformata_radice": false,
+   "tri": 524
+  },
+  "Q4_TargaBagni": {
+   "figli": [],
+   "max": [
+    0.091,
+    0.045,
+    0.009
+   ],
+   "mesh": 1,
+   "min": [
+    -0.091,
+    -0.045,
+    0.0
+   ],
+   "superfici": 3,
+   "trasformata_radice": false,
+   "tri": 410
+  },
+  "Q4_TargaBiancheria": {
+   "figli": [],
+   "max": [
+    0.144,
+    0.045,
+    0.009
+   ],
+   "mesh": 1,
+   "min": [
+    -0.144,
+    -0.045,
+    0.0
+   ],
+   "superfici": 3,
+   "trasformata_radice": false,
+   "tri": 634
+  },
+  "Q4_TargaBiblioteca": {
+   "figli": [],
+   "max": [
+    0.139,
+    0.045,
+    0.009
+   ],
+   "mesh": 1,
+   "min": [
+    -0.139,
+    -0.045,
+    0.0
+   ],
+   "superfici": 3,
+   "trasformata_radice": false,
+   "tri": 640
+  },
+  "Q4_TargaBoxAgenti": {
+   "figli": [],
+   "max": [
+    0.146,
+    0.045,
+    0.009
+   ],
+   "mesh": 1,
+   "min": [
+    -0.146,
+    -0.045,
+    0.0
+   ],
+   "superfici": 3,
+   "trasformata_radice": false,
+   "tri": 590
+  },
+  "Q4_TargaCentraleTermica": {
+   "figli": [],
+   "max": [
+    0.212,
+    0.045,
+    0.009
+   ],
+   "mesh": 1,
+   "min": [
+    -0.212,
+    -0.045,
+    0.0
+   ],
+   "superfici": 3,
+   "trasformata_radice": false,
+   "tri": 860
+  },
+  "Q4_TargaComandante": {
+   "figli": [],
+   "max": [
+    0.17,
+    0.045,
+    0.009
+   ],
+   "mesh": 1,
+   "min": [
+    -0.17,
+    -0.045,
+    0.0
+   ],
+   "superfici": 3,
+   "trasformata_radice": false,
+   "tri": 608
+  },
+  "Q4_TargaContatori": {
+   "figli": [],
+   "max": [
+    0.146,
+    0.045,
+    0.009
+   ],
+   "mesh": 1,
+   "min": [
+    -0.146,
+    -0.045,
+    0.0
+   ],
+   "superfici": 3,
+   "trasformata_radice": false,
+   "tri": 560
+  },
+  "Q4_TargaControlloVisitatori": {
+   "figli": [],
+   "max": [
+    0.254,
+    0.045,
+    0.009
+   ],
+   "mesh": 1,
+   "min": [
+    -0.254,
+    -0.045,
+    0.0
+   ],
+   "superfici": 3,
+   "trasformata_radice": false,
+   "tri": 984
+  },
+  "Q4_TargaCortile": {
+   "figli": [],
+   "max": [
+    0.111,
+    0.045,
+    0.009
+   ],
+   "mesh": 1,
+   "min": [
+    -0.111,
+    -0.045,
+    0.0
+   ],
+   "superfici": 3,
+   "trasformata_radice": false,
+   "tri": 452
+  },
+  "Q4_TargaCucina": {
+   "figli": [],
+   "max": [
+    0.109,
+    0.045,
+    0.009
+   ],
+   "mesh": 1,
+   "min": [
+    -0.109,
+    -0.045,
+    0.0
+   ],
+   "superfici": 3,
+   "trasformata_radice": false,
+   "tri": 416
+  },
+  "Q4_TargaDegenza": {
+   "figli": [],
+   "max": [
+    0.123,
+    0.045,
+    0.009
+   ],
+   "mesh": 1,
+   "min": [
+    -0.123,
+    -0.045,
+    0.0
+   ],
+   "superfici": 3,
+   "trasformata_radice": false,
+   "tri": 456
+  },
+  "Q4_TargaDeposito": {
+   "figli": [],
+   "max": [
+    0.124,
+    0.045,
+    0.009
+   ],
+   "mesh": 1,
+   "min": [
+    -0.124,
+    -0.045,
+    0.0
+   ],
+   "superfici": 3,
+   "trasformata_radice": false,
+   "tri": 536
+  },
+  "Q4_TargaDirettore": {
+   "figli": [],
+   "max": [
+    0.134,
+    0.045,
+    0.009
+   ],
+   "mesh": 1,
+   "min": [
+    -0.134,
+    -0.045,
+    0.0
+   ],
+   "superfici": 3,
+   "trasformata_radice": false,
+   "tri": 588
+  },
+  "Q4_TargaDispensa": {
+   "figli": [],
+   "max": [
+    0.119,
+    0.045,
+    0.009
+   ],
+   "mesh": 1,
+   "min": [
+    -0.119,
+    -0.045,
+    0.0
+   ],
+   "superfici": 3,
+   "trasformata_radice": false,
+   "tri": 544
+  },
+  "Q4_TargaDocce": {
+   "figli": [],
+   "max": [
+    0.101,
+    0.045,
+    0.009
+   ],
+   "mesh": 1,
+   "min": [
+    -0.101,
+    -0.045,
+    0.0
+   ],
+   "superfici": 3,
+   "trasformata_radice": false,
+   "tri": 420
+  },
+  "Q4_TargaGruppoElettrogeno": {
+   "figli": [],
+   "max": [
+    0.247,
+    0.045,
+    0.009
+   ],
+   "mesh": 1,
+   "min": [
+    -0.247,
+    -0.045,
+    0.0
+   ],
+   "superfici": 3,
+   "trasformata_radice": false,
+   "tri": 1112
+  },
+  "Q4_TargaInfermeria": {
+   "figli": [],
+   "max": [
+    0.138,
+    0.045,
+    0.009
+   ],
+   "mesh": 1,
+   "min": [
+    -0.138,
+    -0.045,
+    0.0
+   ],
+   "superfici": 3,
+   "trasformata_radice": false,
+   "tri": 608
+  },
+  "Q4_TargaIsolamento": {
+   "figli": [],
+   "max": [
+    0.152,
+    0.045,
+    0.009
+   ],
+   "mesh": 1,
+   "min": [
+    -0.152,
+    -0.045,
+    0.0
+   ],
+   "superfici": 3,
+   "trasformata_radice": false,
+   "tri": 584
+  },
+  "Q4_TargaLavanderia": {
+   "figli": [],
+   "max": [
+    0.149,
+    0.045,
+    0.009
+   ],
+   "mesh": 1,
+   "min": [
+    -0.149,
+    -0.045,
+    0.0
+   ],
+   "superfici": 3,
+   "trasformata_radice": false,
+   "tri": 540
+  },
+  "Q4_TargaLocalePompe": {
+   "figli": [],
+   "max": [
+    0.169,
+    0.045,
+    0.009
+   ],
+   "mesh": 1,
+   "min": [
+    -0.169,
+    -0.045,
+    0.0
+   ],
+   "superfici": 3,
+   "trasformata_radice": false,
+   "tri": 684
+  },
+  "Q4_TargaMatricola": {
+   "figli": [],
+   "max": [
+    0.142,
+    0.045,
+    0.009
+   ],
+   "mesh": 1,
+   "min": [
+    -0.142,
+    -0.045,
+    0.0
+   ],
+   "superfici": 3,
+   "trasformata_radice": false,
+   "tri": 564
+  },
+  "Q4_TargaMensa": {
+   "figli": [],
+   "max": [
+    0.096,
+    0.045,
+    0.009
+   ],
+   "mesh": 1,
+   "min": [
+    -0.096,
+    -0.045,
+    0.0
+   ],
+   "superfici": 3,
+   "trasformata_radice": false,
+   "tri": 396
+  },
+  "Q4_TargaMontacarichi": {
+   "figli": [],
+   "max": [
+    0.178,
+    0.045,
+    0.009
+   ],
+   "mesh": 1,
+   "min": [
+    -0.178,
+    -0.045,
+    0.0
+   ],
+   "superfici": 3,
+   "trasformata_radice": false,
+   "tri": 704
+  },
+  "Q4_TargaOfficina": {
+   "figli": [],
+   "max": [
+    0.12,
+    0.045,
+    0.009
+   ],
+   "mesh": 1,
+   "min": [
+    -0.12,
+    -0.045,
+    0.0
+   ],
+   "superfici": 3,
+   "trasformata_radice": false,
+   "tri": 428
+  },
+  "Q4_TargaPerquisizione": {
+   "figli": [],
+   "max": [
+    0.17,
+    0.045,
+    0.009
+   ],
+   "mesh": 1,
+   "min": [
+    -0.17,
+    -0.045,
+    0.0
+   ],
+   "superfici": 3,
+   "trasformata_radice": false,
+   "tri": 788
+  },
+  "Q4_TargaPortineria": {
+   "figli": [],
+   "max": [
+    0.142,
+    0.045,
+    0.009
+   ],
+   "mesh": 1,
+   "min": [
+    -0.142,
+    -0.045,
+    0.0
+   ],
+   "superfici": 3,
+   "trasformata_radice": false,
+   "tri": 616
+  },
+  "Q4_TargaPosta": {
+   "figli": [],
+   "max": [
+    0.196,
+    0.045,
+    0.009
+   ],
+   "mesh": 1,
+   "min": [
+    -0.196,
+    -0.045,
+    0.0
+   ],
+   "superfici": 3,
+   "trasformata_radice": false,
+   "tri": 732
+  },
+  "Q4_TargaPulizie": {
+   "figli": [],
+   "max": [
+    0.099,
+    0.045,
+    0.009
+   ],
+   "mesh": 1,
+   "min": [
+    -0.099,
+    -0.045,
+    0.0
+   ],
+   "superfici": 3,
+   "trasformata_radice": false,
+   "tri": 368
+  },
+  "Q4_TargaQuadroElettrico": {
+   "figli": [],
+   "max": [
+    0.22,
+    0.045,
+    0.009
+   ],
+   "mesh": 1,
+   "min": [
+    -0.22,
+    -0.045,
+    0.0
+   ],
+   "superfici": 3,
+   "trasformata_radice": false,
+   "tri": 956
+  },
+  "Q4_TargaSalaComune": {
+   "figli": [],
+   "max": [
+    0.166,
+    0.045,
+    0.009
+   ],
+   "mesh": 1,
+   "min": [
+    -0.166,
+    -0.045,
+    0.0
+   ],
+   "superfici": 3,
+   "trasformata_radice": false,
+   "tri": 660
+  },
+  "Q4_TargaSalaControllo": {
+   "figli": [],
+   "max": [
+    0.201,
+    0.045,
+    0.009
+   ],
+   "mesh": 1,
+   "min": [
+    -0.201,
+    -0.045,
+    0.0
+   ],
+   "superfici": 3,
+   "trasformata_radice": false,
+   "tri": 772
+  },
+  "Q4_TargaSalaRistoro": {
+   "figli": [],
+   "max": [
+    0.163,
+    0.045,
+    0.009
+   ],
+   "mesh": 1,
+   "min": [
+    -0.163,
+    -0.045,
+    0.0
+   ],
+   "superfici": 3,
+   "trasformata_radice": false,
+   "tri": 756
+  },
+  "Q4_TargaSalaTvcc": {
+   "figli": [],
+   "max": [
+    0.134,
+    0.045,
+    0.009
+   ],
+   "mesh": 1,
+   "min": [
+    -0.134,
+    -0.045,
+    0.0
+   ],
+   "superfici": 3,
+   "trasformata_radice": false,
+   "tri": 500
+  },
+  "Q4_TargaSalaVisite": {
+   "figli": [],
+   "max": [
+    0.135,
+    0.045,
+    0.009
+   ],
+   "mesh": 1,
+   "min": [
+    -0.135,
+    -0.045,
+    0.0
+   ],
+   "superfici": 3,
+   "trasformata_radice": false,
+   "tri": 516
+  },
+  "Q4_TargaScalaS1": {
+   "figli": [],
+   "max": [
+    0.113,
+    0.045,
+    0.009
+   ],
+   "mesh": 1,
+   "min": [
+    -0.113,
+    -0.045,
+    0.0
+   ],
+   "superfici": 3,
+   "trasformata_radice": false,
+   "tri": 476
+  },
+  "Q4_TargaScalaS2": {
+   "figli": [],
+   "max": [
+    0.116,
+    0.045,
+    0.009
+   ],
+   "mesh": 1,
+   "min": [
+    -0.116,
+    -0.045,
+    0.0
+   ],
+   "superfici": 3,
+   "trasformata_radice": false,
+   "tri": 536
+  },
+  "Q4_TargaScalaS3": {
+   "figli": [],
+   "max": [
+    0.115,
+    0.045,
+    0.009
+   ],
+   "mesh": 1,
+   "min": [
+    -0.115,
+    -0.045,
+    0.0
+   ],
+   "superfici": 3,
+   "trasformata_radice": false,
+   "tri": 568
+  },
+  "Q4_TargaScalaS4": {
+   "figli": [],
+   "max": [
+    0.116,
+    0.045,
+    0.009
+   ],
+   "mesh": 1,
+   "min": [
+    -0.116,
+    -0.045,
+    0.0
+   ],
+   "superfici": 3,
+   "trasformata_radice": false,
+   "tri": 530
+  },
+  "Q4_TargaSegreteria": {
+   "figli": [],
+   "max": [
+    0.14,
+    0.045,
+    0.009
+   ],
+   "mesh": 1,
+   "min": [
+    -0.14,
+    -0.045,
+    0.0
+   ],
+   "superfici": 3,
+   "trasformata_radice": false,
+   "tri": 696
+  },
+  "Q4_TargaSpaccio": {
+   "figli": [],
+   "max": [
+    0.114,
+    0.045,
+    0.009
+   ],
+   "mesh": 1,
+   "min": [
+    -0.114,
+    -0.045,
+    0.0
+   ],
+   "superfici": 3,
+   "trasformata_radice": false,
+   "tri": 524
+  },
+  "Q4_TargaSpogliatoio": {
+   "figli": [],
+   "max": [
+    0.158,
+    0.045,
+    0.009
+   ],
+   "mesh": 1,
+   "min": [
+    -0.158,
+    -0.045,
+    0.0
+   ],
+   "superfici": 3,
+   "trasformata_radice": false,
+   "tri": 660
+  },
+  "Q4_TargaUffici": {
+   "figli": [],
+   "max": [
+    0.089,
+    0.045,
+    0.009
+   ],
+   "mesh": 1,
+   "min": [
+    -0.089,
+    -0.045,
+    0.0
+   ],
+   "superfici": 3,
+   "trasformata_radice": false,
+   "tri": 352
+  }
  }
 }

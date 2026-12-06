@@ -19,6 +19,10 @@ const M := preload("res://test/proporzioni/misure.gd")
 ## vedi _conta_mesh_stanze.
 const MESH_PRIMA := {"edificio": {"istanze": 522, "distinte": 225}, "arredi": {"istanze": 2415, "distinte": 625}}
 const MARGINE_MESH := 0.02
+## Le mesh dei decori dei muri fusi per riquadro (src/arredi/decori.gd, Arredi/Piano_<p>/Decori): una per riquadro
+## di pianta, diverse per costruzione, al posto delle mesh dei quasi 400 decori (che non ne hanno più); si contano a
+## parte, e non devono essere più dei riquadri.
+const MAX_DECORI_FUSI := 40
 ## Gli arredi da misurare e la loro misura vera: [id in arredi.json, metodo di misure.gd, misura vera, che cosa].
 const ARREDI := [
 	["mensa_tavolo_1", "piano", 0.75, "tavolo della mensa"],
@@ -305,12 +309,20 @@ func _mesh(e: Node3D, a: Node3D) -> void:
 	print("\n— mesh (unione delle superfici, chiamate di disegno)")
 	for nome in MESH_PRIMA:
 		var c := M.conta_mesh(e) if nome == "edificio" else _conta_mesh_stanze(a)
+		if nome == "arredi":
+			# i decori dei muri fusi per riquadro (src/arredi/decori.gd) si contano a parte: _conta_mesh_stanze li salta
+			var fusi := 0
+			for pn in a.get_children():
+				if pn.has_node("Decori"):
+					fusi += int(M.conta_mesh(pn.get_node("Decori"))["istanze"])
+			_verifica(fusi <= MAX_DECORI_FUSI, "decori dei muri fusi: %d mesh (al più %d), contate a parte" % [fusi, MAX_DECORI_FUSI])
 		var p: Dictionary = MESH_PRIMA[nome]
 		_verifica(c["distinte"] <= p["distinte"] * (1.0 + MARGINE_MESH) and c["istanze"] <= p["istanze"] * (1.0 + MARGINE_MESH),
 			"%s: %d mesh distinte (prima %d), %d copie (prima %d)" % [nome, c["distinte"], p["distinte"], c["istanze"], p["istanze"]])
 
 
-## Come M.conta_mesh, senza gli arredi delle aggiunte (etichetta "aggiunta", strumenti/arredi/aggiunte/): le misure di
+## Come M.conta_mesh, senza gli arredi delle aggiunte (etichetta "aggiunta", strumenti/arredi/aggiunte/) e senza i
+## decori fusi (nodi «Decori»): le misure di
 ## prima sono quelle degli arredi delle stanze; le mesh delle aggiunte le contano le loro prove (per esempio
 ## test/arredi/prova_locali_di_lavoro.tscn).
 func _conta_mesh_stanze(a: Node3D) -> Dictionary:
@@ -322,7 +334,7 @@ func _conta_mesh_stanze(a: Node3D) -> Dictionary:
 		var n: Node = mi
 		var aggiunta := false
 		while n != null and n != a:
-			if n.has_meta("etichette") and "aggiunta" in PackedStringArray(n.get_meta("etichette")):
+			if n.name == &"Decori" or (n.has_meta("etichette") and "aggiunta" in PackedStringArray(n.get_meta("etichette"))):
 				aggiunta = true
 				break
 			n = n.get_parent()
