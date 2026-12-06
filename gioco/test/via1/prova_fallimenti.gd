@@ -84,7 +84,7 @@ func _davanti_a(codice: String, metri: float) -> Vector3:
 # =====================================================================================================================
 
 ## Passo 1: il capo d'arte vede C staccare il piede di porco dal pannello → richiamo: un agente arriva, perquisisce C e
-## gli sequestra la leva. (Averla in mano, da sola, non è un'infrazione: è il gesto di staccarla che si vede.) Alle
+## gli sequestra la leva. (In officina, a C che ci lavora, averla in mano va bene: è il gesto di staccarla che si vede.) Alle
 ## 12:00 il controllo degli attrezzi: perquisizioni. (Regia della prova: il capo d'arte si gira a guardare il pannello.)
 func _capo() -> void:
 	att.ok(await att.fino_alle("08:25", 10.0), "si aspetta il capo d'arte (08:15)")
@@ -117,7 +117,7 @@ func _scivolo() -> void:
 	await att.controlla("D")
 	await att.metti("D", "pt", 12.25, 14.2, 0.0)
 	att.ok(await att.usa("porta:pt:33", "Prendi il fermaporta"), "D prende il fermaporta")
-	await att.premi("oggetto_successivo")
+	# (qui c'era un Q che, a tasche vuote, non faceva niente; adesso metterebbe il fermaporta in tasca: tolto)
 	await att.metti("D", "pt", 8.35, 11.3, 0.0)
 	att.ok(o.contenuto("scivolo_carrello_arrivo").is_empty(), "il carrello sotto lo scivolo è vuoto")
 	att.ok(await att.usa("cont:scivolo_pt", "Butta"), "D butta il fermaporta nello scivolo, senza lenzuola")

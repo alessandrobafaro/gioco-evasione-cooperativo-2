@@ -93,7 +93,9 @@ func _fase_leva() -> void:
 	await att.aspetta(2.5)          # chi stacca la leva resta «segnato» per due secondi, lì al pannello
 	await att.metti("D", "pt", 14.6, 35.75, 90.0)
 	await att.metti("C", "pt", 14.6, 37.05, 270.0)
-	# (avere la leva in mano, da solo, non è un'infrazione: non serve aspettare che nessuno guardi)
+	# (oggetti fuori posto: da qui la leva è fuori dall'officina, e in mano, vista da un agente, è un rimprovero che la
+	# rimanda sul pannello. Questa prova la sposta a salti; come la si porta a piedi senza farsi vedere, aspettando che
+	# la strada sia libera: test/collaudo/prova_a_piedi.gd)
 	att.ok(await att.usa("gioc:D", "Dai"), "C: E «Dai il piede di porco a D» fra le sbarre")
 	att.ok(att.inv("D")["mano"] == "piede_di_porco", "D ha il piede di porco")
 	att.ok(await att.finche(func() -> bool: return via.fatto(1), 3.0), "passo 1")

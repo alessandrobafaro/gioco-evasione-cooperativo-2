@@ -388,6 +388,14 @@ func _aspetta(cond: Callable, ora: String, k: float = 6.0) -> bool:
 	return await att.fino_alle(ora, k, cond)
 
 
+## (oggetti fuori posto) Nessun agente sulla strada della leva, dalla porta a sbarre dell'officina allo scivolo: il
+## corridoio dell'Ala D, il pianerottolo della S4, il corridoio dell'Ala B e il nodo ovest, la mensa e la cucina (da
+## dove la ronda dell'Ala B rientra nel corridoio), la biancheria e il disimpegno, l'angolo ovest della sala comune.
+func _strada_della_leva_libera() -> bool:
+	return _agenti_in("pt", [Rect2(13, 34, 28, 2.4), Rect2(8.4, 34, 4.6, 2.4), Rect2(10.6, 3.8, 2.4, 30.2), Rect2(0, 12, 10.6, 18),
+		Rect2(5, 5.6, 5.6, 6.4), Rect2(13, 3.8, 8, 4.4)]).is_empty()
+
+
 ## Un agente (non fra gli esclusi) sul piano, dentro uno dei rettangoli.
 func _agenti_in(piano: String, rettangoli: Array, escludi: Array = []) -> Array:
 	var out := []
@@ -468,8 +476,8 @@ func _fase_leva() -> void:
 	att.ok(att.inv("C")["mano"] == "piede_di_porco", "C ha in mano il piede di porco")
 	await att.foto("pannello_vuoto")
 	# Staccare la leva si vede per un attimo (due secondi «segnato»): C li lascia passare dentro la gabbia, dove dal
-	# corridoio non lo si vede. Poi, con la leva in mano, C e D vanno per la loro strada senza aspettare nessuno: averla
-	# in mano, da sola, non è un'infrazione.
+	# corridoio non lo si vede. In officina la leva in mano va bene; fuori, un agente che la vede la fa tornare sul
+	# pannello (rimprovero): D la porta fino allo scivolo solo quando la strada è libera (sotto).
 	await att.aspetta(2.5)
 	# fuori dalla gabbia (dritto per la sua porta, che intanto si è richiusa), poi alla porta a sbarre
 	att.ok(await _vai("C", "pt", 24.95, 41.5, 24.95, 40.8), "C torna alla porta della gabbia")
@@ -477,6 +485,11 @@ func _fase_leva() -> void:
 		att.ok(await piedi.apri_porta("C", "pt:91"), "C riapre la porta della gabbia")
 	att.ok(await _vai("C", "pt", 24.95, 40.0), "C esce dalla gabbia")
 	att.ok(await _vai("C", "pt", 14.6, 37.05, 14.6, 36.0), "C porta la leva alla porta a sbarre")
+	# (oggetti fuori posto) C, dentro l'officina, aspetta con la leva che sulla strada di D non ci sia nessun agente
+	# (la ronda dell'Ala D passa davanti alla porta a sbarre, quella dell'Ala B su e giù per il corridoio)
+	att.ok(await _aspetta(_strada_della_leva_libera, "10:30", 2.0), "la strada della leva è libera (alle %s)" % Sim.ora())
+	att.nota("agenti vicini alla strada: %s" % [_agenti_in("pt", [Rect2(0, 3.8, 41, 40)])])
+	await att.controlla("C")
 	att.ok(await _usa("gioc:D", "Dai"), "C: E «Dai il piede di porco a D» fra le sbarre")
 	att.ok(att.inv("D")["mano"] == "piede_di_porco", "D ha il piede di porco")
 	att.ok(await att.finche(func() -> bool: return via.fatto(1), 3.0), "passo 1")
@@ -782,8 +795,8 @@ func _fase_botola() -> void:
 	att.ok(await _usa("cont:lavanderia_essiccatoio_3", "Apri"), "A riapre l'essiccatoio")
 	att.ok(await _usa("cont:lavanderia_essiccatoio_3", "Prendi"), "A riprende la leva")
 	await _usa("cont:lavanderia_essiccatoio_3", "Chiudi")
-	# per il corridoio, sotto la telecamera, con la leva in mano: A ha la divisa della lavanderia, e la leva in mano, da
-	# sola, non è un'infrazione
+	# per il corridoio, sotto la telecamera, con la leva in mano: A ha la divisa della lavanderia, e la leva fuori
+	# dall'officina la toglie solo un agente (oggetti fuori posto): qui la vede la telecamera, che non toglie niente
 	att.ok(await _vai("A", "s", 11.75, 34.05, 11.75, 35.0), "A porta la leva in fondo al corridoio, al chiusino")
 	att.ok(await _usa("via1:botola", "Fai leva"), "A: E (tenuto) «Fai leva con il piede di porco»")
 	att.ok(String(via.stato("botola", "")) == "smossa", "il chiusino stride")

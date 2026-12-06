@@ -30,6 +30,10 @@ func esegui(attore: Object) -> void:
 	await _usa("cont:borsa_tecnico", "Prendi")
 	await a.aspetta(func() -> bool: return Gioco.inventario("B").get("mano", "") == "chiavi_tecnico", 5.0, "E: ho le chiavi del tecnico")
 	await a.aspetta(func() -> bool: return via.fatto(6), 5.0, "passo 6 (dallo stato)")
+	# (oggetti fuori posto) le chiavi in mano, viste da un agente, tornano nella borsa: in tasca (Q); la porta si apre lo stesso
+	await a.premi("oggetto_successivo")
+	await a.aspetta(func() -> bool: return Gioco.inventario("B").get("mano", "") == "" and "chiavi_tecnico" in Gioco.inventario("B").get("tasche", []),
+		5.0, "Q: le chiavi in tasca")
 	await a.metti("B", "s", 11.6, 8.0, 90.0)
 	await a.metti("B", "s", 9.45, 35.2, 180.0)
 	await _usa("porta:s:7", "Apri")
@@ -40,6 +44,8 @@ func esegui(attore: Object) -> void:
 	await a.metti("B", "s", 7.6, 6.9, 0.0)
 	await a.aspetta(func() -> bool: return a.esiste("tecnico_contatori_2"), 200.0, "il tecnico torna ai contatori")
 	await a.metti("B", "s", 9.3, 3.0, 270.0)
+	await a.premi("oggetto_successivo")          # (oggetti fuori posto) le chiavi dalla tasca alla mano, davanti alla borsa
+	await a.aspetta(func() -> bool: return Gioco.inventario("B").get("mano", "") == "chiavi_tecnico", 5.0, "Q: le chiavi in mano")
 	await _usa("cont:borsa_tecnico", "Rimetti")
 	await a.aspetta(func() -> bool: return "chiavi_tecnico" in o.contenuto("borsa_tecnico"), 5.0, "E: le chiavi sono di nuovo nella borsa")
 	await a.metti("B", "s", 9.0, 15.0, 90.0)

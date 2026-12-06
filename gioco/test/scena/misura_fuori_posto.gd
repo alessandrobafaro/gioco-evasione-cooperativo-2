@@ -6,9 +6,13 @@ extends Node
 ##  2. le ronde vere: A va avanti e indietro per il corridoio dell'Ala B (ronda A10) o dell'Ala D (ronda A11) con un
 ##     oggetto in mano (o in tasca): dopo quanti secondi, da chi e da quanto lontano viene fermato, e quanto un agente
 ##     l'aveva visto in tutto.
-## Uso: strumenti/prova.sh res://test/scena/misura_fuori_posto.tscn [-- --solo 1,2 --oggetto asciugamano|vassoio|piede_di_porco]
+##  3. la strada della leva (via 1, passi 1–3): dalle 07:15 alle 11:00, quando non c'è nessun agente sulla strada di
+##     D, dalla porta a sbarre dell'officina allo scivolo, e chi la occupa; e «corridori virtuali» con la leva in mano
+##     partiti ogni mezzo secondo: quanti arrivano senza essere fermati, secondo che cosa si vedeva alla partenza.
+## Uso: strumenti/prova.sh res://test/scena/misura_fuori_posto.tscn [-- --solo 1,2,3 --oggetto asciugamano|vassoio|piede_di_porco]
 
 const Attrezzi := preload("res://test/via1/attrezzi.gd")
+const Piedi := preload("res://test/collaudo/piedi.gd")
 
 var att: Node
 var S: Node
@@ -34,6 +38,8 @@ func _ready() -> void:
 		await _geometria()
 	if "2" in solo:
 		await _giri()
+	if "3" in solo:
+		await _strada_della_leva()
 	att.veloce(1.0)
 	Sim.ferma()
 	get_tree().quit(0)
@@ -156,3 +162,166 @@ func _avanti_indietro(nome: String, tipo: String, tratto: Array, tasca: bool, du
 	if O.esiste(id):
 		O.togli(id)
 	await _svuota("A")
+
+
+## 3. La strada della leva (via 1, passi 1–3). Due misure nello stesso giro, dalle 07:15 alle 11:00:
+##  - quando i tratti della strada (rettangoli al piano terra) sono senza agenti, e chi li occupa;
+##  - «corridori virtuali»: ogni mezzo secondo parte un D immaginario dalla porta a sbarre dell'officina con la leva in
+##    mano e corre per la strada vera (la griglia della simulazione: porta del cortile, nodo ovest, disimpegno, scivolo)
+##    a 3 m/s, fermandosi 1,5 s alla porta del cortile per il fermaporta e 1 s a ogni porta da aprire; il suo indicatore
+##    si riempie come quello vero (1,2 s di sguardo di un agente, 2,4 s per svuotarsi): arriva o è fermato. Per ogni
+##    partenza si annota che cosa avrebbe visto chi gioca in quel momento (gli agenti sui corridoi, chi guarda la
+##    strada), per scegliere la regola d'attesa della prova a piedi (test/collaudo/prova_a_piedi.gd).
+const STRADA := {
+	"corridoio Ala D": Rect2(13, 34, 28, 2.4), "pianerottolo S4": Rect2(8.4, 34, 4.6, 2.4),
+	"corridoio Ala B e nodo ovest": Rect2(10.6, 3.8, 2.4, 30.2), "mensa e cucina": Rect2(0, 12, 10.6, 18),
+	"biancheria e disimpegno": Rect2(5, 5.6, 5.6, 6.4), "sala comune, ovest": Rect2(13, 3.8, 8, 4.4),
+}
+const CORRIDOI := ["corridoio Ala D", "pianerottolo S4", "corridoio Ala B e nodo ovest"]
+const CORSA := 3.0
+
+
+func _strada_della_leva() -> void:
+	print("\n=== 3. la strada della leva: dalla porta a sbarre dell'officina allo scivolo, con la leva in mano ===")
+	var piedi := Piedi.new(att)
+	add_child(piedi)
+	# la strada vera: dalla porta a sbarre alla porta del cortile, poi allo scivolo
+	await att.metti("D", "pt", 14.6, 35.75, 180.0)
+	var punti: Array = []
+	for tr in piedi.tratti("D", "pt", 12.25, 14.2):
+		punti.append_array(tr["punti"])
+	var s_cortile := 0.0
+	for k in range(punti.size() - 1):
+		s_cortile += (punti[k] as Vector2).distance_to(punti[k + 1])
+	await att.metti("D", "pt", 12.25, 14.2, 180.0)
+	for tr in piedi.tratti("D", "pt", 8.35, 11.3):
+		punti.append_array((tr["punti"] as Array).slice(1))
+	await att.metti("D", "pt", 24.35, 6.95, 0.0)
+	var soste: Array = [[s_cortile, 1.5]]
+	for pr in piedi.porte_sul_cammino(["pt"], punti):
+		soste.append([float(pr["s"]), 1.0])
+	soste.sort_custom(func(x: Array, y: Array) -> bool: return x[0] < y[0])
+	var lungo: Array = [0.0]
+	for k in range(punti.size() - 1):
+		lungo.append(float(lungo[k]) + (punti[k] as Vector2).distance_to(punti[k + 1]))
+	var tot: float = lungo[lungo.size() - 1]
+	print("la strada: %.1f m, soste %s; %s" % [tot, soste.map(func(x: Array) -> String: return "%.1f m (%.1f s)" % [x[0], x[1]]),
+		" ".join(punti.map(func(v: Vector2) -> String: return "(%.1f,%.1f)" % [v.x, v.y]))])
+	var campioni: Array = []                 # punti della strada ogni metro (chi la guarda adesso)
+	var s_c := 0.0
+	while s_c <= tot:
+		campioni.append(_punto_su(punti, lungo, s_c))
+		s_c += 1.0
+	await att.fino_alle("07:15", 10.0)
+	att.veloce(4.0)
+	var libera_da := -1.0
+	var ora_da := ""
+	var finestre: Array = []
+	var chi_blocca: Dictionary = {}
+	var corridori: Array = []                # { t0, ora, s, sosta, prossima, l, esito, chi, regole: {nome: bool} }
+	var finiti: Array = []
+	var t_prima: float = Sim.tempo()
+	var prossimo := t_prima
+	while fmod(Sim.minuto(), 1440.0) < 11.0 * 60.0 and Gioco.giornata.in_corso():
+		await get_tree().process_frame
+		var t: float = Sim.tempo()
+		var dt := t - t_prima
+		t_prima = t
+		var agenti: Array = S.osservatori().filter(func(o: Dictionary) -> bool: return o["tipo"] == "agente" and o["piano"] == "pt")
+		# chi c'è sui tratti
+		var sopra: Array = []
+		var sui_corridoi := false
+		for o in agenti:
+			var q := Vector2(float(o["x"]), float(o["y"]))
+			for nome: String in STRADA:
+				if (STRADA[nome] as Rect2).has_point(q):
+					sopra.append("%s @ %s" % [Sim.persona_id(int(o["id"])).get("codice", "?"), nome])
+					sui_corridoi = sui_corridoi or nome in CORRIDOI
+					break
+		for s: String in sopra:
+			chi_blocca[s] = float(chi_blocca.get(s, 0.0)) + dt
+		if sopra.is_empty() and libera_da < 0.0:
+			libera_da = t
+			ora_da = Sim.ora()
+		elif not sopra.is_empty() and libera_da >= 0.0:
+			finestre.append([ora_da, t - libera_da, sopra])
+			libera_da = -1.0
+		# un corridore nuovo ogni mezzo secondo
+		if t >= prossimo:
+			prossimo = t + 0.5
+			var guardata := false
+			for q: Vector2 in campioni:
+				if agenti.any(func(o: Dictionary) -> bool: return S.vede(o, "pt", q.x, q.y)):
+					guardata = true
+					break
+			corridori.append({"t0": t, "ora": Sim.ora(), "s": 0.0, "sosta": 0.0, "prossima": 0, "l": 0.0, "esito": "", "chi": "",
+				"regole": {"sempre": true, "nessuno sui corridoi": not sui_corridoi, "nessuno su tutta la strada": sopra.is_empty(),
+					"nessuno guarda la strada": not guardata, "nessuno sui corridoi e nessuno guarda": not sui_corridoi and not guardata}})
+		for c: Dictionary in corridori:
+			if float(c["sosta"]) > 0.0:
+				c["sosta"] = float(c["sosta"]) - dt
+			else:
+				c["s"] = float(c["s"]) + CORSA * dt
+				if int(c["prossima"]) < soste.size() and float(c["s"]) >= float(soste[int(c["prossima"])][0]):
+					c["sosta"] = float(soste[int(c["prossima"])][1])
+					c["prossima"] = int(c["prossima"]) + 1
+			var q := _punto_su(punti, lungo, minf(float(c["s"]), tot))
+			var chi := ""
+			for o in agenti:
+				if S.vede(o, "pt", q.x, q.y):
+					chi = Sim.persona_id(int(o["id"])).get("codice", "?")
+					break
+			if chi != "":
+				c["l"] = float(c["l"]) + dt / 1.2
+				c["chi"] = chi
+			else:
+				c["l"] = maxf(0.0, float(c["l"]) - dt / 2.4)
+			if float(c["l"]) >= 1.0:
+				c["esito"] = "fermato da %s a %.0f m" % [chi, c["s"]]
+			elif float(c["s"]) >= tot:
+				c["esito"] = "arrivato"
+		finiti.append_array(corridori.filter(func(c: Dictionary) -> bool: return c["esito"] != ""))
+		corridori = corridori.filter(func(c: Dictionary) -> bool: return c["esito"] == "")
+	att.veloce(1.0)
+	print("tratti senza agenti per almeno 5 s (ora, secondi della simulazione, chi li richiude):")
+	for f in finestre:
+		if float(f[1]) >= 5.0:
+			print("  %s  %5.1f s  (poi %s)" % [f[0], f[1], ", ".join(f[2])])
+	print("chi occupa la strada (secondi della simulazione, 07:15–11:00):")
+	var chiavi := chi_blocca.keys()
+	chiavi.sort_custom(func(x: String, y: String) -> bool: return float(chi_blocca[x]) > float(chi_blocca[y]))
+	for c: String in chiavi.slice(0, 12):
+		print("  %-45s %6.0f s" % [c, chi_blocca[c]])
+	if finiti.is_empty():
+		return
+	print("corridori virtuali (partenze ogni 0,5 s): quanti arrivano, secondo che cosa si vedeva alla partenza")
+	for regola: String in finiti[0]["regole"]:
+		var quali := finiti.filter(func(c: Dictionary) -> bool: return c["regole"][regola])
+		var arrivati := quali.filter(func(c: Dictionary) -> bool: return c["esito"] == "arrivato")
+		var primo := ""
+		for c in quali:
+			if c["esito"] == "arrivato":
+				primo = c["ora"]
+				break
+		print("  %-42s partenze %5d, arrivati %5d (%3.0f%%); il primo che arriva parte alle %s" % [regola, quali.size(), arrivati.size(),
+			100.0 * arrivati.size() / maxf(1.0, quali.size()), primo])
+	print("le partenze con «nessuno sui corridoi e nessuno guarda» (ora: esito):")
+	var righe: Array = []
+	for c in finiti:
+		if c["regole"]["nessuno sui corridoi e nessuno guarda"]:
+			righe.append("%s %s" % [c["ora"], "ok" if c["esito"] == "arrivato" else c["esito"]])
+	print("  " + "; ".join(righe.slice(0, 80)))
+	var fermi: Dictionary = {}
+	for c in finiti:
+		if c["esito"] != "arrivato":
+			fermi[c["chi"]] = int(fermi.get(c["chi"], 0)) + 1
+	print("chi ferma i corridori: %s" % [fermi])
+	piedi.queue_free()
+
+
+static func _punto_su(punti: Array, lungo: Array, s: float) -> Vector2:
+	for k in range(punti.size() - 1):
+		if s <= float(lungo[k + 1]):
+			var seg := float(lungo[k + 1]) - float(lungo[k])
+			return (punti[k] as Vector2).lerp(punti[k + 1], (s - float(lungo[k])) / seg if seg > 0.0 else 0.0)
+	return punti[punti.size() - 1]
