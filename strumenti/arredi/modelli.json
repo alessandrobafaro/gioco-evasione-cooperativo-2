@@ -9470,13 +9470,13 @@
   "N2_Accappatoi": {
    "figli": [],
    "max": [
-    0.54,
+    0.52,
     0.035,
     0.17
    ],
    "mesh": 1,
    "min": [
-    -0.54,
+    -0.52,
     -1.18,
     0.0
    ],
@@ -9644,13 +9644,13 @@
    "max": [
     0.7,
     1.01,
-    0.284
+    0.275
    ],
    "mesh": 1,
    "min": [
     -0.7,
-    -0.003,
-    -0.284
+    0.0,
+    -0.275
    ],
    "superfici": 7,
    "trasformata_radice": false,
@@ -9758,7 +9758,7 @@
    ],
    "superfici": 4,
    "trasformata_radice": false,
-   "tri": 306
+   "tri": 288
   },
   "N4_Trappola": {
    "figli": [],

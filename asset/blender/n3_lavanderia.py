@@ -81,8 +81,10 @@ def stendino():
     for sx in (-1, 1):
         x = sx * (a - 0.02)
         for sy in (-1, 1):
-            p.append(asta(f'gamba{sx}{sy}', (x, sy * W / 2, 0.0), (x, -sy * 0.06, H), 0.009, 'bianco_smalto'))
-        p.append(asta(f'piede{sx}', (x, -W / 2, 0.01), (x, W / 2, 0.01), 0.01, 'plastica_grigia'))
+            # la gamba nasce dentro il piede (niente tappi a filo del pavimento)
+            p.append(asta(f'gamba{sx}{sy}', (x, sy * (W / 2 - 0.02), 0.013), (x, -sy * 0.06, H), 0.009, 'bianco_smalto'))
+        # il piede più grosso della gamba (3,5 mm per parte: i fianchi non stanno sullo stesso piano)
+        p.append(asta(f'piede{sx}', (x, -W / 2, 0.013), (x, W / 2, 0.013), 0.013, 'plastica_grigia'))
     for y, z in ((-0.06, H), (0.06, H), (-0.2, 0.62), (0.2, 0.62)):
         p.append(asta(f'asta{y}{z}', (-a, y * (1.0 if abs(y) > 0.1 else 1.0), z), (a, y, z), 0.006, 'bianco_smalto'))
     # lenzuolo piegato a metà sulle aste di cima, asciugamani sulle ali, calzini

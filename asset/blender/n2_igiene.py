@@ -61,13 +61,13 @@ def accappatoi():
         top.scale = (2.6, 1.0, 1.0)
         p.append(top)
         corpo = C.cil(f'corpo{i}', 0.07, 0.78, (x, y0 - 0.07, -0.79), mat, seg=6, r2=0.05)
-        corpo.scale = (2.7, 1.0, 1.0)
+        corpo.scale = (2.4, 1.0, 1.0)       # largo meno di 0,34 m: i tre non si toccano
         p.append(corpo)
         # la cintura sulla faccia davanti (a quella quota sta a y ≈ -0.147): affonda 6 mm, sporge 6 mm
-        p.append(B(f'cintura{i}', (x - 0.2, -0.153, -0.6), (x + 0.2, -0.141, -0.56), mat))
+        p.append(B(f'cintura{i}', (x - 0.14, -0.153, -0.6), (x + 0.14, -0.141, -0.56), mat))
         for s in (-1, 1):
             p.append(B(f'cintura_capo{i}{s}', (x + s * 0.09 - 0.018, -0.158, -0.86), (x + s * 0.09 + 0.018, -0.146, -0.58), mat))
-        p.append(B(f'laccio{i}', (x - 0.006, -0.06, -0.08), (x + 0.006, -0.05, 0.0), mat))
+        p.append(B(f'laccio{i}', (x - 0.0035, -0.06, -0.08), (x + 0.0035, -0.05, 0.0), mat))   # dentro il gancio
     return fondi('N2_Accappatoi', p)
 
 
@@ -121,14 +121,16 @@ def portascope():
     def pinza(nome, x):
         p.append(B(nome + '_pinza', (x - 0.025, -0.05, -0.025), (x + 0.025, -0.02, 0.025), 'plastica_gialla'))
 
-    def manico(nome, x, z0, mat='plastica_blu'):
+    def manico(nome, x, z0, mat='plastica_blu', z1=zt):
         pinza(nome, x)
-        p.append(C.cil(nome + '_manico', 0.012, z0 - zt - 0.02, (x, -0.035, (z0 + zt) / 2 + 0.01), mat, seg=6))
+        p.append(C.cil(nome + '_manico', 0.012, z0 - z1 - 0.02, (x, -0.035, (z0 + z1) / 2 + 0.01), mat, seg=6))
 
-    for nome, x, mat in (('scopa1', -0.27, 'plastica_rossa'), ('scopa2', -0.1, 'plastica_verde')):
-        manico(nome, x, 0.12)
-        p.append(B(nome + '_testa', (x - 0.14, -0.065, zt - 0.06), (x + 0.14, -0.005, zt), mat))
-        p.append(B(nome + '_setole', (x - 0.135, -0.06, zt - 0.12), (x + 0.135, -0.01, zt - 0.055), 'cemento_scuro'))
+    # lo spazzolone (verde) ha il manico più corto: la testa sta sopra quella della scopa, non accanto sullo stesso piano
+    for nome, x, mat, dz in (('scopa1', -0.27, 'plastica_rossa', 0.0), ('scopa2', -0.1, 'plastica_verde', 0.15)):
+        z1 = zt + dz
+        manico(nome, x, 0.12, z1=z1)
+        p.append(B(nome + '_testa', (x - 0.14, -0.065, z1 - 0.06), (x + 0.14, -0.005, z1), mat))
+        p.append(B(nome + '_setole', (x - 0.135, -0.06, z1 - 0.12), (x + 0.135, -0.01, z1 - 0.055), 'cemento_scuro'))
     manico('mocio', 0.08, 0.12, 'plastica_gialla')
     # le frange stanno davanti al muro (7 mm di distacco)
     p.append(C.tornio('mocio_frange', [(0.03, zt + 0.02), (0.055, zt - 0.02), (0.068, zt - 0.2), (0.05, zt - 0.26), (0.0, zt - 0.27)],

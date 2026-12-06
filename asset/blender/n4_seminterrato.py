@@ -39,6 +39,17 @@ def disco(nome, r, z, h, x, y, mat, seg=10, r2=None):
     return C.cil(nome, r, h, (x, y, z + h / 2), mat, seg=seg, r2=r2)
 
 
+def senza_fondo(o):
+    """Toglie le facce che guardano in basso (stanno sul pavimento, non si vedono)."""
+    import bmesh
+    bm = bmesh.new()
+    bm.from_mesh(o.data)
+    bm.normal_update()
+    bmesh.ops.delete(bm, geom=[f for f in bm.faces if f.normal.z < -0.9], context='FACES')
+    bm.to_mesh(o.data)
+    bm.free()
+
+
 def fondi(nome, parti):
     return C.unisci(nome, parti, (0, 0, 0))
 
@@ -97,7 +108,7 @@ def sedia(p, nome, x, y, z, rz=0.0, rx=0.0, senza_gamba=False, capovolta=False):
                 parti.append(B(nome + '_moncone', (sx * 0.18 - 0.011, sy * 0.18 - 0.011, 0.34), (sx * 0.18 + 0.011, sy * 0.18 + 0.011, 0.43), 'ferro_medio'))
                 continue
             parti.append(B(nome + f'_gamba{sx}{sy}', (sx * 0.18 - 0.011, sy * 0.18 - 0.011, 0.0), (sx * 0.18 + 0.011, sy * 0.18 + 0.011, 0.43), 'ferro_medio'))
-        parti.append(B(nome + f'_montante{sx}', (sx * 0.18 - 0.011, 0.175, 0.46), (sx * 0.18 + 0.011, 0.197, 0.84), 'ferro_medio'))
+        parti.append(B(nome + f'_montante{sx}', (sx * 0.18 - 0.011, 0.175, 0.46), (sx * 0.18 + 0.011, 0.197, 0.835), 'ferro_medio'))
     from mathutils import Matrix, Vector
     bpy.context.view_layer.update()      # le parti appena create hanno ancora la matrice vecchia
     m = Matrix.Translation(Vector((x, y, z))) @ Matrix.Rotation(rz, 4, 'Z') @ Matrix.Rotation(rx, 4, 'X')
@@ -136,7 +147,8 @@ def materassi():
         # in piedi sul lato lungo, il fondo staccato dal muro e la cima appoggiata
         parti = [Bs(f'materasso{k}', (-L / 2, -T / 2, 0.0), (L / 2, T / 2, H), mat, s=0.03)]
         for i, (x0, z0, w, h) in enumerate(((-0.6, 0.35, 0.3, 0.2), (0.25, 0.15, 0.4, 0.25), (0.55, 0.55, 0.18, 0.12))):
-            parti.append(B(f'macchia{k}{i}', (x0, -T / 2 - 0.0035, z0), (x0 + w, -T / 2 + 0.003, z0 + h), 'n4_macchia'))
+            # le macchie 3,5 mm davanti alle righe (che sporgono di 3 mm dalla stoffa), il dorso fuori dalle righe
+            parti.append(B(f'macchia{k}{i}', (x0, -T / 2 - 0.0065, z0), (x0 + w, -T / 2 - 0.0005, z0 + h), 'n4_macchia'))
         for i in range(3):
             parti.append(B(f'riga{k}{i}', (-L / 2 + 0.05, -T / 2 - 0.003, 0.2 + i * 0.2), (L / 2 - 0.05, -T / 2 + 0.003, 0.212 + i * 0.2), 'righe_materasso'))
         bpy.context.view_layer.update()
@@ -161,6 +173,7 @@ def secchio():
     for i, (x, y, r, sx, sy) in enumerate(((0.1, -0.05, 0.26, 1.3, 0.85), (-0.33, 0.12, 0.06, 1.2, 0.8), (0.5, 0.2, 0.05, 1.3, 0.9))):
         d = disco(f'pozza{i}', r, 0.0, 0.0105, x, y, 'n4_pozza', seg=10 if i == 0 else 7)
         d.scale = (sx, sy, 1.0)
+        senza_fondo(d)                  # il fondo non si vede e starebbe sullo stesso piano di quello del secchio
         p.append(d)
     return fondi('N4_Secchio', p)
 

@@ -235,7 +235,8 @@ def padella():
     m = B('manico', (-0.012, -0.36, 0.03), (0.012, -0.14, 0.05), 'plastica_nera')
     m.rotation_euler.x = math.radians(-8)
     p.append(m)
-    p.append(B('attacco', (-0.012, -0.16, 0.025), (0.012, -0.125, 0.048), 'ferro_scuro'))
+    # l'attacco abbraccia il manico (3 mm più largo per parte: niente fianchi sullo stesso piano)
+    p.append(B('attacco', (-0.015, -0.16, 0.025), (0.015, -0.125, 0.048), 'ferro_scuro'))
     return fondi('N1_Padella', p)
 
 
