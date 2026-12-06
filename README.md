@@ -106,6 +106,7 @@ Servono solo a chi vuole cambiare le piante. Ogni stanza è descritta in metri d
 - `inferriate.js` — le inferriate fra i corridoi e le stanze del gioco: solo in `gioco/dati/piante.json` (le aggiunge
   `esporta-godot.js`), non nelle tavole di `planimetrie/`.
 - `style.css`, `style2.css`, `style3.css` — colori e caratteri delle pagine.
+- `planimetrie.sh` — rifà le tavole 1, 2, 4 e 5 di `planimetrie/` dai generatori, con l'intestazione delle pagine pubblicate: `bash strumenti/planimetrie.sh`.
 
 ### `strumenti/routine/` — le routine e il simulatore
 
