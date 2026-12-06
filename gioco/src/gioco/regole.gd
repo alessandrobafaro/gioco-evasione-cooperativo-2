@@ -39,6 +39,8 @@ const RIFIUTO_SECONDI := 10.0             # chi ha appena buttato un rifiuto per
 const RIFIUTO_METRI := 3.0                # …finché gli resta così vicino
 const FRUGARE_METRI := 1.8                # così vicino all'armadietto di un altro, aperto da lui, sta frugando
 const ABBANDONATO_SECONDI := 1.2          # un oggetto fuori posto visto da un agente per tanto torna al suo posto
+const NASCOSTO_METRI := 3.0               # visto con un oggetto in mano che non va, chi lo mette in tasca o lo posa (entro
+                                          # tanto) mentre l'indicatore è ancora acceso è in infrazione lo stesso
 
 ## Il lavoro di ogni personaggio (decide divisa e luoghi permessi).
 const LAVORO := {"A": "lavanderia", "B": "lavanderia", "C": "officina", "D": "pulizie"}

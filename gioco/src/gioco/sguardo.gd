@@ -130,7 +130,8 @@ func _ready() -> void:
 func _vuoto() -> Dictionary:
 	return {"livello": 0.0, "motivo": "", "gravita": "", "racconto": "", "chi": "", "chi_id": -1, "tregua": 0.0,
 		"fase": "", "agente": -1, "visto_t": 0.0, "inizio": 0.0, "cerca_t": 0.0, "pos": Vector2.ZERO, "piano": "", "ordinato": Vector2.INF,
-		"ordinato_t": -100.0, "fine_perq": 0.0, "controllo": false, "ultimo_controllo": -1000.0, "motivo_richiamo": ""}
+		"ordinato_t": -100.0, "fine_perq": 0.0, "controllo": false, "ultimo_controllo": -1000.0, "motivo_richiamo": "",
+		"visto_con": {}}
 
 
 # ================================================================================================ interfaccia
@@ -355,6 +356,7 @@ func _controlla() -> void:
 		if s["fase"] != "":
 			_segui_richiamo(p, s, b, visti)
 		var inf := infrazione(p) if not b.is_empty() else {}
+		inf = _ricorda_oggetto(p, s, inf)
 		# durante un richiamo, o subito dopo, contano solo gli allarmi
 		if not inf.is_empty() and inf["gravita"] != ALLARME and (s["fase"] != "" or _t < s["tregua"]):
 			inf = {}
@@ -377,6 +379,8 @@ func _controlla() -> void:
 			s["chi"] = o["tipo"]
 			s["chi_id"] = o["id"]
 			s["chi_nome"] = o["nome"]
+			if inf.get("in_mano", false) or inf.get("nascosto", false):
+				s["visto_con"] = inf.duplicate()
 			if s["livello"] >= 1.0:
 				_pieno(p, s, b, o, inf)
 		else:
@@ -385,7 +389,41 @@ func _controlla() -> void:
 				s["motivo"] = ""
 				s["gravita"] = ""
 				s["chi"] = ""
+				s["visto_con"] = {}
 		_pubblica(p, s)
+
+
+## Nascosto sotto gli occhi. Visto da un agente con in mano un oggetto che non va (il piede di porco fuori dall'officina,
+## il vassoio fuori dalla mensa: Gioco.scena.infrazione_in_mano), metterlo in tasca o posarlo lì accanto (entro
+## Regole.NASCOSTO_METRI, per terra o in un contenitore che non è il suo posto) mentre l'indicatore è ancora acceso non
+## basta: l'agente l'ha visto, e l'indicatore continua a riempirsi con lo stesso oggetto. La memoria si perde quando
+## l'indicatore si è svuotato, o se l'oggetto torna davvero al suo posto (o lo prende un altro).
+func _ricorda_oggetto(p: String, s: Dictionary, inf: Dictionary) -> Dictionary:
+	var v: Dictionary = s.get("visto_con", {})
+	if v.is_empty() or (not inf.is_empty() and inf.get("in_mano", false)):
+		return inf
+	var id := String(v.get("oggetto", ""))
+	var og: Node = Gioco.oggetti
+	var sc: Node = Gioco.scena
+	if s["livello"] <= 0.0 or s["fase"] != "" or id == "" or og == null or sc == null or not og.esiste(id):
+		s["visto_con"] = {}
+		return inf
+	var come := ""
+	if og.chi_ha(id) == p and og.in_mano(p) != id:
+		come = "l'hai messo in tasca"
+	elif sc.vicino_a(p, id) and not sc.a_posto(id):
+		come = "l'hai posato lì"
+	if come == "":
+		s["visto_con"] = {}
+		return inf
+	var r := v.duplicate()
+	r.erase("in_mano")
+	r["nascosto"] = true
+	var base := String(v.get("motivo_base", v.get("motivo", "")))
+	r["motivo_base"] = base
+	r["motivo"] = "%s (%s: l'agente ti ha visto)" % [base, come]
+	r["racconto"] = "%s: %s" % [p, String(r["motivo"]).to_lower()]
+	return _peggiore(inf, r)
 
 
 ## Fra chi vede, chi conta di più: un agente (può inseguire), poi il personale, poi le telecamere; a parità il primo.
@@ -599,6 +637,7 @@ func fine_rimprovero(personaggio: String) -> void:
 	s["motivo"] = ""
 	s["gravita"] = ""
 	s["chi"] = ""
+	s["visto_con"] = {}
 	s["tregua"] = _t + Regole.TREGUA_RIMPROVERO_SECONDI
 	_pubblica(personaggio, s)
 
@@ -610,7 +649,9 @@ func annulla_richiamo(personaggio: String) -> void:
 
 func _pubblica(p: String, s: Dictionary) -> void:
 	var l := snappedf(s["livello"], 0.05)
-	var v := {"l": l, "m": s["motivo"], "g": s["gravita"], "f": s["fase"], "chi": s["chi"]}
+	# durante il rimprovero l'indicatore dice ancora il perché (l'indicatore si svuota, il motivo resta)
+	var m: String = s["motivo_richiamo"] if s["fase"] == "rimprovero" else s["motivo"]
+	var v := {"l": l, "m": m, "g": s["gravita"], "f": s["fase"], "chi": s["chi"]}
 	var prima: Dictionary = _inviati.get(p, {})
 	if prima == v:
 		return

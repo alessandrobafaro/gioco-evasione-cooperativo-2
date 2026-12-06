@@ -57,7 +57,7 @@ const FRASE_DOCCIA := "Un detenuto è scivolato in doccia e ha battuto la testa.
 # ------------------------------------------------------------------------------------------------ messaggi dei passi
 
 const M_LEVA_FUORI := "Il piede di porco è uscito dall'officina."
-const M_LEVA_IN_MANO := "Hai il piede di porco. A mezzogiorno il capo d'arte controlla gli attrezzi: se manca, da lì in poi gli agenti di ronda perquisiscono chi incontrano."
+const M_LEVA_IN_MANO := "Hai il piede di porco. Fuori dall'officina in mano si vede: un agente che te lo vede te lo toglie e ti rimanda in cella. A mezzogiorno il capo d'arte controlla gli attrezzi: se manca, da lì in poi gli agenti di ronda perquisiscono chi incontrano."
 const M_FERMAPORTA := "Hai il fermaporta. La porta del cortile si richiude."
 const M_SCIVOLO_MORBIDO := "Qualcosa è caduto nel carrello sotto lo scivolo, sul morbido: nessun rumore."
 const M_SCIVOLO_RUMORE := "CLANG! Il ferro sbatte sul fondo del carrello sotto lo scivolo: un rumore che si sente da lontano."

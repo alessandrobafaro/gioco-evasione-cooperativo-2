@@ -619,7 +619,7 @@ func _vassoio() -> void:
 	solo([ag])
 	var n := rimproveri.size()
 	O.crea_addosso("A", "vassoio")
-	ok(SC.infrazione("A").get("motivo", "") == "Il vassoio non deve stare qui", "fuori dalla mensa: «%s»" % SC.infrazione("A").get("motivo", ""))
+	ok(SC.infrazione("A").get("motivo", "") == "Il vassoio si tiene in mano solo in mensa", "fuori dalla mensa: «%s»" % SC.infrazione("A").get("motivo", ""))
 	ok(await rimprovero_completo("A"), "rimprovero, in cella")
 	ok(rimproveri.size() == n + 1 and O.di_tipo("vassoio").is_empty(), "il vassoio è sparito (tornato al banco)")
 
