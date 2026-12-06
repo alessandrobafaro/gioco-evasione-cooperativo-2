@@ -14,7 +14,9 @@ extends Node
 ##                capienza, accetta: [tipi, "piccolo", "grande" o etichette] (vuoto = tutto), contenuto: "sempre" |
 ##                "aperto" | "mai" (quando si vede che cosa c'è dentro), apribile: { parte, proprieta, corsa } (la parte
 ##                mobile del modello: "rotation:y" in gradi, "position:z" in metri), posti: [[x, y, z]…] (dove stanno gli
-##                oggetti, nel riferimento del modello), parti: { tipo: nome di una parte del modello che fa le veci
+##                oggetti, nel riferimento del modello; [x, y, z, ry] posati e girati attorno a Y, [x, y, z, rx, ry, rz]
+##                appesi così come sono, col centro nel punto), posti_tipo: { tipo: [posti] } (i posti di un tipo solo,
+##                contati a parte: i listelli e le tavole sulla stessa rastrelliera), parti: { tipo: nome di una parte del modello che fa le veci
 ##                dell'oggetto quando è dentro }, punto: [x, y, z] (dove si interagisce, nel riferimento del modello),
 ##                uscita: altro contenitore dove gli oggetti cadono dopo `caduta` secondi (lo scivolo), metti: "Butta %s
 ##                nello scivolo" (testo dell'azione), prendi: false (non si prende niente da qui) }

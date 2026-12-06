@@ -48,7 +48,7 @@ var _tec_partito := 0.0               # quando (tempo della simulazione) il tecn
 ## La sua strada al buio, dalla partenza alla porta del generatore (_misura_corsa): metri e secondi sui piani, secondi
 ## sulle scale, secondi da fermo fuori dalle scale (nessuna attesa nascosta: devono essere zero o quasi).
 var _tec_corsa := {"attiva": false, "metri": 0.0, "s_piano": 0.0, "s_scala": 0.0, "fermo": 0.0, "t": 0.0, "q": Vector2.ZERO, "piano": ""}
-const PANNELLO := [Vector2(25.4, 42.95), Vector2(24.3, 43.25)]   # dove sta C quando stacca la leva; il pannello
+const PANNELLO := [Vector2(25.4, 42.95), Vector2(24.2, 43.6)]    # dove sta C quando stacca la leva; il pannello
 
 
 func _ready() -> void:
@@ -209,7 +209,7 @@ func _dove_tecnico() -> String:
 
 func _tecnico_al_posto() -> bool:
 	var pe: Dictionary = att.persona("T1")
-	return pe.get("visibile", false) and pe.get("piano") == "pt" and att.dove("T1").distance_to(Vector2(13.625, 42.625)) < 0.4
+	return pe.get("visibile", false) and pe.get("piano") == "pt" and att.dove("T1").distance_to(Vector2(13.875, 42.875)) < 0.4
 
 
 # =====================================================================================================================

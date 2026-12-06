@@ -318,18 +318,30 @@ sheet('pt', {
   name: 'Officina', r: [13, 34, 26, 44], S: 56, meta: '13,00 × 7,60 m · gabbia attrezzi 3,50 × 3,20 m · h 3,20 m',
   where: 'Ala D, primo locale dopo l’angolo della baia di carico. Le finestre danno sulla strada.',
   real: 'Laboratorio di falegnameria e piccola carpenteria seguito da un capo d’arte. Ogni attrezzo esce dalla gabbia contro firma e torna sul pannello a sagome prima che qualcuno lasci la stanza: è il locale con più oggetti utili e più conteggi.',
-  hooks: ['Gabbia degli attrezzi: seghetto, cacciaviti, tronchese. Il pannello rivela cosa manca.', 'Macchine utensili: fabbricare una chiave, coperti dal rumore.', 'Porta del quadro elettrico: togliere corrente fa uscire il capo d’arte.', 'Finestre sulla strada: inferriate, ma è l’unico lato senza cortile in mezzo.'],
+  hooks: ['Gabbia degli attrezzi: sul pannello a sagome dodici attrezzi e il piede di porco. Una sagoma vuota dice che cosa manca.', 'Macchine utensili: fabbricare una chiave, coperti dal rumore.', 'Porta del quadro elettrico: togliere corrente fa uscire il capo d’arte.', 'Finestre sulla strada: inferriate, ma è l’unico lato senza cortile in mezzo.'],
 }, p => {
-  for (const [x, y] of [[15, 38.6], [18.6, 38.6], [15, 41.2], [18.6, 41.2]]) { p.rect(x, y, 2.6, 0.9); p.rect(x + 0.15, y + 0.12, 0.35, 0.25, 'f heavy'); p.circ(x + 0.7, y + 1.2, 0.17); p.circ(x + 1.9, y + 1.2, 0.17); }
-  p.machine(22.7, 37.2, 0.9, 0.9); p.machine(24.3, 37.2, 0.9, 0.9);
-  p.rect(23.0, 39.5, 1.8, 0.7); p.circ(23.9, 39.05, 0.2);
-  p.rect(22.9, 43.4, 2.8, 0.25, 'f heavy'); p.rect(25.3, 41.3, 0.45, 1.8);
-  p.rect(13.3, 37.0, 0.5, 3.6); p.rect(13.4, 42.9, 1.2, 0.7, 'f cart');
-  p.cam(13.5, 36.8, 35, 8, 40);
-  p.lbl(18.6, 37.7, 'OFFICINA · 4 BANCHI'); p.lbl(24.0, 38.5, 'MACCHINE UTENSILI', { cls: 'sm' }); p.lbl(23.9, 40.5, 'CAPO D’ARTE', { cls: 'sm' });
-  p.lbl(24.2, 42.4, 'GABBIA ATTREZZI', { cls: 'sm' }); p.lbl(24.3, 43.2, 'PANNELLO SAGOME', { cls: 'sm' });
-  p.lbl(14.15, 38.8, 'MATERIALI', { cls: 'sm', rot: -90 }); p.lbl(19.5, 35.3, 'CORRIDOIO ALA D', { cls: 'sm' });
-  p.mk(1, 23.15, 41.5); p.mk(2, 25.65, 37.65); p.mk(3, 13.75, 41.5); p.mk(4, 18.3, 43.3);
+  // banchi con la morsa (il quadratino) e lo sgabello; sopra ogni banco la sua plafoniera
+  for (const cx of [16.125, 17.875, 19.625, 21.375]) {
+    p.rect(cx - 0.8, 42.83, 1.6, 0.93); p.rect(cx + 0.33, 42.83, 0.24, 0.13, 'f heavy'); p.circ(cx, 42.625, 0.17);
+    p.rect(cx - 0.7, 42.9, 1.4, 0.3, 'fl dash');
+  }
+  // macchine contro il muro nord (mola, sega a nastro, trapano a colonna), cestino, cassone dei pezzi finiti
+  p.machine(15.89, 36.55, 0.47, 0.4); p.machine(16.75, 36.55, 0.79, 0.79); p.machine(18.125, 36.55, 0.5, 0.74);
+  p.circ(19.3, 36.73, 0.18, 'fl'); p.rect(19.915, 36.55, 0.92, 0.66);
+  // materiali: scaffale e rastrelliera; carrello del tecnico; estintore accanto alla porta del quadro elettrico
+  p.rect(13.13, 37.9, 0.43, 1.21); p.rect(13.13, 39.5, 0.5, 1.0); p.rect(13.25, 43.2, 1.18, 0.56, 'f cart');
+  p.rect(13.1, 41.05, 0.25, 0.2, 'f heavy');
+  // gabbia: scrivania e sedia del capo d'arte, pannello a sagome sul muro sud
+  p.rect(22.6, 40.945, 0.72, 1.41); p.circ(23.625, 41.625, 0.2);
+  p.rect(22.79, 43.66, 2.84, 0.14, 'f heavy');
+  // passaggio libero (almeno 1,20 m) fra le macchine e i banchi
+  p.rect(14.4, 38.6, 8.0, 1.7, 'fl dash');
+  p.lbl(18.4, 39.4, 'OFFICINA · 4 BANCHI'); p.lbl(18.4, 39.95, 'PASSAGGIO LIBERO · 1,70 m', { cls: 'sm' });
+  p.lbl(17.2, 37.75, 'MACCHINE UTENSILI', { cls: 'sm' }); p.lbl(20.4, 37.6, 'FINITI', { cls: 'sm' });
+  p.lbl(18.75, 42.2, 'BANCHI', { cls: 'sm' }); p.lbl(23.3, 40.55, 'CAPO D’ARTE', { cls: 'sm' });
+  p.lbl(24.6, 42.4, 'GABBIA ATTREZZI', { cls: 'sm' }); p.lbl(24.2, 43.45, 'PANNELLO SAGOME', { cls: 'sm' });
+  p.lbl(13.95, 39.4, 'MATERIALI', { cls: 'sm', rot: -90 }); p.lbl(13.85, 43.0, 'TECNICO', { cls: 'sm' }); p.lbl(19.5, 35.3, 'CORRIDOIO ALA D', { cls: 'sm' });
+  p.mk(1, 25.2, 42.0); p.mk(2, 18.4, 37.9); p.mk(3, 13.75, 42.05); p.mk(4, 20.5, 43.55);
   p.dimH(13, 26, '13,00'); p.dimV(34, 36.4, '2,40'); p.dimV(36.4, 44, '7,60');
 });
 

@@ -229,7 +229,9 @@ def _mola():
         p.append(C.box_da(f'paraocchi_staffa{s}', (x - 0.006, -0.11, zr + 0.06), (x + 0.006, -0.05, zr + 0.13), 'ferro_medio', smussa=0.002, seg=1))
     # barattolo dell'acqua per raffreddare i pezzi
     p.append(C.cil('barattolo', 0.045, 0.09, (0.09, 0.075, 0.925), 'acciaio_zincato', seg=12))
-    p.append(C.cil('acqua', 0.04, 0.092, (0.09, 0.075, 0.926), 'acqua', seg=12))
+    # l'acqua comincia 5 mm sopra il fondo del barattolo: con il fondo sulla piastra, le due facce stavano schiena contro
+    # schiena sullo stesso piano
+    p.append(C.cil('acqua', 0.04, 0.087, (0.09, 0.075, 0.9285), 'acqua', seg=12))
     return C.unisci('D2_Mola', p, (0, 0, 0))
 
 

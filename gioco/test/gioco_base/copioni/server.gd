@@ -124,6 +124,9 @@ func esegui(a: Object) -> void:
 	# --- lo stato per chi entra a metà ----------------------------------------------------------------------------
 	o.crea("piede_di_porco", {"a": "mano", "chi": "A"}, "leva_tardi")
 	o.sposta("fermaporta", {"a": "porta", "porta": "s:7"})
+	# l'officina: il martello tolto dal pannello e posato sul banco 3, un listello a terra (chi entra trova la sagoma vuota)
+	o.sposta("martello", {"a": "dentro", "in": "officina_banco_3"})
+	o.sposta("listello_2", {"a": "terra", "pos": Mondo.a_mondo("pt", 18.0, 39.5, 0.0), "rot": 0.4})
 	await a.aspetta(func() -> bool: return Gioco.porte.aperta("s:7"), 3.0, "il fermaporta tiene aperta la porta del generatore")
 	await a.aspetta(func() -> bool: return not Gioco.porte.aperta("pt:33"), 4.0, "e la porta del cortile si è richiusa")
 	a.scrivi("pronto_tardi", "")

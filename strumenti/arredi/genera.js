@@ -363,36 +363,50 @@ for (const piano of ['pt', 'p1']) for (let i = 0; i < 8; i++) { cella(piano, i, 
   aMuro('quadro_elettrico', 'C9-quadro-elettrico', 'C9_Quadro', P, 11.2, 42.3, 'o', 0, { collisione: 'scatola', etichette: ['quadro', 'corrente'] }).ingombro = F(P, 11.05, 41).r;
   arredi[arredi.length - 1].fonte = 'pianta';
 
-  // ---- officina: quattro banchi con gli sgabelli, macchine, scrivania del capo d'arte, gabbia degli attrezzi
-  let b = 0;
-  for (const [x, y] of [[15, 38.6], [18.6, 38.6], [15, 41.2], [18.6, 41.2]]) {
-    b++;
-    dentro(`officina_banco_${b}`, 'D1-banco-falegname', null, P, F(P, x, y), 90, { etichette: ['banco'] });
-    [0.7, 1.9].forEach((dx, s) => metti(`officina_sgabello_${b}_${s + 1}`, 'D10-officina-arredi', 'D10_Sgabello', P, x + dx, y + 1.2, 270,
-      { ingombro: FC(P, x + dx, y + 1.2).r, fonte: 'pianta', etichette: ['sedia'] }));
+  // ---- officina (tavola di dettaglio e pianta, gen2.js e gen3.js). Le misure, in pianta:
+  //   - quattro banchi da falegname (1,60 × 0,80) in fila contro il muro sud, a 4 cm dal muro, sotto le finestre (la
+  //     vaschetta di dietro resta sotto il davanzale); la morsa davanti a destra; lo sgabello davanti al centro, dove
+  //     si siede chi ci lavora (officina.banchi), e sopra ogni banco la sua plafoniera (soffitti.gd);
+  //   - contro il muro nord, a ovest delle inferriate sul corridoio: la mola, la sega a nastro e il trapano a colonna
+  //     (officina.macchine davanti), il cestino, il cassone dei pezzi finiti (officina.finiti). Sotto le inferriate
+  //     (x 21,2–25,6) niente: dal corridoio si vede dentro, fino alla gabbia;
+  //   - sul muro ovest lo scaffale dei materiali minuti e la rastrelliera di listelli e tavole (officina.materiali);
+  //     nell'angolo sud-ovest il carrello degli attrezzi del tecnico (officina.tecnico); la porta del quadro elettrico
+  //     (pt:83) resta libera davanti, con l'estintore accanto;
+  //   - fra le macchine e i banchi il passaggio è libero per più di 1,20 m (in pratica y 38–42), e le porte (a sbarre,
+  //     del quadro elettrico, della gabbia) hanno lo spazio libero davanti;
+  //   - la gabbia degli attrezzi (3,50 × 3,20, dalle grate della pianta) con la porta sul moncone di muro a est; dentro,
+  //     la scrivania del capo d'arte contro la rete ovest, con la sedia: seduto (officina.capo) guarda a ovest, oltre la
+  //     rete, tutta la stanza; il pannello a sagome gli resta alle spalle, sul muro sud.
+  // Gli attrezzi non sono nei modelli: sono oggetti del gioco (dati/oggetti.json, «officina_*»), nei posti che i
+  // contenitori segnano su questi arredi.
+  for (const [k, cx] of [16.125, 17.875, 19.625, 21.375].entries()) {
+    dentro(`officina_banco_${k + 1}`, 'D1-banco-falegname', null, P, F(P, cx - 0.8, 42.83), 270, { retro: 43.76, etichette: ['banco'] });
+    metti(`officina_sgabello_${k + 1}`, 'D10-officina-arredi', 'D10_Sgabello', P, cx, 42.625, 270,
+      { ingombro: FC(P, cx, 42.625).r, fonte: 'pianta', etichette: ['sedia'] });
   }
-  dentro('officina_sega_nastro', 'D2-macchine-utensili', 'D2_SegaNastro', P, F(P, 22.7, 37.2), 90, { etichette: ['macchina', 'rumore'] });
-  dentro('officina_trapano', 'D2-macchine-utensili', 'D2_Trapano', P, F(P, 24.3, 37.2), 90, { etichette: ['macchina', 'rumore'] });
-  dentro('officina_scrivania', 'D10-officina-arredi', 'D10_Scrivania', P, D(23.0, 39.5, 1.8, 0.7), 270, { etichette: ['scrivania'] });
-  metti('officina_sedia', 'D10-officina-arredi', 'D10_Sedia', P, 23.9, 39.05, 90, { ingombro: DC(23.9, 39.05, 0.2).r, fonte: 'dettaglio', etichette: ['sedia'] });
-  fila('officina_rastrelliera', 'D10-officina-arredi', 'D10_Rastrelliera', P, D(13.3, 37.0, 0.5, 3.6), 0, 2, { retro: 'muro', etichette: ['materiali'] });
-  dentro('officina_carrello', 'D10-officina-arredi', 'D10_Carrello', P, D(13.4, 42.9, 1.2, 0.7), 270, { retro: 'muro', etichette: ['carrello', 'attrezzi'] });
+  dentro('officina_mola', 'D2-macchine-utensili', 'D2_Mola', P, F(P, 15.89, 36.55), 90, { etichette: ['macchina', 'rumore'] });
+  dentro('officina_sega_nastro', 'D2-macchine-utensili', 'D2_SegaNastro', P, F(P, 16.75, 36.55), 90, { etichette: ['macchina', 'rumore'] });
+  dentro('officina_trapano', 'D2-macchine-utensili', 'D2_Trapano', P, F(P, 18.125, 36.55), 90, { etichette: ['macchina', 'rumore'] });
+  dentro('officina_cassone', 'D10-officina-arredi', 'D10_Cassone', P, F(P, 19.915, 36.55), 90, { etichette: ['finiti'] });
+  dentro('officina_scaffale', 'D10-officina-arredi', 'D10_Scaffale', P, F(P, 13.13, 37.9), 0, { etichette: ['scaffale', 'materiali'] });
+  dentro('officina_rastrelliera', 'D10-officina-arredi', 'D10_Rastrelliera', P, F(P, 13.13, 39.5), 0, { etichette: ['materiali'] });
+  dentro('officina_carrello', 'D10-officina-arredi', 'D10_Carrello', P, F(P, 13.25, 43.2), 270, { etichette: ['carrello', 'attrezzi'] });
   aMuro('officina_calendario', 'D10-officina-arredi', 'D10_Calendario', P, 25.6, 39.4, 'e', 1.45, {}).fonte = 'aggiunto';
-  // la gabbia degli attrezzi col pannello a sagome (via 1): specchiata, così la porta sta dal lato del muro est come
-  // in pianta e la rete laterale finisce dentro quel muro; il pannello sta sulla faccia del muro sud
+  // la gabbia degli attrezzi (via 1), senza specchio: la porta (D3_Porta, x da -1,19 a -0,33 del modello) cade sulla
+  // porta della pianta pt:91 (x 24,5–25,4) e la anima il gioco; le reti stanno sulle grate fisse della pianta (x 22,5 e
+  // y 40,8), che fanno da collisione: l'arredo non ne ha una sua
+  metti('officina_gabbia', 'D3-gabbia-attrezzi', null, P, 24.2, 42.3, 270, { collisione: 'nessuna', etichette: ['attrezzi', 'gabbia'] });
+  dentro('officina_scrivania', 'D10-officina-arredi', 'D10_Scrivania', P, F(P, 22.6, 40.945), 0, { etichette: ['scrivania'] });
+  metti('officina_sedia', 'D10-officina-arredi', 'D10_Sedia', P, 23.625, 41.625, 180, { ingombro: FC(P, 23.625, 41.625).r, fonte: 'pianta', etichette: ['sedia'] });
+  // il pannello a sagome sulla faccia del muro sud (origine sul muro, a terra; scala uniforme K, dati/proporzioni.json):
+  // il centro del pannello a x 24,21, la sagoma del piede di porco (D11, stessa origine e stessa scala) a x 25,42
   {
-    const sc = [-1, 1, 1];
-    const fm = faccia(P, 24.25, 43.0, 's');
-    // pannello (Blender y = 1,575 → Godot z = -1,575) sulla faccia del muro
-    metti('officina_pannello_attrezzi', 'D3-gabbia-attrezzi', null, P, 24.25, fm - 1.584, 270, {
-      scala: sc, etichette: ['attrezzi', 'pannello', 'via1'], ingombro: F(P, 22.9, 43.4).r, fonte: 'pianta',
-      // la rete davanti (con il vano della porta) e lo scaffale delle scorte; la porta la anima il gioco
-      // (la porta del modello, x 0,25–1,15, specchiata cade sulla porta della pianta pt:91, x 24,5–25,4)
-      collisione: [S(-0.75, 1.6, 1.6, 2.0, 3.2, 0.06), S(1.45, 1.6, 1.6, 0.6, 3.2, 0.06), S(-1.4, 1.0, -0.6, 0.6, 2.0, 1.6)],
-    });
-    // la sagoma del piede di porco sul pannello, con la leva appesa (D11 ha la stessa origine di D3_Gabbia)
-    metti('officina_sagoma_piede_di_porco', 'D11-sagoma-piede-di-porco', 'D11_Sagoma', P, 24.25, fm - 1.586, 270, {
-      scala: sc, collisione: 'nessuna', etichette: ['attrezzi', 'piede_di_porco', 'via1'] });
+    const v = aMuro('officina_pannello_attrezzi', 'D12-pannello-attrezzi', 'D12_Pannello', P, 24.21, 43.5, 's', 0, {
+      etichette: ['attrezzi', 'pannello', 'via1'] });
+    v.ingombro = F(P, 22.79, 43.66).r; v.fonte = 'pianta';
+    aMuro('officina_sagoma_piede_di_porco', 'D11-sagoma-piede-di-porco', 'D11_Sagoma', P, 24.21, 43.5, 's', 0, {
+      etichette: ['attrezzi', 'piede_di_porco', 'via1'] });
   }
   punto('officina_porta_corridoio', P, 14.6, 36.4, { dir: 270, porta: porta(P, 14.6, 36.4).id, etichette: ['porta', 'via1'], nota: 'porta a sbarre fra officina e corridoio dell’Ala D (la mette l’edificio)' });
 
@@ -521,6 +535,8 @@ for (const piano of ['pt', 'p1']) for (let i = 0; i < 8; i++) { cella(piano, i, 
   // ---- sala monitor TVCC
   dentro('tvcc_parete_monitor', 'F2-monitor-tvcc', 'F2_PareteMonitor', P, F(P, 43.8, 11.45), 270, { retro: 'muro', etichette: ['monitor', 'telecamere'] });
   fila('tvcc_scrivania', 'F10-postazione-ufficio', 'F10_Scrivania', P, F(P, 44.4, 9.6), 270, 2, { etichette: ['scrivania'] });
+  // il PC a x 46,1, non 46,2: la tastiera entrava in un oggetto della scrivania 2 (commit 9b7861e, che l'aveva
+  // corretto solo in dati/arredi.json)
   metti('tvcc_pc', 'F10-postazione-ufficio', 'F10_PC', P, 46.1, 9.95, 270, { alza: 0.75, collisione: 'nessuna', etichette: ['computer'] });
   metti('tvcc_sedia', 'B7-box-agenti', 'B7_Sedia', P, 46.2, 9.2, 90, { ingombro: FC(P, 46.2, 9.2).r, fonte: 'pianta', etichette: ['sedia'] });
   dentro('tvcc_rack', 'F2-monitor-tvcc', 'F2_Rack', P, D(48.25, 8.3, 0.6, 1.1), 90, { retro: 'muro', etichette: ['registratore', 'telecamere'] });
@@ -559,6 +575,8 @@ for (const piano of ['pt', 'p1']) for (let i = 0; i < 8; i++) { cella(piano, i, 
     const ing = F(P, 47.4, 23.7);
     const cuc = dentro('ristoro_cucinotto', 'F6-ristoro-agenti', 'F6_Cucinotto', P, { r: [48.5, 23.7, 3.0, 0.6], fonte: 'pianta' }, 90, { retro: 'muro', etichette: ['cucina', 'caffe'] });
     cuc.ingombro = ing.r;
+    // la moka alzata di 3,5 mm: a 1,01 il fondo stava a 1 mm dal sotto del fornello (7454d51, corretto allora solo in
+    // dati/arredi.json)
     metti('ristoro_moka', 'F6-ristoro-agenti', 'F6_Moka', P, cuc.x + 0.5, cuc.y, 90, { alza: 1.0135, collisione: 'nessuna', etichette: ['caffe', 'raccoglibile'] });
     controMuro('ristoro_tavolino_ovest', 'F16-microonde', 'F16_Tavolino', P, 47.95, 24.0, 'n', { fonte: 'pianta', etichette: ['tavolo'] }).ingombro = ing.r;
     controMuro('ristoro_tavolino_est', 'F16-microonde', 'F16_Tavolino', P, 52.05, 24.0, 'n', { fonte: 'pianta', etichette: ['tavolo'] }).ingombro = ing.r;
@@ -723,7 +741,7 @@ for (const piano of ['pt', 'p1']) for (let i = 0; i < 8; i++) { cella(piano, i, 
   const estintori = [
     ['pt', 'corr_b_1', 11.0, 21.0, 'o'], ['pt', 'corr_b_2', 12.6, 31.0, 'e'], ['pt', 'corr_c_1', 42.9, 21.5, 'e'], ['pt', 'corr_c_2', 41.5, 29.5, 'o'],
     ['pt', 'corr_d_1', 20.5, 34.5, 'n'], ['pt', 'corr_d_2', 35.5, 34.5, 'n'], ['pt', 'nodo_ovest', 12.6, 9.6, 'e'], ['pt', 'nodo_est', 42.9, 9.6, 'e'],
-    ['pt', 'cucina', 10.2, 23.6, 'e'], ['pt', 'officina', 13.5, 43.3, 'o'], ['pt', 'atrio', 53.5, 41.9, 'e'], ['pt', 'mensa', 10.2, 13.6, 'e'],
+    ['pt', 'cucina', 10.2, 23.6, 'e'], ['pt', 'officina', 13.5, 41.15, 'o'], ['pt', 'atrio', 53.5, 41.9, 'e'], ['pt', 'mensa', 10.2, 13.6, 'e'],
     ['p1', 'corr_c1_1', 42.9, 21.5, 'e'], ['p1', 'corr_d1_1', 25.5, 34.5, 'n'], ['p1', 'corr_d1_2', 40.5, 34.5, 'n'], ['p1', 'nodo_ovest_p1', 12.6, 9.6, 'e'],
     ['s', 'corr_serv_1', 12.5, 15.0, 'e'], ['s', 'corr_serv_2', 12.5, 30.0, 'e'], ['s', 'centrale', 9.9, 3.8, 'e'], ['s', 'generatore', 7.9, 36.5, 'e'],
     ['s', 'lavanderia', 10.2, 19.0, 'e'],
@@ -732,13 +750,16 @@ for (const piano of ['pt', 'p1']) for (let i = 0; i < 8; i++) { cella(piano, i, 
     aMuro(`staffa_estintore_${nome}`, 'I8-oggetti-di-scena', 'I8_StaffaEstintore', piano, x, y, verso, ALZA_STAFFA, { etichette: ['estintore', 'staffa'] });
     aMuro(`cartello_estintore_${nome}`, 'I4-estintore-cartelli', 'I4_CartelloEstintore', piano, x, y, verso, 1.45, { etichette: ['cartello'] });
   }
+  // il divieto della cucina a y 29 (a 27 era dietro il forno 1, con il retro sul piano del retro del forno); le due
+  // uscite del p1 a y 35,56, accanto alla lampada d'emergenza e non dentro (5a928c4 e 6265143, corretti allora solo in
+  // dati/arredi.json)
   const divieti = [['pt', 'cucina', 0.6, 29.0, 'o'], ['pt', 'dispensa', 5.0, 30.6, 'n'], ['s', 'deposito', 0.6, 34.0 - 0.6, 'o'], ['s', 'centrale', 9.0, 5.0, 's'],
     ['s', 'generatore', 7.0, 43.4, 's'], ['s', 'lavanderia', 9.6, 12.6, 'n'], ['p1', 'archivio', 13.6, 37.0, 'o'], ['pt', 'baia', 0.6, 36.0, 'o']];
   for (const [piano, nome, x, y, verso] of divieti) aMuro(`cartello_divieto_fumo_${nome}`, 'I4-estintore-cartelli', 'I4_CartelloDivietoFumo', piano, x, y, verso, 1.7, { etichette: ['cartello'] });
   const uscite = [['pt', 'atrio_portone', 50.0, 43.5, 's', 2.4], ['p1', 'corr_d1_uscita', 13.6, 35.56, 'o', 2.35], ['pt', 'baia_serranda', 6.8, 43.5, 's', 2.4], ['p1', 's3', 49.0, 35.56, 'e', 2.35]];
   for (const [piano, nome, x, y, verso, z] of uscite) aMuro(`cartello_uscita_${nome}`, 'I4-estintore-cartelli', 'I4_CartelloUscita', piano, x, y, verso, z, { etichette: ['cartello'] });
   const cestini = [['p1', 'uffici_1', 38.6, 43.4, 's'], ['p1', 'uffici_2', 46.6, 37.0, 'n'], ['p1', 'segreteria', 30.4, 41.0, 'o'], ['p1', 'direttore', 29.6, 41.6, 'e'],
-    ['p1', 'ristoro', 44.0, 27.3, 'o'], ['pt', 'mensa', 9.9, 12.6, 'n'], ['pt', 'visite', 40.6, 37.45, 'e'], ['pt', 'atrio', 52.9, 39.1, 'n'], ['pt', 'matricola', 43.8, 29.6, 'o']];
+    ['p1', 'ristoro', 44.0, 27.3, 'o'], ['pt', 'mensa', 9.9, 12.6, 'n'], ['pt', 'visite', 40.6, 37.45, 'e'], ['pt', 'atrio', 52.9, 39.1, 'n'], ['pt', 'matricola', 43.8, 29.6, 'o'], ['pt', 'officina', 19.3, 36.6, 'n']];
   // (i cestini della sala ristoro e della sala visite stanno accanto ai distributori)
   for (const [piano, nome, x, y, verso] of cestini) controMuro(`cestino_${nome}`, 'I4-estintore-cartelli', 'I4_Cestino', piano, x, y, verso, { etichette: ['cestino'] });
 
