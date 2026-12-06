@@ -1191,6 +1191,39 @@ Misurate a pranzo in mensa, prima (il commit di partenza) e dopo, sulla stessa m
   l'oggetto, mette i corpi all'ultimo stato con `Popolazione.salta()` e sceglie un punto di vista nella stessa stanza,
   senza muri, porte o altre persone davanti).
 
+## Gli oggetti del mestiere (locali di lavoro)
+
+Arredi in più che raccontano il lavoro nella mensa, in cucina, in dispensa, nella baia di carico, nelle docce, nel
+ripostiglio delle pulizie, in lavanderia e nel seminterrato. Sono solo arredo: niente regole, niente prese, niente
+suoni (fonte "aggiunto": la simulazione non li conosce, e non sono «fuori_pianta»).
+
+- **Modelli** (`asset/blender/n1_mensa_cucina.py`, `n2_igiene.py`, `n3_lavanderia.py`, `n4_seminterrato.py` →
+  `modelli/N1-mensa-cucina.glb`, `N2-igiene`, `N3-lavanderia`, `N4-seminterrato`): ogni nodo è un gruppo già composto
+  (la stazione dei vassoi con le pile, le posate e le caraffe; il carrello portateglie pieno; l'angolo delle verdure
+  con cassette e sacchi; i mobili rotti accatastati…), da 70 a 810 triangoli. Pochi nodi, molte copie: 49 arredi con
+  29 mesh diverse, 16 600 triangoli in tutto.
+- **Posizioni**: `strumenti/arredi/aggiunte/mensa_cucina.js`, `igiene.js`, `seminterrato.js`, etichetta
+  `oggetti_del_mestiere`; genera.js aggiunge l'etichetta `aggiunta` a tutto quello che viene da `aggiunte/`. Sopra i
+  tavoli e sui fuochi `alza` è la quota del piano (i centrotavola sulla striscia fra i vassoi dei due lati, la striscia
+  di dietro dei tavoli di preparazione davanti all'alzatina, i due fuochi che il cuoco non usa); a muro sotto i 2,1 m e
+  lontano dai fianchi delle porte; a terra negli angoli morti, contro i muri. I piccoli non hanno collisione; quelli a
+  terra sì, sotto `ALTEZZA_VISTA` (non tolgono la vista).
+- **Proporzioni**: quasi tutti «uniformi» in `dati/proporzioni.json` (cose a misura di mano); restano «solo_altezza»
+  la stazione dei vassoi, il carrello portateglie, i mobili rotti e i materassi. `test/proporzioni/prova_proporzioni`
+  conta il bilancio delle mesh delle stanze senza gli arredi con l'etichetta `aggiunta`.
+- **Prova**: `strumenti/prova.sh res://test/arredi/prova_locali_di_lavoro.tscn [-- --senza-giornata]`: ogni oggetto
+  c'è, con poche mesh condivise, nella stanza del suo prefisso, appoggiato (a terra, sul piano dell'arredo sotto, o
+  col dorso sul muro vero), senza entrare in niente (i suoi triangoli, scostati di 8 mm dalla parte dell'appoggio,
+  contro quelli di edificio, porte e arredi, anche con le porte a metà e aperte e con ante e cassetti aperti), fuori
+  dalle soglie, dai fianchi e dalla corsa delle porte, lontano da luoghi, tappe e affacci delle ronde; poi una
+  giornata di simulazione: nessuno ci passa attraverso, nessun carrello spinto ci entra, e le cose che gli NPC posano
+  (vassoi, pentole, taglieri, scorte) hanno la stessa quota con e senza gli oggetti del mestiere.
+- **Foto**: `strumenti/foto.sh res://test/arredi/foto_locali_di_lavoro.tscn -- --etichetta <nome> [--vista <nome>]`
+  (21 viste dei locali, la partita ferma senza persone; `foto/locali_<nome>_<vista>.png` e la tabella delle chiamate,
+  primitive e oggetti per vista in `foto/locali_<nome>.txt`).
+- Lasciati fuori di proposito: il vapore sui pentoloni, gli oggetti da prendere, gli addetti che li usano, la
+  biancheria del piano terra (lì c'è la bocca dello scivolo della via 1).
+
 ## I suoni
 
 I file stanno in `gioco/suoni/` (solo quelli usati: 316 OGG, 6,8 MB, presi dalla raccolta `suoni/` della radice o

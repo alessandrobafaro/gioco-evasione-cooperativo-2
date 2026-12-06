@@ -63,6 +63,13 @@ def sacco(p, nome, x, y, r, h, mat, inclina=(0.0, 0.0), seg=8, schiaccia=0.85):
         from mathutils import Matrix, Vector
         m = Matrix.Rotation(inclina[0], 4, 'X') @ Matrix.Rotation(inclina[1], 4, 'Y')
         p[-1].location = Vector((x, y, 0)) + (m @ Vector((0, 0, h * 1.01)))
+        # inclinato, il bordo del fondo scenderebbe sotto il pavimento: si alza il sacco (col collo) finché il punto
+        # più basso sta 2 mm sotto (appoggiato, non dentro il solaio)
+        bpy.context.view_layer.update()
+        basso = min((s.matrix_world @ v.co).z for v in s.data.vertices)
+        if basso < -0.002:
+            s.location.z += -0.002 - basso
+            p[-1].location.z += -0.002 - basso
 
 
 # ---------------------------------------------------------------- stendino

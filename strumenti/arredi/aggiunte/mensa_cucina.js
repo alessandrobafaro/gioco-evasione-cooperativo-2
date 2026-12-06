@@ -54,11 +54,15 @@ module.exports = ({ metti, aMuro, controMuro, faccia, arredi, MODELLI }) => {
   aMuro('cucina_barra_utensili', M, 'N1_BarraUtensili', 'pt', 3.05, 29.7, 's', 1.55, piccolo);
   // sulla striscia di dietro dei tavoli di preparazione (i vassoi del pasto e il tagliere del cuoco stanno davanti):
   // la bilancia al capo ovest, i taglieri fra i due tavoli, l'affettatrice al capo est
-  const t1 = trova('cucina_tavolo_1'), t2 = trova('cucina_tavolo_2');
-  const yDietro = 29.62 - 0.03;          // il bordo di dietro dei tavoli (C3_Tavolo, y 28,88–29,62)
-  metti('cucina_bilancia', M, 'N1_Bilancia', 'pt', 2.2, yDietro - 0.1, 270, { ...piccolo, alza: alto(t1) });
-  metti('cucina_taglieri', M, 'N1_Taglieri', 'pt', 4.08, yDietro - 0.08, 270, { ...piccolo, alza: alto(t1) });
-  metti('cucina_affettatrice', M, 'N1_Affettatrice', 'pt', 6.38, yDietro - 0.13, 270, { ...piccolo, alza: alto(t2) });
+  // (C3_Tavolo, vedi c3_cucina.py: il piano a 0,90 m, y 28,88–29,62, con l'alzatina di 4 cm sul bordo di dietro; le
+  // misure del modello arrivano a 1,0 m per l'alzatina, quindi qui non si usa alto())
+  const PIANO_TAVOLO = 0.9;
+  const K = 0.8446;                      // Mondo.SCALA_ALTEZZE: i tre oggetti sono «uniformi»
+  const fino = 29.62 - 0.04 - 0.006;     // davanti all'alzatina
+  const indietro = (nodo) => -MODELLI[M][nodo].min[2] * K;   // dal centro al dorso (il davanti va verso il cuoco)
+  metti('cucina_bilancia', M, 'N1_Bilancia', 'pt', 2.2, fino - indietro('N1_Bilancia'), 270, { ...piccolo, alza: PIANO_TAVOLO });
+  metti('cucina_taglieri', M, 'N1_Taglieri', 'pt', 4.08, fino - indietro('N1_Taglieri'), 270, { ...piccolo, alza: PIANO_TAVOLO });
+  metti('cucina_affettatrice', M, 'N1_Affettatrice', 'pt', 6.38, fino - indietro('N1_Affettatrice'), 270, { ...piccolo, alza: PIANO_TAVOLO });
   // i grembiuli appesi sul muro est, fra la porta dell'Ala B e l'armadio dei coltelli
   aMuro('cucina_grembiuli', M, 'N1_Grembiuli', 'pt', 10.3, 26.62, 'e', 1.62, piccolo);
   // il carrello portateglie nell'angolo sud-est, lontano dalla porta della dispensa e dal posto della ronda
