@@ -465,7 +465,7 @@
       "capienza": 4, "accetta": ["attrezzo"], "contenuto": "sempre",
       "posti_tipo": {"nastro_isolante": [[-0.38, 0.955, 0.05, 0]], "chiave_inglese": [[0.0, 0.955, 0.03, 12]]},
       "posti": [[0.25, 0.955, -0.05, -6], [-0.15, 0.955, -0.1, 3]],
-      "punto": [-0.05, 0.95, 0.3], "metti": "Posa %s sul carrello"
+      "punto": [0.38, 0.95, 0.3], "priorita": -1.5, "metti": "Posa %s sul carrello"
     },
     "officina_scrivania": {
       "nome": "Scrivania del capo d'arte", "con_articolo": "la scrivania", "arredo": "officina_scrivania",

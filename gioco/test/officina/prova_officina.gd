@@ -56,7 +56,7 @@ const STESSO_ARREDO := [["officina_pannello_attrezzi", "officina_sagoma_piede_di
 const STAZIONI := {
 	"officina_scaffale": [14.15, 38.5],
 	"officina_rastrelliera": [14.2, 40.0],
-	"officina_carrello": [13.9, 42.85],
+	"officina_carrello": [13.45, 42.85],       # la metà ovest: nell'altra lavora il tecnico (officina.tecnico)
 	"officina_banco_1": [15.575, 42.45],
 	"officina_banco_2": [17.325, 42.45],
 	"officina_banco_3": [19.075, 42.45],

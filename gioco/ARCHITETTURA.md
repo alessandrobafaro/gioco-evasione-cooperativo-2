@@ -575,6 +575,10 @@ dei tre civili in `src/sim/variante.gd`.
 - **Muro ovest: i materiali**, scaffale D10 (x 13,13–13,56, y 37,9–39,1) e rastrelliera D10 (1,00 × 0,50 m, y 39,5–40,5:
   i listelli, 1,01 m in gioco, poggiano su tutti e due i bracci); la porta di servizio `pt:83` (chiusa a chiave),
   l'estintore sulla staffa (y 41,15); nell'angolo sud-ovest il **carrello del tecnico** (x 13,25–14,43, y 43,2–43,8).
+  Il tecnico T1 ci lavora davanti, nella metà est (x 13,9); chi prende o posa usa la metà ovest (il punto del
+  contenitore è a x 13,45). Il carrello ha priorità −1,5 (`dati/oggetti.json`): guardando il tecnico il suo «Parla»
+  (−1, come per tutti gli agenti e il personale) passa prima del carrello che gli sta dietro
+  (`test/via1/prova_chiacchiere.tscn`, «il personale»); guardando la metà ovest del carrello, passa il carrello.
 - **Angolo sud-est: la gabbia degli attrezzi** D3 (x 22,5–26, y 40,8–44, rete fino al soffitto; porta `pt:91`, x
   24,5–25,4, sicura, si richiude da sola; sopra la porta l'architrave in muratura dell'edificio, con la targa ATTREZZI
   sulla faccia a 2,45 m: la gabbia lì non ha rete, che ci finirebbe sepolta). Dentro la scrivania D10 e la sedia del **capo d'arte**, che siede guardando
