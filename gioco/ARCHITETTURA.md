@@ -589,7 +589,7 @@ dei tre civili in `src/sim/variante.gd`.
   passo, quanti sono i falegnami, perché chi trova i posti occupati aspetta dove si trova, a 3 m dal luogo, cioè nel
   corridoio; `officina.banchi` (gli sgabelli); nella variante `officina.capo` (seduto alla
   scrivania), `officina.pannello`, `officina.giro` (quattro soste: due dietro i banchi, una davanti alle macchine, una
-  davanti alla gabbia, tutte fuori dal corridoio) e `officina.tecnico` (davanti al carrello, guardando a sud: il pannello
+  sotto la prima inferriata guardando a est, tutte fuori dal corridoio) e `officina.tecnico` (davanti al carrello, guardando a sud: il pannello
   gli resta di lato, fuori dal suo sguardo). Nessuna telecamera.
 
 **Gli oggetti** (`dati/oggetti.json`): ogni attrezzo e materiale che si vede è un oggetto vero di `Gioco.oggetti`

@@ -3,7 +3,8 @@ extends Node
 ## occhio prima e dopo un cambio della disposizione. Le foto vanno in foto/officina_<prefisso><nome>.png.
 ## Uso (dalla cartella gioco/):
 ##   strumenti/foto.sh res://test/officina/foto_officina.tscn [-- --prefisso dopo_] [--solo alto] [--ora 09:40]
-##       [--togli martello_1]        prima della foto «pannello» toglie quell'oggetto dal suo posto (il posto vuoto)
+##       [--togli martello]          prima della foto «pannello» toglie quell'oggetto dal suo posto (il posto vuoto;
+##                                   senza, toglie il piede di porco)
 ##       [--pannello x,y,h,gx,gy,gh] dove sta la telecamera della foto «pannello» (pianta, metri)
 ## Viste: alto (dall'alto, tagliato a 2,6 m), ovest e est (ad altezza d'uomo dai due angoli verso la porta), sud
 ## (dalle finestre verso il corridoio), corridoio (dal corridoio dell'Ala D attraverso l'inferriata), porta (dalla porta
