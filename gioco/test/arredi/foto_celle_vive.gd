@@ -95,8 +95,10 @@ func _ready() -> void:
 	get_tree().quit(0)
 
 
-## Se il detenuto p (una voce di Sim.persone) fa il gioco cercato.
+## Se il detenuto p (una voce di Sim.persone) fa il gioco cercato, già al suo posto (non mentre ci va).
 static func _trovato(cosa: String, p: Dictionary) -> bool:
+	if String(p.get("posa", "")) == "cammina":
+		return false
 	var att := String(p.get("attivita", ""))
 	var testi := {"calcetto": "gioca a calcio balilla", "scacchi": "gioca a scacchi", "dama": "gioca a dama",
 		"pingpong": "gioca a ping pong", "carte": "gioca a carte"}
@@ -116,7 +118,11 @@ func _cerca(cosa: String, ora: String, avanza: float, seme: int) -> void:
 		var trovati := []
 		for p in Sim.persone:
 			if p.get("visibile", false) and p.get("tipo") == "detenuto" and _trovato(cosa, p):
-				trovati.append(p)
+				var primo: Dictionary = trovati[0] if not trovati.is_empty() else p
+				# solo chi gioca allo stesso tavolo del primo (stesso piano, a meno di 2.5 m)
+				if String(p.get("piano", "")) == String(primo.get("piano", "")) \
+						and Vector2(float(p["x"]), float(p["y"])).distance_to(Vector2(float(primo["x"]), float(primo["y"]))) < 2.5:
+					trovati.append(p)
 		if trovati.size() >= 2 or (trovati.size() == 1 and k > 200):
 			_salta()
 			await _attendi(0.8)
