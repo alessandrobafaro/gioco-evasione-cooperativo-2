@@ -885,7 +885,7 @@
    "max": [
     1.08,
     3.15,
-    0.204
+    0.205
    ],
    "mesh": 3,
    "min": [
@@ -1636,7 +1636,7 @@
    "mesh": 1,
    "min": [
     -2.0,
-    0.0,
+    -0.003,
     -0.411
    ],
    "superfici": 4,
@@ -1670,7 +1670,7 @@
    "mesh": 1,
    "min": [
     -2.0,
-    0.0,
+    -0.003,
     -0.445
    ],
    "superfici": 5,
@@ -2518,7 +2518,7 @@
    "max": [
     0.28,
     0.16,
-    0.258
+    0.262
    ],
    "mesh": 1,
    "min": [
@@ -2528,7 +2528,7 @@
    ],
    "superfici": 12,
    "trasformata_radice": false,
-   "tri": 1048
+   "tri": 1080
   },
   "B15_Telecomando": {
    "figli": [],
@@ -3466,7 +3466,7 @@
    "max": [
     0.412,
     1.186,
-    0.618
+    0.62
    ],
    "mesh": 1,
    "min": [
@@ -3597,7 +3597,7 @@
    "mesh": 1,
    "min": [
     -0.9,
-    0.0,
+    -0.003,
     -0.25
    ],
    "superfici": 11,
@@ -4300,15 +4300,15 @@
   "E10_Registro": {
    "figli": [],
    "max": [
-    0.231,
+    0.233,
     0.024,
     0.201
    ],
    "mesh": 1,
    "min": [
-    -0.231,
-    -0.02,
-    -0.151
+    -0.233,
+    -0.022,
+    -0.153
    ],
    "superfici": 10,
    "trasformata_radice": false,
@@ -5800,7 +5800,7 @@
    "figli": [],
    "max": [
     1.1,
-    1.0,
+    1.002,
     0.5
    ],
    "mesh": 1,
@@ -6968,7 +6968,7 @@
    "max": [
     0.241,
     0.179,
-    0.003
+    0.006
    ],
    "mesh": 1,
    "min": [
@@ -7019,7 +7019,7 @@
    "max": [
     0.28,
     0.2,
-    0.019
+    0.021
    ],
    "mesh": 1,
    "min": [
@@ -9190,6 +9190,808 @@
    "superfici": 10,
    "trasformata_radice": false,
    "tri": 1146
+  }
+ },
+ "P1-sanita": {
+  "P1_Cartelle": {
+   "figli": [],
+   "max": [
+    0.189,
+    0.058,
+    0.153
+   ],
+   "mesh": 1,
+   "min": [
+    -0.168,
+    0.0,
+    -0.153
+   ],
+   "superfici": 4,
+   "trasformata_radice": false,
+   "tri": 308
+  },
+  "P1_Defibrillatore": {
+   "figli": [],
+   "max": [
+    0.17,
+    0.31,
+    0.124
+   ],
+   "mesh": 1,
+   "min": [
+    -0.17,
+    -0.28,
+    0.0
+   ],
+   "superfici": 6,
+   "trasformata_radice": false,
+   "tri": 744
+  },
+  "P1_PortaCartelle": {
+   "figli": [],
+   "max": [
+    0.18,
+    0.23,
+    0.11
+   ],
+   "mesh": 1,
+   "min": [
+    -0.18,
+    -0.23,
+    0.0
+   ],
+   "superfici": 4,
+   "trasformata_radice": false,
+   "tri": 704
+  },
+  "P1_RifiutiSanitari": {
+   "figli": [],
+   "max": [
+    0.168,
+    0.535,
+    0.157
+   ],
+   "mesh": 1,
+   "min": [
+    -0.168,
+    0.0,
+    -0.157
+   ],
+   "superfici": 4,
+   "trasformata_radice": false,
+   "tri": 380
+  },
+  "P1_SediaRotelle": {
+   "figli": [],
+   "max": [
+    0.323,
+    0.973,
+    0.51
+   ],
+   "mesh": 1,
+   "min": [
+    -0.323,
+    -0.001,
+    -0.421
+   ],
+   "superfici": 3,
+   "trasformata_radice": false,
+   "tri": 2076
+  },
+  "P1_Sfigmomanometro": {
+   "figli": [],
+   "max": [
+    0.1,
+    0.17,
+    0.092
+   ],
+   "mesh": 1,
+   "min": [
+    -0.1,
+    -0.17,
+    0.0
+   ],
+   "superfici": 8,
+   "trasformata_radice": false,
+   "tri": 784
+  },
+  "P1_Stampelle": {
+   "figli": [],
+   "max": [
+    0.128,
+    1.114,
+    0.262
+   ],
+   "mesh": 1,
+   "min": [
+    -0.119,
+    -0.004,
+    -0.036
+   ],
+   "superfici": 3,
+   "trasformata_radice": false,
+   "tri": 600
+  },
+  "P1_TabellaOculistica": {
+   "figli": [],
+   "max": [
+    0.18,
+    0.3,
+    0.011
+   ],
+   "mesh": 1,
+   "min": [
+    -0.18,
+    -0.3,
+    0.0
+   ],
+   "superfici": 4,
+   "trasformata_radice": false,
+   "tri": 656
+  }
+ },
+ "P2-biblioteca": {
+  "P2_Giornale": {
+   "figli": [],
+   "max": [
+    0.2,
+    0.012,
+    0.15
+   ],
+   "mesh": 1,
+   "min": [
+    -0.2,
+    0.0,
+    -0.15
+   ],
+   "superfici": 3,
+   "trasformata_radice": false,
+   "tri": 136
+  },
+  "P2_Giornali": {
+   "figli": [],
+   "max": [
+    0.31,
+    1.1,
+    0.19
+   ],
+   "mesh": 1,
+   "min": [
+    -0.31,
+    0.0,
+    -0.19
+   ],
+   "superfici": 7,
+   "trasformata_radice": false,
+   "tri": 892
+  },
+  "P2_LampadaLettura": {
+   "figli": [],
+   "max": [
+    0.15,
+    0.386,
+    0.085
+   ],
+   "mesh": 1,
+   "min": [
+    -0.15,
+    0.0,
+    -0.075
+   ],
+   "superfici": 3,
+   "trasformata_radice": false,
+   "tri": 260
+  },
+  "P2_Mappamondo": {
+   "figli": [],
+   "max": [
+    0.246,
+    0.946,
+    0.22
+   ],
+   "mesh": 1,
+   "min": [
+    -0.246,
+    -0.008,
+    -0.222
+   ],
+   "superfici": 5,
+   "trasformata_radice": false,
+   "tri": 1044
+  },
+  "P2_TimbroPrestiti": {
+   "figli": [],
+   "max": [
+    0.139,
+    0.08,
+    0.042
+   ],
+   "mesh": 1,
+   "min": [
+    -0.115,
+    0.0,
+    -0.072
+   ],
+   "superfici": 5,
+   "trasformata_radice": false,
+   "tri": 336
+  }
+ },
+ "P3-posta-spaccio-matricola": {
+  "P3_Cassa": {
+   "figli": [],
+   "max": [
+    0.115,
+    0.285,
+    0.075
+   ],
+   "mesh": 1,
+   "min": [
+    -0.11,
+    -0.005,
+    -0.075
+   ],
+   "superfici": 5,
+   "trasformata_radice": false,
+   "tri": 392
+  },
+  "P3_CassetteBibite": {
+   "figli": [],
+   "max": [
+    0.2,
+    0.85,
+    0.15
+   ],
+   "mesh": 1,
+   "min": [
+    -0.2,
+    0.0,
+    -0.15
+   ],
+   "superfici": 3,
+   "trasformata_radice": false,
+   "tri": 1428
+  },
+  "P3_Lavagnetta": {
+   "figli": [],
+   "max": [
+    0.15,
+    0.013,
+    0.1
+   ],
+   "mesh": 1,
+   "min": [
+    -0.15,
+    0.0,
+    -0.1
+   ],
+   "superfici": 3,
+   "trasformata_radice": false,
+   "tri": 384
+  },
+  "P3_Pacchi": {
+   "figli": [],
+   "max": [
+    0.254,
+    0.577,
+    0.193
+   ],
+   "mesh": 1,
+   "min": [
+    -0.254,
+    0.0,
+    -0.19
+   ],
+   "superfici": 3,
+   "trasformata_radice": false,
+   "tri": 276
+  },
+  "P3_Pesalettere": {
+   "figli": [],
+   "max": [
+    0.085,
+    0.132,
+    0.1
+   ],
+   "mesh": 1,
+   "min": [
+    -0.085,
+    0.0,
+    -0.118
+   ],
+   "superfici": 5,
+   "trasformata_radice": false,
+   "tri": 388
+  },
+  "P3_SacchiPostali": {
+   "figli": [],
+   "max": [
+    0.433,
+    0.641,
+    0.239
+   ],
+   "mesh": 1,
+   "min": [
+    -0.415,
+    -0.004,
+    -0.209
+   ],
+   "superfici": 3,
+   "trasformata_radice": false,
+   "tri": 848
+  },
+  "P3_ScatoleEffetti": {
+   "figli": [],
+   "max": [
+    0.221,
+    0.961,
+    0.168
+   ],
+   "mesh": 1,
+   "min": [
+    -0.221,
+    0.0,
+    -0.181
+   ],
+   "superfici": 3,
+   "trasformata_radice": false,
+   "tri": 448
+  }
+ },
+ "P4-ingresso": {
+  "P4_PilaVaschette": {
+   "figli": [],
+   "max": [
+    0.2,
+    0.141,
+    0.14
+   ],
+   "mesh": 1,
+   "min": [
+    -0.2,
+    0.0,
+    -0.14
+   ],
+   "superfici": 1,
+   "trasformata_radice": false,
+   "tri": 140
+  },
+  "P4_Portaombrelli": {
+   "figli": [],
+   "max": [
+    0.133,
+    0.849,
+    0.128
+   ],
+   "mesh": 1,
+   "min": [
+    -0.13,
+    0.0,
+    -0.128
+   ],
+   "superfici": 6,
+   "trasformata_radice": false,
+   "tri": 980
+  },
+  "P4_RegistroVisitatori": {
+   "figli": [],
+   "max": [
+    0.23,
+    0.036,
+    0.16
+   ],
+   "mesh": 1,
+   "min": [
+    -0.23,
+    0.0,
+    -0.16
+   ],
+   "superfici": 5,
+   "trasformata_radice": false,
+   "tri": 492
+  },
+  "P4_Regolamento": {
+   "figli": [],
+   "max": [
+    0.25,
+    0.35,
+    0.03
+   ],
+   "mesh": 1,
+   "min": [
+    -0.25,
+    -0.35,
+    0.0
+   ],
+   "superfici": 7,
+   "trasformata_radice": false,
+   "tri": 876
+  }
+ },
+ "P5-uffici-agenti": {
+  "P5_Anfibi": {
+   "figli": [],
+   "max": [
+    0.144,
+    0.255,
+    0.174
+   ],
+   "mesh": 1,
+   "min": [
+    -0.133,
+    0.0,
+    -0.134
+   ],
+   "superfici": 3,
+   "trasformata_radice": false,
+   "tri": 896
+  },
+  "P5_Attaccapanni": {
+   "figli": [
+    "P5_Berretto",
+    "P5_Giacca"
+   ],
+   "max": [
+    0.326,
+    1.749,
+    0.285
+   ],
+   "mesh": 3,
+   "min": [
+    -0.276,
+    0.0,
+    -0.247
+   ],
+   "superfici": 7,
+   "trasformata_radice": false,
+   "tri": 1912
+  },
+  "P5_AttaccapanniCivile": {
+   "figli": [
+    "P5_Borsa",
+    "P5_Cappotto"
+   ],
+   "max": [
+    0.335,
+    1.71,
+    0.285
+   ],
+   "mesh": 3,
+   "min": [
+    -0.282,
+    0.0,
+    -0.216
+   ],
+   "superfici": 4,
+   "trasformata_radice": false,
+   "tri": 1912
+  },
+  "P5_Bandiera": {
+   "figli": [],
+   "max": [
+    0.51,
+    2.065,
+    0.17
+   ],
+   "mesh": 1,
+   "min": [
+    -0.17,
+    0.0,
+    -0.17
+   ],
+   "superfici": 6,
+   "trasformata_radice": false,
+   "tri": 442
+  },
+  "P5_CaricatoreRadio": {
+   "figli": [],
+   "max": [
+    0.15,
+    0.27,
+    0.064
+   ],
+   "mesh": 1,
+   "min": [
+    -0.15,
+    0.0,
+    -0.06
+   ],
+   "superfici": 3,
+   "trasformata_radice": false,
+   "tri": 648
+  },
+  "P5_Faldoni": {
+   "figli": [],
+   "max": [
+    0.315,
+    0.16,
+    0.165
+   ],
+   "mesh": 1,
+   "min": [
+    -0.322,
+    0.0,
+    -0.175
+   ],
+   "superfici": 5,
+   "trasformata_radice": false,
+   "tri": 868
+  },
+  "P5_PiantaGrande": {
+   "figli": [],
+   "max": [
+    0.317,
+    1.428,
+    0.239
+   ],
+   "mesh": 1,
+   "min": [
+    -0.327,
+    0.0,
+    -0.29
+   ],
+   "superfici": 5,
+   "trasformata_radice": false,
+   "tri": 940
+  },
+  "P5_PiantaMedia": {
+   "figli": [],
+   "max": [
+    0.148,
+    0.864,
+    0.13
+   ],
+   "mesh": 1,
+   "min": [
+    -0.13,
+    0.0,
+    -0.13
+   ],
+   "superfici": 4,
+   "trasformata_radice": false,
+   "tri": 248
+  },
+  "P5_ProntoSoccorso": {
+   "figli": [
+    "P5_SportelloPS"
+   ],
+   "max": [
+    0.16,
+    0.2,
+    0.167
+   ],
+   "mesh": 2,
+   "min": [
+    -0.16,
+    -0.2,
+    0.0
+   ],
+   "superfici": 9,
+   "trasformata_radice": false,
+   "tri": 672
+  },
+  "P5_Ritratto": {
+   "figli": [],
+   "max": [
+    0.21,
+    0.275,
+    0.043
+   ],
+   "mesh": 1,
+   "min": [
+    -0.21,
+    -0.275,
+    0.0
+   ],
+   "superfici": 7,
+   "trasformata_radice": false,
+   "tri": 600
+  },
+  "P5_ScudiCaschi": {
+   "figli": [],
+   "max": [
+    0.7,
+    1.6,
+    0.225
+   ],
+   "mesh": 1,
+   "min": [
+    -0.7,
+    0.0,
+    -0.225
+   ],
+   "superfici": 6,
+   "trasformata_radice": false,
+   "tri": 1910
+  },
+  "P5_TazzaBianca": {
+   "figli": [],
+   "max": [
+    0.075,
+    0.095,
+    0.039
+   ],
+   "mesh": 1,
+   "min": [
+    -0.04,
+    0.0,
+    -0.039
+   ],
+   "superfici": 2,
+   "trasformata_radice": false,
+   "tri": 316
+  },
+  "P5_TazzaBlu": {
+   "figli": [],
+   "max": [
+    0.075,
+    0.095,
+    0.039
+   ],
+   "mesh": 1,
+   "min": [
+    -0.04,
+    0.0,
+    -0.039
+   ],
+   "superfici": 2,
+   "trasformata_radice": false,
+   "tri": 316
+  },
+  "P5_Ventilatore": {
+   "figli": [],
+   "max": [
+    0.231,
+    1.231,
+    0.2
+   ],
+   "mesh": 1,
+   "min": [
+    -0.231,
+    0.0,
+    -0.2
+   ],
+   "superfici": 3,
+   "trasformata_radice": false,
+   "tri": 1210
+  },
+  "P5_VentilatoreTavolo": {
+   "figli": [],
+   "max": [
+    0.136,
+    0.346,
+    0.06
+   ],
+   "mesh": 1,
+   "min": [
+    -0.136,
+    0.0,
+    -0.12
+   ],
+   "superfici": 2,
+   "trasformata_radice": false,
+   "tri": 662
+  }
+ },
+ "P6-cortile-tetti": {
+  "P6_AntennaTV": {
+   "figli": [],
+   "max": [
+    0.536,
+    2.4,
+    0.845
+   ],
+   "mesh": 1,
+   "min": [
+    -0.536,
+    0.0,
+    -0.61
+   ],
+   "superfici": 5,
+   "trasformata_radice": false,
+   "tri": 524
+  },
+  "P6_Canestro": {
+   "figli": [],
+   "max": [
+    0.6,
+    3.8,
+    2.81
+   ],
+   "mesh": 1,
+   "min": [
+    -0.6,
+    0.0,
+    -0.2
+   ],
+   "superfici": 7,
+   "trasformata_radice": false,
+   "tri": 1416
+  },
+  "P6_Condizionatore": {
+   "figli": [],
+   "max": [
+    0.5,
+    0.72,
+    0.2
+   ],
+   "mesh": 1,
+   "min": [
+    -0.4,
+    0.0,
+    -0.2
+   ],
+   "superfici": 7,
+   "trasformata_radice": false,
+   "tri": 1072
+  },
+  "P6_Panca": {
+   "figli": [],
+   "max": [
+    1.2,
+    0.849,
+    0.22
+   ],
+   "mesh": 1,
+   "min": [
+    -1.2,
+    0.0,
+    -0.248
+   ],
+   "superfici": 3,
+   "trasformata_radice": false,
+   "tri": 1104
+  },
+  "P6_PancaPiana": {
+   "figli": [],
+   "max": [
+    0.8,
+    1.19,
+    0.23
+   ],
+   "mesh": 1,
+   "min": [
+    -0.8,
+    0.0,
+    -1.4
+   ],
+   "superfici": 5,
+   "trasformata_radice": false,
+   "tri": 1060
+  },
+  "P6_Parabola": {
+   "figli": [],
+   "max": [
+    0.4,
+    1.164,
+    0.415
+   ],
+   "mesh": 1,
+   "min": [
+    -0.4,
+    0.0,
+    -0.4
+   ],
+   "superfici": 4,
+   "trasformata_radice": false,
+   "tri": 648
+  },
+  "P6_TelaioTrazioni": {
+   "figli": [],
+   "max": [
+    2.08,
+    2.63,
+    0.13
+   ],
+   "mesh": 1,
+   "min": [
+    -2.08,
+    0.0,
+    -0.13
+   ],
+   "superfici": 4,
+   "trasformata_radice": false,
+   "tri": 852
   }
  }
 }
