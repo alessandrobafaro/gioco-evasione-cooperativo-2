@@ -1532,3 +1532,96 @@ tutti `collisione: nessuna`).
   `bash test/arredi/prova_tempo_rete.sh` (tre computer, uno entra tardi); foto `strumenti/foto.sh
   res://test/arredi/foto_pareti.tscn -- [--prefisso p] [--vista v] [--ora 12:40] [--bagnato] [--buio]
   [--senza-decori]` (`--senza-decori`: la stessa partita senza i decori, per il «prima»).
+
+## Gli oggetti che servono a giocare
+
+La lavagna dei turni, gli oggetti rumorosi, la radio e i televisori (le regole per chi gioca: REGOLE.md, stesso
+titolo). Tre sistemi in `Partita/Regole` (`partita.gd`, `SISTEMI`), iscritti come `Gioco.lavagna`,
+`Gioco.rumorosi`, `Gioco.distrazioni`; decide solo il server, tutti disegnano e suonano dallo stato condiviso, e chi
+entra a partita iniziata trova le cose come stanno. Ognuno ha un `_process` solo (non uno per oggetto) che lavora a
+intervalli (0,1–0,5 s veri) e solo sul server; sui client non fa niente.
+
+- **Modelli** (`asset/blender/r1_oggetti_rumorosi.py`, `r2_lavagna_radio.py` → `modelli/R1-oggetti-rumorosi.glb`,
+  `R2-lavagna-radio.glb`, una mesh per nodo): `R1_Secchio` (2468 triangoli) e `R1_SecchioCaduto` (2436),
+  `R1_PilaVassoi` (la cassetta con quattordici vassoi, 1084) e `R1_VassoiCaduti` (1124): ogni coppia ha **la stessa
+  origine**, così per terra si mostra l'altro nodo nello stesso punto e si scambiano solo le mesh. `R2_LavagnaTurni`
+  (1,20 × 0,80 m, 2928; le righe sono tratti, non lettere: quello che c'è scritto lo dice il gioco), `R2_Mensola`
+  (756), `R2_Radio` (2212, con la figlia `R2_RadioSpia`, la spia verde accesa solo a radio accesa). Proporzioni
+  `uniforme` (`dati/proporzioni.json`, `R1-oggetti-rumorosi|*`, `R2-lavagna-radio|*`). Niente facce complanari
+  (`test/rifinitura/prova_complanari.tscn -- --modelli R1,R2`: 0 casi).
+- **Posizioni** (`strumenti/arredi/aggiunte/gioco.js`, fonte «aggiunto», etichetta `aggiunta`; coordinate di pianta):
+  la lavagna `box_lavagna_turni` sulla parete est del box agenti (pt, 43,3; 1,95, a 1,45 m), letta dal vetro sul lato
+  sud del box; la pila `mensa_pila_vassoi` nell'angolo nord-est della mensa (pt, 8,7; 12,31), il secchio
+  `cucina_secchio_lamiera` contro il muro sud della cucina (pt, 9,36; 29,73), il secchio `deposito_secchio_lamiera`
+  contro il muro est del deposito del sotterraneo (s, 10,33; 29,59); la mensola `sala_comune_mensola_radio` e la
+  radiolina `sala_comune_radio` sul muro nord della sala comune fra le porte delle celle C3 e C4 (pt, 22,6; 3,9–3,99,
+  a 1,45 m). I posti degli oggetti rumorosi sono lontani dai cammini della simulazione: in una giornata intera nessuno
+  passa a meno di 0,9 m dal centro senza un muro in mezzo (gli NPC non urtano i corpi fisici: non li farebbero cadere
+  comunque).
+- **Etichette.** Le radio sono gli arredi con l'etichetta `distrazione` (non `radio`: ce l'hanno anche le radio di
+  servizio degli agenti, la scrivania del comandante, la sala controllo); i rumorosi l'etichetta `rumoroso` (e il nodo
+  in `Rumorosi.CADUTI`); i televisori sono quelli di `Gioco.scena` (`scena.json`, `arredi.tv.nodi`) meno quello della
+  sala ristoro.
+- **`Sim.ronde()`** (aggiunta in `sim.gd`, solo lettura, con `_mx` tenuto): per ogni pattuglia id, codice, nome,
+  piano e punto, luogo, il percorso della routine di base, la tappa e la fase del figlio in corso (pc del comportamento
+  `Ronda`: 2 verso la tappa, 3 sosta, 5 verso il «fuori» dell'affaccio, 6 verso la soglia, 7 guarda dentro, 8 torna),
+  l'affaccio, che cosa c'è sopra la routine (`cima`, `etichetta`), se reagisce ai rumori, se è trattenuta o fuori
+  scena, e `resto_s` (`_resto_strada`: i secondi che mancano alla fine della strada che sta facendo, scale comprese);
+  in fondo un elemento con `codice` vuoto: i percorsi delle ronde con le correzioni della variante, le fasce
+  dell'orario, la velocità di ronda e il nome della stanza di ogni affaccio. Lo usano lavagna e distrazioni.
+- **La lavagna** (`src/gioco/lavagna.gd`, interagibile `lavagna:turni` con `priorita` 3: dal vetro la lavagna è a
+  3 m e la porta chiusa del box a un metro e mezzo; il vetro non ferma la linea di vista di `Gioco.interazioni`, i
+  muri sì). All'avvio il server prepara il giro di ogni ronda (`piano_giro`): le strade verso ogni tappa e verso ogni
+  affaccio con l'A* della simulazione (`Sim.percorso`, un tratto per fotogramma), a passo di ronda, più le soste, il
+  tratto lento fino alla soglia (`SimComportamenti.Ronda.VEL_SOGLIA`) e l'occhiata; i tempi partono dall'arrivo alla
+  tappa 1, e la somma è la durata del giro. A ogni lettura (`dati()`): dove sta adesso la ronda nel giro (tappa,
+  fase, `resto_s`), le prossime volte di ogni punto chiave (`fposmod` sul periodo, questo giro e il seguente), le
+  prime tre fino al prossimo cambio d'orario (`fasce`), e che cosa farà dopo (`_prossimo_cambio`: il presidio della
+  mensa, il cortile, la conta; le pause, il portiere e la pattuglia del sotterraneo no: «poi fuori dal giro per un
+  po'»). Il pannello (`_pannello`) va con l'evento `&"lavagna"` { a: chi l'ha letta } e l'HUD lo mostra solo a quel
+  personaggio (`src/ui/hud/lavagna_turni.gd`, un riquadro modale come quello di lettura: `hud.gd`,
+  `mostra_lavagna`, `contenuto()["lavagna"]`). L'infrazione «sbirciare» la chiede `Gioco.scena.infrazione`.
+- **I rumorosi** (`src/gioco/rumorosi.gd`). Ogni 0,1 s il server misura lo spostamento di ogni giocatore da un
+  controllo all'altro (così vale uguale per quelli degli altri computer; oltre 1 m è un teletrasporto): in piedi, ad
+  almeno `RUMOROSO_VELOCITA`, col corpo a meno di `RUMOROSO_CONTATTO` dalla scatola di collisione dell'oggetto, lo fa
+  cadere: stato `rumorosi/<id>` { caduto, da, t }, evento `&"rumoroso"` (il suono, una volta), `Sim.rumore` (tipo
+  `vassoio`, 15 m a piedi) nel punto libero 0,9 m davanti all'oggetto, il messaggio a chi l'ha urtato. Chi va a vedere
+  lo sceglie la simulazione, come per ogni rumore (la pattuglia libera più vicina a piedi fra chi l'ha sentito).
+  Ogni 0,25 s: un agente a meno di `RUMOROSO_RIMETTE_METRI` lo rimette a posto (stato { fino }: per
+  `RUMOROSO_ATTESA_SECONDI` non cade più), dopo `RUMOROSO_RIMESSO_SECONDI` torna su da sé. Disegno su ogni computer:
+  il nodo in piedi nascosto, la copia del nodo da caduto (prototipo che condivide mesh e materiali) visibile, le forme
+  di collisione disattivate.
+- **Le distrazioni** (`src/gioco/distrazioni.gd`). Lo stato della radio è `distrazioni/radio` { id: true }; i
+  televisori restano di `Gioco.scena` (`scena/tv`, `Scena.imposta_tv`, aggiunta), e un televisore appena acceso da
+  un giocatore si riconosce dal cambio di stato (chi l'ha acceso è il giocatore più vicino entro 3,2 m). Ogni 0,5 s,
+  per ogni apparecchio acceso da un giocatore, se la fascia lo rende fuori orario (`raggio_adesso`: conta e notte 16 m,
+  pasti e aria 11 m, il resto 0) e non c'è già un agente mandato né l'attesa: fra le pattuglie (`Sim.ronde`) dello
+  stesso piano, in giro, libere, che reagiscono, sotto il loro limite giornaliero e senza impegni, la più vicina a
+  piedi (A* fino a un punto 1 / 0,7 / 1,4 m davanti all'apparecchio) riceve `Sim.ordina` (priorità 3, etichetta
+  `distrazione`): va, guarda, `posa` interagisci 2 s, segnale «spegni» (spento, fumetto), posa breve; finito l'ordine
+  la ronda riprende dalla tappa verso cui andava (la routine di base non è stata toccata). Senza nessuno che lo sente
+  si riprova dopo 3 s. Chi è davanti entro 3 m, sullo stesso piano e senza muro in mezzo (`Sim.linea_libera` fino a
+  30 cm davanti all'apparecchio), è in infrazione; il rimprovero (`Scena.rimproverato`) spegne l'apparecchio. La
+  musica è il ciclo `radio:<id>` di `Suoni` (`radio_musica`, sintetizzata da `strumenti/suoni_sintesi.py`: senza
+  parole, -28 dB, 12 m, bus Ambiente), la spia è `R2_RadioSpia`; tacciono nella schermata della notte.
+- **Aggiunte nei file comuni** (piccole e segnate): `gioco.gd` (tre variabili), `partita.gd` (tre sistemi),
+  `regole.gd` (le costanti `LAVAGNA_*`, `RUMOROSO_*`, `DISTRAZIONE_*`), `sim.gd` (`ronde`, `_resto_strada`),
+  `scena.gd` (`imposta_tv`; `infrazione` chiede anche lavagna e distrazioni), `hud.gd` (il riquadro della lavagna),
+  `suoni.json` (`vassoi_cadono`, `radio_musica`).
+- **Prove** (`test/gioco_oggetti/`):
+  - `prova_lavagna.gd` (`strumenti/prova.sh res://test/gioco_oggetti/prova_lavagna.gd [-- --seme N --dettagli]`):
+    la giornata simulata dalle 06:50 alle 21:00, una lettura ogni 25 minuti di gioco; ogni passaggio previsto si
+    confronta con quello vero (arrivo, sosta, occhiata), tolti quelli disturbati; tolleranza max(6 s, 5 % dell'anticipo),
+    almeno 40 verificati, nessuno oltre il prossimo cambio d'orario; la durata del giro scritta contro quella vera
+    (entro il 4 %); niente parole vietate (pausa, portiere, sotterraneo…), solo luoghi ammessi; e nessuno passa a meno
+    di 0,9 m da un oggetto rumoroso senza un muro in mezzo. Seme 3: 324 passaggi verificati, errore medio 0,4 s,
+    massimo 2,9 s; seme 7: 330, massimo 2,7 s.
+  - `prova_oggetti.tscn` (la partita vera in un processo, con i tasti; `strumenti/foto.sh` per le foto
+    `foto/oggetti_*.png`): la lavagna dal vetro, letta, il riquadro, l'infrazione, i primi passaggi previsti visti
+    davvero; la pila urtata (accovacciati no), un agente solo e il più vicino, rimessa, attesa, il secchio che torna
+    su da sé; la radio di giorno (nessuno), all'aria (la pattuglia va, la spegne, riprende il giro; l'attesa; dalla
+    cella dietro il muro nessuna infrazione), il televisore della cella a pranzo, il rimprovero, il limite per agente.
+  - `prova_oggetti_rete.sh`: Anna ospita, Bruno (client) legge la lavagna, urta la pila e accende la radio con i
+    tasti, Carla entra dopo e trova tutto così; la lavagna si apre solo da chi l'ha letta.
+  - `sonda_giro.gd` (`godot --headless -s res://test/gioco_oggetti/sonda_giro.gd -- A10 14:20 100`): stampa la ronda
+    passo per passo, per guardare a mano un giro.

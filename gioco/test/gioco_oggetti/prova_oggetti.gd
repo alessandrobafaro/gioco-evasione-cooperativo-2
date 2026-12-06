@@ -400,10 +400,10 @@ func _gli_altri_via_dalla_radio() -> void:
 		i += 1
 
 
-## Aspetta (al più `secondi` della simulazione) che nessun agente sia a meno di `metri` dalla radio: chi accende la radio
+## Aspetta (al più `secondi` della simulazione) che nessun agente sia a meno di `metri` dall'apparecchio: chi lo accende
 ## sotto gli occhi di una guardia è rimproverato subito, e qui si prova il resto.
-func _nessun_agente_vicino(metri: float, secondi: float) -> bool:
-	var a: Dictionary = Gioco.distrazioni._app[RADIO]
+func _nessun_agente_vicino(metri: float, secondi: float, id: String = RADIO) -> bool:
+	var a: Dictionary = Gioco.distrazioni._app[id]
 	return await finche_sim(func() -> bool:
 		for p in Sim.persone:
 			if p.get("tipo") == "agente" and String(p.get("piano", "")) == "pt" \
@@ -487,7 +487,8 @@ func _radio_all_aria() -> void:
 		var q := ronda(chi)
 		return String(q.get("cima", "x")) == "" and String(q.get("chiave", "")) == "ronda:" + base, 20.0)
 	att.ok(ripreso, "e riprende il suo giro (%s, tappa %d)" % [ronda(chi).get("chiave", ""), int(ronda(chi).get("tappa", -1))])
-	att.ok(di.mandato(RADIO) == -1, "l'ordine è finito")
+	# (Sim.ordine_finito arriva con la coda degli eventi della simulazione, un attimo dopo Sim.ronde())
+	att.ok(await finche_sim(func() -> bool: return di.mandato(RADIO) == -1, 3.0), "l'ordine è finito")
 	# l'attesa: riaccesa subito (appena l'agente si è allontanato), nessuno viene
 	await _nessun_agente_vicino(9.0, 40.0)
 	await _davanti_alla_radio("A")
@@ -512,14 +513,15 @@ func _tv_a_pranzo() -> void:
 	await att.controlla("A")
 	var tv: Dictionary = di._app[TV]
 	var q: Vector2 = tv["pos"] + tv["avanti"] * 1.4
+	await _nessun_agente_vicino(9.0, 120.0, TV)
 	await att.metti("A", "pt", q.x, q.y, rad_to_deg((-(tv["avanti"] as Vector2)).angle()))
 	await att.guarda("A", tv["pos"].x, tv["pos"].y)
+	var n0: int = conti["mandati"].size()
 	if not att.ok(await att.usa("scena:tv", "Accendi la tv"), "A accende il televisore della sua cella"):
 		return
 	await att.reale(0.3)
 	att.ok(di.acceso(TV) and di._accesi.get(TV, {}).get("chi", "") == "A", "acceso da A (Gioco.distrazioni lo sa dallo stato «scena/tv»)")
 	await att.metti("A", "pt", 20.0, 6.5, 0.0)
-	var n0: int = conti["mandati"].size()
 	att.veloce(4.0)
 	var mandato := await finche_sim(func() -> bool: return conti["mandati"].size() > n0, 200.0)
 	att.veloce(1.0)

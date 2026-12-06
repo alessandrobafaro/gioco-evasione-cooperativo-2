@@ -25,7 +25,7 @@ module.exports = ({ metti, aMuro, controMuro, r3 }) => {
   /* ---------------------------------------------------------------- gli oggetti rumorosi */
   // la pila dei vassoi di scorta nell'angolo nord-est della mensa, accanto al cestino (lontano dalla fila e dai tavoli)
   contro('mensa_pila_vassoi', R1, 'R1_PilaVassoi', 'pt', 8.7, 12.4, 'n', { etichette: ['rumoroso', 'vassoi'] });
-  // il secchio di lamiera della cucina, contro il muro sud fra la porta della dispensa e l'armadio dei coltelli
+  // il secchio di lamiera della cucina, contro il muro sud fra la porta della dispensa e il carrello delle teglie
   contro('cucina_secchio_lamiera', R1, 'R1_Secchio', 'pt', 9.35, 29.6, 's', { etichette: ['rumoroso', 'secchio'] });
   // il secchio del deposito del sotterraneo, contro il muro est a sud della porta sul corridoio di servizio
   contro('deposito_secchio_lamiera', R1, 'R1_Secchio', 's', 10.3, 29.6, 'e', { etichette: ['rumoroso', 'secchio'] });
