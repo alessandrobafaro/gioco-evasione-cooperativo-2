@@ -67,6 +67,7 @@ var _volte := {}                     # agente → volte oggi
 var _tv_prima := {}                  # id → accesa (per capire quale televisore è cambiato)
 var _infrazioni := {}                # personaggio → l'apparecchio dell'ultima infrazione
 var _tempo := 0.0
+var _regia := false                  # la simulazione sa prendere ordini (Sim.ordina e i suoi segnali)
 
 
 func _ready() -> void:
@@ -74,8 +75,11 @@ func _ready() -> void:
 	Rete.stato_cambiato.connect(_su_stato)
 	Rete.evento.connect(_su_evento)
 	Gioco.giorno_iniziato.connect(_su_giorno)
-	Sim.ordine_segnale.connect(_su_segnale)
-	Sim.ordine_finito.connect(_su_ordine_finito)
+	# senza la regia della simulazione (le prove di rete con la Sim finta) nessuno viene a spegnere
+	_regia = Sim.has_signal("ordine_segnale") and Sim.has_signal("ordine_finito") and Sim.has_method("ordina")
+	if _regia:
+		Sim.ordine_segnale.connect(_su_segnale)
+		Sim.ordine_finito.connect(_su_ordine_finito)
 	_collega.call_deferred()
 
 
@@ -210,7 +214,7 @@ func infrazione(personaggio: String) -> Dictionary:
 
 
 func _process(dt: float) -> void:
-	if _app.is_empty() or not Gioco.sono_server():
+	if _app.is_empty() or not _regia or not Gioco.sono_server():
 		return
 	_tempo -= dt
 	if _tempo > 0.0:

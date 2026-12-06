@@ -106,7 +106,7 @@ func infrazione(personaggio: String) -> Dictionary:
 
 ## I giri si preparano un tratto per fotogramma (un A* della simulazione ciascuno), così la prima lettura è subito.
 func _process(_dt: float) -> void:
-	if not Gioco.sono_server() or not Sim.attiva or Sim.motore == null:
+	if not Gioco.sono_server() or not Sim.attiva or Sim.get("motore") == null:
 		return
 	if _in_corso.is_empty():
 		if _da_fare.is_empty():
