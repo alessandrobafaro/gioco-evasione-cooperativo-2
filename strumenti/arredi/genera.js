@@ -782,6 +782,8 @@ if (fs.existsSync(AGGIUNTE)) {
   for (const f of fs.readdirSync(AGGIUNTE).filter(f => f.endsWith('.js')).sort()) {
     const prima = arredi.length;
     require(path.join(AGGIUNTE, f))(strumenti);
+    // l'etichetta "aggiunta" li distingue dagli arredi delle stanze (le misure di prima, in test/proporzioni, non li contano)
+    for (const v of arredi.slice(prima)) if (!v.etichette.includes('aggiunta')) v.etichette.push('aggiunta');
     console.log(`aggiunte/${f}: ${arredi.length - prima} arredi`);
   }
 }

@@ -303,7 +303,30 @@ func _seduti() -> void:
 func _mesh(e: Node3D, a: Node3D) -> void:
 	print("\n— mesh (unione delle superfici, chiamate di disegno)")
 	for nome in MESH_PRIMA:
-		var c := M.conta_mesh(e if nome == "edificio" else a)
+		var c := M.conta_mesh(e) if nome == "edificio" else _conta_mesh_stanze(a)
 		var p: Dictionary = MESH_PRIMA[nome]
 		_verifica(c["distinte"] <= p["distinte"] * (1.0 + MARGINE_MESH) and c["istanze"] <= p["istanze"] * (1.0 + MARGINE_MESH),
 			"%s: %d mesh distinte (prima %d), %d copie (prima %d)" % [nome, c["distinte"], p["distinte"], c["istanze"], p["istanze"]])
+
+
+## Come M.conta_mesh, senza gli arredi delle aggiunte (etichetta "aggiunta", strumenti/arredi/aggiunte/): le misure di
+## prima sono quelle degli arredi delle stanze; le mesh delle aggiunte le contano le loro prove (per esempio
+## test/arredi/prova_locali_di_lavoro.tscn).
+func _conta_mesh_stanze(a: Node3D) -> Dictionary:
+	var istanze := 0
+	var distinte := {}
+	for mi: MeshInstance3D in a.find_children("*", "MeshInstance3D", true, false):
+		if mi.mesh == null:
+			continue
+		var n: Node = mi
+		var aggiunta := false
+		while n != null and n != a:
+			if n.has_meta("etichette") and "aggiunta" in PackedStringArray(n.get_meta("etichette")):
+				aggiunta = true
+				break
+			n = n.get_parent()
+		if aggiunta:
+			continue
+		istanze += 1
+		distinte[mi.mesh] = true
+	return {"istanze": istanze, "distinte": distinte.size()}
