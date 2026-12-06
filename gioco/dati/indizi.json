@@ -169,12 +169,12 @@
 		{
 			"id": "chiavi_tecnico",
 			"nome": "Chiavi del tecnico",
-			"descrizione": "Aprono i locali tecnici. Vanno rimesse nella borsa."
+			"descrizione": "Aprono i locali tecnici, anche dalla tasca. Vanno rimesse nella borsa. Non sono roba tua: in mano, un agente che le vede te le toglie."
 		},
 		{
 			"id": "lassativo",
 			"nome": "Lassativo",
-			"descrizione": "Una dose. Fa effetto 90 minuti dopo che lo si è mangiato."
+			"descrizione": "Una dose. Fa effetto 90 minuti dopo che lo si è mangiato. Fuori dall'infermeria tienilo in tasca: in mano, un agente te lo toglie."
 		}
 	]
 }

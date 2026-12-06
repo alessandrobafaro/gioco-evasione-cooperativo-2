@@ -31,7 +31,7 @@
     },
     "chiavi_tecnico": {
       "nome": "Chiavi del tecnico", "con_articolo": "le chiavi del tecnico",
-      "descrizione": "Aprono i locali tecnici. Vanno rimesse nella borsa.",
+      "descrizione": "Aprono i locali tecnici, anche dalla tasca. Vanno rimesse nella borsa. Non sono roba tua: in mano, un agente che le vede te le toglie.",
       "modello": "L15-mazzo-chiavi", "nodo": "L15_MazzoTecnico", "icona": "res://icone/chiavi_tecnico.png",
       "grande": false, "rubato": true, "dove": "nessuna", "frase": "chiavi", "etichette": ["chiave"],
       "presa": {"pos": [0.0, 0.0, -0.04], "rot": [90, 0, 0]},
@@ -40,7 +40,7 @@
     },
     "lassativo": {
       "nome": "Lassativo", "con_articolo": "il lassativo",
-      "descrizione": "Una dose. Fa effetto 90 minuti dopo che lo si è mangiato.",
+      "descrizione": "Una dose. Fa effetto 90 minuti dopo che lo si è mangiato. Fuori dall'infermeria tienilo in tasca: in mano, un agente te lo toglie.",
       "modello": "L21-lassativo", "nodo": "L21_Lassativo", "icona": "res://icone/lassativo.png",
       "grande": false, "rubato": true, "dove": "infermeria",
       "presa": {"pos": [0.0, 0.0, -0.04], "rot": [90, 0, 0]},

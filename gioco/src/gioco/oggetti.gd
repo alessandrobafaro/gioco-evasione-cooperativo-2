@@ -75,7 +75,8 @@ extends Node
 ##   signal preso(oggetto, personaggio)   signal posato(oggetto, personaggio)   signal dato(oggetto, da, a)
 ##   func crea(tipo, posto, id := "") -> String           func togli(id)                func sposta(id, posto, chi := "")
 ##   func prendi(personaggio, id) -> String               func lascia(personaggio) -> String     (a terra, davanti)
-##   func scorri(personaggio) -> String                   (Q: il primo oggetto in tasca va in mano, quello in mano in tasca)
+##   func scorri(personaggio) -> String                   (Q: quello piccolo in mano va in tasca, se c'è posto, se no si
+##                                                         scambia con il primo in tasca; a mano vuota il primo in tasca va in mano)
 ##   func dai(da, a) -> String                            (quello che `da` ha in mano; la distanza la controlla interazioni)
 ##   func metti_dentro(personaggio, contenitore, id := "") -> String      func prendi_da(personaggio, contenitore, id) -> String
 ##   func posa_su_porta(personaggio, porta, id := "") -> String
