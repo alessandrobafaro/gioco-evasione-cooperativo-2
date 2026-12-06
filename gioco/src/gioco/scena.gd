@@ -54,6 +54,8 @@ extends Node
 ##   fuori_posto(id) -> String               lasciato in giro, è un'infrazione? il perché, o ""
 ##   zona_ok(gruppo, piano, x, y) -> bool    posa(personaggio) -> Dictionary    tv_accesa(arredo) -> bool
 ##   punto_cella(personaggio) -> Dictionary  { pos: Vector3, rot }
+##   imposta_tv(arredo, accesa)              (aggiunta) solo server: accende o spegne una tv (l'agente che la spegne,
+##                                            Gioco.distrazioni); infrazione() chiede anche Gioco.lavagna e Gioco.distrazioni
 ## STATO: "scena/tv" { arredo: true } (le tv accese) · "scena/posa/<A-D>" { tipo: "seduto"|"sdraiato", posto, da, pos,
 ##   rot, cella } (seduto o sdraiato: lo fa Gioco.movimenti.blocca, qui si ricorda dove e da dove)
 ## EVENTI: &"scena_fumetto" { persona, testo, secondi, per (chi è rimproverato: lui non ha il fumetto) } ·&"scena_dissolvenza" { p, secondi }
@@ -143,6 +145,18 @@ func posa(personaggio: String) -> Dictionary:
 func tv_accesa(arredo: String) -> bool:
 	var v: Variant = Rete.leggi_stato("scena/tv", {})
 	return (v is Dictionary and (v as Dictionary).has(arredo)) != (arredo in TV_ACCESE)
+
+
+## (aggiunta, per Gioco.distrazioni: l'agente che spegne la tv) Solo server: accende o spegne un televisore.
+func imposta_tv(arredo: String, accesa: bool) -> void:
+	if not Gioco.sono_server() or tv_accesa(arredo) == accesa:
+		return
+	var d: Dictionary = (Rete.leggi_stato("scena/tv", {}) as Dictionary).duplicate()
+	if d.has(arredo):
+		d.erase(arredo)
+	else:
+		d[arredo] = true
+	Rete.imposta_stato("scena/tv", d if not d.is_empty() else null)
 
 
 ## Il gruppo di stanze `gruppo` (dati/scena.json → zone) contiene il punto?
@@ -267,6 +281,12 @@ func infrazione(personaggio: String) -> Dictionary:
 	var ps := posa(personaggio)
 	if ps.get("tipo") == "sdraiato" and String(ps.get("cella", "")) != "" and ps["cella"] != String(dati.get("cella", {}).get("id", "")):
 		return _inf(personaggio, "letto", "Sei sul letto di un'altra cella", "")
+	# (aggiunta) gli oggetti che servono a giocare: sbirciare la lavagna dei turni, restare davanti alla radio accesa
+	for s: Node in [Gioco.lavagna, Gioco.distrazioni]:
+		if s and s.has_method("infrazione"):
+			var r: Dictionary = s.infrazione(personaggio)
+			if not r.is_empty():
+				return r
 	return {}
 
 

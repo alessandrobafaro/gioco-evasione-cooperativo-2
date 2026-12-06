@@ -12,12 +12,14 @@ extends CanvasLayer
 ##   func avviso_locale(testo)               un avviso solo su questo computer (un'azione che non si può fare)
 ##   func mostra_messaggio(testo, tipo := "info", chi := "")      tipo: info | avviso | frase
 ##   func mostra_testo(titolo, testo)         func mostra_scelta(n, titolo, opzioni)      func chiudi_riquadri()
+##   func mostra_lavagna(pannello)            la lavagna dei turni letta (lavagna_turni.gd, src/gioco/lavagna.gd)
 ## Ascolta Rete.evento: &"messaggio" { testo, a, tipo, chi }, &"testo" { a, titolo, testo }, &"scelta" { n, a, titolo,
-## opzioni } (solo quelli per il personaggio che controllo, o per tutti se a è "").
+## opzioni }, &"lavagna" { a, pannello } (solo quelli per il personaggio che controllo, o per tutti se a è "").
 
 const Tema := preload("res://src/ui/menu/tema_menu.gd")
 const Pezzi := preload("res://src/ui/hud/pezzi_hud.gd")
 const Minimappa := preload("res://src/ui/hud/minimappa.gd")
+const LavagnaTurni := preload("res://src/ui/hud/lavagna_turni.gd")   # (aggiunta) la lavagna dei turni letta
 
 const DURATA_MESSAGGIO := 6.0
 const LARGHEZZA_RIQUADRO := 660          # testo dei riquadri di lettura e di scelta
@@ -52,6 +54,7 @@ var _scelta_righe: VBoxContainer
 var _scelta_n := -1
 var _scelta_opzioni: Array = []
 var _scelta_indice := 0
+var _lavagna: PanelContainer        # (aggiunta) la lavagna dei turni (lavagna_turni.gd, evento &"lavagna")
 var _chiuso_al_fotogramma := -1
 var _aperto_al_fotogramma := -1
 var _comandi_prima := true
@@ -236,6 +239,8 @@ func _costruisci() -> void:
 	_scelta_righe.add_theme_constant_override("separation", 6)
 	col_s.add_child(_scelta_righe)
 	col_s.add_child(Pezzi.etichetta("1–9 o W/S per scegliere · E conferma · Esc lascia stare", "Piccolo"))
+	_lavagna = LavagnaTurni.new()
+	_radice.add_child(_lavagna)
 
 	# in basso a destra: la minimappa, in uno strato suo (sopra i nomi dei compagni, sotto mappa e taccuino)
 	minimappa = Minimappa.new()
@@ -372,6 +377,8 @@ func _su_evento(nome: StringName, arg: Dictionary) -> void:
 			mostra_testo(String(arg.get("titolo", "")), String(arg.get("testo", "")))
 		&"scelta":
 			mostra_scelta(int(arg.get("n", -1)), String(arg.get("titolo", "")), arg.get("opzioni", []))
+		&"lavagna":
+			mostra_lavagna(arg.get("pannello", {}))
 
 
 func mostra_messaggio(testo: String, tipo: String = "info", chi: String = "") -> void:
@@ -403,6 +410,7 @@ func avviso_locale(testo: String) -> void:
 
 func mostra_testo(titolo: String, testo: String) -> void:
 	_chiudi_scelta(false)
+	_lavagna.visible = false
 	_lettura_titolo.text = titolo
 	_lettura_titolo.visible = titolo != ""
 	_lettura_testo.text = testo
@@ -411,8 +419,17 @@ func mostra_testo(titolo: String, testo: String) -> void:
 	_apri_modale()
 
 
+## (aggiunta) La lavagna dei turni letta (src/gioco/lavagna.gd): un riquadro come quello di lettura.
+func mostra_lavagna(pannello: Dictionary) -> void:
+	_chiudi_scelta(false)
+	_lettura.visible = false
+	_lavagna.mostra(pannello)
+	_apri_modale()
+
+
 func mostra_scelta(n: int, titolo: String, opzioni: Array) -> void:
 	_lettura.visible = false
+	_lavagna.visible = false
 	_scelta_n = n
 	_scelta_opzioni = opzioni.duplicate()
 	_scelta_indice = 0
@@ -449,15 +466,16 @@ func chiudi_riquadri() -> void:
 	if _scelta_n >= 0:
 		rispondi(-1)
 	_lettura.visible = false
+	_lavagna.visible = false
 	_chiudi_modale()
 
 
 func modale_aperto() -> bool:
-	return _lettura.visible or _scelta.visible or _chiuso_al_fotogramma == Engine.get_process_frames()
+	return _lettura.visible or _scelta.visible or _lavagna.visible or _chiuso_al_fotogramma == Engine.get_process_frames()
 
 
 ## Che cosa mostra adesso: per le prove e per chi scrive la via. { lettura: {titolo, testo}, scelta: {n, titolo,
-## opzioni}, frase: {chi, testo}, azioni: {nome, righe: [testi]}, messaggi: [testi] }
+## opzioni}, frase: {chi, testo}, azioni: {nome, righe: [testi]}, messaggi: [testi], lavagna: {ora, testo} }
 func contenuto() -> Dictionary:
 	var righe := []
 	for r in _azioni_righe.get_children():
@@ -471,6 +489,7 @@ func contenuto() -> Dictionary:
 		"frase": {"chi": _frase_chi.text, "testo": _frase_testo.text} if _frase.visible else {},
 		"azioni": {"nome": _azioni_titolo.text, "righe": righe} if _azioni.visible else {},
 		"messaggi": mess,
+		"lavagna": _lavagna.contenuto() if _lavagna.visible else {},
 	}
 
 
@@ -484,7 +503,7 @@ func _apri_modale() -> void:
 
 
 func _chiudi_modale() -> void:
-	if _lettura.visible or _scelta.visible:
+	if _lettura.visible or _scelta.visible or _lavagna.visible:
 		return
 	_velo.visible = false
 	_chiuso_al_fotogramma = Engine.get_process_frames()
@@ -496,9 +515,10 @@ func _chiudi_modale() -> void:
 func _tasti_riquadri() -> void:
 	if _aperto_al_fotogramma == Engine.get_process_frames():
 		return       # il tasto che l'ha aperto non lo chiude
-	if _lettura.visible:
+	if _lettura.visible or _lavagna.visible:
 		if Input.is_action_just_pressed("interagisci") or Input.is_action_just_pressed("azione_alternativa"):
 			_lettura.visible = false
+			_lavagna.visible = false
 			_chiudi_modale()
 	elif _scelta.visible:
 		if Input.is_action_just_pressed("muovi_indietro"):
@@ -512,7 +532,7 @@ func _tasti_riquadri() -> void:
 
 
 func _input(ev: InputEvent) -> void:
-	if not (_lettura.visible or _scelta.visible):
+	if not (_lettura.visible or _scelta.visible or _lavagna.visible):
 		return
 	if ev.is_action_pressed("pausa"):
 		chiudi_riquadri()

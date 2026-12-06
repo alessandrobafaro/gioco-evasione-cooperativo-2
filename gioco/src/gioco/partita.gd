@@ -8,6 +8,7 @@ const SISTEMI := [
 	"res://src/gioco/interazioni.gd", "res://src/gioco/movimenti.gd", "res://src/gioco/sguardo.gd",
 	"res://src/gioco/taccuino.gd", "res://src/gioco/via1/via1.gd", "res://src/gioco/scena.gd", "res://src/gioco/chiacchiere.gd",
 	"res://src/suoni/suoni_partita.gd",
+	"res://src/gioco/lavagna.gd", "res://src/gioco/rumorosi.gd", "res://src/gioco/distrazioni.gd",
 ]
 const INTERFACCE := ["res://src/ui/hud.tscn", "res://src/ui/schermate.tscn", "res://src/ui/mappa.tscn", "res://src/ui/taccuino.tscn"]
 

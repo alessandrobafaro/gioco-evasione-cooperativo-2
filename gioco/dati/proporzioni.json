@@ -170,6 +170,8 @@
     "Q1-pareti|Q1_FrecciaRossa": {"modo": "solo_altezza", "perche": "freccia a terra, larga come la sua linea"},
     "Q2-orologio|*": {"modo": "uniforme", "perche": "orologio tondo appeso"},
     "Q3-lavagna-cartello|*": {"modo": "uniforme", "perche": "lavagna appesa; il cartello del pavimento bagnato è un oggetto libero"},
-    "Q4-targhe|*": {"modo": "uniforme", "perche": "targhe appese accanto alle porte"}
+    "Q4-targhe|*": {"modo": "uniforme", "perche": "targhe appese accanto alle porte"},
+    "R1-oggetti-rumorosi|*": {"modo": "uniforme", "perche": "secchio tondo e pila di vassoi liberi a terra (anche caduti)"},
+    "R2-lavagna-radio|*": {"modo": "uniforme", "perche": "lavagna e mensola appese, radiolina libera sulla mensola"}
   }
 }

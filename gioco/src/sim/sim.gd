@@ -98,6 +98,9 @@ extends Node
 ##   scorta(nome) -> float, imposta_scorta(nome, valore)   (piattiPuliti, furgone, montacarichi, addetti_lavanderia…)
 ##   avanza_subito(secondi)    fa correre la simulazione subito, senza aspettare (prove, salti di tempo)
 ##   persona_da_codice(codice) -> int, descrivi(id) -> Dictionary (pila, attività, luogo: per il debug)
+##   ronde() -> Array    (aggiunta, per Gioco.lavagna e Gioco.distrazioni) le pattuglie e il punto del loro giro (tappa,
+##       fase, affaccio, i secondi che mancano alla fine della strada che stanno facendo), e in fondo i giri della
+##       variante e le fasce dell'orario: vedi sopra la funzione. Solo lettura.
 ##
 ## TRATTENERE (solo server: chi parla con una persona, src/gioco/chiacchiere.gd, e qualunque altro sistema)
 ##   Chi la cerca: Sim.has_method("trattieni"). id_persona è l'id intero di Sim.persone scritto come testo ("12") oppure
@@ -1143,3 +1146,89 @@ func descrivi(id: int) -> Dictionary:
 	var d := motore.descrivi(a) if a else {}
 	_sblocca()
 	return d
+
+
+# ------------------------------------------------------------------------- (aggiunta) le ronde per la lavagna dei turni
+## Solo server, per la lavagna dei turni (src/gioco/lavagna.gd): le pattuglie (agenti con «pattuglia») come sono adesso,
+## una copia dei dati, letta sotto il lucchetto. Per ognuna { id, codice, nome, piano, x, y, luogo (il nome del posto
+## dove sta), base: il compito di base,
+## orario: le voci dell'orario (copie), chiave: la routine di adesso ("ronda:celle_pt", "pausa:pausa", "posto:…"),
+## percorso: quello della ronda di adesso ("" se non è una ronda), tappa: la tappa verso cui va (o che ha appena fatto,
+## durante gli affacci), fase: il passo del giro (1–2 verso la tappa e sosta, 3–8 gli affacci dopo la tappa), affaccio:
+## la porta in cui guarda ("" se no), affaccio_n: quale degli affacci dopo la tappa (nelle fasi 4–8), cima: il nome
+## del comportamento in cima alla pila ("indagine", "ordine",
+## "curiosita"…; "" se in cima c'è la routine), etichetta della cima, reagisce: la routine di adesso reagisce ai
+## rumori (la conta e i posti fissi no), trattenuto: true se è fermo a parlare, visibile, resto_s: i secondi che gli
+## mancano alla fine della strada che sta facendo (-1 se è fermo) }.
+## In più, una volta: { percorsi: { id: { nome, tappe, affacci } } } dei giri della variante, e le fasce dell'orario,
+## nella voce con codice "" in fondo alla lista.
+func ronde() -> Array:
+	var out := []
+	if motore == null:
+		return out
+	_blocca()
+	for a in motore.agenti:
+		if a.tipo != "agente" or not a.dati.get("pattuglia", false):
+			continue
+		var b := a.base()
+		var top := a.top()
+		var v := {"id": a.idn, "codice": a.codice, "nome": a.nome, "piano": a.piano, "x": a.x, "y": a.y,
+			"luogo": motore.nome_luogo(a.piano, a.x, a.y),
+			"base": (a.dati.get("base", {}) as Dictionary).duplicate(true), "orario": (a.dati.get("orario", []) as Array).duplicate(true),
+			"chiave": "", "percorso": "", "tappa": -1, "fase": 0, "affaccio": "", "cima": "", "etichetta": "", "reagisce": false,
+			"trattenuto": a.trattenuto_fino > motore.t, "visibile": a.visibile and not a.fuori_scena}
+		if b != null:
+			v["chiave"] = b.chiave
+			v["reagisce"] = bool(b.reagisce)
+			if b.chiave.begins_with("ronda:"):
+				v["percorso"] = b.chiave.substr(6)
+				v["tappa"] = b.tappa
+				v["affaccio"] = b.affaccio
+				if not b.chiamate.is_empty() and b.chiamate[0] != null:
+					v["fase"] = int(b.chiamate[0].pc)
+					var j: Variant = b.chiamate[0].get("j")
+					v["affaccio_n"] = int(j) if j != null else 0
+		if top != null and top != b:
+			v["cima"] = top.nome
+			v["etichetta"] = top.etichetta
+		v["resto_s"] = _resto_strada(a)
+		out.append(v)
+	var percorsi := {}
+	for id in motore.R.get("percorsi", {}):
+		var p: Dictionary = motore.R["percorsi"][id]
+		percorsi[id] = {"nome": String(p.get("nome", id)), "tappe": (p.get("tappe", []) as Array).duplicate(true),
+			"affacci": (p.get("affacci", []) as Array).duplicate(true)}
+	var luoghi := {}
+	for id in percorsi:
+		for f in percorsi[id]["affacci"]:
+			luoghi[String(f["porta"])] = motore.nome_luogo(f["piano"], float(f["soglia"][0]) + 0.8 * cos(deg_to_rad(float(f["dir"]))),
+				float(f["soglia"][1]) + 0.8 * sin(deg_to_rad(float(f["dir"]))))
+	out.append({"codice": "", "percorsi": percorsi, "fasce": (motore.R.get("fasce", []) as Array).duplicate(true),
+		"velocita": float(motore.R.get("velocita", {}).get("ronda", 1.1)), "luoghi": luoghi})
+	_sblocca()
+	return out
+
+
+## I secondi che mancano alla fine della strada che la persona sta facendo (alla sua velocità, scale comprese);
+## -1 se non sta andando da nessuna parte. Con _mx tenuto.
+func _resto_strada(a: SimPersona) -> float:
+	var r := a.route
+	if r == null or r.i >= r.legs.size() or a.vel <= 0.0:
+		return -1.0
+	var metri := 0.0
+	var secondi := 0.0
+	var px := a.x
+	var py := a.y
+	for li in range(r.i, r.legs.size()):
+		var l := r.legs[li]
+		if l.tipo == "l":
+			secondi += a.transito_t if li == r.i and a.transito != null else l.tempo
+			var e: Array = l.link["piani"][l.a]
+			px = float(e[0])
+			py = float(e[1])
+			continue
+		for kk in range(r.k if li == r.i else 1, l.pts.size() / 2):
+			metri += SimMat.ipot(l.pts[kk * 2] - px, l.pts[kk * 2 + 1] - py)
+			px = l.pts[kk * 2]
+			py = l.pts[kk * 2 + 1]
+	return secondi + metri / a.vel
