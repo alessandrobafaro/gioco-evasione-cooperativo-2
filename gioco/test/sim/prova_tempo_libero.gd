@@ -232,8 +232,9 @@ func giornata(seme: int, dettagli: bool) -> void:
 			if a.desc.contains("distributor"):
 				distributori += 1
 				visti_distributori[a.codice] = true
-			# il lavoro nei turni: al lavoro (categoria «lavoro») e in una delle stanze della sua mansione
-			if not a.mansione.is_empty() and _in_turno(M, a):
+			# il lavoro nei turni: al lavoro (categoria «lavoro») e in una delle stanze della sua mansione; il tempo di un
+			# colloquio (categoria «visita»: lo chiamano gli agenti, a caso) non conta, né dentro né fuori dal turno
+			if not a.mansione.is_empty() and _in_turno(M, a) and cat != "visita":
 				if not lavoro.has(a.codice):
 					lavoro[a.codice] = {}
 				var lv: Dictionary = lavoro[a.codice]

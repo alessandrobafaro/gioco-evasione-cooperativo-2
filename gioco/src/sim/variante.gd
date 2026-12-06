@@ -38,9 +38,11 @@ extends RefCounted
 ##     della sala del primo piano erano in mezzo alla stanza, e chi ci «sedeva» stava seduto a mezz'aria (nella giornata
 ##     del gioco circa 10 000 secondi-persona al giorno; nelle foto sembravano impalati). Nessuno usava i distributori, e
 ##     la tv, la bacheca, i ballatoi e i corridoi non servivano a niente. Qui:
-##       - ai tavoli 1 e 2 si gioca a carte, si chiacchiera, si scrive una lettera (seduti sugli sgabelli, a gruppi: chi
-##         arriva si siede dove c'è già qualcuno, SimMotore.prenota «gruppo»); al tavolo 3, girati verso la tv, la si
-##         guarda; nella sala del primo piano si gioca a dama ai tavoli e si chiacchiera sulla panca;
+##       - al tavolo 2 si gioca a carte, si chiacchiera, si scrive una lettera (seduti sugli sgabelli, a gruppi: chi
+##         arriva si siede dove c'è già qualcuno, SimMotore.prenota «gruppo»); al tavolo 1 si gioca a scacchi e a dama
+##         (in due, uno di fronte all'altro), al calcio balilla fra i tavoli 1 e 2 (in piedi, da due a quattro); al
+##         tavolo 3, girati verso la tv, la si guarda; nella sala del primo piano si gioca a dama ai tavoli, a ping pong
+##         (con la racchetta in mano) e si chiacchiera sulla panca;
 ##       - i tre terzetti diventano capannelli in piedi (posa «parla»; chi è da solo si guarda intorno finché non arriva
 ##         qualcuno) e il posto del caffè davanti ai distributori;
 ##       - ai distributori (in fila, uno per macchina) si prende un caffè, una bottiglietta d'acqua o una merendina, la si
@@ -126,15 +128,24 @@ const LUOGHI := {
 ## id. gruppo: i posti vanno a gruppi di quel numero, consecutivi (SimMotore.prenota «gruppo», SimMotore.compagni); 0
 ## nessuno. Le direzioni: 90 guarda verso sud (y che cresce), 270 verso nord.
 ## Sala comune del piano terra (13–41 × 3,8–8,2): tavoli 1, 2 e 3 a x 15,8–17,4, 20–21,6 e 31,8–33,4 (y 5,08–6,92) con
-## quattro sgabelli ciascuno; tv sul muro nord a x 33,1; bacheca sul muro nord a x 29,4; distributori sul muro sud a
+## quattro sgabelli ciascuno; sul tavolo 1 la scacchiera (x 16,2) e la dama (x 17), sul tavolo 2 le carte, sul 3 i
+## giornali (strumenti/arredi/aggiunte/sala_comune.js); il calcio balilla a 18–19,4 × 5,46–6,54 (con le manopole: è
+## nella pianta, gen2.js); tv sul muro nord a x 33,1; bacheca sul muro nord a x 29,4; distributori sul muro sud a
 ## x 28,45–30 (snack a 28,8, caffè a 29,6, davanti da y 7,5) e cestino a 30,26; scala SC a 35,6–39,6 × 5,4–6,6. Le ante
 ## delle celle si aprono nella sala fino a y 4,7 (fila nord) e 7,3 (fila sud), fra 0,4 e 1,3 m dall'inizio di ogni
 ## cella (le celle cominciano a x 13; 16,5; 20; 23,5; 27; 30,5; 34; 37,5): i posti in piedi stanno fra y 4,95 e 7,1 e
 ## fuori da quei tratti. Al primo piano il vuoto della sala è a y 5–7 (x 14,4–24 e 25,2–39,6): i ballatoi sono le due
-## strisce a nord e a sud, con il ponte a x 24–25,2.
+## strisce a nord e a sud, con il ponte a x 24–25,2. La sala del primo piano (0,2–10,5 × 0,2–5,5): tavoli a x 2,2–3,8 e
+## 5,8–7,4 (y 2,2–3,0) con una dama per coppia di posti; il ping pong a 8,49–9,51 × 1,485–3,315 (nella pianta); la panca
+## a sud-ovest; la porta sul muro est (y 4,3–5,2) si apre nella sala.
 const LUOGHI_TEMPO_LIBERO := {
-	"salaComune.posti": ["pt", [[16.2, 5.25, 90], [17, 5.25, 90], [16.2, 6.75, 270], [17, 6.75, 270],
-		[20.4, 5.25, 90], [21.2, 5.25, 90], [20.4, 6.75, 270], [21.2, 6.75, 270]], "tavoli della sala comune", 4],
+	"salaComune.posti": ["pt", [[20.4, 5.25, 90], [21.2, 5.25, 90], [20.4, 6.75, 270], [21.2, 6.75, 270]], "tavoli della sala comune", 4],
+	# al tavolo 1 si gioca in due, uno di fronte all'altro: la scacchiera a x 16,2, la dama a x 17
+	"salaComune.scacchi": ["pt", [[16.2, 5.25, 90], [16.2, 6.75, 270]], "scacchiera della sala comune", 2],
+	"salaComune.dama": ["pt", [[17, 5.25, 90], [17, 6.75, 270]], "dama della sala comune", 2],
+	# il calcio balilla: in piedi ai lati lunghi, a 28 cm dalle manopole (le mani della posa «lavora_in_piedi» ci
+	# arrivano); a coppie una per lato, così in due ci si gioca contro e in quattro si fa due contro due
+	"salaComune.calcetto": ["pt", [[18.45, 5.18, 90], [18.95, 6.82, 270], [18.95, 5.18, 90], [18.45, 6.82, 270]], "calcio balilla", 2],
 	# al tavolo 3 ci si gira verso la tv (33,1; 3,9): quelli del lato nord le danno le spalle al tavolo
 	"salaComune.tv": ["pt", [[32.2, 6.75, 288], [33, 6.75, 272], [32.2, 5.25, 304], [33, 5.25, 274]], "tv della sala comune", 0],
 	# i terzetti delle routine (girati verso il centro del terzetto): quello ovest dov'era, quello di mezzo 1,5 m più a
@@ -148,7 +159,8 @@ const LUOGHI_TEMPO_LIBERO := {
 	"salaComune.coda_snack": ["pt", [[28.55, 6.3, 75], [28.2, 5.6, 65]], "fila del distributore delle merendine", 0],
 	"salaComune.cestino": ["pt", [[30.26, 7.3, 90], [30.6, 6.95, 109]], "cestino della sala comune", 0],
 	"salaComune.bacheca": ["pt", [[29.05, 4.8, 270], [29.75, 4.8, 270]], "bacheca della sala comune", 0],
-	"passeggio.sala": ["pt", [[18.7, 4.95, 90], [18.7, 7.05, 270], [22.6, 4.95, 135], [22.6, 7.05, 225],
+	# (i due punti fra i tavoli 1 e 2 sono andati a est della scala SC: lì c'è il calcio balilla)
+	"passeggio.sala": ["pt", [[36.6, 4.85, 180], [36.6, 7.15, 180], [22.6, 4.95, 135], [22.6, 7.05, 225],
 		[34.5, 5.05, 180], [34.5, 6.95, 180], [40.3, 4.95, 180], [40.3, 7.1, 180], [11.9, 5.2, 0], [42.1, 5.2, 180]], "sala comune", 0],
 	"passeggio.corridoi": ["pt", [[11.8, 9.5, 270], [11.8, 16.5, 90], [11.8, 23.0, 270], [11.8, 29.5, 90],
 		[42.2, 10.5, 270], [42.2, 16.0, 90], [42.2, 21.5, 270], [42.2, 30.5, 90], [20.0, 35.2, 0], [33.0, 35.2, 180]], "corridoi", 0],
@@ -156,7 +168,10 @@ const LUOGHI_TEMPO_LIBERO := {
 		[6.2, 1.85, 90], [7, 1.85, 90], [6.2, 3.35, 270], [7, 3.35, 270]], "tavoli della sala comune del primo piano", 4],
 	# la panca (dati/arredi.json, «sala_comune_p1_panca», 0,3–3,3 × 4,7–5,2), girati verso i tavoli
 	"salaComuneP1.panca": ["p1", [[1.0, 4.95, 270], [1.8, 4.95, 270], [2.6, 4.95, 270]], "panca della sala comune del primo piano", 3],
-	"salaComuneP1.capannello": ["p1", [[9.15, 4.83, 203], [8.12, 4.96, 323], [8.53, 4.0, 84]], "sala comune del primo piano", 3],
+	# fra i due tavoli, girati verso il centro del terzetto (dov'era, a est, c'è il ping pong)
+	"salaComuneP1.capannello": ["p1", [[4.35, 2.2, 32], [5.25, 2.2, 148], [4.8, 3.05, 270]], "sala comune del primo piano", 3],
+	# il ping pong: uno per lato corto, a 63 cm dal tavolo
+	"salaComuneP1.pingpong": ["p1", [[9.0, 0.85, 90], [9.0, 3.95, 270]], "ping pong", 2],
 	# sul ballatoio, affacciati sul vuoto (a nord guardando a sud e viceversa), a metà fra le porte delle celle
 	"passeggio.ballatoio": ["p1", [[15.4, 4.6, 90], [22.4, 4.6, 90], [29.4, 4.6, 90], [36.4, 4.6, 90],
 		[18.9, 7.4, 270], [25.9, 7.4, 270], [32.9, 7.4, 270], [39.9, 7.4, 270], [24.6, 6.0, 0], [11.8, 6.0, 0]], "ballatoi", 0],
@@ -176,6 +191,12 @@ const TEMPO_LIBERO := [
 		"passi": [{"vai": "salaComune.posti", "gruppo": true, "fai": "gioca a carte", "anim": "scrivi_seduto", "durata": "resto"}]},
 	{"id": "chiacchiere", "nome": "Chiacchiere al tavolo", "dove": "Ala A", "minuti": [10, 25], "peso": 0.6, "gusti": {"socievole": 3},
 		"passi": [{"vai": "salaComune.posti", "gruppo": true, "fai": "chiacchiera al tavolo", "anim": "seduto", "durata": "resto"}]},
+	{"id": "scacchi", "nome": "Scacchi in sala comune", "dove": "Ala A", "minuti": [15, 30], "peso": 0.5, "gusti": {"solitario": 1.5},
+		"passi": [{"vai": "salaComune.scacchi", "gruppo": true, "fai": "gioca a scacchi", "anim": "scrivi_seduto", "anim_da_solo": "seduto", "durata": "resto"}]},
+	{"id": "dama", "nome": "Dama in sala comune", "dove": "Ala A", "minuti": [15, 25], "peso": 0.5, "gusti": {"socievole": 1.5},
+		"passi": [{"vai": "salaComune.dama", "gruppo": true, "fai": "gioca a dama", "anim": "scrivi_seduto", "anim_da_solo": "seduto", "durata": "resto"}]},
+	{"id": "calcetto", "nome": "Calcio balilla", "dove": "Ala A", "minuti": [10, 20], "peso": 0.8, "gusti": {"sportivo": 2, "socievole": 1},
+		"passi": [{"vai": "salaComune.calcetto", "gruppo": true, "fai": "gioca a calcio balilla", "anim": "lavora_in_piedi", "anim_da_solo": "guarda_in_giro", "durata": "resto"}]},
 	{"id": "lettera", "nome": "Lettera a casa", "dove": "Ala A", "minuti": [10, 20], "peso": 0.4, "gusti": {"solitario": 2},
 		"passi": [{"vai": "salaComune.posti", "fai": "scrive una lettera", "anim": "scrivi_seduto", "durata": "resto"}]},
 	{"id": "tv", "nome": "Televisione", "dove": "Ala A", "minuti": [15, 30], "peso": 0.8, "gusti": {"solitario": 1.5},
@@ -205,6 +226,8 @@ const TEMPO_LIBERO := [
 			{"vai": "salaComune.cestino", "fai": "butta la carta della merendina nel cestino", "durata": [1, 1.5], "anim": "fermo", "sempre": true}]},
 	{"id": "salaP1", "nome": "Dama nella sala del primo piano", "dove": "testata ovest, primo piano", "minuti": [15, 30], "peso": 1.4, "soloPiano": "p1", "gusti": {"socievole": 2},
 		"passi": [{"vai": "salaComuneP1.posti", "gruppo": true, "fai": "gioca a dama", "anim": "scrivi_seduto", "durata": "resto"}]},
+	{"id": "pingpongP1", "nome": "Ping pong al primo piano", "dove": "testata ovest, primo piano", "minuti": [15, 30], "peso": 0.9, "soloPiano": "p1", "gusti": {"sportivo": 3},
+		"passi": [{"vai": "salaComuneP1.pingpong", "gruppo": true, "fai": "gioca a ping pong", "anim": "in_guardia", "anim_da_solo": "guarda_in_giro", "durata": "resto"}]},
 	{"id": "pancaP1", "nome": "Panca del primo piano", "dove": "testata ovest, primo piano", "minuti": [15, 25], "peso": 0.7, "soloPiano": "p1", "gusti": {"socievole": 2},
 		"passi": [{"vai": "salaComuneP1.panca", "gruppo": true, "fai": "chiacchiera sulla panca", "anim": "seduto", "durata": "resto"}]},
 	{"id": "capannelloP1", "nome": "Chiacchiere al primo piano", "dove": "testata ovest, primo piano", "minuti": [10, 18], "peso": 0.5, "soloPiano": "p1", "gusti": {"socievole": 2},

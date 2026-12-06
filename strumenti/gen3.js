@@ -202,6 +202,7 @@ sheet('pt', {
   p.zone(23.5, 0, 3.5, 3.8, 'zone-you');
   cellFurn(p);
   for (const cx of [16.6, 20.8, 32.6]) p.table4(cx, 6.0);
+  p.rect(18.0, 5.46, 1.4, 1.08); p.lbl(18.7, 6.0, 'CALCIO BALILLA', { cls: 'sm' });
   p.steps(35.6, 5.4, 4, 1.2, 12, 'h');
   p.rect(41.3, 0.35, 1.8, 0.22, 'f heavy'); p.rect(10.9, 0.4, 1.8, 0.4);
   p.cam(13.5, 4.3, 8, 11, 22); p.cam(40.5, 7.8, 188, 11, 22);
