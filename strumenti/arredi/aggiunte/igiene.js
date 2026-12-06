@@ -7,10 +7,20 @@ const M2 = 'N2-igiene';
 const M3 = 'N3-lavanderia';
 const ET = ['oggetti_del_mestiere'];
 
-module.exports = ({ metti, aMuro, controMuro, faccia }) => {
+module.exports = ({ metti, aMuro, faccia, impronta, VERSO_DIR }) => {
   const piccolo = { collisione: 'nessuna', etichette: ET };
   const grande = { etichette: ET };
   const K = 0.8446;                      // Mondo.SCALA_ALTEZZE: gli oggetti «uniformi» rimpiccioliscono anche in pianta
+  // controMuro con l'impronta già rimpicciolita (Godot la rimpicciolisce di K, genera.js no: il dorso resterebbe
+  // staccato dal muro di (1 − K) × la profondità dietro l'origine)
+  const controMuroU = (id, modello, nodo, piano, x, y, verso, o) => {
+    const dir = VERSO_DIR[verso];
+    const f = impronta(modello, nodo, dir, [K, 1, K]);
+    const m = faccia(piano, x, y, verso);
+    const ox = verso === 'o' ? m - f.x0 : verso === 'e' ? m - f.x1 : x - (f.x0 + f.x1) / 2;
+    const oy = verso === 'n' ? m - f.y0 : verso === 's' ? m - f.y1 : y - (f.y0 + f.y1) / 2;
+    return metti(id, modello, nodo, piano, ox, oy, dir, o);
+  };
 
   /* ------------------------------------------------------------ docce */
   // gli accappatoi ai ganci sul muro ovest (le docce sono sul muro nord), le ciabatte sotto
@@ -31,11 +41,11 @@ module.exports = ({ metti, aMuro, controMuro, faccia }) => {
 
   /* ------------------------------------------------------------ lavanderia (seminterrato) */
   // nell'angolo nord-ovest, prima delle lavatrici: i fustini e le taniche, la bilancia col sacco da pesare
-  controMuro('lavanderia_detersivi', M3, 'N3_Detersivi', 's', 0.9, 12.4, 'n', grande);
-  controMuro('lavanderia_bilancia', M3, 'N3_Bilancia', 's', 1.98, 12.4, 'n', grande);
+  controMuroU('lavanderia_detersivi', M3, 'N3_Detersivi', 's', 0.9, 12.4, 'n', grande);
+  controMuroU('lavanderia_bilancia', M3, 'N3_Bilancia', 's', 1.98, 12.4, 'n', grande);
   // lungo il muro ovest, dopo le lavatrici: lo stendino coi panni e l'asse da stiro
-  controMuro('lavanderia_stendino', M3, 'N3_Stendino', 's', 0.6, 19.55, 'o', grande);
-  controMuro('lavanderia_asse_da_stiro', M3, 'N3_AsseDaStiro', 's', 0.6, 21.5, 'o', grande);
+  controMuroU('lavanderia_stendino', M3, 'N3_Stendino', 's', 0.6, 19.55, 'o', grande);
+  controMuroU('lavanderia_asse_da_stiro', M3, 'N3_AsseDaStiro', 's', 0.6, 21.5, 'o', grande);
   // i sacchi della biancheria nell'angolo sud-ovest, prima del primo essiccatoio
-  controMuro('lavanderia_sacchi', M3, 'N3_SacchiBiancheria', 's', 1.1, 23.6, 's', grande);
+  controMuroU('lavanderia_sacchi', M3, 'N3_SacchiBiancheria', 's', 1.1, 23.6, 's', grande);
 };

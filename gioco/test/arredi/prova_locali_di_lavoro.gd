@@ -64,6 +64,8 @@ var etichette_fonte: PackedStringArray = []
 var _indice_fonte := {}
 var _triangoli_mesh := {}         # Mesh → TriangleMesh (per il muro dietro le cose appese)
 var mesh_edificio: Array = []
+var _colpiti_ultima := 0           # dall'ultima _passata
+var _vicini_ultima := 0
 
 
 func ok(cond: bool, msg: String) -> bool:
@@ -278,6 +280,13 @@ func _appoggi() -> void:
 		match String(o["tipo"]):
 			"terra":
 				ok(fondo >= -0.035 and fondo <= 0.012, "%s: a terra (fondo a %+.1f cm dal pavimento)" % [id, fondo * 100.0])
+				# i grandi (con la collisione) stanno contro un muro: il dorso, a metà altezza, ci tocca
+				if String((o["voce"] as Dictionary).get("collisione", "")) != "nessuna":
+					var d: Vector3 = o["davanti"]
+					var c := box.get_center()
+					var p := c - d * (absf(d.x) * box.size.x + absf(d.z) * box.size.z) * 0.5
+					var s := _muro(p, d)
+					ok(not is_nan(s) and absf(s) <= 0.012, "%s: col dorso contro il muro (il muro a %s dal dorso)" % [id, "?" if is_nan(s) else "%+.1f cm" % (s * 100.0)])
 			"sopra":
 				var n: Node3D = o["nodo"]
 				n.visible = false
@@ -346,6 +355,23 @@ func _compenetrazioni() -> void:
 		tra_loro.append_array(o["mesh"])
 	var n := _passata(altre + tra_loro, "fermo, porte chiuse", true)
 	print("  %d mesh, %d coppie da provare, %d ms" % [tutte.size(), n, Time.get_ticks_msec() - t0])
+	# la scatola di ogni oggetto è scostata dal suo appoggio, quindi di solito intorno non c'è niente: la prova a vuoto
+	# spinge tre oggetti di 3 cm dentro quello su cui poggiano (il muro dietro, il piano del tavolo sotto) e deve
+	# accorgersene
+	var veri := oggetti
+	for prova: Array in [["deposito_scatoloni_1", "muro"], ["cucina_barra_utensili", "muro"], ["cucina_bilancia", "giù"]]:
+		var o: Variant = null
+		for v: Dictionary in veri:
+			if v["id"] == prova[0]:
+				o = v
+		if not ok(o != null, "prova a vuoto: c'è %s" % prova[0]):
+			continue
+		var d: Vector3 = Vector3(0, -0.03, 0) if prova[1] == "giù" else -(o["davanti"] as Vector3) * 0.03
+		oggetti = [_spostato(o, d)]
+		_passata(altre + tra_loro, "prova a vuoto", false, true)
+		ok(_colpiti_ultima == 1, "prova a vuoto: %s spinto di 3 cm %s si vede (%d triangoli vicini)" %
+			[prova[0], "verso il basso" if prova[1] == "giù" else "dentro il muro", _vicini_ultima])
+	oggetti = veri
 
 	var porte: Array = edificio.porte().values()
 	var mobili: Array = []
@@ -371,8 +397,25 @@ func _compenetrazioni() -> void:
 	print("  in tutto %d ms" % (Time.get_ticks_msec() - t0))
 
 
-## Prova i triangoli di ogni oggetto del mestiere contro quelli delle mesh date. Restituisce le coppie provate.
-func _passata(lista: Array, nome: String, con_ok: bool) -> int:
+## Una copia dei dati dell'oggetto con i triangoli spostati di d (per la prova a vuoto).
+func _spostato(o: Dictionary, d: Vector3) -> Dictionary:
+	var c := o.duplicate()
+	var tri: PackedVector3Array = (o["tri"] as PackedVector3Array).duplicate()
+	for k in tri.size():
+		tri[k] += d
+	c["tri"] = tri
+	var scatole: Array = []
+	for s: AABB in o["scatole"]:
+		scatole.append(AABB(s.position + d, s.size))
+	c["scatole"] = scatole
+	var st: AABB = o["scatola_tri"]
+	c["scatola_tri"] = AABB(st.position + d, st.size)
+	return c
+
+
+## Prova i triangoli di ogni oggetto del mestiere contro quelli delle mesh date. Restituisce le coppie provate; in
+## _colpiti_ultima quanti oggetti entrano in qualcosa, in _vicini_ultima i triangoli vicini. Muta: senza esiti.
+func _passata(lista: Array, nome: String, con_ok: bool, muta := false) -> int:
 	# indice dell'oggetto → [vertici dei triangoli, fonti] (Array e non array compatti: un array compatto dentro un
 	# altro contenitore si cambierebbe in una copia)
 	var candidati := {}
@@ -443,6 +486,8 @@ func _passata(lista: Array, nome: String, con_ok: bool) -> int:
 		vicini_tutti += cf.size()
 		if not colpite.is_empty():
 			colpiti += 1
+		if muta:
+			continue
 		if colpite.is_empty():
 			if con_ok:
 				ok(true, "%s: non entra in niente (%d triangoli vicini)" % [o["id"], cf.size()])
@@ -450,7 +495,9 @@ func _passata(lista: Array, nome: String, con_ok: bool) -> int:
 		for f: int in colpite:
 			var p: Vector3 = colpite[f]
 			ok(false, "%s entra in %s (%s): punto (%.2f, %.2f, %.2f)" % [o["id"], etichette_fonte[f], nome, p.x, p.y, p.z])
-	if not con_ok:
+	_colpiti_ultima = colpiti
+	_vicini_ultima = vicini_tutti
+	if not con_ok and not muta:
 		ok(colpiti == 0, "%s: nessun oggetto ci entra (%d triangoli vicini, %d coppie provate)" % [nome, vicini_tutti, coppie])
 	return coppie
 

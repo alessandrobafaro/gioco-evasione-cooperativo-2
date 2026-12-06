@@ -7,7 +7,19 @@
 const M = 'N1-mensa-cucina';
 const ET = ['oggetti_del_mestiere'];
 
-module.exports = ({ metti, aMuro, controMuro, faccia, arredi, MODELLI }) => {
+module.exports = ({ metti, aMuro, controMuro, faccia, impronta, VERSO_DIR, arredi, MODELLI }) => {
+  const K = 0.8446;                      // Mondo.SCALA_ALTEZZE
+  // Godot rimpicciolisce di K anche in pianta gli oggetti «uniformi» (dati/proporzioni.json), controMuro no: con
+  // l'impronta piena il dorso resterebbe a (1 − K) × la profondità dietro l'origine dal muro. Qui è già rimpicciolita.
+  const controMuroU = (id, nodo, piano, x, y, verso, o) => {
+    const dir = VERSO_DIR[verso];
+    const f = impronta(M, nodo, dir, [K, 1, K]);
+    const m = faccia(piano, x, y, verso);
+    const ox = verso === 'o' ? m - f.x0 : verso === 'e' ? m - f.x1 : x - (f.x0 + f.x1) / 2;
+    const oy = verso === 'n' ? m - f.y0 : verso === 's' ? m - f.y1 : y - (f.y0 + f.y1) / 2;
+    return metti(id, M, nodo, piano, ox, oy, dir, o);
+  };
+  const mezzaLarghezza = (nodo) => (MODELLI[M][nodo].max[0] - MODELLI[M][nodo].min[0]) / 2 * K;
   const alto = (a) => MODELLI[a.modello][a.nodo].max[1];
   const trova = (id) => {
     const a = arredi.find(v => v.id === id);
@@ -30,7 +42,7 @@ module.exports = ({ metti, aMuro, controMuro, faccia, arredi, MODELLI }) => {
   controMuro('mensa_stazione_vassoi', M, 'N1_StazioneVassoi', 'pt', 3.0, 12.6, 'n', grande);
   // i bidoni della differenziata nell'angolo sud-ovest, fra la finestra e il muro del banco
   const ovest = faccia('pt', 0.5, 21.6, 'o');
-  controMuro('mensa_differenziata', M, 'N1_Differenziata', 'pt', ovest + 0.04 + 0.615, 21.6, 's', grande);
+  controMuroU('mensa_differenziata', 'N1_Differenziata', 'pt', ovest + 0.04 + mezzaLarghezza('N1_Differenziata'), 21.6, 's', grande);
 
   /* ------------------------------------------------------------ cucina */
   // i fuochi dell'isola (C3_IsolaCottura, vedi c3_cucina.py): quattro, a (-1,6 | -0,85) × (-0,25 | +0,25) nel modello,
@@ -58,8 +70,7 @@ module.exports = ({ metti, aMuro, controMuro, faccia, arredi, MODELLI }) => {
   // la bilancia al capo ovest, i taglieri fra i due tavoli, l'affettatrice al capo est
   // (C3_Tavolo, vedi c3_cucina.py: il piano a 0,90 m, y 28,88–29,62, con l'alzatina di 4 cm sul bordo di dietro; le
   // misure del modello arrivano a 1,0 m per l'alzatina, quindi qui non si usa alto())
-  const PIANO_TAVOLO = 0.9;
-  const K = 0.8446;                      // Mondo.SCALA_ALTEZZE: i tre oggetti sono «uniformi»
+  const PIANO_TAVOLO = 0.9;              // i tre oggetti sono «uniformi»: misure per K
   const fino = 29.62 - 0.04 - 0.006;     // davanti all'alzatina
   const indietro = (nodo) => -MODELLI[M][nodo].min[2] * K;   // dal centro al dorso (il davanti va verso il cuoco)
   metti('cucina_bilancia', M, 'N1_Bilancia', 'pt', 2.2, fino - indietro('N1_Bilancia'), 270, { ...piccolo, alza: PIANO_TAVOLO });
@@ -71,14 +82,14 @@ module.exports = ({ metti, aMuro, controMuro, faccia, arredi, MODELLI }) => {
   const est = faccia('pt', 10.0, 29.6, 'e');
   controMuro('cucina_carrello_teglie', M, 'N1_CarrelloTeglie', 'pt', est - 0.05 - 0.213, 29.6, 's', grande);
   // le cassette di verdura e i sacchi nell'angolo sud-ovest, dopo i forni
-  controMuro('cucina_angolo_verdure', M, 'N1_AngoloVerdure', 'pt', faccia('pt', 0.6, 29.6, 'o') + 0.05 + 0.605, 29.6, 's', grande);
+  controMuroU('cucina_angolo_verdure', 'N1_AngoloVerdure', 'pt', faccia('pt', 0.6, 29.6, 'o') + 0.05 + mezzaLarghezza('N1_AngoloVerdure'), 29.6, 's', grande);
 
   /* ------------------------------------------------------------ dispensa */
   // contro il muro nord, fra lo scaffale ovest e quello nord: le casse d'acqua e le scorte secche
-  controMuro('dispensa_casse_acqua', M, 'N1_CasseAcqua', 'pt', 1.27, 30.4, 'n', grande);
-  controMuro('dispensa_scorte_secche', M, 'N1_ScorteSecche', 'pt', 2.6, 30.4, 'n', grande);
+  controMuroU('dispensa_casse_acqua', 'N1_CasseAcqua', 'pt', 1.27, 30.4, 'n', grande);
+  controMuroU('dispensa_scorte_secche', 'N1_ScorteSecche', 'pt', 2.6, 30.4, 'n', grande);
 
   /* ------------------------------------------------------------ baia di carico */
   // il bidone e le cassette vuote nell'angolo sud-ovest, contro il muro ovest
-  controMuro('baia_bidone_cassette', M, 'N1_AngoloBaia', 'pt', 0.6, 42.95, 'o', grande);
+  controMuroU('baia_bidone_cassette', 'N1_AngoloBaia', 'pt', 0.6, 42.95, 'o', grande);
 };
