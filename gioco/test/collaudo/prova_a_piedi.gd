@@ -644,6 +644,10 @@ func _fase_tecnico() -> void:
 	att.ok(await _usa("cont:borsa_tecnico", "Prendi"), "B: E «Prendi le chiavi del tecnico» dalla borsa")
 	att.ok(att.inv("B")["mano"] == "chiavi_tecnico", "B ha le chiavi")
 	att.ok(via.fatto(6) and Gioco.giornata.in_corso(), "passo 6, nessun allarme")
+	# le chiavi in mano fuori posto si vedono (l'agente dell'isolamento, A5, guarda lungo il corridoio di servizio):
+	# in tasca con Q finché non servono davanti alla borsa; la porta del generatore si apre anche con le chiavi in tasca
+	await att.premi("oggetto_successivo")
+	att.ok(att.inv("B")["mano"] == "" and "chiavi_tecnico" in att.inv("B")["tasche"], "B: Q, le chiavi in tasca")
 	# 7 · camminando fino alla porta del gruppo elettrogeno, in fondo al corridoio
 	_passo(7, "B")
 	await _vai_b(9.45, 35.2, 8.4, 35.2, "B va alla porta del gruppo elettrogeno, in fondo al corridoio")
@@ -655,6 +659,8 @@ func _fase_tecnico() -> void:
 	att.nota("il tecnico adesso: %s (%s)" % [via.stato("tecnico", ""), "in centrale" if _tecnico_in("centrale") else ("ai contatori" if _tecnico_in("contatori") else "in giro")])
 	await _vai_b(9.3, 3.0, 9.3, 2.05, "B rientra in centrale, alla borsa")
 	att.ok(ai_contatori.call(), "il tecnico è ancora ai contatori quando B rimette le chiavi (%s)" % via.stato("tecnico", ""))
+	await att.premi("oggetto_successivo")
+	att.ok(att.inv("B")["mano"] == "chiavi_tecnico", "B: Q, le chiavi di nuovo in mano, davanti alla borsa")
 	att.ok(await _usa("cont:borsa_tecnico", "Rimetti"), "B: E «Rimetti le chiavi del tecnico nella borsa»")
 	await _vai_b(11.9, 7.5, NAN, NAN, "B esce dalla centrale")
 	var t_b1: float = Sim.tempo()
