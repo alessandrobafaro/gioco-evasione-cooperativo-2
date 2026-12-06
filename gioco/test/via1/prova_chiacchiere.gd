@@ -99,10 +99,10 @@ func davanti(p: String, id: int, base: String = "chiacchiere:agenti", distanza: 
 
 ## Una pattuglia con il personaggio davanti e «Parla» a tiro: le prova una per una (davanti a una, nel corridoio, può
 ## essere più vicino un detenuto con il suo dialogo). -1 se nessuna.
-func pattuglia_davanti(p: String, esclusi: Array = []) -> int:
+func pattuglia_davanti(p: String, esclusi: Array = [], fuori_sala := false) -> int:
 	var provati := esclusi.duplicate()
 	for i in PATTUGLIE.size():
-		var id := await pattuglia(provati)
+		var id := await pattuglia(provati, fuori_sala)
 		if id < 0:
 			return -1
 		if await davanti(p, id):
@@ -287,7 +287,9 @@ func _limite() -> void:
 
 func _in_due() -> void:
 	print("\n========== 4. in due (%s) ==========" % Sim.ora())
-	var id := await pattuglia_davanti("A")
+	# lontano dalla sala comune: lì adesso i detenuti giocano ai tavoli, e a B che si mette di fianco all'agente capita
+	# a tiro uno di loro («l'anziano») invece dell'agente
+	var id := await pattuglia_davanti("A", [], true)
 	if not att.ok(id >= 0, "A davanti a una pattuglia"):
 		return
 	await att.premi("interagisci")
