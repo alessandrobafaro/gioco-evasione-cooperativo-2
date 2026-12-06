@@ -14,8 +14,8 @@ const NUOVI := ["box_lavagna_turni", "mensa_pila_vassoi", "cucina_secchio_lamier
 
 ## nome, piano, occhio x, y, altezza, guarda x, y, altezza (altezze dal pavimento del piano)
 const VISTE := [
-	["box_vetro", "pt", 41.6, 4.4, 1.65, 43.25, 1.95, 1.6],
-	["box_vicino", "pt", 42.2, 3.9, 1.65, 43.3, 1.95, 1.5],
+	["box_vetro", "pt", 41.25, 4.3, 1.65, 43.25, 1.95, 1.5],
+	["box_spalle", "pt", 41.3, 5.6, 2.0, 43.25, 1.95, 1.4],
 	["mensa_pila", "pt", 10.0, 14.8, 1.6, 8.7, 12.3, 0.35],
 	["mensa_largo", "pt", 4.0, 17.5, 1.8, 9.0, 12.4, 0.6],
 	["cucina_secchio", "pt", 8.2, 27.5, 1.55, 9.36, 29.7, 0.2],

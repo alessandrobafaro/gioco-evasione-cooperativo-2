@@ -274,7 +274,8 @@ chi entra a partita iniziata lo trova così (la pila per terra, la radio accesa)
 ### La lavagna dei turni
 
 - È nel **box agenti** (piano terra, nodo est), appesa alla parete est. Il box è chiuso, ma la lavagna si legge da
-  fuori, **attraverso il vetro** sul lato sud del box, stando nel nodo est (entro 3,2 m).
+  fuori, **attraverso il vetro** sul lato sud del box, stando nel nodo est (entro 3,2 m). Si vede bene dal lato ovest
+  del vetro, accanto all'inferriata della sala comune; da più a est la nasconde il telaio della finestra.
 - `E` tenuto **2,5 secondi**, «Leggi la lavagna»: si apre un riquadro, solo per chi l'ha letta. Per ogni ronda (Moretti,
   blocco celle; Fontana, ballatoi; Rinaldi, Ala B; Gatti, Ali C e D; Mariani, Ala B sud e Ala D) dice in che stanze
   l'agente guarda dentro, quanto dura un giro, dove sta adesso e che cosa fa, i **prossimi tre passaggi** nei punti
