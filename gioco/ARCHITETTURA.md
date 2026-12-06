@@ -1191,6 +1191,50 @@ Misurate a pranzo in mensa, prima (il commit di partenza) e dopo, sulla stessa m
   l'oggetto, mette i corpi all'ultimo stato con `Popolazione.salta()` e sceglie un punto di vista nella stessa stanza,
   senza muri, porte o altre persone davanti).
 
+## Gli oggetti del mestiere (locali di lavoro)
+
+Arredi in più che raccontano il lavoro nella mensa, in cucina, in dispensa, nella baia di carico, nelle docce, nel
+ripostiglio delle pulizie, in lavanderia e nel seminterrato. Sono solo arredo: niente regole, niente prese, niente
+suoni (fonte "aggiunto": la simulazione non li conosce, e non sono «fuori_pianta»).
+
+- **Modelli** (`asset/blender/n1_mensa_cucina.py`, `n2_igiene.py`, `n3_lavanderia.py`, `n4_seminterrato.py` →
+  `modelli/N1-mensa-cucina.glb`, `N2-igiene`, `N3-lavanderia`, `N4-seminterrato`): ogni nodo è un gruppo già composto
+  (la stazione dei vassoi con le pile, le posate e le caraffe; il carrello portateglie pieno; l'angolo delle verdure
+  con cassette e sacchi; i mobili rotti accatastati…), da 70 a 810 triangoli, una mesh e una superficie per nodo
+  (Stile unisce le superfici opache): 49 arredi, 34 mesh diverse, 16 600 triangoli in tutto.
+- **Posizioni**: `strumenti/arredi/aggiunte/mensa_cucina.js`, `igiene.js`, `seminterrato.js`, etichetta
+  `oggetti_del_mestiere`; genera.js aggiunge l'etichetta `aggiunta` a tutto quello che viene da `aggiunte/`. Sopra i
+  tavoli e sui fuochi `alza` è la quota del piano (i centrotavola sulla striscia fra i vassoi dei due lati, la striscia
+  di dietro dei tavoli di preparazione davanti all'alzatina, i due fuochi che il cuoco non usa); a muro sotto i 2,1 m e
+  lontano dai fianchi delle porte; a terra negli angoli morti, contro i muri. I piccoli non hanno collisione; quelli a
+  terra sì, sotto `ALTEZZA_VISTA` (non tolgono la vista). Attenzione: `impronta`/`controMuro` di genera.js non sanno
+  della scala «uniforme» che Godot applica anche in pianta, e un oggetto uniforme messo con `controMuro` resta a
+  (1 − K) × la profondità dietro l'origine dal muro (qui 2–5 cm); i file delle aggiunte usano un `controMuroU` che
+  prende l'impronta già per K.
+- **Proporzioni**: quasi tutti «uniformi» in `dati/proporzioni.json` (cose a misura di mano); restano «solo_altezza»
+  la stazione dei vassoi, il carrello portateglie, i mobili rotti e i materassi. `test/proporzioni/prova_proporzioni`
+  conta il bilancio delle mesh delle stanze senza gli arredi con l'etichetta `aggiunta`.
+- **Prova**: `strumenti/prova.sh res://test/arredi/prova_locali_di_lavoro.tscn [-- --senza-giornata]`: ogni oggetto
+  c'è, con poche mesh condivise, nella stanza del suo prefisso, appoggiato (a terra, sul piano dell'arredo sotto, o
+  col dorso sul muro vero; i grandi a terra col dorso contro il muro), senza entrare in niente (i suoi triangoli,
+  scostati di 8 mm dalla parte dell'appoggio, contro quelli di edificio, porte e arredi, anche con le porte a metà e
+  aperte e con ante e cassetti aperti; una prova a vuoto spinge tre oggetti di 3 cm nel loro appoggio e deve
+  accorgersene), fuori
+  dalle soglie, dai fianchi e dalla corsa delle porte, lontano da luoghi, tappe e affacci delle ronde; poi una
+  giornata di simulazione: nessuno ci passa attraverso, nessun carrello spinto ci entra, e le cose che gli NPC posano
+  (vassoi, pentole, taglieri, scorte) hanno la stessa quota con e senza gli oggetti del mestiere.
+- **Foto**: `strumenti/foto.sh res://test/arredi/foto_locali_di_lavoro.tscn -- --etichetta <nome> [--vista <nome>]`
+  (21 viste dei locali più 3 degli angoli nascosti, `--vista` accetta prefissi separati da virgole; la partita
+  ferma senza persone; `foto/locali_<nome>_<vista>.png` e la tabella delle chiamate,
+  primitive e oggetti per vista in `foto/locali_<nome>.txt`).
+- **Costo** (misura_viste `--ferma`, prima → dopo): mensa 159 → 175 chiamate di disegno (+0,5% di primitive),
+  corridoio dell'Ala B 362 → 378 (si vede la mensa), lavanderia 251 → 256, sotterraneo sud 213 → 217; le viste
+  lontane non cambiano (oscillano di qualche chiamata da una misura all'altra). Sulle 21 viste dei locali, in media
+  118 → 124 chiamate. I piccoli spariscono oltre 14–24 m (`Arredi.DISTANZE`), niente script, niente luci, niente
+  `_process`.
+- Lasciati fuori di proposito: il vapore sui pentoloni, gli oggetti da prendere, gli addetti che li usano, la
+  biancheria del piano terra (lì c'è la bocca dello scivolo della via 1).
+
 ## I suoni
 
 I file stanno in `gioco/suoni/` (solo quelli usati: 316 OGG, 6,8 MB, presi dalla raccolta `suoni/` della radice o
