@@ -3,7 +3,7 @@ extends Node
 ## lavanderia, deposito, corridoio di servizio, centrale termica, gruppo elettrogeno): la partita vera, ferma (niente
 ## simulazione, persone, giocatori, interfaccia, ventole), con le porte chiuse come alla partenza, così due versioni si
 ## confrontano pixel per pixel. Va lanciata con lo schermo finto:
-##   strumenti/foto.sh res://test/arredi/foto_locali_di_lavoro.tscn -- [--etichetta prima] [--vista nome] [--qualita media]
+##   strumenti/foto.sh res://test/arredi/foto_locali_di_lavoro.tscn -- [--etichetta prima] [--vista nome,nome] [--qualita media]
 ## Per ogni vista: la foto in foto/locali_<etichetta>_<vista>.png e chiamate di disegno, primitive, oggetti e ms per
 ## fotogramma (media di FOTOGRAMMI; col disegno via software valgono solo per confrontare due versioni sulla stessa
 ## macchina). In fondo la tabella (anche in foto/locali_<etichetta>.txt). Esce con 0 se ha misurato tutte le viste.
@@ -33,6 +33,10 @@ const VISTE := [
 	["corridoio_servizio", "s", 11.8, 6.0, 1.6, 11.8, 30.0, 0.6],
 	["centrale", "s", 10.0, 5.1, 1.8, 3.0, 1.5, 1.0],
 	["generatore", "s", 7.8, 35.3, 1.8, 0.8, 43.0, 0.5],
+	# gli angoli che le viste sopra non vedono (dietro il furgone, la fascia sud del deposito, dietro la cisterna)
+	["baia_angolo", "pt", 2.4, 39.6, 1.7, 0.5, 43.0, 0.4],
+	["deposito_sud", "s", 9.0, 31.9, 1.7, 3.0, 33.5, 0.5],
+	["generatore_angolo", "s", 5.5, 43.3, 1.6, 0.6, 43.4, 0.5],
 ]
 
 var _righe: Array = []
@@ -82,7 +86,7 @@ func _ready() -> void:
 	var e := partita.get_node_or_null("Edificio")
 	var vis: Node = e.get_node_or_null("Visibilita") if e else null
 	for v in VISTE:
-		if solo != "" and not String(v[0]).begins_with(solo):
+		if solo != "" and not Array(solo.split(",")).any(func(x: String) -> bool: return String(v[0]).begins_with(x)):
 			continue
 		cam.position = Mondo.a_mondo(v[1], v[2], v[3], v[4])
 		cam.look_at(Mondo.a_mondo(v[1], v[5], v[6], v[7]))
