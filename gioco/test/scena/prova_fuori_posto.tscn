@@ -1,0 +1,6 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://test/scena/prova_fuori_posto.gd" id="1"]
+
+[node name="ProvaFuoriPosto" type="Node"]
+script = ExtResource("1")

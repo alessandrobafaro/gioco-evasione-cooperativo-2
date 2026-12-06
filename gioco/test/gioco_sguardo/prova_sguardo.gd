@@ -6,7 +6,7 @@ extends Node
 ##  2. C in un luogo vietato davanti a un agente → indicatore pieno in circa 1,2 s → allarme → giornata che ricomincia:
 ##     giorno 2, tutti al punto di partenza, ora alla mattina, luci accese, giocatori fermi e poi liberi; il taccuino resta
 ##  3. lo stesso dietro un muro, alle spalle dell'agente, dietro una porta chiusa → niente (aperta la porta, lo vede)
-##  4. la leva in mano in un luogo permesso, davanti a un agente → niente; fuori posto → richiamo, perquisizione,
+##  4. la leva in mano in un luogo permesso, davanti a un agente → rimprovero; fuori posto → richiamo, perquisizione,
 ##     oggetto rubato tolto, giocatore in sala comune, agente al suo posto; chi sparisce alla vista dell'agente che l'ha
 ##     fermato è scappato → allarme (giorno nuovo)
 ##  5. telecamera del corridoio di servizio: B con la divisa niente, senza divisa richiamo, C allarme
@@ -231,17 +231,20 @@ func svuota_tasche() -> void:
 func prova_richiamo() -> void:
 	print("\n4. fuori posto → richiamo, perquisizione, sequestro, sala comune, l'agente torna al suo posto; chi scappa → allarme")
 	var n := allarmi.size()
-	# il piede di porco in mano, in un luogo permesso, sotto gli occhi di un agente: non è un'infrazione (la via 1: D
-	# risale il corridoio dell'Ala B con la leva in mano; prima delle 12:00 nessuno perquisisce)
+	# il piede di porco in mano, in un luogo permesso, sotto gli occhi di un agente: non è un richiamo ma un rimprovero
+	# (gli attrezzi non escono dall'officina: REGOLE.md, «Oggetti»): l'agente glielo toglie e lo manda in cella
 	if Gioco.oggetti.has_method("crea"):
 		var leva: String = Gioco.oggetti.crea("piede_di_porco", {"a": "mano", "chi": "A"})
 		metti("A", "pt", 11.8, 23.0, 270)
 		var ag0: int = await agente("pt", 11.8, 19.5, 90)
 		solo([ag0])
-		await aspetta(2.5)
-		ok(S.chi_vede("A").size() == 1 and richiami.is_empty() and S.indicatore("A")["livello"] == 0.0,
-			"la leva in mano davanti a un agente, nel corridoio dell'Ala B: niente (lo vede: %s, richiami %s)" % [S.chi_vede("A"), richiami])
-		Gioco.oggetti.togli(leva)
+		var ripreso := await aspetta_che(func() -> bool: return S.indicatore("A")["fase"] == "rimprovero", 3.0)
+		ok(ripreso and richiami.is_empty() and String(S.indicatore("A")["motivo"]).contains("piede di porco"),
+			"la leva in mano davanti a un agente, nel corridoio dell'Ala B: rimprovero, non richiamo (%s, richiami %s)" % [S.indicatore("A"), richiami])
+		ok(await aspetta_che(func() -> bool: return S.indicatore("A")["fase"] == "", 8.0) and not Gioco.oggetti.esiste(leva),
+			"finito il rimprovero A non ha più la leva (%s)" % [Gioco.inventario("A")])
+		if Gioco.oggetti.esiste(leva):
+			Gioco.oggetti.togli(leva)
 		Sim.togli_persona(ag0)
 		lontano("A")
 	in_tasca("B", ["lassativo", "fermaporta"])

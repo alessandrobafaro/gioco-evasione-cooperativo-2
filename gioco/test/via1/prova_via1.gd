@@ -93,7 +93,9 @@ func _fase_leva() -> void:
 	await att.aspetta(2.5)          # chi stacca la leva resta «segnato» per due secondi, lì al pannello
 	await att.metti("D", "pt", 14.6, 35.75, 90.0)
 	await att.metti("C", "pt", 14.6, 37.05, 270.0)
-	# (avere la leva in mano, da solo, non è un'infrazione: non serve aspettare che nessuno guardi)
+	# (oggetti fuori posto: da qui la leva è fuori dall'officina, e in mano, vista da un agente, è un rimprovero che la
+	# rimanda sul pannello. Questa prova la sposta a salti; come la si porta a piedi senza farsi vedere, aspettando che
+	# la strada sia libera: test/collaudo/prova_a_piedi.gd)
 	att.ok(await att.usa("gioc:D", "Dai"), "C: E «Dai il piede di porco a D» fra le sbarre")
 	att.ok(att.inv("D")["mano"] == "piede_di_porco", "D ha il piede di porco")
 	att.ok(await att.finche(func() -> bool: return via.fatto(1), 3.0), "passo 1")
@@ -194,6 +196,9 @@ func _fase_tecnico() -> void:
 	att.ok(await att.usa("cont:borsa_tecnico", "Prendi"), "B: E «Prendi le chiavi del tecnico» dalla borsa")
 	att.ok(att.inv("B")["mano"] == "chiavi_tecnico", "B ha le chiavi")
 	att.ok(via.fatto(6), "passo 6")
+	# le chiavi del tecnico in mano, viste da un agente, sono un rimprovero (tornano nella borsa): in tasca (Q)
+	await att.premi("oggetto_successivo")
+	att.ok("chiavi_tecnico" in att.inv("B")["tasche"] and att.inv("B")["mano"] == "", "Q: le chiavi in tasca")
 	await att.metti("B", "s", 11.6, 8.0, 90.0)
 	# 7 · la porta del generatore, con il fermaporta
 	await att.metti("B", "s", 9.45, 35.2, 180.0)
@@ -214,6 +219,8 @@ func _fase_tecnico() -> void:
 	att.ok(_tecnico_in("contatori"), "il tecnico torna ai contatori una seconda volta")
 	await att.controlla("B")
 	await att.metti("B", "s", 9.3, 3.0, 270.0)
+	await att.premi("oggetto_successivo")          # le chiavi dalla tasca alla mano, davanti alla borsa
+	att.ok(att.inv("B")["mano"] == "chiavi_tecnico", "Q: le chiavi in mano")
 	att.ok(await att.usa("cont:borsa_tecnico", "Rimetti"), "B: E «Rimetti le chiavi del tecnico nella borsa»")
 	await att.metti("B", "s", 11.6, 9.0, 90.0)
 	await att.fino_alle("12:00", 6.0, func() -> bool: return via.fatto(8))

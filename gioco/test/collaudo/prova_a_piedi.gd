@@ -31,6 +31,7 @@ var _segnalati: Array = []
 var _ora_passo: Dictionary = {}       # passo → ora in cui è stato fatto
 var _richiami: Array = []             # [ora, personaggio, motivo] di ogni richiamo o perquisizione di controllo
 var _allarmi: Array = []              # [ora, personaggio, motivo]
+var _rimproveri: Array = []           # [ora, personaggio, motivo] (oggetti fuori posto: la leva in mano vista…)
 # Il tecnico, campionato a ogni fotogramma (_process): salti, il pannello degli attrezzi nel suo sguardo mentre è in
 # officina, le stanze in cui entra (con il tempo della simulazione: secondi veri a velocità normale).
 var _tec_ultimo := {}
@@ -65,6 +66,10 @@ func _ready() -> void:
 		_richiami.append([Sim.ora(), p, m])
 		_nota_passo("RICHIAMO di %s: %s" % [p, m]))
 	Gioco.allarme_scattato.connect(func(m: String, p: String) -> void: _allarmi.append([Sim.ora(), p, m]))
+	# (oggetti fuori posto) anche un rimprovero sporca la corsa: la leva vista in mano tornerebbe sul pannello
+	Gioco.scena.rimproverato.connect(func(p: String, _a: int, m: String) -> void:
+		_rimproveri.append([Sim.ora(), p, m])
+		_nota_passo("RIMPROVERO di %s: %s" % [p, m]))
 	via.passo_fatto.connect(func(n: int) -> void:
 		if not n in _segnalati:
 			_segnalati.append(n)
@@ -91,6 +96,7 @@ func _ready() -> void:
 	print("\npassi riusciti: ", via.passi())
 	att.ok(_richiami.is_empty(), "nessun richiamo in tutta la corsa (%s)" % [_richiami])
 	att.ok(_allarmi.is_empty(), "nessun allarme in tutta la corsa (%s)" % [_allarmi])
+	att.ok(_rimproveri.is_empty(), "nessun rimprovero in tutta la corsa (%s)" % [_rimproveri])
 	att.ok(_tec_salti.is_empty(), "il tecnico non salta mai da un punto all'altro (%s)" % [_tec_salti])
 	att.ok(_tec_pannello.is_empty() and _tec_campioni_officina > 0,
 		"dall'officina il tecnico non vede mai il pannello degli attrezzi (%d campioni in officina; %s)" % [_tec_campioni_officina, _tec_pannello.slice(0, 5)])
@@ -382,6 +388,50 @@ func _aspetta(cond: Callable, ora: String, k: float = 6.0) -> bool:
 	return await att.fino_alle(ora, k, cond)
 
 
+## (oggetti fuori posto) La strada della leva, dalla porta a sbarre dell'officina allo scivolo (la griglia della
+## simulazione: il corridoio dell'Ala B fino alla porta del cortile, il nodo ovest, il disimpegno, la biancheria).
+const STRADA_DELLA_LEVA := [Vector2(14.6, 35.8), Vector2(12.4, 34.1), Vector2(12.2, 14.2), Vector2(11.8, 12.6), Vector2(11.8, 11.4),
+	Vector2(10.9, 7.6), Vector2(6.6, 7.6), Vector2(6.4, 8.6), Vector2(8.1, 10.4), Vector2(8.4, 11.3)]
+
+
+## (oggetti fuori posto) Quando D può portare la leva allo scivolo senza farsi vedere, come lo deciderebbe chi gioca:
+## la ronda dell'Ala B (A10) è a ovest del corridoio (in mensa, in cucina, alla baia) e se ne va verso ovest, e nessun
+## altro agente al piano terra ha la strada nel suo cono di sguardo (14 m, 110°, senza contare i muri: per stare
+## larghi). Una strada senza nessun agente non c'è quasi mai (la ronda dell'Ala B e l'agente dell'Ala D ci passano
+## di continuo). Misurato con test/scena/misura_fuori_posto.gd -- --solo 3 (dalle 07:15 alle 11:00, un D virtuale
+## ogni mezzo secondo, di corsa): partendo così ne arriva il 96% (97 su 101), partendo a caso il 28%; la prima
+## occasione verso le 07:21, poi ogni 20 minuti circa.
+func _strada_della_leva_libera() -> bool:
+	for pe in Sim.persone:
+		if pe.get("tipo") != "agente" or not pe.get("visibile", false) or pe.get("piano") != "pt" or pe.get("collegamento", "") != "":
+			continue
+		var x := float(pe["x"])
+		var y := float(pe["y"])
+		var d := float(pe.get("dir", 0.0))
+		if pe.get("codice") == "A10":
+			if x >= 10.6 or absf(wrapf(d, -180.0, 180.0)) <= 135.0:
+				return false
+		elif _guarda_la_strada(x, y, d):
+			return false
+	return true
+
+
+## Un agente in (x, y) girato verso `dir` ha un punto della strada della leva nel suo cono (o a meno di un metro).
+func _guarda_la_strada(x: float, y: float, dir: float) -> bool:
+	for i in STRADA_DELLA_LEVA.size() - 1:
+		var a: Vector2 = STRADA_DELLA_LEVA[i]
+		var b: Vector2 = STRADA_DELLA_LEVA[i + 1]
+		var n := maxi(1, int(a.distance_to(b)))
+		for k in n + 1:
+			var q := a.lerp(b, float(k) / n)
+			var dd := q.distance_to(Vector2(x, y))
+			if dd > Regole.VISTA_AGENTE_METRI:
+				continue
+			if dd < 1.0 or absf(wrapf(rad_to_deg(atan2(q.y - y, q.x - x)) - dir, -180.0, 180.0)) <= Regole.VISTA_AGENTE_GRADI * 0.5:
+				return true
+	return false
+
+
 ## Un agente (non fra gli esclusi) sul piano, dentro uno dei rettangoli.
 func _agenti_in(piano: String, rettangoli: Array, escludi: Array = []) -> Array:
 	var out := []
@@ -462,8 +512,8 @@ func _fase_leva() -> void:
 	att.ok(att.inv("C")["mano"] == "piede_di_porco", "C ha in mano il piede di porco")
 	await att.foto("pannello_vuoto")
 	# Staccare la leva si vede per un attimo (due secondi «segnato»): C li lascia passare dentro la gabbia, dove dal
-	# corridoio non lo si vede. Poi, con la leva in mano, C e D vanno per la loro strada senza aspettare nessuno: averla
-	# in mano, da sola, non è un'infrazione.
+	# corridoio non lo si vede. In officina la leva in mano va bene; fuori, un agente che la vede la fa tornare sul
+	# pannello (rimprovero): D la porta fino allo scivolo solo quando la strada è libera (sotto).
 	await att.aspetta(2.5)
 	# fuori dalla gabbia (dritto per la sua porta, che intanto si è richiusa), poi alla porta a sbarre
 	att.ok(await _vai("C", "pt", 24.95, 41.5, 24.95, 40.8), "C torna alla porta della gabbia")
@@ -471,6 +521,11 @@ func _fase_leva() -> void:
 		att.ok(await piedi.apri_porta("C", "pt:91"), "C riapre la porta della gabbia")
 	att.ok(await _vai("C", "pt", 24.95, 40.0), "C esce dalla gabbia")
 	att.ok(await _vai("C", "pt", 14.6, 37.05, 14.6, 36.0), "C porta la leva alla porta a sbarre")
+	# (oggetti fuori posto) C, dentro l'officina, aspetta con la leva il momento buono per D: la ronda dell'Ala B se ne
+	# va verso la cucina o la baia e nessun altro agente guarda la strada (vedi _strada_della_leva_libera)
+	att.ok(await _aspetta(_strada_della_leva_libera, "10:30", 2.0), "la strada della leva è libera (alle %s)" % Sim.ora())
+	att.nota("agenti vicini alla strada: %s" % [_agenti_in("pt", [Rect2(0, 3.8, 41, 40)])])
+	await att.controlla("C")
 	att.ok(await _usa("gioc:D", "Dai"), "C: E «Dai il piede di porco a D» fra le sbarre")
 	att.ok(att.inv("D")["mano"] == "piede_di_porco", "D ha il piede di porco")
 	att.ok(await att.finche(func() -> bool: return via.fatto(1), 3.0), "passo 1")
@@ -776,8 +831,8 @@ func _fase_botola() -> void:
 	att.ok(await _usa("cont:lavanderia_essiccatoio_3", "Apri"), "A riapre l'essiccatoio")
 	att.ok(await _usa("cont:lavanderia_essiccatoio_3", "Prendi"), "A riprende la leva")
 	await _usa("cont:lavanderia_essiccatoio_3", "Chiudi")
-	# per il corridoio, sotto la telecamera, con la leva in mano: A ha la divisa della lavanderia, e la leva in mano, da
-	# sola, non è un'infrazione
+	# per il corridoio, sotto la telecamera, con la leva in mano: A ha la divisa della lavanderia, e la leva fuori
+	# dall'officina la toglie solo un agente (oggetti fuori posto): qui la vede la telecamera, che non toglie niente
 	att.ok(await _vai("A", "s", 11.75, 34.05, 11.75, 35.0), "A porta la leva in fondo al corridoio, al chiusino")
 	att.ok(await _usa("via1:botola", "Fai leva"), "A: E (tenuto) «Fai leva con il piede di porco»")
 	att.ok(String(via.stato("botola", "")) == "smossa", "il chiusino stride")

@@ -65,13 +65,14 @@ continuo e si svuota quando lo sguardo cessa). Quando è pieno:
 - in un luogo **fuori posto**, o mentre si stacca il piede di porco dal pannello dell'officina → **richiamo**:
   l'agente raggiunge il giocatore, lo perquisisce, sequestra gli oggetti rubati e lo riaccompagna in sala comune.
   Il personale non insegue: chiama un agente.
-- facendo una cosa **non consentita** di tutti i giorni (l'estintore in mano, una cartaccia per terra, il vassoio
-  fuori dalla mensa…), e solo se a vedere è un **agente** → **rimprovero** (vedi «Il rimprovero»). Vale meno del
-  richiamo e dell'allarme: se il giocatore è anche in un luogo fuori posto o vietato, conta quello.
+- facendo una cosa **non consentita** di tutti i giorni (l'estintore in mano, una cartaccia per terra, un oggetto in
+  mano fuori dal suo posto: il vassoio fuori dalla mensa, **il piede di porco fuori dall'officina**…), e solo se a
+  vedere è un **agente** → **rimprovero** (vedi «Il rimprovero»). Vale meno del richiamo e dell'allarme: se il
+  giocatore è anche in un luogo fuori posto o vietato, conta quello.
 
-Avere in mano un oggetto rubato, da solo, **non** è un'infrazione (nella via D risale il corridoio dell'Ala B con la
-leva in mano, A e B la portano in fondo al corridoio sotto la telecamera): gli oggetti si scoprono solo con una
-perquisizione.
+**Scoperto** con un oggetto vuol dire: un agente lo vede **in mano** fuori dal suo posto (vedi «Ogni cosa al suo
+posto») per 1,2 secondi di sguardo. La mano si vede sempre; le **tasche no**: un oggetto piccolo in tasca lo trova solo
+una perquisizione (e i rubati, trovati, si sequestrano). Il personale e le telecamere non tolgono niente a nessuno.
 
 **Richiamati, non si scappa.** L'agente che insegue corre più svelto di un giocatore che corre (3,6 m/s contro 3,2) e
 va dove il giocatore è stato visto l'ultima volta (da lui, da una telecamera o dal personale). Chi si ferma viene
@@ -108,14 +109,57 @@ I numeri stanno in `src/gioco/regole.gd` (`CHIACCHIERA_*`), le battute in `dati/
 
 ## Oggetti
 
-- In **mano** un oggetto alla volta, visibile a tutti; in **tasca** fino a tre oggetti piccoli, che si trovano solo
-  con una perquisizione. Grandi (solo in mano): piede di porco, lenzuola sporche. Piccoli: fermaporta, chiavi del
-  tecnico, lassativo.
+- In **mano** un oggetto alla volta, visibile a tutti; in **tasca** fino a tre oggetti piccoli, che non si vedono e si
+  trovano solo con una perquisizione. La regola delle tasche è una sola: **in tasca va quello che sta in un pugno**
+  (`"grande": false` in `dati/oggetti.json`): fermaporta, chiavi del tecnico, lassativo, bottiglietta, merendina,
+  caffè, foto, libro, rifiuti. Il resto è **grande** e si porta solo in mano, in vista: piede di porco, lenzuola
+  sporche, asciugamano, vassoi, cesta, mocio, estintore.
 - `E` prende / usa ciò che è evidenziato davanti al giocatore; `F` è la seconda azione (colpire, nascondere, dare);
-  `G` posa a terra; `Q` scorre fra mano e tasche.
+  `G` posa a terra; `Q` scorre fra mano e tasche: l'oggetto piccolo in mano va in tasca, se c'è posto (la mano resta
+  vuota), se no si scambia con il primo in tasca; a mano vuota il primo in tasca va in mano.
 - Un oggetto si può **dare** a un compagno vicino (anche attraverso le sbarre), **posare**, **mettere dentro** a un
   contenitore (essiccatoio, borsa, carrello, frigorifero), **lanciare nello scivolo**.
 - Oggetti rubati (li sequestrano): piede di porco, chiavi del tecnico, lassativo.
+
+### Ogni cosa al suo posto
+
+Quasi ogni oggetto ha un **posto** (tabella sotto): lì in mano va bene. Fuori, chi lo tiene **in mano** ed è visto
+da un **agente** per 1,2 secondi è **rimproverato** (vedi «Il rimprovero»): l'agente glielo toglie, il giocatore torna
+nella sua cella e l'oggetto torna dove stava la mattina. La regola è una per tutti: gli oggetti di tutti i giorni (il
+blocco `scena` del tipo, con `dove`), gli oggetti della via (`dove` nel tipo) e ogni tipo nuovo che ne ha uno (gli
+attrezzi dell'officina con `"scena": {"lecito": true, "dove": "officina"}`). Il personale e le telecamere non fanno
+niente; le tasche non si vedono; un oggetto **dentro** un contenitore (l'essiccatoio, il carrello) non è in giro.
+
+Niente scorciatoie:
+
+- **sotto gli occhi**: chi è visto con l'oggetto in mano (l'indicatore si è cominciato a riempire) e intanto lo mette in
+  tasca o lo posa lì accanto (entro 3 m, per terra o in un contenitore che non è il suo posto) è rimproverato lo
+  stesso, e l'oggetto torna al suo posto: l'agente l'ha visto. Vale finché l'indicatore non si è svuotato del tutto
+  (da pieno, 2,4 secondi senza essere guardati). Rimetterlo davvero al suo posto, o darlo a un compagno, chiude lì;
+- **posato in giro**: un oggetto lasciato fuori dal suo posto (per terra in corridoio, anche il piede di porco), quando
+  un agente lo vede per 1,2 secondi, torna al suo posto («E questo cosa ci fa qui? Al suo posto.»).
+
+I turni non sono una regola in più: chi può stare dove, e quando, lo decidono già i luoghi (sopra). La leva in mano a
+C in officina va bene perché C ci lavora; A, in officina, è fuori posto lui (richiamo), con o senza la leva.
+
+| Oggetto | Dove si può tenere in mano | Grande / piccolo | Rimproverati, torna… |
+|---|---|---|---|
+| **piede di porco**, e ogni attrezzo dell'officina | in officina | grande: sempre in vista | sul pannello degli attrezzi |
+| **chiavi del tecnico** | da nessuna parte (non sono roba tua) | piccole: in tasca non si vedono | nella borsa del tecnico |
+| **lassativo** | in infermeria (anche nella degenza) | piccolo | sul carrello dei farmaci |
+| **lenzuola sporche** | locale biancheria (piano terra e primo piano), lavanderia, corridoio di servizio, arrivo dello scivolo, disimpegno, deposito | grandi | sul carrello della biancheria |
+| **fermaporta** | corridoio dell'Ala B e cortile; **sotto una porta** fa il suo lavoro e non è mai fuori posto | piccolo | alla porta del cortile |
+| borsa del tecnico | non si prende (la porta lui) | — | — |
+| estintore | da nessuna parte: in mano è sempre un'infrazione | grande | sulla staffa |
+| vassoi (colazione, pranzo, sporco) | in mensa | grandi | al banco (sparisce) |
+| cesta del bucato | in lavanderia (lavanderia, corridoio di servizio, arrivo dello scivolo, disimpegno, deposito) | grande | in lavanderia |
+| mocio | dove si fanno le pulizie: corridoi, nodi, sala comune, mensa, docce, biancheria, biblioteca, spaccio, posta, ballatoi… | grande | sul carrello delle pulizie |
+| asciugamano | celle, sala comune, docce, disimpegno ovest, nodo ovest, biancheria; al primo piano lo stesso con i ballatoi; in lavanderia | grande | nell'armadietto (o sparisce) |
+| libro | biblioteca, celle, sala comune, corridoi B, C, D, nodi, disimpegno est, cortile, ballatoi | piccolo | sparisce (alla biblioteca) |
+| bottiglie, merendine, caffè, rifiuti, la propria foto | ovunque | piccoli | — |
+
+Le zone sono in `dati/scena.json` → `zone` (gruppi di stanze per piano), le frasi in `frasi` (`fuori_posto_<zona>`,
+o la `frase` del tipo), il perché dell'indicatore in `dove_si_tiene`, dove torna un oggetto della via in `dove_torna`.
 
 ## Le cose di tutti i giorni
 
@@ -141,30 +185,21 @@ entra a partita iniziata lo trova così. Le azioni con una durata si fanno fermi
 | **mocio** sul carrello delle pulizie | `E` Prendi; in mano `E` Passa il mocio (2 s); `E` sul carrello lo rimette | il pavimento luccica |
 | **ceste del bucato** in lavanderia | `E` Prendi, `G` posa | restano in lavanderia |
 
-Dove può stare ogni cosa (`dati/scena.json` → `zone`):
-
-| Oggetto | Dove |
-|---|---|
-| estintore | da nessuna parte: in mano è sempre un'infrazione |
-| vassoi (colazione, pranzo, sporco) | in mensa |
-| cesta del bucato | in lavanderia (lavanderia, corridoio di servizio, arrivo dello scivolo, disimpegno, deposito) |
-| mocio | dove si fanno le pulizie: corridoi, nodi, sala comune, mensa, docce, biancheria, biblioteca, spaccio, posta, ballatoi… |
-| asciugamano | celle, sala comune, docce, biancheria, nodo ovest, ballatoi, e in lavanderia |
-| libro | biblioteca, celle, sala comune, corridoi B, C, D, nodi, cortile, ballatoi |
-| bottiglie, merendine, caffè, rifiuti in mano, la propria foto | ovunque |
+Dove può stare ogni cosa: la tabella di «Ogni cosa al suo posto», sopra.
 
 Sono **infrazioni** (le vede solo un agente; il personale e le telecamere no; le tasche non si vedono):
 
 - avere in mano l'estintore;
-- avere in mano un oggetto fuori dalla sua zona (il vassoio fuori dalla mensa, la cesta fuori dalla lavanderia…);
+- avere in mano un oggetto fuori dal suo posto (il vassoio fuori dalla mensa, la cesta fuori dalla lavanderia, il
+  piede di porco fuori dall'officina…), o averlo appena messo in tasca o posato sotto gli occhi dell'agente;
 - avere in mano la roba di un altro (la foto presa dall'armadietto di un'altra cella);
 - buttare un rifiuto per terra: per 10 secondi, finché si resta entro 3 m;
 - frugare: stare entro 1,8 m dall'armadietto di un altro che si è aperto;
 - stare sdraiati sul letto di un'altra cella.
 
-Un oggetto di tutti i giorni lasciato fuori posto (un rifiuto per terra, la cesta in corridoio, il vassoio in sala
-comune), quando un agente lo vede per 1,2 secondi, torna al suo posto («E questo cosa ci fa qui? Al suo posto.»).
-Il giorno dopo tutto torna com'era la mattina.
+Un oggetto lasciato fuori posto (un rifiuto per terra, la cesta in corridoio, il vassoio in sala comune, il piede di
+porco in corridoio), quando un agente lo vede per 1,2 secondi, torna al suo posto («E questo cosa ci fa qui? Al suo
+posto.»). Il giorno dopo tutto torna com'era la mattina.
 
 ## Il rimprovero
 
@@ -173,20 +208,24 @@ Quando l'indicatore si riempie per un'infrazione di tutti i giorni (in ambra, «
 1. l'agente si ferma, si gira verso il giocatore e dice la sua frase («Ehi! L'estintore non è un giocattolo! In cella,
    subito!»): il giocatore rimproverato la legge nel riquadro in basso, gli altri la vedono in un fumetto sopra la
    testa dell'agente;
-2. il giocatore resta fermo per **2 secondi**;
+2. il giocatore resta fermo per **2 secondi**; sul suo indicatore, in ambra, c'è il perché («Il piede di porco si
+   tiene in mano solo in officina. Torni in cella, e quello che hai spostato torna a posto.») e tra i messaggi la
+   conseguenza («… e il piede di porco torna sul pannello dell'officina.»);
 3. il suo schermo si oscura (**0,8 secondi**) e, a metà, il giocatore è **nella sua cella** (la C4), senza camminare;
 4. nello stesso momento **gli oggetti di tutti i giorni che ha spostato tornano al loro posto**: quelli che ha in mano o
    in tasca e quelli che ha lasciato in giro (l'estintore sulla staffa, la cesta in lavanderia, la foto nell'armadietto
-   di chi è; i rifiuti, i vassoi, le bottiglie spariscono), e l'armadietto che aveva aperto si richiude. Gli oggetti
-   della via **non** si toccano (il rimprovero non è una perquisizione);
+   di chi è; i rifiuti, i vassoi, le bottiglie spariscono), e l'armadietto che aveva aperto si richiude. Degli
+   oggetti della via torna al suo posto **solo quello per cui è stato rimproverato** (il piede di porco sul pannello,
+   le chiavi nella borsa del tecnico), se ce l'ha ancora addosso o l'ha appena posato lì; gli altri restano dove sono
+   (il rimprovero non è una perquisizione: il lassativo in tasca resta in tasca);
 5. poi **10 secondi di tregua**: niente rimproveri e niente richiami (gli allarmi sì).
 
 Durante un richiamo o un allarme non ci sono rimproveri. Gli altri giocatori leggono «B è stato rimproverato da … ed è
 tornato in cella.». Una perquisizione rimette al suo posto anche l'estintore e la roba degli altri.
 
 I numeri sono in `src/gioco/regole.gd`: `RIMPROVERO_SECONDI` 2, `DISSOLVENZA_SECONDI` 0,8, `TREGUA_RIMPROVERO_SECONDI`
-10, `RIFIUTO_SECONDI` 10, `RIFIUTO_METRI` 3, `FRUGARE_METRI` 1,8, `ABBANDONATO_SECONDI` 1,2. Le frasi degli agenti, le
-zone e la cella dove si torna sono in `dati/scena.json`.
+10, `RIFIUTO_SECONDI` 10, `RIFIUTO_METRI` 3, `FRUGARE_METRI` 1,8, `ABBANDONATO_SECONDI` 1,2, `NASCOSTO_METRI` 3. Le
+frasi degli agenti, le zone e la cella dove si torna sono in `dati/scena.json`.
 
 ## Porte
 
@@ -223,12 +262,12 @@ mattina arriva anche come messaggio.
 
 | # | Che cosa | Dove | Chi | Che cosa può andare storto |
 |---|---|---|---|---|
-| 1 | Prendere il **piede di porco** dal pannello e darlo a D fra le sbarre | officina, pt | C → D | il capo d'arte vede C staccarlo → richiamo. Alle 12:00 controllo degli attrezzi: partono le perquisizioni |
-| 2 | Prendere il **fermaporta** della porta del cortile | corridoio Ala B, pt | D | — (la porta si richiude) |
+| 1 | Prendere il **piede di porco** dal pannello e darlo a D fra le sbarre | officina, pt | C → D | il capo d'arte vede C staccarlo → richiamo. Fuori dall'officina la leva in mano vista da un agente → rimprovero, e torna sul pannello. Alle 12:00 controllo degli attrezzi: partono le perquisizioni |
+| 2 | Prendere il **fermaporta** della porta del cortile, portando la leva su per il corridoio senza farsi vedere | corridoio Ala B, pt | D | la ronda dell'Ala B vede la leva → rimprovero (la porta si richiude) |
 | 3 | Nello scivolo: prima le **lenzuola**, poi leva e fermaporta | locale biancheria, pt | D | senza lenzuola il ferro fa rumore: l'agente dell'isolamento va al carrello e sequestra tutto |
-| 4 | Raccogliere dal carrello, **nascondere la leva** in un essiccatoio; B tiene il fermaporta | sotterraneo | A, B | — |
+| 4 | Raccogliere dal carrello, **nascondere la leva** in un essiccatoio; B tiene il fermaporta (in tasca) | sotterraneo | A, B | — |
 | 5 | **Chiudere la saracinesca** dell'acqua: le caldaie si bloccano e il tecnico scende dall'officina | locale contatori, s | A | — |
-| 6 | Il tecnico posa la borsa in centrale termica e va ai contatori: **prendere le chiavi** dalla borsa | centrale termica, s | B | il tecnico vede B in centrale → allarme |
+| 6 | Il tecnico posa la borsa in centrale termica e va ai contatori: **prendere le chiavi** dalla borsa (e metterle in tasca) | centrale termica, s | B | il tecnico vede B in centrale → allarme; le chiavi in mano viste da un agente → rimprovero, tornano nella borsa |
 | 7 | Aprire la **porta del generatore** con le chiavi e bloccarla con il fermaporta | fondo del corridoio, s | B | — (la telecamera vede B, ma ha la divisa) |
 | 8 | B **rimette le chiavi** prima che il tecnico torni dai contatori (chi è in ritardo: A richiude l'acqua e il tecnico ci torna) | s | B (A) | se il tecnico riprende la borsa senza chiavi → allarme |
 | 9 | C **stende D** con un pugno alle docce; C lo dice a un agente; D viene portato in infermeria | docce → infermeria, pt | C, D | pugno visto → allarme |
@@ -247,6 +286,42 @@ Orari che contano: 12:00 controllo degli attrezzi · 13:00 il portiere sale a pr
 dell'atrio e ci resta fino alle 15:00, lasciando una traccia sul pavimento. Dalle 14:15 alle 15:00 il personale non
 passa da portineria e atrio (vedi sotto, «La portineria vuota»).
 
+### Gli oggetti proibiti, passo per passo
+
+Gli oggetti della via fuori dal loro posto non si tengono in mano sotto gli occhi di un agente (vedi «Ogni cosa al suo
+posto»). Ecco come si portano senza farseli togliere. È quello che fanno le prove della via:
+`test/via1/prova_via1.gd` (a salti) e `test/collaudo/prova_a_piedi.gd` (a piedi, come chi gioca).
+
+- **Piede di porco** (grande: non va in tasca, si porta solo in mano).
+  1. C lo stacca dal pannello, dentro la gabbia, quando il capo d'arte non guarda. Il gesto lo lascia «segnato» due
+     secondi, e C li fa passare lì dentro.
+  2. In officina, in mano, va bene. C lo porta alla porta a sbarre e **aspetta lì dentro il momento buono**: la ronda
+     dell'Ala B è scesa in cucina o alla baia e se ne va, e nessun altro agente guarda verso la strada (l'agente
+     davanti alle sbarre, quello del corridoio dell'Ala D, quello della sala comune). Una strada vuota non c'è quasi
+     mai; il momento buono torna ogni 20 minuti circa.
+  3. Allora C dà la leva a D fra le sbarre. D corre su per il corridoio dell'Ala B fino alla porta del cortile,
+     stacca il fermaporta (che va in tasca da solo: la mano è occupata), poi va per il nodo ovest e il disimpegno fino
+     allo scivolo. Sono circa 40 m, 15 secondi di corsa. Se un agente lo vede per 1,2 secondi è un rimprovero: D
+     torna in cella e la leva torna sul pannello. Si può riprovare, perché la gabbia si riapre.
+  4. Allo scivolo D la posa un attimo per prendere le lenzuola. Posata è «in giro», e un agente che la vede la rimanda
+     al pannello. Poi D la butta giù. Da lì in poi la leva è **dentro le cose** (il carrello d'arrivo, l'essiccatoio),
+     dove nessuno la toglie.
+  5. Nel sotterraneo A la porta dal carrello all'essiccatoio e, al passo 13, dall'essiccatoio al chiusino. Lì la vede
+     solo la telecamera, che non toglie niente. L'agente dell'isolamento invece la toglierebbe: quando esce a vedere,
+     A si nasconde dietro l'angolo, come prima (accanto alla botola forzata sarebbe allarme).
+  6. Nel locale del generatore A la posa a terra (lì non entra nessun agente) e la riprende al buio per il tecnico, che
+     è personale.
+- **Fermaporta** (piccolo). Nel corridoio dell'Ala B e in cortile è al suo posto. D lo porta **in tasca** fino allo
+  scivolo. Nel sotterraneo B lo tiene in tasca (`Q`) e blocca la porta del generatore direttamente dalla tasca. Sotto
+  la porta fa il suo lavoro e non è mai fuori posto.
+- **Chiavi del tecnico** (piccole, e non sono di nessuno di voi: in mano sono sempre fuori posto). B le prende dalla
+  borsa e le mette subito **in tasca** (`Q`). La porta del generatore si apre anche con le chiavi in tasca. Davanti
+  alla borsa, `Q` le riporta in mano ed `E` «Rimetti».
+- **Lassativo** (piccolo: in mano va bene solo in infermeria). D lo prende dal carrello dei farmaci e lo tiene in mano
+  sul lettino. Prima di uscire dall'infermeria lo mette **in tasca** (`Q`). Nel frigorifero si mette dalla tasca.
+- **Lenzuola sporche** (grandi). Non escono dalla loro zona: si prendono dal carrello della biancheria e si buttano
+  nello scivolo lì accanto, o le prendono A e B in lavanderia.
+
 ## Precisazioni della via 1 nel gioco
 
 Come la tabella diventa gioco (`src/gioco/via1/`). Dove questo elenco aggiunge qualcosa alla via di `gen4.js`, lo dice.
@@ -255,11 +330,14 @@ Come la tabella diventa gioco (`src/gioco/via1/`). Dove questo elenco aggiunge q
   pattuglia del sotterraneo delle routine (A12) faceva il giro del corridoio ed entrava ogni mezz'ora nel locale del
   generatore: la via originale non la prevede e con lei la via non si può fare. Nel gioco sta di guardia alla baia di
   carico, al piano terra (aggiunta).
-- **La leva** (passi 1, 2, 13). Si vede il gesto di staccarla dal pannello: chi la stacca resta «segnato» per due
-  secondi, e se in quel momento lo vede il capo d'arte (o un agente, o una telecamera) è richiamato. Poi averla in
-  mano non è un'infrazione, prima e dopo le 12:00, come vuole la via (D in corridoio con la leva in mano, A e B sotto
-  la telecamera). Dalle 12:00, se manca dal pannello, la trova solo una perquisizione: gli agenti di ronda che
-  incrociano un giocatore entro 3 m.
+- **La leva** (passi 1, 2, 4, 13, 16). Si vede il gesto di staccarla dal pannello: chi la stacca resta «segnato» per
+  due secondi, e se in quel momento lo vede il capo d'arte (o un agente, o una telecamera) è richiamato. Poi è un
+  attrezzo dell'officina come gli altri (vedi «Ogni cosa al suo posto»; prima la via la lasciava girare in mano e
+  nessuno diceva niente, cambiato): fuori dall'officina, in mano, un agente che la vede per 1,2 secondi glielo toglie
+  (rimprovero: in cella, la leva sul pannello). È grande, non va in tasca: si porta **senza farsi vedere**, aspettando
+  che la ronda giri l'angolo, oppure dentro le cose (lo scivolo, il carrello, l'essiccatoio). Le telecamere e il
+  personale non la tolgono (il corridoio di servizio sotto la telecamera va bene; al buio il tecnico è personale).
+  Dalle 12:00, se manca dal pannello, gli agenti di ronda perquisiscono chi incrociano entro 3 m.
 - **Azioni in due** (la botola): il secondo può essere anche un personaggio libero (che nessuno controlla) fermo entro
   1,5 m da chi tiene premuto. Così la via si fa anche in meno di quattro (aggiunta).
 - **Ferro nello scivolo**: fanno rumore il piede di porco, il fermaporta e le chiavi del tecnico, se nel carrello di

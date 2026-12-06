@@ -10,7 +10,32 @@
                     "p1": ["celle", "ballatoi", "sala_comune_p1", "nodo_ovest_p1", "disimpegno_p1o", "biancheria_p1"],
                     "s": ["lavanderia", "corr_serv", "scivolo", "disimpegno_s"]},
     "libri": {"pt": ["biblioteca", "celle", "sala_comune", "corr_c", "nodo_est", "nodo_ovest", "corr_b", "corr_d", "disimpegno_e", "cortile"],
-              "p1": ["celle", "ballatoi", "sala_comune_p1", "nodo_ovest_p1", "disimpegno_p1o"]}
+              "p1": ["celle", "ballatoi", "sala_comune_p1", "nodo_ovest_p1", "disimpegno_p1o"]},
+    "_oggetti_della_via": "Le zone degli oggetti della via che hanno «dove» nel tipo (oggetti.json): gli attrezzi dell'officina, il lassativo dell'infermeria, le lenzuola sporche della biancheria, il fermaporta della porta del cortile (le chiavi del tecnico: «nessuna»).",
+    "officina": {"pt": ["officina"]},
+    "infermeria": {"pt": ["infermeria", "degenza"]},
+    "lenzuola": {"pt": ["biancheria"], "p1": ["biancheria_p1"], "s": ["lavanderia", "corr_serv", "scivolo", "disimpegno_s", "deposito"]},
+    "cortile": {"pt": ["corr_b", "cortile"]}
+  },
+  "dove_si_tiene": {
+    "_nota": "Per il perché sull'indicatore: «%s si tiene in mano solo <questo>» (scena.gd, motivo_fuori_posto), per gruppo di zone.",
+    "mensa": "in mensa",
+    "lavanderia": "in lavanderia",
+    "pulizie": "dove si fanno le pulizie",
+    "asciugamano": "fra le celle, le docce e la lavanderia",
+    "libri": "in biblioteca, in cella, in sala comune e nei corridoi",
+    "officina": "in officina",
+    "infermeria": "in infermeria",
+    "lenzuola": "nel locale biancheria e in lavanderia",
+    "cortile": "nel corridoio dell'Ala B e in cortile"
+  },
+  "dove_torna": {
+    "_nota": "Dove torna un oggetto della via tolto con un rimprovero (scena.gd, messaggio_rimprovero), per tipo.",
+    "piede_di_porco": "sul pannello dell'officina",
+    "chiavi_tecnico": "nella borsa del tecnico",
+    "lassativo": "sul carrello dei farmaci",
+    "lenzuola_sporche": "sul carrello della biancheria",
+    "fermaporta": "alla porta del cortile"
   },
   "cella": {
     "_nota": "Dove torna chi viene rimproverato: la cella dei quattro personaggi (C4), un posto ciascuno, girato verso la porta.",
@@ -57,6 +82,17 @@
     "estintore": "Ehi! L'estintore non è un giocattolo! In cella, subito!",
     "altrui": "Quella roba non è tua! Rimettila a posto e fila in cella!",
     "fuori_posto": "E %s cosa ci fa qui? Non deve uscire da dove sta! In cella!",
+    "_nota_fuori_posto": "fuori_posto_<gruppo>: l'oggetto in mano fuori dal suo gruppo di zone (se non c'è, «fuori_posto»); un tipo può dire la sua con «frase».",
+    "fuori_posto_mensa": "E %s cosa ci fa qui? Dalla mensa i vassoi non escono! In cella!",
+    "fuori_posto_lavanderia": "E %s cosa ci fa qui? La cesta resta in lavanderia! In cella!",
+    "fuori_posto_pulizie": "E %s cosa ci fa qui? Serve per le pulizie, non per passeggiare! In cella!",
+    "fuori_posto_asciugamano": "E %s cosa ci fa qui? L'asciugamano va dalla cella alle docce, non in giro! In cella!",
+    "fuori_posto_libri": "E %s cosa ci fa qui? I libri della biblioteca non vanno dappertutto! In cella!",
+    "fuori_posto_officina": "Con quello in mano dove credi di andare? Gli attrezzi non escono dall'officina: dammi %s e fila in cella!",
+    "fuori_posto_infermeria": "Che cos'hai lì? Le medicine non escono dall'infermeria! Dammi %s e fila in cella!",
+    "fuori_posto_lenzuola": "E %s dove le porti? La biancheria sporca va in lavanderia! In cella!",
+    "fuori_posto_cortile": "E %s cosa ci fa qui? Sta alla porta del cortile! Dammelo e fila in cella!",
+    "chiavi": "E quelle chiavi? Non sono roba tua! Dammele e fila in cella!",
     "rifiuto": "Per terra no! C'è il cestino apposta. In cella, e la prossima volta usalo!",
     "frugare": "Giù le mani dall'armadietto degli altri! In cella!",
     "letto": "Quello non è il tuo letto! Torna nella tua cella!"

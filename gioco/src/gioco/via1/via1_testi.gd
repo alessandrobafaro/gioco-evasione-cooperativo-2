@@ -57,7 +57,7 @@ const FRASE_DOCCIA := "Un detenuto è scivolato in doccia e ha battuto la testa.
 # ------------------------------------------------------------------------------------------------ messaggi dei passi
 
 const M_LEVA_FUORI := "Il piede di porco è uscito dall'officina."
-const M_LEVA_IN_MANO := "Hai il piede di porco. A mezzogiorno il capo d'arte controlla gli attrezzi: se manca, da lì in poi gli agenti di ronda perquisiscono chi incontrano."
+const M_LEVA_IN_MANO := "Hai il piede di porco. Fuori dall'officina in mano si vede: un agente che te lo vede te lo toglie e ti rimanda in cella. A mezzogiorno il capo d'arte controlla gli attrezzi: se manca, da lì in poi gli agenti di ronda perquisiscono chi incontrano."
 const M_FERMAPORTA := "Hai il fermaporta. La porta del cortile si richiude."
 const M_SCIVOLO_MORBIDO := "Qualcosa è caduto nel carrello sotto lo scivolo, sul morbido: nessun rumore."
 const M_SCIVOLO_RUMORE := "CLANG! Il ferro sbatte sul fondo del carrello sotto lo scivolo: un rumore che si sente da lontano."
@@ -66,7 +66,7 @@ const M_SCIVOLO_NIENTE := "L'agente dell'isolamento guarda nel carrello dello sc
 const M_LEVA_NASCOSTA := "Il piede di porco è nascosto nell'essiccatoio."
 const M_ACQUA_CHIUSA := "La saracinesca è chiusa: l'acqua non arriva più alle caldaie."
 const M_TECNICO_CHIAMATO := "Le caldaie sono in blocco: hanno chiamato il tecnico della manutenzione, che scende dall'officina."
-const M_CHIAVI := "Hai le chiavi del tecnico. Vanno rimesse nella borsa prima che lui la riprenda."
+const M_CHIAVI := "Hai le chiavi del tecnico. Tienile in tasca (Q): in mano, un agente che le vede te le toglie. Vanno rimesse nella borsa prima che lui la riprenda."
 const M_PORTA_GENERATORE := "La porta del gruppo elettrogeno resta aperta: la tiene il fermaporta."
 const M_TECNICO_VIA := "Il tecnico riprende la borsa e torna in officina: non si è accorto di niente."
 const M_PUGNO := "%s è a terra, svenuto."

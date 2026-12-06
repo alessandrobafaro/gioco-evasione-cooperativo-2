@@ -6,7 +6,10 @@ extends Node
 ## CATALOGO (res://dati/oggetti.json)
 ##   tipi:        tipo → { nome, con_articolo, descrizione, modello, nodo, icona, grande, rubato, prendibile (true),
 ##                etichette: [..] ("fermaporta" tiene aperte le porte, "morbido", "chiave"…), presa: {pos, rot},
-##                a_terra: {alza, rot} }. Un tipo nuovo è una voce in più.
+##                a_terra: {alza, rot}, dove: gruppo di dati/scena.json → zone (dove lo si può avere in mano: fuori da
+##                lì un agente che lo vede ferma; per gli oggetti di scena è il «dove» del blocco «scena»), frase: la
+##                frase dell'agente (dati/scena.json → frasi) }. Un tipo nuovo è una voce in più. Grandi: solo in mano
+##                (in tasca non entrano); piccoli: anche in tasca, dove non si vedono (li trova solo una perquisizione).
 ##   contenitori: id → { nome, con_articolo?, uno fra arredo: id | oggetto: id | porta: id | nel_mondo: [x, y, z],
 ##                capienza, accetta: [tipi, "piccolo", "grande" o etichette] (vuoto = tutto), contenuto: "sempre" |
 ##                "aperto" | "mai" (quando si vede che cosa c'è dentro), apribile: { parte, proprieta, corsa } (la parte
@@ -72,7 +75,8 @@ extends Node
 ##   signal preso(oggetto, personaggio)   signal posato(oggetto, personaggio)   signal dato(oggetto, da, a)
 ##   func crea(tipo, posto, id := "") -> String           func togli(id)                func sposta(id, posto, chi := "")
 ##   func prendi(personaggio, id) -> String               func lascia(personaggio) -> String     (a terra, davanti)
-##   func scorri(personaggio) -> String                   (Q: il primo oggetto in tasca va in mano, quello in mano in tasca)
+##   func scorri(personaggio) -> String                   (Q: quello piccolo in mano va in tasca, se c'è posto, se no si
+##                                                         scambia con il primo in tasca; a mano vuota il primo in tasca va in mano)
 ##   func dai(da, a) -> String                            (quello che `da` ha in mano; la distanza la controlla interazioni)
 ##   func metti_dentro(personaggio, contenitore, id := "") -> String      func prendi_da(personaggio, contenitore, id) -> String
 ##   func posa_su_porta(personaggio, porta, id := "") -> String
@@ -83,6 +87,8 @@ extends Node
 ## Lettura degli oggetti di scena (tutti): origine(id), scena(id_o_tipo) -> Dictionary (il blocco «scena», {} se non
 ##   lo è), dotato(cont), aperto_da(cont), privato(cont), proprio(personaggio, cont) -> bool,
 ##   altrui(personaggio, id) -> bool (l'oggetto viene dalla roba privata di un altro).
+## Dove può stare un oggetto (tutti, per Gioco.scena.infrazione): zona(id_o_tipo) -> String (il gruppo di zone,
+##   "ovunque" se non lo dice), lecito(id_o_tipo) -> bool, frase_posto(id_o_tipo) -> String, ha_posto(id_o_tipo) -> bool.
 ##   func ripristina()                                    (com'era la mattina: lo fa da sé a ogni Gioco.giorno_iniziato)
 ## Le azioni dei giocatori passano da Gioco.interazioni: interagibili "ogg:<id>" (prendi), "cont:<id>" (apri, metti
 ## dentro, prendi), "gioc:<A-D>" (dai). G (lascia) e Q (oggetto_successivo) sono richieste "ogg/lascia" e "ogg/scorri".
@@ -268,6 +274,32 @@ func icona(id_o_tipo: String) -> String:
 ## Il blocco «scena» del tipo ({} se non è un oggetto di scena).
 func scena(id_o_tipo: String) -> Dictionary:
 	return _def(id_o_tipo).get("scena", {})
+
+
+## Dove l'oggetto può stare in mano a un detenuto, un gruppo di dati/scena.json → zone: il «dove» del blocco «scena»
+## (gli oggetti di scena, anche quelli che si aggiungono: «officina», «mensa»…) o il «dove» del tipo (gli oggetti della
+## via: il piede di porco «officina», le chiavi del tecnico «nessuna»); "ovunque" se il tipo non dice niente.
+func zona(id_o_tipo: String) -> String:
+	var d := _def(id_o_tipo)
+	var sc: Dictionary = d.get("scena", {})
+	return String(sc.get("dove", d.get("dove", "ovunque")))
+
+
+## Tenerlo in mano è lecito (false: sempre un'infrazione, come l'estintore).
+func lecito(id_o_tipo: String) -> bool:
+	var d := _def(id_o_tipo)
+	return bool((d.get("scena", {}) as Dictionary).get("lecito", d.get("lecito", true)))
+
+
+## La frase dell'agente che lo vede fuori posto (una chiave di dati/scena.json → frasi), "" = quella comune.
+func frase_posto(id_o_tipo: String) -> String:
+	var d := _def(id_o_tipo)
+	return String((d.get("scena", {}) as Dictionary).get("frase", d.get("frase", "")))
+
+
+## L'oggetto ha un posto (un oggetto di scena, o un tipo con «dove»): fuori da lì, in mano, è un'infrazione.
+func ha_posto(id_o_tipo: String) -> bool:
+	return not scena(id_o_tipo).is_empty() or _def(id_o_tipo).has("dove")
 
 
 ## Dove torna l'oggetto quando lo si rimette a posto ({} se non ha un'origine).
@@ -657,15 +689,21 @@ func _pavimento(p: Vector3, predefinita: float) -> float:
 	return float((r["position"] as Vector3).y) if not r.is_empty() else predefinita
 
 
+## Q: quello che si ha in mano va in tasca (se è piccolo e c'è posto: la mano resta vuota); a mano vuota il primo
+## oggetto della tasca va in mano; con le tasche piene si scambiano (la mano in fondo alla tasca, il primo in mano).
+## Così in tasca si può sempre mettere via un oggetto piccolo, anche il primo (in tasca non si vede: REGOLE.md).
 func scorri(personaggio: String) -> String:
 	var d := di(personaggio)
 	var tasche: Array = d["tasche"]
-	if tasche.is_empty():
-		return "Non hai niente in tasca." if d["mano"] != "" else "Non hai niente."
+	if d["mano"] == "" and tasche.is_empty():
+		return "Non hai niente."
 	if d["mano"] != "" and grande(d["mano"]):
 		return "%s non entra in tasca." % nome(d["mano"])
 	if d["mano"] != "":
 		_sposta(d["mano"], {"a": "tasca", "chi": personaggio}, personaggio)
+		if tasche.size() < Regole.TASCHE:
+			_aggiorna_inventari()
+			return ""
 	_sposta(tasche[0], {"a": "mano", "chi": personaggio}, personaggio)
 	_aggiorna_inventari()
 	return ""

@@ -1,8 +1,8 @@
 extends Control
 ## L'indicatore dello sguardo, in alto a destra: un occhio e una barra. Vuoto: l'occhio è chiuso e tenue. Si riempie:
 ## l'occhio si apre, giallo, e la barra cresce. Pieno: rosso (allarme), arancio (richiamo) o ambra (rimprovero), con il
-## perché scritto sotto («Sei in un luogo vietato: …», «Hai staccato il piede di porco dal pannello»). Durante un
-## richiamo, una perquisizione o un rimprovero lo dice. Legge Gioco.sguardo.indicatore(personaggio) (lo stato "sguardo/<P>" che manda il server) del
+## perché scritto sotto («Sei in un luogo vietato: …», «Il piede di porco si tiene in mano solo in officina»). Durante un
+## richiamo, una perquisizione o un rimprovero lo dice (il rimprovero con il suo perché e la conseguenza). Legge Gioco.sguardo.indicatore(personaggio) (lo stato "sguardo/<P>" che manda il server) del
 ## personaggio che controllo.
 
 const Tema := preload("res://src/ui/menu/tema_menu.gd")
@@ -64,7 +64,7 @@ func _colore() -> Color:
 func _draw() -> void:
 	var w := LARGHEZZA
 	var testo_sotto := _testo_sotto()
-	var righe := 0 if testo_sotto == "" else (1 if _font.get_string_size(testo_sotto, HORIZONTAL_ALIGNMENT_LEFT, -1, 17).x < w - 40 else 2)
+	var righe := 0 if testo_sotto == "" else clampi(ceili(_font.get_string_size(testo_sotto, HORIZONTAL_ALIGNMENT_LEFT, -1, 17).x * 1.08 / (w - 40)), 1, 3)
 	var h := ALTEZZA_BASE + righe * 22.0
 	var r := Rect2(size.x - w - MARGINE, MARGINE, w, h)
 	var c := _colore()
@@ -105,7 +105,7 @@ func _draw() -> void:
 	if testo_sotto != "":
 		var colore_testo := Tema.TESTO if _pieno() or info.get("fase", "") != "" else Tema.TENUE
 		draw_multiline_string(_font, Vector2(r.position.x + 18, r.position.y + ALTEZZA_BASE + 4), testo_sotto,
-			HORIZONTAL_ALIGNMENT_LEFT, w - 36, 17, 2, colore_testo)
+			HORIZONTAL_ALIGNMENT_LEFT, w - 36, 17, 3, colore_testo)
 
 
 func _titolo() -> String:
@@ -130,7 +130,7 @@ func _testo_sotto() -> String:
 	if info.get("fase", "") == "richiamo":
 		return "Fermati e lasciati perquisire: corre più di te, e se scappi è allarme."
 	if info.get("fase", "") == "rimprovero":
-		return "Torni in cella; le cose che hai spostato tornano a posto."
+		return (m + ". " if m != "" else "") + "Torni in cella, e quello che hai spostato torna a posto."
 	if livello > 0.01 and m != "":
 		return m
 	return ""
