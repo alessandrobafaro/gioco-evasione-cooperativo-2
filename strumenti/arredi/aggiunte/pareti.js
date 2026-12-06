@@ -329,6 +329,7 @@ module.exports = (S) => {
         if (!st || cella(st) || NIENTE.has(st) || SCALE.has(st) || st === 'cortile' || st === 'tetto_basso' || MIEI.has(st)) continue;
         if (SCALE.has(altra) || !altra || altra === 'cortile') continue;   // vie di fuga: le lampade sono di soffitti.gd
         if (!MIEI.has(altra) || p.o.k === 'bd' || p.o.k === 'o') continue;  // solo sulla porta che esce nel corridoio
+        if (p.o.k === 'g') continue;          // i cancelli a grata hanno il telaio più alto della lampada
         if (['pt:17', 'pt:95', 's:7'].includes(`${piano}:${p.i}`)) continue;
         const r = PIANTE.piani[piano].stanze.find(x => x.id === st).r;
         if ((r[2] - r[0]) * (r[3] - r[1]) < 8) continue;
@@ -347,7 +348,8 @@ module.exports = (S) => {
 
   // ================================================================ prese e interruttori
   // l'interruttore accanto alla porta, dalla parte della maniglia, a 1,10 m, dentro le stanze (non celle né officina) e
-  // nei corridoi accanto alle porte che li chiudono; le prese a 30 cm lungo corridoi e sale, una ogni 7 m circa
+  // nei corridoi accanto alle porte che li chiudono (16 cm dal vano, 19 dalle porte blindate, che hanno il telaio più
+  // largo: test/arredi/prova_sovrapposizioni); le prese a 30 cm lungo corridoi e sale, una ogni 7 m circa
   for (const piano of ['s', 'pt', 'p1']) {
     for (const p of porteDi(piano)) {
       if (p.o.k === 'o' || p.o.k === 'g' || p.o.k === 'bd' || p.lati[0] === p.lati[1]) continue;
@@ -358,10 +360,19 @@ module.exports = (S) => {
         if (MIEI.has(st) && !SCALE.has(altra)) continue;
         const m = misura('Q1-pareti', 'Q1_Interruttore');
         const lt = p.o.h === 'e' ? 'a' : 'b';
-        for (const f of facciaAccanto(piano, p, lato, st)) {
-          const s = lt === 'b' ? p.o.b + 0.16 + m.w / 2 : p.o.a - 0.16 - m.w / 2;
-          if (s - m.w / 2 < f.a || s + m.w / 2 > f.b) continue;
-          if (prova('interruttore', 'Q1-pareti', 'Q1_Interruttore', f, s, 1.1, { porta: 0.0, cerca: 0.15, angolo: 0.02, davanti: 0.3 }, ['interruttore'])) break;
+        const g = p.o.sec ? 0.19 : 0.16;
+        // dalla parte della maniglia; se lì il muro finisce prima (porta in un angolo), dall'altra, ma solo se l'anta
+        // non si apre da questa parte (non dietro la porta aperta: o.s è il verso d'apertura, come in muri.gd)
+        let messo = null;
+        const lati_porta = (p.o.s ?? 1) === lato ? [lt] : [lt, lt === 'a' ? 'b' : 'a'];
+        for (const lv of lati_porta) {
+          for (const f of facciaAccanto(piano, p, lato, st)) {
+            const s = lv === 'b' ? p.o.b + g + m.w / 2 : p.o.a - g - m.w / 2;
+            if (s - m.w / 2 < f.a || s + m.w / 2 > f.b) continue;
+            messo = prova('interruttore', 'Q1-pareti', 'Q1_Interruttore', f, s, 1.1, { porta: 0.0, cerca: 0.15, angolo: 0.02, davanti: 0.3 }, ['interruttore']);
+            if (messo) break;
+          }
+          if (messo) break;
         }
       }
     }
