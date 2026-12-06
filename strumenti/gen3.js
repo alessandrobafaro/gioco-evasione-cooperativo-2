@@ -335,7 +335,8 @@ sheet('pt', {
   p.rect(22.79, 43.66, 2.84, 0.14, 'f heavy');
   // passaggio libero (almeno 1,20 m) fra le macchine e i banchi
   p.rect(14.4, 38.6, 8.0, 1.7, 'fl dash');
-  p.lbl(18.4, 39.55, 'OFFICINA · 4 BANCHI'); p.lbl(17.2, 37.75, 'MACCHINE UTENSILI', { cls: 'sm' }); p.lbl(20.4, 37.6, 'FINITI', { cls: 'sm' });
+  p.lbl(18.4, 39.4, 'OFFICINA · 4 BANCHI'); p.lbl(18.4, 39.95, 'PASSAGGIO LIBERO · 1,70 m', { cls: 'sm' });
+  p.lbl(17.2, 37.75, 'MACCHINE UTENSILI', { cls: 'sm' }); p.lbl(20.4, 37.6, 'FINITI', { cls: 'sm' });
   p.lbl(18.75, 42.2, 'BANCHI', { cls: 'sm' }); p.lbl(23.3, 40.55, 'CAPO D’ARTE', { cls: 'sm' });
   p.lbl(24.6, 42.4, 'GABBIA ATTREZZI', { cls: 'sm' }); p.lbl(24.2, 43.45, 'PANNELLO SAGOME', { cls: 'sm' });
   p.lbl(13.95, 39.4, 'MATERIALI', { cls: 'sm', rot: -90 }); p.lbl(13.85, 43.0, 'TECNICO', { cls: 'sm' }); p.lbl(19.5, 35.3, 'CORRIDOIO ALA D', { cls: 'sm' });
