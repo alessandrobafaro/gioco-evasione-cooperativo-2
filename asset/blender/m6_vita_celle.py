@@ -537,8 +537,8 @@ def _asciugamano(nome, mat):
     return C.unisci(nome, p)
 
 
-def _molletta(p, pref, x, z):
-    p.append(C.box(pref, (0.01, 0.014, 0.045), (x, -0.1, z - 0.012), 'plastica_verde', smussa=0.003, seg=1))
+def _molletta(p, pref, x, z, y=-0.1):
+    p.append(C.box(pref, (0.01, 0.016, 0.045), (x, y, z - 0.012), 'plastica_verde', smussa=0.003, seg=1))
 
 
 def _filo(nome, panni):
@@ -556,8 +556,12 @@ def _filo(nome, panni):
         ob.rotation_euler = d.to_track_quat('Z', 'Y').to_euler()
         p.append(ob)
     quota = lambda x: -0.012 * (1 - (x / 0.6) ** 2) - 0.003
+    # i panni, spessi 4 mm, uno davanti al filo e uno dietro (il filo ha raggio 1,8 mm a y −0,1): fra due panni vicini
+    # che si sovrappongono e fra un panno e il filo le facce restano a più di 2,4 mm (z-fighting); le mollette (16 mm)
+    # stringono il panno e il filo
     for k, (forma, x, mat) in enumerate(panni):
         z = quota(x)
+        yp = -0.107 if k % 2 == 0 else -0.097
         if forma == 'maglietta':
             pts = [(-0.21, 0), (-0.06, 0), (0, -0.03), (0.06, 0), (0.21, 0), (0.24, -0.15), (0.15, -0.17), (0.15, -0.55),
                    (-0.15, -0.55), (-0.15, -0.17), (-0.24, -0.15)]
@@ -578,11 +582,11 @@ def _filo(nome, panni):
         else:   # asciugamano piccolo
             pts = [(-0.18, 0), (0.18, 0), (0.18, -0.32), (-0.18, -0.32)]
             xs = (-0.14, 0.14)
-        p.append(_lastra(f'panno{k}', [(x + px, z + pz) for px, pz in pts], -0.102, mat))
+        p.append(_lastra(f'panno{k}', [(x + px, z + pz) for px, pz in pts], yp, mat))
         if forma == 'asciugamano':
-            p.append(_lastra(f'balza{k}', [(x - 0.183, z - 0.27), (x + 0.183, z - 0.27), (x + 0.183, z - 0.24), (x - 0.183, z - 0.24)], -0.105, 'plastica_bianca', sp=0.01))
+            p.append(_lastra(f'balza{k}', [(x - 0.183, z - 0.27), (x + 0.183, z - 0.27), (x + 0.183, z - 0.24), (x - 0.183, z - 0.24)], yp - 0.003, 'plastica_bianca', sp=0.01))
         for j, dx in enumerate(xs):
-            _molletta(p, f'molletta{k}_{j}', x + dx, quota(x + dx) + 0.003)
+            _molletta(p, f'molletta{k}_{j}', x + dx, quota(x + dx) + 0.003, yp + 0.002)
     return C.unisci(nome, p)
 
 
@@ -726,7 +730,8 @@ def _scacchiera():
     p = []
     L = 0.22
     p.append(C.box_da('base', (-L / 2, -L / 2, 0), (L / 2, L / 2, 0.012), 'legno_scuro', smussa=0.003, seg=1))
-    p.append(C.box_da('campo', (-0.096, -0.096, 0.012), (0.096, 0.096, 0.015), 'legno_chiaro', smussa=0, seg=1))
+    # il campo chiaro 2 mm più largo delle case per lato: i fianchi delle case di bordo non stanno sul suo fianco
+    p.append(C.box_da('campo', (-0.098, -0.098, 0.012), (0.098, 0.098, 0.015), 'legno_chiaro', smussa=0, seg=1))
     c = 0.192 / 8
     for i in range(8):
         for j in range(8):

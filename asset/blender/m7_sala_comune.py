@@ -197,28 +197,32 @@ def _racchetta():
     pala = lambda nome, y0, y1, mat, r: C._oggetto(nome, C._cil(r, y1 - y0, 20), mat, (0, (y0 + y1) / 2, zc), (math.pi / 2, 0, 0), 0, 1)
     legno = pala('pala', -0.003, 0.003, 'legno_chiaro', 0.078)
     legno.scale = (1, 1.07, 1)
-    rossa = pala('gomma_rossa', -0.0055, -0.0025, 'm7_gomma_r', 0.075)
+    # le gomme incollate sul legno (la faccia di dentro sulla sua, non dentro: z-fighting), spesse 2,5 mm
+    rossa = pala('gomma_rossa', -0.0055, -0.003, 'm7_gomma_r', 0.075)
     rossa.scale = (1, 1.07, 1)
-    nera = pala('gomma_nera', 0.0025, 0.0055, 'plastica_nera', 0.075)
+    nera = pala('gomma_nera', 0.003, 0.0055, 'plastica_nera', 0.075)
     nera.scale = (1, 1.07, 1)
     p += [legno, rossa, nera]
-    p.append(C.box('collo', (0.034, 0.012, 0.03), (0, 0, 0.05), 'legno_chiaro', smussa=0.004, seg=1))
+    # il collo fra manico e pala, spesso 16 mm: le sue facce restano 2,5 mm fuori da quelle delle gomme (±5,5 mm)
+    p.append(C.box('collo', (0.034, 0.016, 0.03), (0, 0, 0.05), 'legno_chiaro', smussa=0.004, seg=1))
     return C.unisci('M7_Racchetta', p)
 
 
 # ---------------------------------------------------------------- sui tavoli
 def _damiera(p, L, scure, chiare, zc):
-    """Tavoliere L × L con il bordo: le case chiare sono il piano, quelle scure sporgono di 2,5 mm."""
+    """Tavoliere L × L con il bordo: le case chiare sono una lastra 2 mm sopra il legno (e 2 mm più larga delle case per
+    lato), quelle scure sporgono di SU dalla lastra: niente facce a meno di 2 mm l'una dall'altra (z-fighting)."""
     p.append(C.box_da('tavoliere', (-L / 2, -L / 2, 0), (L / 2, L / 2, zc), 'm7_legno', smussa=0.004, seg=1))
     m = L * 0.45
-    p.append(C.box_da('case_chiare', (-m, -m, zc - 0.002), (m, m, zc + 0.0005), chiare, smussa=0, seg=1))
+    z = zc + 0.002
+    p.append(C.box_da('case_chiare', (-m - 0.002, -m - 0.002, zc - 0.002), (m + 0.002, m + 0.002, z), chiare, smussa=0, seg=1))
     c = 2 * m / 8
     for i in range(8):
         for j in range(8):
             if (i + j) % 2 == 0:
                 x, y = -m + c * (i + 0.5), -m + c * (j + 0.5)
-                p.append(C.box(f'casa{i}{j}', (c, c, 0.004), (x, y, zc + 0.0005 + SU - 0.002), scure, smussa=0, seg=1))
-    return -m, c, zc + 0.0005
+                p.append(C.box_da(f'casa{i}{j}', (x - c / 2, y - c / 2, z - 0.002), (x + c / 2, y + c / 2, z + SU), scure, smussa=0, seg=1))
+    return -m, c, z
 
 
 def _scacchiera():
