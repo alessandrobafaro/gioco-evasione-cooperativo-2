@@ -205,6 +205,23 @@ aggiunto un modello: `godot --headless -s ../strumenti/arredi/misura-modelli.gd`
   `sala_comune_bacheca_regolamento`. `dati/via1_oggetti.json` dice per ogni cosa della via modello, nodo, parti mobili
   (asse e corsa), icona e posizione suggerita.
 
+#### Attrezzi del mestiere (modelli P1–P6)
+
+85 arredi con l'etichetta `mestiere` (più una per la cosa: `tazza`, `pianta`, `faldoni`…) nelle aggiunte
+`strumenti/arredi/aggiunte/sanita_cultura.js` (infermeria, degenza, biblioteca), `ingresso.js` (posta, spaccio,
+matricola, visite, controllo, atrio), `agenti.js` (box, posto dell'isolamento, uffici del primo piano) ed `esterni.js`
+(cortile, tetti). Nessuno ha regole di gioco né si raccoglie.
+- Le cose piccole (sui piani e a muro) hanno `collisione: 'nessuna'` e spariscono da lontano; quelle a terra contro un
+  muro hanno la scatola ma la simulazione non le conosce (fonte `aggiunto`, come i cestini). Le grandi a terra sono
+  nella pianta (fonte `pianta`): paravento e sedia a rotelle (`gen2.js`, piano terra), scudi e caschi dell'armeria
+  (`gen2.js`, primo piano, in fila con le rastrelliere: dietro scorre il cancello del corridoio).
+- Cortile: panche, panche piane, telaio delle trazioni e pali dei canestri sono arredi P6 posati sui punti di
+  `strumenti/arredi-cortile.js` (che ha anche le porte da calcetto); `src/edificio/esterno.gd` tiene porte, tettoia e
+  fontanella (H1). Tetti: unità esterne, antenna e parabola hanno la collisione, la pianta no (lì la simulazione non va).
+- Prova: `test/arredi/prova_servizi_e_uffici.gd` (stanza, appoggio, compenetrazioni sui triangoli con arredi, muri,
+  porte chiuse/a metà/aperte e parti mobili, passaggi e luoghi della simulazione); foto e chiamate di disegno:
+  `test/arredi/foto_servizi_e_uffici.tscn`.
+
 ### `sim` — autoload `Sim`, `scene/popolazione.tscn`, `src/sim/`
 
 Il motore delle routine in GDScript, identico al JS a parità di seme (`test/sim/prova_giornata.gd`). Sul server gira
