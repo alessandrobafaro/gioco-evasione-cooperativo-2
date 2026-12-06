@@ -182,7 +182,9 @@ def _lavabo():
     p.append(C.cil('ghiera_sifone', 0.026, 0.018, (0, YV, 0.59), 'inox', smussa=0.005, seg=14))
     p.append(C.tornio('sifone', [(0.0, 0.455), (0.02, 0.457), (0.031, 0.468), (0.034, 0.487), (0.034, 0.572), (0.025, 0.582)],
                       (0, YV, 0), 'inox', seg=14))
-    p.append(C.cil('scarico', 0.016, 0.215, (0, YV / 2 + 0.012, 0.55), 'acciaio_zincato', asse='Y', seg=12))
+    # lo scarico finisce 3,5 mm dentro il rosone, non a 0,5 mm dal suo retro (le due facce, verso il muro, stavano
+    # quasi sullo stesso piano: sepolte, ma la prova dei complanari le contava a seconda dei punti che sceglieva)
+    p.append(C.cil('scarico', 0.016, 0.212, (0, YV / 2 + 0.0105, 0.55), 'acciaio_zincato', asse='Y', seg=12))
     p.append(C.cil('rosone_scarico', 0.032, 0.01, (0, -0.005, 0.55), 'inox', asse='Y', smussa=0.003, seg=16))
     # rubinetto temporizzato a muro: rosone, braccio, testa con il pulsante sopra e bocca corta
     p.append(C.cil('rosone', 0.034, 0.012, (0, -0.006, ZT), 'inox', asse='Y', smussa=0.004, seg=16))

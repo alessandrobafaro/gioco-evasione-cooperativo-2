@@ -581,8 +581,9 @@ dei tre civili in `src/sim/variante.gd`.
   (`test/via1/prova_chiacchiere.tscn`, «il personale»); guardando la metà ovest del carrello, passa il carrello.
 - **Angolo sud-est: la gabbia degli attrezzi** D3 (x 22,5–26, y 40,8–44, rete fino al soffitto; porta `pt:91`, x
   24,5–25,4, sicura, si richiude da sola; sopra la porta l'architrave in muratura dell'edificio, con la targa ATTREZZI
-  sulla faccia a 2,45 m: la gabbia lì non ha rete, che ci finirebbe sepolta). Dentro la scrivania D10 e la sedia del **capo d'arte**, che siede guardando
-  a ovest i banchi e la porta a sbarre (il pannello gli resta alle spalle), e sul muro sud il **pannello a sagome** D12
+  sulla faccia a 2,45 m: la gabbia lì non ha rete, che ci finirebbe sepolta). Dentro la scrivania D10 e la sedia del
+  **capo d'arte**, che siede guardando a ovest i banchi e la porta a sbarre (il pannello gli resta alle spalle), e sul
+  muro sud il **pannello a sagome** D12
   (x 22,79–25,63, tavola verde a 1,15–2,05 m × K) con le dodici sagome e la sagoma D11 del piede di porco all'estremo est.
 - **Il corridoio**: dalla porta a sbarre `pt:84` (muro nord, x 14–15,2) scende 2,2 m fra lo scaffale e la mola, poi
   corre verso est fino alla porta della gabbia, largo 1,7 m (y 38,6–40,3), senza arredi né posti di lavoro dentro.
