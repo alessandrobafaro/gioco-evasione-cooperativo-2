@@ -1013,15 +1013,17 @@ code { font-family: var(--mono); font-size: .92em; color: var(--ink); }
     },
   };
   // (gli arredi: strumenti/arredi/genera.js, «officina»; i punti sono centri delle celle da 25 cm della griglia)
-  // davanti alla rastrelliera dei listelli, sul muro ovest (13,13–13,63 × 39,3–40,7), guardandola
-  L('officina.materiali', 'pt', [[14.125, 39.625, 180], [14.125, 40.375, 180]], 'materiali dell’officina');
-  // davanti alla sega a nastro e al trapano a colonna, sul muro nord, guardandoli
-  L('officina.macchine', 'pt', [[17.125, 37.625, 270], [18.375, 37.625, 270]], 'macchine utensili');
+  // tre posti per ognuno dei passi del ciclo (i falegnami sono tre): chi trova i posti occupati aspetta dove si trova,
+  // a 3 m dal luogo, cioè nel corridoio fra le macchine e i banchi o davanti alla porta a sbarre
+  // davanti alla rastrelliera dei listelli, sul muro ovest (13,13–13,63 × 39,5–40,5), e allo scaffale, guardandoli
+  L('officina.materiali', 'pt', [[14.125, 39.625, 180], [14.125, 40.375, 180], [14.125, 38.625, 180]], 'materiali dell’officina');
+  // davanti alla sega a nastro, al trapano a colonna e alla mola, sul muro nord, guardandoli
+  L('officina.macchine', 'pt', [[17.125, 37.625, 270], [18.375, 37.625, 270], [16.125, 37.375, 270]], 'macchine utensili');
   // sugli sgabelli davanti ai quattro banchi del muro sud, guardando il banco (chi lavora in piedi su uno sgabello alto
   // ci sta seduto: Popolazione)
   L('officina.banchi', 'pt', [16.125, 17.875, 19.625, 21.375].map(x => [x, 42.625, 90]), 'banchi dell’officina');
-  // davanti al cassone dei pezzi finiti (19,92–20,84 × 36,55–37,21), guardandolo
-  L('officina.finiti', 'pt', [[20.375, 37.625, 270]], 'pezzi finiti');
+  // davanti al cassone dei pezzi finiti (19,92–20,84 × 36,55–37,21), al suo angolo ovest e al suo fianco est, guardandolo
+  L('officina.finiti', 'pt', [[20.375, 37.625, 270], [19.625, 37.625, 315], [21.375, 37.125, 180]], 'pezzi finiti');
 
   /* ---------------- tempo libero ---------------- */
   // durata in minuti di gioco; 'resto' nei passi = il tempo che avanza dell'attività

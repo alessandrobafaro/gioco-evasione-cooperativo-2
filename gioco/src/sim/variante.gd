@@ -71,8 +71,9 @@ const LUOGHI := {
 	# la rete, i banchi e la porta a sbarre; il pannello degli attrezzi gli resta alle spalle, a sud-est.
 	"officina.capo": ["pt", [[23.625, 41.625, 180]], "gabbia degli attrezzi"],
 	"officina.pannello": ["pt", [[24.3, 42.9, 90]], "pannello degli attrezzi"],
-	# il giro: dietro i banchi (guardando a sud), davanti alle macchine (a nord) e davanti alla gabbia (a est)
-	"officina.giro": ["pt", [[16.875, 41.625, 90], [20.375, 41.625, 90], [18.875, 38.375, 270], [22.125, 39.375, 0]], "banchi dell’officina"],
+	# il giro: dietro i banchi (guardando a sud), davanti alle macchine (a nord) e davanti alla gabbia (a est); le soste
+	# a nord restano fuori dal corridoio fra le macchine e i banchi (y 38,6–40,3: test/officina/prova_officina.gd)
+	"officina.giro": ["pt", [[16.875, 41.625, 90], [20.375, 41.625, 90], [18.875, 38.125, 270], [22.125, 38.125, 0]], "banchi dell’officina"],
 	# Il tecnico: nell'angolo sud-ovest, davanti al lato nord del carrello degli attrezzi (dati/arredi.json,
 	# «officina_carrello», 13,25–14,43 × 43,21–43,76), a 33 cm dal bordo: le mani di chi «lavora in piedi» arrivano sul
 	# piano del carrello. Guarda a sud (90°): il pannello degli attrezzi (a est, nella gabbia, a circa 4°) gli resta

@@ -187,7 +187,7 @@ attrezzati, finestre, porte, scale a rampa percorribili, montacarichi, scivolo, 
 
 ### `arredi` — `scene/arredi.tscn`, `src/arredi/arredi.gd`, `dati/arredi.json`, `dati/arredi-punti.json`
 
-875 arredi sui tre livelli, generati da `node strumenti/arredi/genera.js` (regole stanza per stanza; dopo aver
+879 arredi sui tre livelli, generati da `node strumenti/arredi/genera.js` (regole stanza per stanza; dopo aver
 aggiunto un modello: `godot --headless -s ../strumenti/arredi/misura-modelli.gd` dalla cartella `gioco/`).
 
 - Ogni arredo è un nodo con nome = `id`, gruppo `"arredi"`, meta `modello`, `nodo`, `etichette`, `piano`; davanti −Z;
@@ -559,6 +559,83 @@ qualcuno attraverso le sbarre ne è visto.
   uno della stanza che prima non si vedevano); griglie del cammino identiche a prima, quella della vista diversa solo nei
   vani; occlusori sotto e sopra, non nel vano; nessuna mesh in più; i soffitti come prima.
 
+## L'officina
+
+La stanza (`pt`, x 13–26, y 36,4–44: 13 × 7,6 m) è disposta come un laboratorio di falegnameria di un carcere; la
+pianta è in `strumenti/gen2.js` (muri, aperture, ingombri) e `gen3.js` (tavola di dettaglio), gli arredi in
+`strumenti/arredi/genera.js`, i luoghi della routine in `strumenti/routine/dati.js` (→ `dati/routine.json`) e quelli
+dei tre civili in `src/sim/variante.gd`.
+
+- **Muro sud: quattro banchi** D1 (1,60 × 0,93 m d'ingombro, centri a x 16,125 / 17,875 / 19,625 / 21,375, passo
+  1,75 m, fronte a y 42,83), ognuno con la sua morsa (`D1_Ganascia`), lo sgabello D10 davanti (y 42,625) e una
+  plafoniera sopra (`soffitti.gd`, `LUCI_STANZE`). Chi lavora siede allo sgabello guardando il banco.
+- **Muro nord: le macchine** D2 (mola, sega a nastro, trapano a colonna: x 15,9–18,6), il cassone D10 dei pezzi finiti
+  (x 19,9–20,8) e il cestino; chi le usa sta in piedi davanti (y 37,625). A est, sotto le due inferriate sul corridoio
+  dell'Ala D (x 21,2–23 e 23,8–25,6), non c'è niente: da fuori si vede la stanza, non il pannello nella gabbia.
+- **Muro ovest: i materiali**, scaffale D10 (x 13,13–13,56, y 37,9–39,1) e rastrelliera D10 (1,00 × 0,50 m, y 39,5–40,5:
+  i listelli, 1,01 m in gioco, poggiano su tutti e due i bracci); la porta di servizio `pt:83` (chiusa a chiave),
+  l'estintore sulla staffa (y 41,15); nell'angolo sud-ovest il **carrello del tecnico** (x 13,25–14,43, y 43,2–43,8).
+- **Angolo sud-est: la gabbia degli attrezzi** D3 (x 22,5–26, y 40,8–44, rete fino al soffitto; porta `pt:91`, x
+  24,5–25,4, sicura, si richiude da sola). Dentro la scrivania D10 e la sedia del **capo d'arte**, che siede guardando
+  a ovest i banchi e la porta a sbarre (il pannello gli resta alle spalle), e sul muro sud il **pannello a sagome** D12
+  (x 22,79–25,63, tavola verde a 1,15–2,05 m × K) con le dodici sagome e la sagoma D11 del piede di porco all'estremo est.
+- **Il corridoio**: dalla porta a sbarre `pt:84` (muro nord, x 14–15,2) scende 2,2 m fra lo scaffale e la mola, poi
+  corre verso est fino alla porta della gabbia, largo 1,7 m (y 38,6–40,3), senza arredi né posti di lavoro dentro.
+  Fra le due file (dalla rastrelliera alla grata della gabbia) restano 3,0 m liberi anche con tutti al loro posto e il
+  capo d'arte fermo a una sosta del giro (fra i mobili 5,1 m); davanti a ogni porta (0,9 m di profondità, da tutte e
+  due le parti della porta della gabbia) niente.
+- **I posti di lavoro**: `officina.materiali` (davanti alla rastrelliera e allo scaffale), `officina.macchine` (sega a
+  nastro, trapano, mola) e `officina.finiti` (davanti al cassone, al suo angolo ovest e al suo fianco est): tre posti per
+  passo, quanti sono i falegnami, perché chi trova i posti occupati aspetta dove si trova, a 3 m dal luogo, cioè nel
+  corridoio; `officina.banchi` (gli sgabelli); nella variante `officina.capo` (seduto alla
+  scrivania), `officina.pannello`, `officina.giro` (quattro soste: due dietro i banchi, una davanti alle macchine, una
+  davanti alla gabbia, tutte fuori dal corridoio) e `officina.tecnico` (davanti al carrello, guardando a sud: il pannello
+  gli resta di lato, fuori dal suo sguardo). Nessuna telecamera.
+
+**Gli oggetti** (`dati/oggetti.json`): ogni attrezzo e materiale che si vede è un oggetto vero di `Gioco.oggetti`
+(guardare, prendere in mano o in tasca, posare, dare, rimettere), 29 più il piede di porco. Ognuno ha il blocco
+`"scena": {"lecito": true, "dove": "officina"}` (la zona `officina` di `dati/scena.json`) e l'origine nel suo
+contenitore, che lo ripristina la mattina.
+
+| Contenitore | Arredo | Oggetti della mattina |
+|---|---|---|
+| `officina_pannello_<posto>` (12, uno per sagoma, capienza 1, accetta solo il suo tipo) | `officina_pannello_attrezzi` | `sega`, `seghetto`, `squadra`, `martello`, `trapano_a_mano`, `chiave_inglese_1`, `pinze`, `cacciavite_1`, `cacciavite_2`, `scalpello`, `lima`, `metro` |
+| `officina_pannello` (com'era: la parte `D11_PiedeDiPorco` fa le veci della leva) | `officina_sagoma_piede_di_porco` | `piede_di_porco` |
+| `officina_banco_1..4` (2 posti, accettano gli `attrezzo`) | i banchi | `pialla_1`, `morsetto`, `carta_vetrata`, `pialla_2` |
+| `officina_rastrelliera` (5) | la rastrelliera | `listello_1..3`, `tavola_1..2` |
+| `officina_scaffale` (5) | lo scaffale | `scatola_viti_1..2`, `barattolo_vernice_1..2`, `guanti` |
+| `officina_carrello` (4, accetta gli `attrezzo`) | il carrello del tecnico | `nastro_isolante`, `chiave_inglese_2` |
+| `officina_scrivania` (1) | la scrivania del capo d'arte | `registro` |
+
+- **Non si prendono** (e perché): le macchine, la morsa (avvitata al banco), il cassone e il cestino (sono contenitori:
+  il cestino è una raccolta), il pannello e le sagome, la staffa dell'estintore e il cartello (l'estintore sì, come
+  ovunque), il calendario, il telefono e la lampada della scrivania, la gabbia. Gli attrezzi in mano ai detenuti mentre
+  lavorano (martello, pialla, listello, pezzo finito) sono allestimenti di `dati/oggetti_in_mano.json`: si vedono
+  soltanto, come in cucina e in lavanderia.
+- **Posti a sei valori**: `[x, y, z, rx, ry, rz]` (gradi, ordine YXZ di `Basis.from_euler`), la rotazione completa di un
+  attrezzo appeso alla sua sagoma; li stampa `python asset/blender/genera.py D12`. Quelli a quattro valori sono
+  `[x, y, z, giro]`. Un contenitore con un solo posto evidenzia il suo oggetto (`vista_oggetti.gd`, `evidenziabile`).
+- **`posti_tipo`**: `{ tipo: [posti] }`, i posti di un tipo contati a parte (i listelli sul braccio basso della
+  rastrelliera, le tavole su quello sopra; le scatole di viti sul ripiano basso dello scaffale); gli altri tipi usano
+  `posti`.
+- **Il punto d'interazione delle sagome** è lo stesso per tutte (quota 1,75 e 12 cm dalla tavola, nel modello) e il
+  raggio 1,0 m: a 19 cm l'una dall'altra, con i punti alle quote degli attrezzi vinceva la più bassa invece di quella
+  davanti; così sceglie lo sguardo. Ci si arriva solo da dentro la gabbia (da fuori, lungo le grate, la più vicina è a
+  più di 1,4 m).
+- **In mano ai giocatori**: un allestimento `mano_<tipo>` per ogni tipo (`"giocatori": true`), `_basso` da accovacciati
+  per i tre più lunghi, listelli e tavole in spalla (`listello_portato`, `tavola_portata`) e distesi a terra.
+- **Prestazioni e rete** (misurati con `test/officina/prova_officina.tscn`): 30 modelli, 22 mesh distinte, 15 736
+  triangoli in tutto; lo stato `ogg/<id>` degli oggetti dell'officina è 8,3 kB dei 29,4 kB dello stato iniziale che
+  riceve chi entra (72 chiavi), uno spostamento ~260 byte.
+- **Prove**: `test/officina/prova_officina.tscn` (nessun arredo che entra in un altro, triangolo per triangolo; corridoio
+  e spazi davanti alle porte liberi negli ingombri, nei modelli e nella griglia della simulazione; posti raggiungibili
+  dall'A* e da C a piedi con le collisioni; ogni oggetto preso e rimesso con i tasti, uno posato a terra e ripreso, uno
+  dato; da fuori della gabbia niente a tiro; il piede di porco come prima; la mattina della simulazione: nessuno fermo
+  nel corridoio; `-- --senza-giornata`, `--solo-stanza`); chi entra a partita iniziata trova il martello sul banco e la
+  sua sagoma vuota (`test/gioco_base/prova_rete.sh`, Carla). Le foto: `strumenti/foto.sh
+  res://test/officina/foto_officina.tscn [-- --prefisso dopo_] [--togli martello]` (dall'alto, ad altezza d'uomo, dal
+  corridoio attraverso l'inferriata, dalla porta, dal posto del capo d'arte, il pannello con un attrezzo tolto).
+
 ## La statura delle persone e le proporzioni
 
 I modelli delle persone sono figurine: teste grandi uguali per tutti, gambe corte, corpi larghi, alte nel modello
@@ -774,7 +851,7 @@ res://test/personaggi/foto_fila.gd`.
   res://test/rifinitura/foto_minimappa.tscn` e il copione `test/rifinitura/copioni/foto_minimappa.gd` (dal menu, come
   un giocatore).
 - **Porta della gabbia degli attrezzi** (`pt:91`): non ha un modello suo, anima `D3_Porta` della gabbia (arredo
-  `officina_pannello_attrezzi`); si apre come le altre, con `Rete.imposta_stato("porta/pt:91", true)`.
+  `officina_gabbia`); si apre come le altre, con `Rete.imposta_stato("porta/pt:91", true)`.
 - **`Giocatore.applica_stato_rete`** sul proprio personaggio vale solo per 3 s dopo averne preso il controllo (chi entra
   a partita iniziata riparte da dov'è il personaggio sul server); dopo si ignora come prima.
 - **Chiusura della finestra**: `Rete` tiene `auto_accept_quit` spento; chi ospita saluta i client e poi esce.

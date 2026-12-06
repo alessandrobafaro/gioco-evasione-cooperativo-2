@@ -44,7 +44,9 @@ modi di fallire (allarme, richiamo, perquisizione) e la schermata di vittoria qu
 In meno di quattro si gioca lo stesso: dove servono due persone (la botola) basta un personaggio libero fermo accanto.
 L'obiettivo compare la prima mattina e resta in cima al taccuino (`J`). Se un agente ti richiama, fermati e lasciati
 perquisire: corre più di te, e chi scappa fa scattare l'allarme. Dai corridoi si vede dentro le stanze attraverso le
-inferriate (e da dentro si vede chi passa): se vedi un agente fra le sbarre, lui vede te.
+inferriate (e da dentro si vede chi passa): se vedi un agente fra le sbarre, lui vede te. In officina ogni attrezzo che
+si vede è vero: si prende dal pannello a sagome, dai banchi, dalla rastrelliera, dallo scaffale e dal carrello, si posa,
+si dà e si rimette al suo posto; sul pannello, preso un attrezzo, resta la sua sagoma vuota.
 
 Se il gioco va a scatti, nel menu **Opzioni** (dal menu iniziale o dalla pausa) si sceglie la qualità grafica
 **Alta / Media / Bassa**, la risoluzione della scena, schermo intero, sincronia verticale, sensibilità del mouse e
@@ -126,7 +128,7 @@ node strumenti/gen2.js && node strumenti/gen3.js && node strumenti/gen4.js && no
 
 ### `asset/` — gli oggetti 3D, fatti in Blender
 
-Tutti gli oggetti dell'elenco più quelli aggiunti per il gioco, 149 voci in 11 categorie, con lo stile approvato sulle prime quattro: grafica
+Tutti gli oggetti dell'elenco più quelli aggiunti per il gioco, 151 voci in 11 categorie, con lo stile approvato sulle prime quattro: grafica
 da cartone, forme semplici e arrotondate, colori pieni, niente texture. Le misure sono quelle vere delle
 planimetrie, in metri; gli oggetti da raccogliere più piccoli di 15 cm sono ingranditi (fino al doppio) perché si
 leggano da lontano.
@@ -136,13 +138,13 @@ leggano da lontano.
 | A1–A31 | Pezzi dell'edificio: muri a moduli, pavimenti, porte, cancelli, finestre (anche con l'inferriata segata), serranda, portone, scale, ballatoi, lucernari, botole, condotti, cunicolo, scivolo, montacarichi, muro di cinta, scarico nascosto fra due celle; per il gioco: A28 botola del cunicolo, A29 grata del posto agente, A30 inferriata della portineria, A31 chiudiporta |
 | B1–B15 | Celle, isolamento con il posto agente, sala comune, box agenti, docce dei detenuti con lavabi, asciugamani e ripostiglio delle pulizie, fantoccio nel letto, fornelletto e TV in cella |
 | C1–C12 | Mensa con la postazione dell'agente, cucina, dispensa, carrelli d'acciaio, furgone con lo specchio d'ispezione, quadro elettrico |
-| D1–D11 | Officina, sala visite, perquisizione, controllo visitatori, portineria; D11 è la sagoma del piede di porco sul pannello degli attrezzi |
+| D1–D12 | Officina, sala visite, perquisizione, controllo visitatori, portineria; D10 gli arredi dell'officina (sgabelli, scaffale e rastrelliera dei materiali, carrello del tecnico, cassone dei pezzi finiti, scrivania e sedia del capo d'arte), D12 il pannello a sagome degli attrezzi (dodici sagome con il loro piolo, senza gli attrezzi), D11 la sagoma del piede di porco sullo stesso pannello |
 | E1–E11 | Infermeria, biblioteca, matricola, posta con il controllo e il registratore delle telefonate, spaccio |
 | F1–F17 | Sala controllo con le radio, armeria, spogliatoio, bagno e docce degli agenti, ristoro con i microonde e il frigo, comandante, archivio, direttore, uffici |
 | G1–G10 | Sotterraneo: centrale termica, quadro generale, lavanderia, deposito, gruppo elettrogeno, pompe del cunicolo; G9 quadro di scambio, G10 borsa del tecnico |
 | H1–H6 | Cortile con il campo e la sbarra, tetti, altana con il faro, strada |
 | I1–I7 | Elementi che si ripetono: telecamere, lettori di badge, luci, estintori e cartelli; I5 i cartelli della via di fuga 1, I6 la traccia sul pavimento, I7 il corredo dei soffitti (plafoniere, condotti dell'aria, ventole) |
-| L1–L24 | Oggetti da raccogliere per l'inventario (anche corda calata, mazzi di chiavi, pranzi al sacco, cibo scaduto e biancheria); L19 piede di porco, L20 fermaporta, L21 lassativo, L22 i pranzi nel frigorifero, L23 borsa del ghiaccio; L24 gli oggetti che i detenuti hanno in mano mentre lavorano e mangiano (vassoi della mensa nei quattro stati del pasto, piatti, casse, attrezzi di cucina, pulizie, lavanderia e officina, libri, il portavassoi vuoto: li mostra il gioco, non si raccolgono) |
+| L1–L25 | Oggetti da raccogliere per l'inventario (anche corda calata, mazzi di chiavi, pranzi al sacco, cibo scaduto e biancheria); L19 piede di porco, L20 fermaporta, L21 lassativo, L22 i pranzi nel frigorifero, L23 borsa del ghiaccio; L24 gli oggetti che i detenuti hanno in mano mentre lavorano e mangiano (vassoi della mensa nei quattro stati del pasto, piatti, casse, attrezzi di cucina, pulizie, lavanderia e officina, libri, il portavassoi vuoto: li mostra il gioco; in officina martello, pialla, listello e carta vetrata si raccolgono anche); L25 gli attrezzi e i materiali dell'officina (sega, trapano a mano, chiave inglese, pinze, scalpello, squadra, metro, morsetto, nastro isolante, tavola, scatola di viti, barattolo di vernice, guanti, registro) |
 | M1–M5 | Personaggi in stile figurina-giocattolo (testone, corpo a fagiolo, gambe corte), tutti nello stesso stile: i 4 detenuti giocabili con i travestimenti (abiti propri, lavorante, cuoco, agente, medico); M2 tre agenti (l'agente, il giovane, la donna); M3 sei personaggi non giocanti; M4 dodici detenuti e M5 cinque agenti e il portiere, per popolare il carcere, diversi per età, corporatura, pelle, capelli, barba e abiti. Alti 1,45–1,72 m alla cima del cranio; nel gioco hanno scheletro e animazioni (`blender/esporta_personaggi.py`) e la statura `Mondo.SCALA_PERSONE` (0,86: 1,25–1,48 m) |
 
 | Cartella | Che cosa c'è |

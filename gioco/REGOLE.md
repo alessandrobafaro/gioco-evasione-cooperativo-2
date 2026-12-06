@@ -333,7 +333,8 @@ Dai corridoi si vede dentro le stanze attraverso le inferriate (vedi «Farsi ved
 per la via, che resta quella di prima, con gli stessi orari e le stesse routine. Passo per passo, nelle stanze dove la
 via si gioca:
 
-- **Officina** (passo 1): le due inferriate stanno a est, sopra le macchine utensili (da x = 21 m in poi). Chi passa
+- **Officina** (passo 1): le due inferriate stanno a est nel muro nord (x 21,2–23 e 23,8–25,6 m), sopra lo spazio
+  libero davanti alla gabbia degli attrezzi; le macchine utensili sono più a ovest lungo lo stesso muro. Chi passa
   nel corridoio dell'Ala D guarda lungo il corridoio, e da lì il pannello degli attrezzi nella gabbia resta fuori dal
   suo sguardo; più a ovest le inferriate l'avrebbero scoperto alle ronde (A13, A11) che vengono dall'Ala B. Il gesto di
   staccare la leva lo vede, come prima, il capo d'arte; dalla porta a sbarre, come prima, chi ci passa davanti.
