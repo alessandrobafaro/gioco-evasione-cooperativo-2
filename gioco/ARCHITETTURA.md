@@ -1207,14 +1207,19 @@ suoni (fonte "aggiunto": la simulazione non li conosce, e non sono «fuori_piant
   tavoli e sui fuochi `alza` è la quota del piano (i centrotavola sulla striscia fra i vassoi dei due lati, la striscia
   di dietro dei tavoli di preparazione davanti all'alzatina, i due fuochi che il cuoco non usa); a muro sotto i 2,1 m e
   lontano dai fianchi delle porte; a terra negli angoli morti, contro i muri. I piccoli non hanno collisione; quelli a
-  terra sì, sotto `ALTEZZA_VISTA` (non tolgono la vista).
+  terra sì, sotto `ALTEZZA_VISTA` (non tolgono la vista). Attenzione: `impronta`/`controMuro` di genera.js non sanno
+  della scala «uniforme» che Godot applica anche in pianta, e un oggetto uniforme messo con `controMuro` resta a
+  (1 − K) × la profondità dietro l'origine dal muro (qui 2–5 cm); i file delle aggiunte usano un `controMuroU` che
+  prende l'impronta già per K.
 - **Proporzioni**: quasi tutti «uniformi» in `dati/proporzioni.json` (cose a misura di mano); restano «solo_altezza»
   la stazione dei vassoi, il carrello portateglie, i mobili rotti e i materassi. `test/proporzioni/prova_proporzioni`
   conta il bilancio delle mesh delle stanze senza gli arredi con l'etichetta `aggiunta`.
 - **Prova**: `strumenti/prova.sh res://test/arredi/prova_locali_di_lavoro.tscn [-- --senza-giornata]`: ogni oggetto
   c'è, con poche mesh condivise, nella stanza del suo prefisso, appoggiato (a terra, sul piano dell'arredo sotto, o
-  col dorso sul muro vero), senza entrare in niente (i suoi triangoli, scostati di 8 mm dalla parte dell'appoggio,
-  contro quelli di edificio, porte e arredi, anche con le porte a metà e aperte e con ante e cassetti aperti), fuori
+  col dorso sul muro vero; i grandi a terra col dorso contro il muro), senza entrare in niente (i suoi triangoli,
+  scostati di 8 mm dalla parte dell'appoggio, contro quelli di edificio, porte e arredi, anche con le porte a metà e
+  aperte e con ante e cassetti aperti; una prova a vuoto spinge tre oggetti di 3 cm nel loro appoggio e deve
+  accorgersene), fuori
   dalle soglie, dai fianchi e dalla corsa delle porte, lontano da luoghi, tappe e affacci delle ronde; poi una
   giornata di simulazione: nessuno ci passa attraverso, nessun carrello spinto ci entra, e le cose che gli NPC posano
   (vassoi, pentole, taglieri, scorte) hanno la stessa quota con e senza gli oggetti del mestiere.
