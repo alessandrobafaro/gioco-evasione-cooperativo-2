@@ -9612,7 +9612,7 @@
    "min": [
     -0.152,
     -0.112,
-    0.0
+    -0.001
    ],
    "superfici": 1,
    "trasformata_radice": false,
@@ -9629,7 +9629,7 @@
    "min": [
     -0.171,
     -0.176,
-    0.0
+    -0.001
    ],
    "superfici": 1,
    "trasformata_radice": false,
@@ -9646,7 +9646,7 @@
    "min": [
     -0.199,
     -0.034,
-    0.0
+    -0.001
    ],
    "superfici": 1,
    "trasformata_radice": false,

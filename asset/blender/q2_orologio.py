@@ -67,7 +67,8 @@ def costruisci(contorno=True):
     p = []
     # cassa nera (un cilindro basso con l'asse sulla normale al muro) e il bordo che rigira sul quadrante
     p.append(C.cil('cassa', R, -Y_QUADRANTE, (0, Y_QUADRANTE / 2, 0), 'plastica_nera', asse='Y', seg=28, smussa=0.006))
-    p.append(C.cil('quadrante', R - 0.013, D, (0, Y_QUADRANTE - D / 2, 0), 'bianco_smalto', asse='Y', seg=28))
+    # (affonda mezzo millimetro nella cassa: la faccia di dietro mai a filo con quella della cassa)
+    p.append(C.cil('quadrante', R - 0.013, D + 0.0005, (0, Y_QUADRANTE - D / 2 + 0.00025, 0), 'bianco_smalto', asse='Y', seg=28))
     yq = Y_QUADRANTE - D                       # faccia del quadrante
     p.append(C._oggetto('bordo', C._toro(R - 0.009, 0.0095, 28, 6), 'plastica_nera', (0, yq - 0.002, 0), (math.pi / 2, 0, 0), 0, 1))
     # tacche: grosse alle 12, 3, 6, 9; numeri da 1 a 12

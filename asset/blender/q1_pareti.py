@@ -66,11 +66,12 @@ def lastra(nome, x, z, w, h, y0, y1, mat, rot=0.0, smussa=0.0):
 
 
 def scritta(nome, s, alto, x, z, y, mat, spessore=0.003, grassetto=0.0008, ris=2):
-    """Scritta piatta parallela al muro con la faccia davanti in y - spessore (le lettere stanno da y a y - spessore)."""
+    """Scritta piatta parallela al muro con la faccia davanti in y - spessore (le lettere stanno da y + 0,5 mm a
+    y - spessore: il dorso affonda mezzo millimetro in quello che ha dietro, mai a filo)."""
     cu = bpy.data.curves.new(nome, 'FONT')
     cu.body = s
     cu.size = alto
-    cu.extrude = spessore / 2
+    cu.extrude = (spessore + 0.0005) / 2
     cu.offset = grassetto
     cu.align_x = 'CENTER'
     cu.align_y = 'CENTER'
@@ -85,7 +86,7 @@ def scritta(nome, s, alto, x, z, y, mat, spessore=0.003, grassetto=0.0008, ris=2
     me.materials.append(C.materiale(mat))
     ob = bpy.data.objects.new(nome, me)
     C._coll.objects.link(ob)
-    ob.location = (x, y - spessore / 2, z)
+    ob.location = (x, y - spessore / 2 + 0.00025, z)
     ob.rotation_euler = (math.pi / 2, 0, 0)
     return ob
 
@@ -187,9 +188,10 @@ def _idrante():
 def _presa():
     p = []
     p.append(C.box_da('placca', (-0.04, -0.01, -0.04), (0.04, 0.0, 0.04), 'plastica_bianca', smussa=0.004))
-    p.append(C.cil('frutto', 0.022, D, (0, -0.01 - D / 2, 0), 'plastica_grigia', asse='Y', seg=12))
+    # frutto e fori affondano mezzo millimetro in quello che hanno dietro (la faccia di dietro mai a filo)
+    p.append(C.cil('frutto', 0.022, D + 0.0005, (0, -0.01 - D / 2 + 0.00025, 0), 'plastica_grigia', asse='Y', seg=12))
     for x in (-0.009, 0.009):
-        p.append(C.cil(f'foro{x}', 0.0032, D, (x, -0.01 - D * 1.5, 0), 'plastica_nera', asse='Y', seg=6))
+        p.append(C.cil(f'foro{x}', 0.0032, D + 0.0005, (x, -0.01 - D * 1.5 + 0.00025, 0), 'plastica_nera', asse='Y', seg=6))
     return C.unisci('Q1_Presa', p, (0, 0, 0))
 
 
@@ -277,18 +279,23 @@ def _piano_evacuazione():
     yf = -0.012
     p.append(B('foglio', (-w / 2, yf - D, -h / 2), (w / 2, yf + 0.0005, h / 2), 'bianco_smalto'))
     y = yf - D
-    p.append(B('testata', (-w / 2, y - D, h / 2 - 0.05), (w / 2, y + 0.0005, h / 2), 'plastica_verde'))
+    # (1,5 mm dentro i bordi del foglio: dove ci affonda, le facce di sopra e dei lati non sono a filo né a mezzo
+    # millimetro, che il depth buffer non regge)
+    p.append(B('testata', (-w / 2 + 0.0015, y - D, h / 2 - 0.05), (w / 2 - 0.0015, y + 0.0005, h / 2 - 0.0015), 'plastica_verde'))
     p.append(scritta('titolo', 'PIANO DI EVACUAZIONE', 0.026, 0, h / 2 - 0.025, y - D, 'bianco_smalto', spessore=D))
     # la pianta: corridoio a U e stanze azzurre, la scala, il punto «voi siete qui» e le frecce verdi
     stanze = [(-0.19, -0.13, -0.08, 0.05), (-0.06, 0.0, 0.06, 0.07), (0.08, -0.13, 0.19, 0.05), (-0.06, -0.13, 0.06, -0.06)]
     for i, (x0, z0, x1, z1) in enumerate(stanze):
         p.append(B(f'stanza{i}', (x0, y - D, z0), (x1, y + 0.0005, z1), 'cartella_azzurra'))
     p.append(B('scala', (0.13, y - D, 0.06), (0.19, y + 0.0005, 0.09), 'cartella_gialla'))
-    p.append(C.cil('qui', 0.012, D * 2, (-0.02, y - D, -0.03), 'rosso_sicurezza', asse='Y', seg=10))
-    p.append(B('freccia1', (-0.005, y - D, -0.037), (0.09, y + 0.0005, -0.023), 'plastica_verde'))
-    p.append(B('freccia2', (0.09, y - D, -0.037), (0.104, y + 0.0005, 0.05), 'plastica_verde'))
-    p.append(C.cil('punta', 0.018, D, (0.097, y - D / 2, 0.055), 'plastica_verde', asse='Y', seg=3))
-    p.append(scritta('qui_scritta', 'VOI SIETE QUI', 0.016, -0.02, -0.065, y, 'rosso_sicurezza', spessore=D))
+    # i dischi e la punta affondano mezzo millimetro in quello che hanno dietro (la faccia di dietro mai a filo)
+    p.append(C.cil('qui', 0.012, D * 2 + 0.0005, (-0.02, y - D + 0.00025, -0.03), 'rosso_sicurezza', asse='Y', seg=10))
+    # frecce e scritta uno strato davanti alle stanze, che attraversano (prima stavano sullo stesso piano delle stanze)
+    ys = y - D
+    p.append(B('freccia1', (-0.005, ys - D, -0.037), (0.09, ys + 0.0005, -0.023), 'plastica_verde'))
+    p.append(B('freccia2', (0.09, ys - D, -0.037), (0.104, ys + 0.0005, 0.05), 'plastica_verde'))
+    p.append(C.cil('punta', 0.018, D + 0.0005, (0.097, ys - D / 2 + 0.00025, 0.055), 'plastica_verde', asse='Y', seg=3))
+    p.append(scritta('qui_scritta', 'VOI SIETE QUI', 0.016, -0.02, -0.065, ys, 'rosso_sicurezza', spessore=D))
     return C.unisci('Q1_PianoEvacuazione', p, (0, 0, 0))
 
 
@@ -323,7 +330,8 @@ def _bacheca_vetri():
 def _lavagna_avvisi():
     p = []
     W, H = 0.90, 0.60
-    p.append(C.box_da('lavagna', (-W / 2, -0.015, -H / 2), (W / 2, 0.0, H / 2), 'bianco_smalto', smussa=0.003))
+    # (il dorso a 1 mm dal muro: la cornice ci si sovrappone ai bordi e il suo dorso sta sul muro)
+    p.append(C.box_da('lavagna', (-W / 2, -0.015, -H / 2), (W / 2, -0.001, H / 2), 'bianco_smalto', smussa=0.003))
     for n, a, b in (('sx', (-W / 2 - 0.015, -H / 2 - 0.015), (-W / 2 + 0.005, H / 2 + 0.015)), ('dx', (W / 2 - 0.005, -H / 2 - 0.015), (W / 2 + 0.015, H / 2 + 0.015)),
                     ('su', (-W / 2 + 0.005, H / 2 - 0.005), (W / 2 - 0.005, H / 2 + 0.015)), ('giu', (-W / 2 + 0.005, -H / 2 - 0.015), (W / 2 - 0.005, -H / 2 + 0.005))):
         p.append(B('cornice_' + n, (a[0], -0.025, a[1]), (b[0], 0.0, b[1]), 'plastica_grigia'))
