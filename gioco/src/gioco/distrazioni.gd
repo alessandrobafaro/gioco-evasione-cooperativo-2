@@ -4,8 +4,9 @@ extends Node
 ## dallo stato condiviso (anche chi entra dopo trova la radio accesa, con la spia verde e la musica).
 ##
 ## GLI APPARECCHI
-##   le radio: gli arredi con l'etichetta «radio» (strumenti/arredi/aggiunte/gioco.js: la radiolina della sala comune,
-##     modello R2_Radio con la spia R2_RadioSpia). «Accendi la radio» / «Spegni la radio» (E); accesa suona
+##   le radio: gli arredi con l'etichetta «distrazione» (strumenti/arredi/aggiunte/gioco.js: la radiolina della sala
+##     comune, modello R2_Radio con la spia R2_RadioSpia; l'etichetta «radio» da sola no: ce l'hanno anche le
+##     radio di servizio degli agenti, la scrivania del comandante, la stazione della sala controllo). «Accendi la radio» / «Spegni la radio» (E); accesa suona
 ##     «radio_musica» (musica senza parole, a basso volume, dal punto della radio) e la spia è accesa;
 ##   i televisori di Gioco.scena (B15_TV: le 32 celle e la sala comune), che si accendono e si spengono lì
 ##     (Gioco.scena.tv_accesa, stato "scena/tv"). Il televisore della sala ristoro agenti (ESCLUSI) non conta: è il loro.
@@ -45,7 +46,7 @@ extends Node
 signal mandato_a_spegnere(id: String, agente: int)
 signal spento_da_agente(id: String, agente: int)
 
-const ETICHETTA_RADIO := "radio"
+const ETICHETTA_RADIO := "distrazione"
 const SPIA := "R2_RadioSpia"
 const ESCLUSI := ["ristoro_tv"]
 const ETICHETTA_ORDINE := "distrazione"

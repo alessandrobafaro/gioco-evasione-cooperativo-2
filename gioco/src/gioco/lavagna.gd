@@ -22,7 +22,8 @@ extends Node
 ## INTERFACCIA
 ##   dati() -> Dictionary          (server) la lavagna di adesso, con i numeri: { ora, minuto, ronde: [ { id, codice,
 ##                                 nome, giro, percorso, stanze: [nomi], periodo_s, adesso, in_giro, prossimi: [ { dt,
-##                                 t: Sim.tempo() previsto, minuto, ora, tipo: "affaccio"|"sosta", porta, luogo } ],
+##                                 t: Sim.tempo() previsto, minuto, ora, tipo: "affaccio"|"sosta", porta, luogo,
+##                                 i: la tappa, j: l'affaccio dopo la tappa (-1 per la sosta) } ],
 ##                                 poi } ], mensa, aria, conte } (vedi _pannello per il testo)
 ##   piano_giro(percorso) -> Dictionary   (server) { eventi: [ { t, tipo, i, j, porta, luogo, sosta } ], tappe: [t],
 ##                                 periodo } i tempi di un giro dalla tappa 1 (secondi della simulazione)
@@ -378,19 +379,15 @@ func _prossimi(r: Dictionary, pg: Dictionary, limite: float, ora_min: float, spm
 					adesso = float(aff_e["t"]) + s + float(aff_e["sosta"]) * 0.5
 				_:
 					adesso = float(aff_e["t"]) + s * 1.5 + float(aff_e["sosta"])
+	# le prossime due volte di ogni punto chiave (questo giro, se non ci è ancora passato, e il seguente)
 	var lista := []
-	for giro in 2:
-		for e in eventi:
-			if e["tipo"] == "tappa":
-				continue
-			var dt := float(e["t"]) + giro * periodo - adesso
-			if dt < 0.0:
-				dt += periodo
-				if giro == 1:
-					continue
-			if dt > limite:
-				continue
-			lista.append([dt, e])
+	for e in eventi:
+		if e["tipo"] == "tappa":
+			continue
+		var dt0 := fposmod(float(e["t"]) - adesso, periodo)
+		for dt in [dt0, dt0 + periodo]:
+			if dt <= limite:
+				lista.append([dt, e])
 	lista.sort_custom(func(x: Array, y: Array) -> bool: return float(x[0]) < float(y[0]))
 	var out := []
 	for x in lista:
@@ -398,7 +395,7 @@ func _prossimi(r: Dictionary, pg: Dictionary, limite: float, ora_min: float, spm
 		var e: Dictionary = x[1]
 		var m := ora_min + dt / spm
 		out.append({"dt": dt, "t": Sim.tempo() + dt, "minuto": m, "ora": _hhmm(m), "tipo": String(e["tipo"]),
-			"porta": String(e["porta"]), "luogo": String(e["luogo"])})
+			"porta": String(e["porta"]), "luogo": String(e["luogo"]), "i": int(e["i"]), "j": int(e["j"])})
 		if out.size() >= PROSSIMI:
 			break
 	return out

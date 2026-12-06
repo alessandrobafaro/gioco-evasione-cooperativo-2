@@ -13,7 +13,8 @@ extends Node
 ##   tipo Regole.RUMOROSO_TIPO) nel punto libero davanti all'oggetto (punto_rumore): la pattuglia più vicina che lo
 ##   sente a piedi va a controllare, come per ogni rumore (la simulazione sceglie chi). Accovacciati ci si passa
 ##   accanto senza farlo cadere. Le persone della simulazione non lo urtano mai: non toccano i corpi fisici, e i posti
-##   sono fuori dai loro cammini (in una giornata intera nessuno ci passa entro 1,2 m: test/gioco_oggetti).
+##   sono fuori dai loro cammini (in una giornata intera nessuno passa a meno di 0,9 m dal centro di un oggetto senza
+##   un muro in mezzo: test/gioco_oggetti/prova_lavagna.gd).
 ## RIMESSO A POSTO: quando un agente gli arriva a meno di Regole.RUMOROSO_RIMETTE_METRI (di solito quello venuto a
 ##   controllare), o dopo Regole.RUMOROSO_RIMESSO_SECONDI se non viene nessuno, o a giorno nuovo. Rimesso, per
 ##   Regole.RUMOROSO_ATTESA_SECONDI non cade più: un rumore per volta, niente fracasso doppio né agenti richiamati a
@@ -26,8 +27,8 @@ extends Node
 ##   fai_cadere(id, personaggio) -> bool   (server) lo fa cadere come se ci fosse andato addosso (prove); false se è
 ##                                         già per terra o rimesso da poco
 ##   rimetti(id, agente := -1)             (server) lo rimette in piedi (e comincia l'attesa)
-##   signal caduto_ora(id, personaggio, sentito: Array)   (server) è caduto; sentito: gli id degli agenti che hanno
-##                                         sentito il rumore (Sim.rumore)
+##   signal caduto_ora(id, personaggio, sentito: Array)   (server) è caduto; sentito: gli id delle persone che hanno
+##                                         sentito il rumore (Sim.rumore: agenti e detenuti)
 ##   signal rimesso(id, agente: int)       (server) è di nuovo in piedi (agente -1: nessuno, è passato il tempo)
 ## STATO: "rumorosi/<id>" { caduto: true, da: personaggio, t: Sim.tempo() } per terra, { fino: Sim.tempo() } rimesso da
 ##   poco (fino ad allora non cade); manca = in piedi.
