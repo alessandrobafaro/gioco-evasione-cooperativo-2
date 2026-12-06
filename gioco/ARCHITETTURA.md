@@ -576,7 +576,8 @@ dei tre civili in `src/sim/variante.gd`.
   i listelli, 1,01 m in gioco, poggiano su tutti e due i bracci); la porta di servizio `pt:83` (chiusa a chiave),
   l'estintore sulla staffa (y 41,15); nell'angolo sud-ovest il **carrello del tecnico** (x 13,25–14,43, y 43,2–43,8).
 - **Angolo sud-est: la gabbia degli attrezzi** D3 (x 22,5–26, y 40,8–44, rete fino al soffitto; porta `pt:91`, x
-  24,5–25,4, sicura, si richiude da sola). Dentro la scrivania D10 e la sedia del **capo d'arte**, che siede guardando
+  24,5–25,4, sicura, si richiude da sola; sopra la porta l'architrave in muratura dell'edificio, con la targa ATTREZZI
+  sulla faccia a 2,45 m: la gabbia lì non ha rete, che ci finirebbe sepolta). Dentro la scrivania D10 e la sedia del **capo d'arte**, che siede guardando
   a ovest i banchi e la porta a sbarre (il pannello gli resta alle spalle), e sul muro sud il **pannello a sagome** D12
   (x 22,79–25,63, tavola verde a 1,15–2,05 m × K) con le dodici sagome e la sagoma D11 del piede di porco all'estremo est.
 - **Il corridoio**: dalla porta a sbarre `pt:84` (muro nord, x 14–15,2) scende 2,2 m fra lo scaffale e la mola, poi
@@ -634,7 +635,7 @@ contenitore, che lo ripristina la mattina.
 - **Prove**: `test/officina/prova_officina.tscn` (nessun arredo che entra in un altro, triangolo per triangolo; le facce
   gialle delle sagome girate verso la stanza, perché le facce posteriori non si disegnano; corridoio
   e spazi davanti alle porte liberi negli ingombri, nei modelli e nella griglia della simulazione; posti raggiungibili
-  dall'A* e da C a piedi con le collisioni; ogni oggetto preso e rimesso con i tasti, uno posato a terra e ripreso, uno
+  dall'A* e da C a piedi con le collisioni, ai sedili da dietro, a meno di 0,6 m dal centro; ogni oggetto preso e rimesso con i tasti, uno posato a terra e ripreso, uno
   dato; da fuori della gabbia niente a tiro; il piede di porco come prima; la mattina della simulazione: nessuno fermo
   nel corridoio; `-- --senza-giornata`, `--solo-stanza`); chi entra a partita iniziata trova il martello sul banco e la
   sua sagoma vuota (`test/gioco_base/prova_rete.sh`, Carla). Le foto: `strumenti/foto.sh

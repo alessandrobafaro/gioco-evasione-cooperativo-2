@@ -44,7 +44,9 @@ const CORPO := 0.25                 # metri: il mezzo ingombro di una persona fe
 ## I posti di lavoro sono i luoghi «officina.*» della simulazione (dati/routine.json e src/sim/variante.gd): sui
 ## sedili ci si arriva accanto; quelli nella gabbia sono degli agenti (il capo d'arte), la porta della gabbia è sicura.
 const LUOGHI_SEDUTI := ["officina.banchi", "officina.capo"]
-const ACCANTO := 0.5                # metri: C va a un sedile e si ferma dietro di lui, a questa distanza dal centro
+## Metri: a un sedile C punta dietro di lui, a questa distanza dal centro (mezzo sgabello, 0,17, più il raggio di chi
+## cammina, 0,23: a contatto). Piedi si ferma entro Piedi.ARRIVO (0,2) dalla meta, quindi C finisce sotto i 0,6 m.
+const ACCANTO := 0.4
 const LUOGHI_GABBIA := ["officina.capo", "officina.pannello"]
 ## Parti di uno stesso arredo, messe come due: la sagoma del piede di porco (D11) ha l'origine del pannello (D12), la
 ## sua lastra gialla comincia 4 mm dentro la tavola e il suo piolo ci è piantato (asset/blender/d11_*.py).
