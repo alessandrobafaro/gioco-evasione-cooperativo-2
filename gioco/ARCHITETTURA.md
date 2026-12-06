@@ -409,14 +409,27 @@ Regole in `REGOLE.md` («Le cose di tutti i giorni», «Il rimprovero»); l'inte
   la più leggera (allarme 3, richiamo 2, rimprovero 1) e la contano **solo gli agenti** (`tipo == "agente"`). A
   indicatore pieno lo sguardo mette la fase `rimprovero` (l'agente è occupato) e chiama `Gioco.scena.rimprovera`;
   finito, `Gioco.sguardo.fine_rimprovero(p)` azzera e dà la tregua (`Regole.TREGUA_RIMPROVERO_SECONDI`, che vale
-  anche per i richiami).
+  anche per i richiami). Durante la fase lo stato `sguardo/<P>` tiene il perché (`m`), che l'indicatore scrive.
+- **Ogni cosa al suo posto** (`infrazione_in_mano`): una regola sola per ogni tipo che ha un posto,
+  `Gioco.oggetti.ha_posto(tipo)` — il blocco `scena` con `dove`, oppure `dove` (e `frase`) nel tipo stesso per gli
+  oggetti della via (il piede di porco `officina`, il lassativo `infermeria`, le lenzuola, il fermaporta, le chiavi
+  `nessuna`), che non possono avere il blocco `scena` perché i contenitori accettano gli oggetti di scena solo se li
+  nominano. `Gioco.oggetti.zona/lecito/frase_posto` leggono l'uno o l'altro. Un tipo nuovo (gli attrezzi dell'officina,
+  `"scena": {"lecito": true, "dove": "officina"}`) non chiede codice: basta la zona in `dati/scena.json`. Gli oggetti
+  della via hanno un'origine nella `mattina` di `oggetti.json`: il rimprovero rimette al suo posto quello per cui si è
+  ripresi (`rimetti_a_posto(p, oggetto)`), non gli altri.
+- **Nascosto sotto gli occhi** (`Gioco.sguardo._ricorda_oggetto`): quando l'indicatore sale per un oggetto in mano
+  (l'infrazione ha `in_mano: true`) lo sguardo se lo ricorda (`visto_con`); se poi l'oggetto è nella tasca del
+  giocatore o non è addosso a nessuno ed è entro `Regole.NASCOSTO_METRI` fuori dal suo posto (`Gioco.scena.vicino_a`),
+  l'infrazione resta, con il perché «(l'hai messo in tasca / posato lì: l'agente ti ha visto)». La memoria si perde
+  quando l'indicatore si vede vuoto (`MEMORIA_SOTTO`).
 - **Il rimprovero** (`rimprovera`, server): ferma l'agente con `Sim.trattieni(codice, verso, secondi)` /
   `Sim.rilascia(codice)` se la simulazione li ha (li fa chi lavora alla simulazione), se no con un ordine della regia
   (`Sim.ordina` con `guarda` e la posa `parla`, priorità 7); blocca il giocatore girato verso l'agente; manda gli
   eventi `&"scena_fumetto"` (tutti tranne il rimproverato, `per`, che ha la frase nel riquadro del HUD: un nodo
   «Fumetto» attaccato al corpo dell'agente, che le schermate disegnano, vedi «Fumetti») e, dopo `Regole.RIMPROVERO_SECONDI`,
   `&"scena_dissolvenza"` (solo il computer del rimproverato: un `CanvasLayer` nero); a metà della dissolvenza
-  `rimetti_a_posto(p)` e `Gioco.movimenti.libera(p, cella)` (il posto in `dati/scena.json` → `cella`). Un giorno nuovo
+  `rimetti_a_posto(p, oggetto)` e `Gioco.movimenti.libera(p, cella)` (il posto in `dati/scena.json` → `cella`). Un giorno nuovo
   annulla i rimproveri a metà (`_gen`).
 - **Chi ha spostato che cosa**: il server segue i segnali di `Gioco.oggetti` (`preso`, `posato`, `entrato`, `uscito`,
   `dato`) e si ricorda l'ultimo personaggio che ha spostato ogni oggetto di scena (`_mosso_da`); i rifiuti buttati per
@@ -498,6 +511,9 @@ Regole in `REGOLE.md` («Le cose di tutti i giorni», «Il rimprovero»); l'inte
 - Le cose di tutti i giorni e il rimprovero: `test/scena/prova_scena.tscn` (undici parti, `-- --solo 3,4` per farne
   solo alcune), `bash test/scena/prova_scena_rete.sh` (in rete, con chi entra a partita iniziata), le foto
   `strumenti/foto.sh res://test/scena/foto_scena.tscn` (`foto/scena_*.png`).
+- Gli oggetti fuori posto: `test/scena/prova_fuori_posto.tscn` (ogni tipo con un posto, anche uno aggiunto al volo:
+  dentro niente, fuori rimprovero entro 3 s, in tasca niente, non visto niente; nascosto sotto gli occhi; la leva
+  abbandonata); la misura con le ronde vere `test/scena/misura_fuori_posto.tscn` (stampa e basta).
 - Le superfici che si contendono i pixel (z-fighting): `test/rifinitura/prova_complanari.tscn` (il mondo intero, o
   `-- --modelli` ogni modello da solo) e il controllo a immagine `strumenti/foto.sh
   res://test/rifinitura/foto_complanari.tscn` (vedi la sezione).

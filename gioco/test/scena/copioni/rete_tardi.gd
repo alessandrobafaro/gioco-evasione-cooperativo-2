@@ -37,4 +37,11 @@ func esegui(a: Object) -> void:
 	a.controlla(not visto["dissolvenza"], "qui lo schermo non si è oscurato")
 	a.controlla(o.contenuto(C.STAFFA).size() == 1, "l'estintore è di nuovo sulla staffa")
 	await a.barriera("rimproverato", 3, 60.0)
+	# il piede di porco: B lo porta fuori dall'officina, l'agente lo vede, la leva torna sul pannello
+	await a.barriera("leva", 3, 60.0)
+	await a.aspetta(func() -> bool: return Gioco.giocatore("B").oggetto_in_mano() != null and not C.leva_sul_pannello(), 5.0,
+		"B ha in mano il piede di porco, il pannello è vuoto")
+	await a.aspetta(func() -> bool: return C.fumetto().contains("dove credi di andare"), 25.0, "il fumetto sopra l'agente: la frase degli attrezzi")
+	await a.aspetta(func() -> bool: return C.b_in_cella() and C.leva_sul_pannello(), 15.0, "B è nella sua cella e la leva sul pannello")
+	await a.barriera("leva_tolta", 3, 60.0)
 	await a.barriera("fine", 3)

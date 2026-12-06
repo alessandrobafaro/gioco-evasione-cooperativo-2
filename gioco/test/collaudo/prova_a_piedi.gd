@@ -31,6 +31,7 @@ var _segnalati: Array = []
 var _ora_passo: Dictionary = {}       # passo → ora in cui è stato fatto
 var _richiami: Array = []             # [ora, personaggio, motivo] di ogni richiamo o perquisizione di controllo
 var _allarmi: Array = []              # [ora, personaggio, motivo]
+var _rimproveri: Array = []           # [ora, personaggio, motivo] (oggetti fuori posto: la leva in mano vista…)
 # Il tecnico, campionato a ogni fotogramma (_process): salti, il pannello degli attrezzi nel suo sguardo mentre è in
 # officina, le stanze in cui entra (con il tempo della simulazione: secondi veri a velocità normale).
 var _tec_ultimo := {}
@@ -65,6 +66,10 @@ func _ready() -> void:
 		_richiami.append([Sim.ora(), p, m])
 		_nota_passo("RICHIAMO di %s: %s" % [p, m]))
 	Gioco.allarme_scattato.connect(func(m: String, p: String) -> void: _allarmi.append([Sim.ora(), p, m]))
+	# (oggetti fuori posto) anche un rimprovero sporca la corsa: la leva vista in mano tornerebbe sul pannello
+	Gioco.scena.rimproverato.connect(func(p: String, _a: int, m: String) -> void:
+		_rimproveri.append([Sim.ora(), p, m])
+		_nota_passo("RIMPROVERO di %s: %s" % [p, m]))
 	via.passo_fatto.connect(func(n: int) -> void:
 		if not n in _segnalati:
 			_segnalati.append(n)
@@ -91,6 +96,7 @@ func _ready() -> void:
 	print("\npassi riusciti: ", via.passi())
 	att.ok(_richiami.is_empty(), "nessun richiamo in tutta la corsa (%s)" % [_richiami])
 	att.ok(_allarmi.is_empty(), "nessun allarme in tutta la corsa (%s)" % [_allarmi])
+	att.ok(_rimproveri.is_empty(), "nessun rimprovero in tutta la corsa (%s)" % [_rimproveri])
 	att.ok(_tec_salti.is_empty(), "il tecnico non salta mai da un punto all'altro (%s)" % [_tec_salti])
 	att.ok(_tec_pannello.is_empty() and _tec_campioni_officina > 0,
 		"dall'officina il tecnico non vede mai il pannello degli attrezzi (%d campioni in officina; %s)" % [_tec_campioni_officina, _tec_pannello.slice(0, 5)])

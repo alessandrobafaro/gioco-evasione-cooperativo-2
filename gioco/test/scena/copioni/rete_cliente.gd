@@ -95,4 +95,39 @@ func esegui(a: Object) -> void:
 	a.controlla(o.contenuto(C.STAFFA).size() == 1, "l'estintore è di nuovo sulla staffa")
 	a.controlla(not o.aperto(C.ARMADIETTO), "l'armadietto si è richiuso")
 	await a.barriera("rimproverato", 3, 60.0)
+
+	# --- il piede di porco: lo stacco dal pannello e lo porto nel corridoio dell'Ala D ---------------------------------
+	await a.metti("B", "pt", C.PANNELLO.x, C.PANNELLO.y, C.PANNELLO.z)
+	await a.aspetta(func() -> bool: return a.a_tiro() == "cont:officina_pannello", 5.0, "il pannello degli attrezzi è a tiro")
+	for i in 4:
+		await a.pausa(1.0)
+		await a.premi("interagisci")
+		var scadenza := Time.get_ticks_msec() + 3000
+		while Gioco.inventario("B").get("mano", "") != "piede_di_porco" and Time.get_ticks_msec() < scadenza:
+			await a.pausa(0.1)
+		if Gioco.inventario("B").get("mano", "") == "piede_di_porco":
+			break
+	a.controlla(Gioco.inventario("B").get("mano", "") == "piede_di_porco", "E: ho in mano il piede di porco")
+	await a.metti("B", "pt", C.CORR_D.x, C.CORR_D.y, C.CORR_D.z)
+	a.messaggi.clear()
+	await a.barriera("leva", 3, 60.0)
+	var visto := {"motivo": "", "ambra": false}
+	var guarda_leva := func() -> void:
+		var ind: Dictionary = Gioco.sguardo.indicatore("B")
+		if ind["fase"] == "rimprovero" and String(ind["motivo"]) != "":
+			visto["motivo"] = String(ind["motivo"])
+	await a.aspetta(func() -> bool:
+		guarda_leva.call()
+		return C.riquadro().contains("dove credi di andare"), 25.0, "un agente mi vede con la leva: la sua frase nel riquadro")
+	a.nota("il riquadro: «%s»" % C.riquadro())
+	await a.aspetta(func() -> bool:
+		guarda_leva.call()
+		return visto["motivo"].contains("piede di porco"), 5.0, "sul mio indicatore il perché del rimprovero")
+	a.nota("l'indicatore: «%s»" % visto["motivo"])
+	await a.aspetta(func() -> bool:
+		guarda_leva.call()
+		return a.messaggio_arrivato("torna sul pannello"), 5.0, "tra i messaggi la conseguenza: la leva torna sul pannello")
+	await a.aspetta(func() -> bool: return C.b_in_cella(), 15.0, "sono nella mia cella, a mani vuote")
+	a.controlla(C.leva_sul_pannello(), "il piede di porco è di nuovo sul pannello (qui)")
+	await a.barriera("leva_tolta", 3, 60.0)
 	await a.barriera("fine", 3)

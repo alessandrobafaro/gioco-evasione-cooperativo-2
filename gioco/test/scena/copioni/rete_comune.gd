@@ -5,6 +5,14 @@ const ARMADIETTO := "cella_C4_armadietto_1"
 const TV := "cella_C4_tv"
 const STAFFA := "staffa_estintore_mensa"
 const SGABELLO := Vector2(25.1, 1.8)         # davanti allo sgabello della C4 (girati a 270°)
+const PANNELLO := Vector3(25.4, 42.95, 90.0)  # davanti al pannello degli attrezzi dell'officina (x, y, dir)
+const CORR_D := Vector3(20.0, 35.2, 180.0)    # B con la leva nel corridoio dell'Ala D, girato a ovest
+const AGENTE_CORR_D := Vector3(24.0, 35.2, 180.0)   # l'agente 4 m dietro, girato verso B
+
+
+## Il piede di porco è sul pannello dell'officina (nella copia dello stato di questo computer).
+static func leva_sul_pannello() -> bool:
+	return Gioco.oggetti.posto("piede_di_porco").get("in", "") == "officina_pannello"
 
 
 ## L'anta dell'armadietto è aperta (più di 60°)?

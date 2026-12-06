@@ -68,4 +68,18 @@ func esegui(a: Object) -> void:
 	a.controlla(not o.aperto(C.ARMADIETTO), "l'armadietto aperto da B si è richiuso")
 	a.controlla(C.schermo_acceso(), "la tv resta accesa")
 	await a.barriera("rimproverato", 3, 60.0)
+
+	# --- il piede di porco fuori dall'officina -------------------------------------------------------------------------
+	Sim.togli_persona(ag)
+	Gioco.sguardo.filtro_osservatori = func(_o: Dictionary) -> bool: return false
+	await a.aspetta(func() -> bool: return Gioco.inventario("B").get("mano", "") == "piede_di_porco", 40.0, "Bruno ha staccato il piede di porco")
+	await a.barriera("leva", 3, 60.0)
+	var ag2: int = Sim.aggiungi_persona({"tipo": "agente", "nome": "Ag. Prova", "piano": "pt", "x": C.AGENTE_CORR_D.x, "y": C.AGENTE_CORR_D.y, "dir": C.AGENTE_CORR_D.z})
+	Gioco.sguardo.filtro_osservatori = func(oss: Dictionary) -> bool: return oss["tipo"] != "telecamera" and int(oss["id"]) == ag2
+	await a.aspetta(func() -> bool: return Gioco.sguardo.indicatore("B")["fase"] == "rimprovero", 20.0, "l'agente vede B con la leva: rimprovero")
+	await a.aspetta(func() -> bool: return C.fumetto().contains("dove credi di andare"), 5.0, "il fumetto sopra l'agente: la frase degli attrezzi")
+	a.nota("il fumetto: «%s»" % C.fumetto())
+	await a.aspetta(func() -> bool: return C.b_in_cella() and Gioco.sguardo.indicatore("B")["fase"] == "", 15.0, "B è nella sua cella, a mani vuote")
+	a.controlla(C.leva_sul_pannello(), "il piede di porco è di nuovo sul pannello dell'officina")
+	await a.barriera("leva_tolta", 3, 60.0)
 	await a.barriera("fine", 3)

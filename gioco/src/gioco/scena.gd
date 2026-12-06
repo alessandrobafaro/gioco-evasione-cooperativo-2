@@ -5,7 +5,8 @@ extends Node
 ##
 ## GLI OGGETTI DI SCENA sono quelli di oggetti.json con il blocco «scena» { lecito, dove, frase, usa, rifiuto }:
 ##   lecito: false        tenerlo in mano è sempre un'infrazione (l'estintore)
-##   dove: gruppo         dove può stare (dati/scena.json → zone: «mensa», «lavanderia», «ovunque», «nessuna»…)
+##   dove: gruppo         dove può stare in mano (dati/scena.json → zone: «mensa», «lavanderia», «ovunque», «nessuna»…)
+##   frase: chiave        la frase dell'agente (dati/scena.json → frasi), se non è quella della zona
 ##   usa: { testo, durata, anim, diventa, leggi: [titolo, testo], libro, pulisci: metri, seduto, messaggio }
 ##                        che cosa si fa con l'oggetto in mano (E): bere, mangiare, leggere, passare il mocio
 ##   rifiuto: true        va nel cestino: buttarlo per terra è un'infrazione
@@ -18,24 +19,37 @@ extends Node
 ##   l'oggetto in mano («scena:se:<P>»: bevi, mangia, leggi…; seduti o sdraiati anche «Alzati»)
 ## Un interagibile per tipo di arredo (posizione: Callable(da) → il più vicino).
 ##
+## OGNI COSA AL SUO POSTO (REGOLE.md, «Ogni cosa al suo posto»). La regola della mano vale per OGNI tipo che ha un
+##   posto (Gioco.oggetti.ha_posto): gli oggetti di scena, con il «dove» del blocco «scena», e gli oggetti della via
+##   con «dove» (e «frase») nel tipo: il piede di porco («officina»), il lassativo («infermeria»), le lenzuola sporche,
+##   il fermaporta («cortile»), le chiavi del tecnico («nessuna»). Un tipo nuovo con «scena»: {lecito, dove: "officina"}
+##   (gli attrezzi dell'officina) è già dentro, senza codice. La frase: «frase» del tipo, se no frasi.fuori_posto_<dove>,
+##   se no frasi.fuori_posto; il perché: «%s si tiene in mano solo <dove_si_tiene[dove]>».
 ## LE INFRAZIONI (infrazione(personaggio), le conta Gioco.sguardo con la gravità «rimprovero»: solo gli agenti)
-##   in mano un oggetto di scena non lecito (l'estintore), o della roba privata di un altro, o fuori dalla sua zona
-##   (il vassoio fuori dalla mensa, la cesta fuori dalla lavanderia); un rifiuto appena buttato per terra
-##   (Regole.RIFIUTO_SECONDI, finché gli si resta entro Regole.RIFIUTO_METRI); frugare nell'armadietto aperto di un
-##   altro (entro Regole.FRUGARE_METRI); stare sdraiati sul letto di un'altra cella. Le tasche non si vedono.
+##   in mano (infrazione_in_mano) un oggetto non lecito (l'estintore), o della roba privata di un altro, o fuori dal
+##   suo posto (il vassoio fuori dalla mensa, la cesta fuori dalla lavanderia, il piede di porco fuori dall'officina);
+##   un rifiuto appena buttato per terra (Regole.RIFIUTO_SECONDI, finché gli si resta entro Regole.RIFIUTO_METRI);
+##   frugare nell'armadietto aperto di un altro (entro Regole.FRUGARE_METRI); stare sdraiati sul letto di un'altra
+##   cella. Le tasche non si vedono (ma vedi Gioco.sguardo, «nascosto sotto gli occhi»).
 ## IL RIMPROVERO (rimprovera, lo chiama Gioco.sguardo quando l'indicatore è pieno): l'agente si ferma e si gira
 ##   (Sim.trattieni, se c'è; se no un ordine della regia), sopra di lui un fumetto con la frase (per gli altri: chi è
 ##   rimproverato la legge nel riquadro del HUD), il giocatore fermo
 ##   Regole.RIMPROVERO_SECONDI, poi lo schermo si oscura (Regole.DISSOLVENZA_SECONDI) e a metà il giocatore è nella sua
-##   cella (dati/scena.json → cella) e gli oggetti di scena che ha spostato tornano al loro posto (rimetti_a_posto).
-##   Alla fine Gioco.sguardo.fine_rimprovero (tregua). Gli oggetti fuori posto lasciati in giro tornano al loro posto
-##   quando un agente li vede per Regole.ABBANDONATO_SECONDI.
+##   cella (dati/scena.json → cella) e gli oggetti di scena che ha spostato tornano al loro posto (rimetti_a_posto),
+##   con l'oggetto della via per cui è stato ripreso (il piede di porco sul pannello: dove_torna dice dove, nel
+##   messaggio). Alla fine Gioco.sguardo.fine_rimprovero (tregua). Gli oggetti fuori posto lasciati in giro (anche
+##   quelli della via con un posto; il fermaporta sotto una porta no) tornano al loro posto quando un agente li vede
+##   per Regole.ABBANDONATO_SECONDI.
 ##
 ## INTERFACCIA
 ##   signal rimproverato(personaggio, agente: int, motivo)     solo server
-##   infrazione(personaggio) -> Dictionary    { gravita: "rimprovero", motivo, racconto, frase, oggetto } o {}
+##   infrazione(personaggio) -> Dictionary    { gravita: "rimprovero", motivo, racconto, frase, oggetto, in_mano? } o {}
+##   infrazione_in_mano(personaggio, id, piano, q: Vector2) -> Dictionary   la sola regola della mano, in quel punto
+##   motivo_fuori_posto(id) -> String         messaggio_rimprovero(infrazione) -> String
 ##   rimprovera(personaggio, agente, infrazione)               solo server
-##   rimetti_a_posto(personaggio)            solo server: gli oggetti di scena che ha spostato tornano al loro posto
+##   rimetti_a_posto(personaggio, oggetto = "")   solo server: gli oggetti di scena che ha spostato tornano al loro
+##                                            posto, e `oggetto` (della via) se ce l'ha addosso o è lì accanto
+##   vicino_a(personaggio, id) -> bool        non è addosso a nessuno ed è entro Regole.NASCOSTO_METRI
 ##   a_posto(id) -> bool                     è dove deve stare (la sua origine, o un contenitore che lo accetta)
 ##   fuori_posto(id) -> String               lasciato in giro, è un'infrazione? il perché, o ""
 ##   zona_ok(gruppo, piano, x, y) -> bool    posa(personaggio) -> Dictionary    tv_accesa(arredo) -> bool
