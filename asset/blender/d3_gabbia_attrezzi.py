@@ -3,6 +3,8 @@
 # soffitto (3,20 m) sul davanti (-Y, la linea y = 40,8 della pianta) e sul fianco destro (+X, la linea x = 22,5);
 # dietro (+Y) e a sinistra (-X) ci sono i muri della stanza, e sul davanti, a sinistra della porta, il moncone di muro
 # della pianta (x 25,4–26). La porta (luce 0,9 m, x 24,5–25,4 in pianta) ha le cerniere sul moncone e il lucchetto;
+# sopra la porta l'edificio mette l'architrave in muratura (spesso 10 cm, y 40,75–40,85, dalla cima della porta al
+# soffitto): lì niente rete né correnti, che ci finirebbero sepolti, e la targa ATTREZZI sta sulla sua faccia;
 # sul fianco destro, all'altezza della scrivania del capo d'arte che sta dentro, lo sportello di consegna con la
 # mensola passante. Dentro non c'è altro: il pannello a sagome è D12 (sul muro di fondo), la scrivania e la sedia D10,
 # gli attrezzi e il registro sono oggetti del gioco.
@@ -15,6 +17,7 @@
 #       D3_Lucchetto origine dove l'arco entra nell'occhiello: si toglie (lungo -Y) prima di aprire
 # La collisione delle reti e della porta è quella delle grate e della porta della pianta (edificio): l'arredo non ne ha.
 import math
+from mathutils import Matrix
 import comune as C
 
 NOME = 'D3-gabbia-attrezzi'
@@ -25,6 +28,11 @@ PASSO = 0.15                     # maglia della rete (più larga del vero, per l
 PORTA = (-1.19, -0.33, 2.1)      # cerniera, battuta, altezza: x 25,39–24,53 in pianta (la porta pt:91 è 24,5–25,4)
 SPORT = (-1.13, -0.57, 0.95, 1.35)  # sportello sul fianco: y0, y1, z0, z1 (y 41,17–41,73 in pianta, sopra la scrivania)
 MONCONE = -1.195                 # dove finisce il moncone di muro (x 25,4 in pianta), 5 mm prima
+ARCHITRAVE = 0.05                # mezzo spessore dell'architrave sopra la porta: la sua faccia sulla stanza è a yf - 0,05
+# In gioco la gabbia è alta K volte il vero fino a 2,15 m e poi si allunga fino al soffitto (dati/proporzioni.json,
+# «soffitto»: [2,15, 3,05]): fra le due quote un centimetro del modello diventa ALLUNGA centimetri. La targa, che sta
+# lì in mezzo, è disegnata schiacciata di tanto in altezza, perché in gioco torni alle sue proporzioni.
+ALLUNGA = (3.05 - 0.8446 * 2.15) / (3.05 - 2.15)
 
 C.colori({
     'd3_rete':     ('#B3BCC1', 0.45, 0),
@@ -76,12 +84,14 @@ def costruisci(contorno=True):
     for z in (0.06, PORTA[2] + 0.05, HZ - 0.03):
         _corrente(f'corr_f{z}', (xb, yf), (A, yf), z, p)
         _corrente(f'corr_d{z}', (A, yf), (A, yd), z, p)
-    # sopra la porta: architrave e corrente in cima, dalla battuta fino al moncone di muro
-    p.append(C.box_da('architrave_porta', (MONCONE, yf - 0.02, PORTA[2] + 0.03), (xb, yf + 0.02, PORTA[2] + 0.07), 'ferro_scuro', smussa=0.004, seg=1))
-    p.append(C.box_da('corr_alto_porta', (MONCONE, yf - 0.02, HZ - 0.05), (xb, yf + 0.02, HZ - 0.01), 'ferro_scuro', smussa=0.004, seg=1))
-    # reti: davanti, sopra la porta, sul fianco (intorno allo sportello)
-    _rete('rete_f', xb, yf, A, yf, 0.08, HZ - 0.05, p)
-    _rete('rete_porta', MONCONE, yf, xb, yf, PORTA[2] + 0.07, HZ - 0.05, p)
+    # sopra la porta, fra la sua cima (in gioco 1,77 m) e l'architrave in muratura (1,84 m), il traverso di ferro: entra
+    # 1 cm nel muro e finisce 1 cm prima della sua faccia di testa, dentro il montante della battuta
+    za_muro = 2.15 + (0.8446 * 2.18 - 0.8446 * 2.15) / ALLUNGA
+    p.append(C.box_da('architrave_porta', (MONCONE, yf - 0.02, PORTA[2] + 0.005), (xb - 0.01, yf + 0.02, za_muro + 0.01 / ALLUNGA), 'ferro_scuro', smussa=0.004, seg=1))
+    # reti: davanti e sul fianco (intorno allo sportello). Quella del davanti comincia 1 cm dentro il montante della
+    # battuta, non al suo centro: lì cade la faccia di testa dell'architrave (x 24,5 in pianta), e i capi dei fili
+    # orizzontali ci stavano sopra
+    _rete('rete_f', xb - 0.01, yf, A, yf, 0.08, HZ - 0.05, p)
     y0, y1, z0, z1 = SPORT
     _rete('rete_d1', A, yf, A, y0 - 0.03, 0.08, HZ - 0.05, p)
     _rete('rete_d2a', A, y0 - 0.03, A, y1 + 0.03, 0.08, z0, p)
@@ -96,11 +106,16 @@ def costruisci(contorno=True):
     for k in range(2):
         p.append(C.box_da(f'cartello_riga{k}', (A + 0.028, y0 + 0.12 + 0.1 * k, z1 + 0.09 + k * 0.05), (A + 0.034, y1 - 0.12, z1 + 0.11 + k * 0.05),
                           'inchiostro', smussa=0))
-    # cartello ATTREZZI sopra la porta, riscontro del lucchetto
+    # cartello ATTREZZI sull'architrave sopra la porta (in gioco a 2,45 m, alto 20 cm): la targa sporge 12 mm dalla
+    # faccia del muro e ci entra di 1 cm, la scritta sporge 3 mm dalla targa e ci entra di 3 (nessuna faccia sulle
+    # facce dell'altro); riscontro del lucchetto
     xm = (PORTA[0] + PORTA[1]) / 2
-    zs = HZ - 0.42
-    p.append(C.box_da('targa', (xm - 0.4, yf - 0.035, zs - 0.1), (xm + 0.4, yf - 0.02, zs + 0.1), 'giallo_sicurezza', smussa=0.01, seg=1))
-    scritta = C.testo('D3_Scritta', 'ATTREZZI', 0.11, 0.004, (xm, yf - 0.037, zs), (math.pi / 2, 0, 0), 'inchiostro', grassetto=0.002)
+    zs = 2.15 + (2.45 - 0.8446 * 2.15) / ALLUNGA
+    ht = 0.1 / ALLUNGA
+    ym = yf - ARCHITRAVE
+    p.append(C.box_da('targa', (xm - 0.4, ym - 0.012, zs - ht), (xm + 0.4, ym + 0.01, zs + ht), 'giallo_sicurezza', smussa=0.006, seg=1))
+    scritta = C.testo('D3_Scritta', 'ATTREZZI', 0.11, 0.006, (xm, ym - 0.012, zs), (math.pi / 2, 0, 0), 'inchiostro', grassetto=0.002)
+    scritta.data.transform(Matrix.Diagonal((1, 1 / ALLUNGA, 1, 1)))     # la y della scritta, ruotata, è l'altezza
     p.append(C.box_da('occhiello_piastra', (PORTA[1] + 0.005, yf - 0.035, 1.02), (PORTA[1] + 0.055, yf - 0.025, 1.12), 'ferro_medio', smussa=0.003, seg=1))
     p.append(C.toro('occhiello', 0.02, 0.006, (PORTA[1] + 0.03, yf - 0.06, 1.07), 'ferro_medio', rot=(0, math.pi / 2, 0), seg=12))
     gabbia = C.unisci('D3_Gabbia', p, (0, 0, 0))
@@ -134,6 +149,8 @@ def costruisci(contorno=True):
         cont = C.plastico(-A, -B - 0.9, A + 0.6, B, muri=('N', 'W'), alto=HZ, zoccolo=1.2)
         C.collezione('Anteprima (non si esporta)')
         cont.append(C.box_da('moncone', (-A, yf - 0.05, 0), (MONCONE - 0.005, yf + 0.05, HZ), 'intonaco', smussa=0))
+        # l'architrave sopra la porta, da dove comincia in gioco (1,84 m) al soffitto, nelle quote del modello
+        cont.append(C.box_da('architrave', (MONCONE - 0.005, yf - ARCHITRAVE, za_muro), (xb, yf + ARCHITRAVE, HZ), 'intonaco', smussa=0))
 
     def posa(aperta):
         def f():

@@ -44,6 +44,7 @@ const CORPO := 0.25                 # metri: il mezzo ingombro di una persona fe
 ## I posti di lavoro sono i luoghi «officina.*» della simulazione (dati/routine.json e src/sim/variante.gd): sui
 ## sedili ci si arriva accanto; quelli nella gabbia sono degli agenti (il capo d'arte), la porta della gabbia è sicura.
 const LUOGHI_SEDUTI := ["officina.banchi", "officina.capo"]
+const ACCANTO := 0.5                # metri: C va a un sedile e si ferma dietro di lui, a questa distanza dal centro
 const LUOGHI_GABBIA := ["officina.capo", "officina.pannello"]
 ## Parti di uno stesso arredo, messe come due: la sagoma del piede di porco (D11) ha l'origine del pannello (D12), la
 ## sua lastra gialla comincia 4 mm dentro la tavola e il suo piolo ci è piantato (asset/blender/d11_*.py).
@@ -377,7 +378,7 @@ func _arredi_json() -> Array:
 		return String(v.get("piano", "")) == "pt" and STANZA.grow(0.3).has_point(Vector2(float(v["x"]), float(v["y"]))))
 
 
-## [nome, Vector2, seduto, profilo] per ogni posto di lavoro dell'officina.
+## [nome, Vector2, seduto, profilo, verso in gradi] per ogni posto di lavoro dell'officina.
 func _posti_di_lavoro() -> Array:
 	var out: Array = []
 	var luoghi: Dictionary = Sim.motore.R.get("luoghi", {})
@@ -387,7 +388,8 @@ func _posti_di_lavoro() -> Array:
 		var i := 0
 		for p in luoghi[k]["punti"]:
 			i += 1
-			out.append(["%s %d" % [k, i], Vector2(float(p[0]), float(p[1])), k in LUOGHI_SEDUTI, "agente" if k in LUOGHI_GABBIA else "detenuto"])
+			out.append(["%s %d" % [k, i], Vector2(float(p[0]), float(p[1])), k in LUOGHI_SEDUTI, "agente" if k in LUOGHI_GABBIA else "detenuto",
+				float(p[2]) if p.size() > 2 else 0.0])
 	return out
 
 
@@ -479,11 +481,25 @@ func _vai(x: float, y: float) -> bool:
 
 func _al_posto(p: Array) -> void:
 	var q: Vector2 = p[1]
-	var ok := await _vai(q.x, q.y)
+	# a un sedile si va dietro di lui, dalla parte da cui ci si siede (il verso del posto è dove guarda chi siede):
+	# puntando al centro del sedile, chi cammina lo urtava e ci girava intorno per minuti
+	var meta := q - Vector2.from_angle(deg_to_rad(float(p[4]))) * ACCANTO if p[2] else q
+	var ok := await _vai(meta.x, meta.y)
 	var d: float = att.g("C").pianta().distance_to(q)
 	var max_d := 0.6 if p[2] else 0.3
-	att.ok(ok and d <= max_d, "C arriva al posto «%s»%s: a %.2f m (%.1f m di strada)" % [p[0], " (seduto: accanto)" if p[2] else "", d,
-		float(piedi.ultimo.get("metri", 0.0))])
+	if not att.ok(ok and d <= max_d, "C arriva al posto «%s»%s: a %.2f m (%.1f m di strada)" % [p[0], " (seduto: accanto)" if p[2] else "", d,
+			float(piedi.ultimo.get("metri", 0.0))]):
+		att.nota(_stato_di_c())
+
+
+## Com'è C quando non arriva: per distinguere un incastro fra gli arredi da un giocatore fermato (da un movimento, da
+## un'azione, dalla fase della giornata) o non più controllato da qui.
+func _stato_di_c() -> String:
+	var g: Giocatore = att.g("C")
+	var q := g.pianta()
+	return "C a %.2f, %.2f: bloccato %s, animazione «%s», controllato da qui %s (mio: %s), movimento %s, fase «%s», a terra %s, velocità %s" % [
+		q.x, q.y, g.bloccato, g.animazione, g.controllato_da_me(), Gioco.mio(), Gioco.movimenti.movimento("C"),
+		Gioco.giornata.fase(), g.is_on_floor(), g.velocity]
 
 
 ## Va davanti al contenitore, prende uno per uno gli oggetti e li rimette.
@@ -492,6 +508,7 @@ func _svuota_e_riempi(c: String) -> void:
 	var arrivato := await _vai(float(s[0]), float(s[1]))
 	var q: Vector2 = att.g("C").pianta()
 	if not att.ok(arrivato and q.distance_to(Vector2(float(s[0]), float(s[1]))) < 0.35, "C davanti a %s (a %.2f m dal posto)" % [c, q.distance_to(Vector2(float(s[0]), float(s[1])))]):
+		att.nota(_stato_di_c())
 		return
 	var pc := Mondo.a_pianta(o.punto_contenitore(c))
 	await att.guarda("C", pc.x, pc.y)
