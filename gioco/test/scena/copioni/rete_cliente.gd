@@ -111,19 +111,19 @@ func esegui(a: Object) -> void:
 	await a.metti("B", "pt", C.CORR_D.x, C.CORR_D.y, C.CORR_D.z)
 	a.messaggi.clear()
 	await a.barriera("leva", 3, 60.0)
-	var visto := {"motivo": "", "ambra": false}
+	var visto_leva := {"motivo": "", "ambra": false}
 	var guarda_leva := func() -> void:
 		var ind: Dictionary = Gioco.sguardo.indicatore("B")
 		if ind["fase"] == "rimprovero" and String(ind["motivo"]) != "":
-			visto["motivo"] = String(ind["motivo"])
+			visto_leva["motivo"] = String(ind["motivo"])
 	await a.aspetta(func() -> bool:
 		guarda_leva.call()
 		return C.riquadro().contains("dove credi di andare"), 25.0, "un agente mi vede con la leva: la sua frase nel riquadro")
 	a.nota("il riquadro: «%s»" % C.riquadro())
 	await a.aspetta(func() -> bool:
 		guarda_leva.call()
-		return visto["motivo"].contains("piede di porco"), 5.0, "sul mio indicatore il perché del rimprovero")
-	a.nota("l'indicatore: «%s»" % visto["motivo"])
+		return visto_leva["motivo"].contains("piede di porco"), 5.0, "sul mio indicatore il perché del rimprovero")
+	a.nota("l'indicatore: «%s»" % visto_leva["motivo"])
 	await a.aspetta(func() -> bool:
 		guarda_leva.call()
 		return a.messaggio_arrivato("torna sul pannello"), 5.0, "tra i messaggi la conseguenza: la leva torna sul pannello")
