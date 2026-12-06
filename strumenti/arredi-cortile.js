@@ -6,11 +6,14 @@
   else root.ARREDI_CORTILE = factory();
 })(this, function () {
   const campo = [19, 16.5, 16, 10]; // x, y, larghezza, profondità
-  // un canestro per lato corto: tabellone a 0,35 m dalla linea di fondo, palo fuori dal campo
+  // un canestro per lato corto: tabellone a 0,35 m dalla linea di fondo, palo fuori dal campo, dietro la porta da
+  // calcetto (il braccio del modello P6_Canestro è lungo 2,2 m: dal centro del palo alla faccia del tabellone)
   const canestri = [
-    { x: 19.95, y: 21.5, tab: 19.6, palo: 18.55, lato: 1 },
-    { x: 34.05, y: 21.5, tab: 34.4, palo: 35.15, lato: -1 },
+    { x: 19.95, y: 21.5, tab: 19.6, palo: 17.25, lato: 1 },
+    { x: 34.05, y: 21.5, tab: 34.4, palo: 36.45, lato: -1 },
   ];
+  // porte da calcetto (H1_Porta di src/edificio/esterno.gd, alte come le vere): x, y, profondità, larghezza
+  const porte = [[18.1, 20.15, 0.86, 2.7], [35.04, 20.15, 0.86, 2.7]];
   // panche per sedersi: x, y, lunghezza, profondità (tutte orizzontali)
   const panche = [
     [15.2, 12.55, 2.4, 0.45], [22.0, 12.55, 2.4, 0.45], [29.6, 12.55, 2.4, 0.45], [36.4, 12.55, 2.4, 0.45],
@@ -39,6 +42,7 @@
       p.circ(c.x, c.y, 0.23, 'fl');
       p.rect(c.palo, mid - 0.15, 0.3, 0.3);
     }
+    for (const [x, y, w, h] of porte) p.rect(x, y, w, h);
     for (const [x, y, w, h] of panche) p.rect(x, y, w, h);
     for (const b of panchePiane) {
       p.rect(b.x, b.y, b.w, b.h);
@@ -51,5 +55,5 @@
     for (const x of montanti) p.circ(x, ySbarre, 0.09);
   }
 
-  return { campo, canestri, panche, panchePiane, sbarre, montanti, fontanella, disegna };
+  return { campo, canestri, porte, panche, panchePiane, sbarre, montanti, fontanella, disegna };
 });

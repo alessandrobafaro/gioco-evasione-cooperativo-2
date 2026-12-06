@@ -259,7 +259,7 @@ func _esterno() -> void:
 	var k: float = (C as GDScript).get_script_constant_map().get("K", 1.0)
 	for e in [["H5-strada", "H5_Lampione", "lampione della strada", 6.50], ["H5-strada", "H5_Divieto", "cartello stradale", 2.60],
 			["H1-cortile", "H1_Porta", "porta del calcetto (cima della traversa)", 2.00], ["H1-cortile", "H1_Fontanella", "fontanella", 1.00],
-			["H6-cortile-campo", "H6_Sbarra", "sbarra per le trazioni", 2.30], ["H1-cortile", "H1_Tettoia", "tettoia del cortile", 2.90]]:
+			["H1-cortile", "H1_Tettoia", "tettoia del cortile", 2.90]]:
 		var radice: Node3D = (load("res://modelli/%s.glb" % e[0]) as PackedScene).instantiate()
 		var n := radice.find_child(String(e[1]), true, false) as Node3D
 		n.transform = Transform3D.IDENTITY

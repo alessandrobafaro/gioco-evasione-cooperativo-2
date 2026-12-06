@@ -104,21 +104,19 @@ static func _cortile(ctx: C) -> void:
 	# campo da calcetto: fondo verde, righe H6, porte H1 con il filo dei pali sulle linee di fondo (x = 19 e 35)
 	f.quad(Vector3(19, 0.002, 16.5), Vector3(35, 0.002, 16.5), Vector3(35, 0.002, 26.5), Vector3(19, 0.002, 26.5), Vector3.UP, T.mat("campo_verde"))
 	ctx.fondi("pt", "H6-cortile-campo", "H6_Righe", Transform3D(Basis.IDENTITY, Vector3(27, 0.003, 21.5)))
-	# porte, tettoia, fontanella e sbarra: alte come le vere per la scala delle altezze (C.K; le porte, la fontanella e
-	# la sbarra uniformi, la tettoia con la panca solo in altezza)
+	# porte, tettoia e fontanella: alte come le vere per la scala delle altezze (C.K; le porte e la fontanella uniformi,
+	# la tettoia con la panca solo in altezza). Panche, panche piane, telaio delle trazioni e canestri sono arredi (P6,
+	# strumenti/arredi/aggiunte/esterni.js), dove la simulazione ha le sue cose (strumenti/arredi-cortile.js)
 	var k := Vector3.ONE * C.K
 	ctx.fondi("pt", "H1-cortile", "H1_Porta", Transform3D(_base(Vector3(1, 0, 0)).scaled(k), Vector3(18.55, 0, 21.5)))
 	ctx.fondi("pt", "H1-cortile", "H1_Porta", Transform3D(_base(Vector3(-1, 0, 0)).scaled(k), Vector3(35.45, 0, 21.5)))
 	for gx in [18.1, 35.9]:
 		ctx.solido("pt", "esterno", Vector3(gx, 1.0 * C.K, 21.5), Vector3(0.9 * C.K, 2.0 * C.K, 3.2 * C.K), Basis.IDENTITY, C.STRATI_RADI)
-	# tettoia con la panca (sul fondo, verso il muro sud), fontanella, sbarra per le trazioni
+	# tettoia con la panca (sul fondo, verso il muro sud), fontanella
 	ctx.fondi("pt", "H1-cortile", "H1_Tettoia", Transform3D(_base(Vector3(0, 0, -1)).scaled(Vector3(1, C.K, 1)), Vector3(17.0, 0, 30.8)))
 	ctx.solido("pt", "esterno", Vector3(17.0, 0.25 * C.K, 32.6), Vector3(4.4, 0.5 * C.K, 0.5))
 	ctx.fondi("pt", "H1-cortile", "H1_Fontanella", Transform3D(Basis.IDENTITY.scaled(k), Vector3(34.0, 0, 33.4)))
 	ctx.solido("pt", "esterno", Vector3(34.0, 0.5 * C.K, 33.4), Vector3(0.6 * C.K, 1.0 * C.K, 0.6 * C.K))
-	ctx.fondi("pt", "H6-cortile-campo", "H6_Sbarra", Transform3D(Basis.IDENTITY.scaled(k), Vector3(36.8, 0, 32.6)))
-	for px in [35.8, 37.8, 38.8]:
-		ctx.solido("pt", "esterno", Vector3(36.8 + (px - 36.8) * C.K, 1.1 * C.K, 32.6), Vector3(0.12, 2.2 * C.K, 0.12), Basis.IDENTITY, C.STRATI_RADI)
 
 
 static func _tetto_basso(ctx: C) -> void:
