@@ -384,14 +384,14 @@ for (const piano of ['pt', 'p1']) for (let i = 0; i < 8; i++) { cella(piano, i, 
     const sc = [-1, 1, 1];
     const fm = faccia(P, 24.25, 43.0, 's');
     // pannello (Blender y = 1,575 → Godot z = -1,575) sulla faccia del muro
-    metti('officina_pannello_attrezzi', 'D3-gabbia-attrezzi', null, P, 24.25, fm - 1.575, 270, {
+    metti('officina_pannello_attrezzi', 'D3-gabbia-attrezzi', null, P, 24.25, fm - 1.584, 270, {
       scala: sc, etichette: ['attrezzi', 'pannello', 'via1'], ingombro: F(P, 22.9, 43.4).r, fonte: 'pianta',
       // la rete davanti (con il vano della porta) e lo scaffale delle scorte; la porta la anima il gioco
       // (la porta del modello, x 0,25–1,15, specchiata cade sulla porta della pianta pt:91, x 24,5–25,4)
       collisione: [S(-0.75, 1.6, 1.6, 2.0, 3.2, 0.06), S(1.45, 1.6, 1.6, 0.6, 3.2, 0.06), S(-1.4, 1.0, -0.6, 0.6, 2.0, 1.6)],
     });
     // la sagoma del piede di porco sul pannello, con la leva appesa (D11 ha la stessa origine di D3_Gabbia)
-    metti('officina_sagoma_piede_di_porco', 'D11-sagoma-piede-di-porco', 'D11_Sagoma', P, 24.25, fm - 1.575, 270, {
+    metti('officina_sagoma_piede_di_porco', 'D11-sagoma-piede-di-porco', 'D11_Sagoma', P, 24.25, fm - 1.586, 270, {
       scala: sc, collisione: 'nessuna', etichette: ['attrezzi', 'piede_di_porco', 'via1'] });
   }
   punto('officina_porta_corridoio', P, 14.6, 36.4, { dir: 270, porta: porta(P, 14.6, 36.4).id, etichette: ['porta', 'via1'], nota: 'porta a sbarre fra officina e corridoio dell’Ala D (la mette l’edificio)' });
@@ -521,7 +521,7 @@ for (const piano of ['pt', 'p1']) for (let i = 0; i < 8; i++) { cella(piano, i, 
   // ---- sala monitor TVCC
   dentro('tvcc_parete_monitor', 'F2-monitor-tvcc', 'F2_PareteMonitor', P, F(P, 43.8, 11.45), 270, { retro: 'muro', etichette: ['monitor', 'telecamere'] });
   fila('tvcc_scrivania', 'F10-postazione-ufficio', 'F10_Scrivania', P, F(P, 44.4, 9.6), 270, 2, { etichette: ['scrivania'] });
-  metti('tvcc_pc', 'F10-postazione-ufficio', 'F10_PC', P, 46.2, 9.95, 270, { alza: 0.75, collisione: 'nessuna', etichette: ['computer'] });
+  metti('tvcc_pc', 'F10-postazione-ufficio', 'F10_PC', P, 46.1, 9.95, 270, { alza: 0.75, collisione: 'nessuna', etichette: ['computer'] });
   metti('tvcc_sedia', 'B7-box-agenti', 'B7_Sedia', P, 46.2, 9.2, 90, { ingombro: FC(P, 46.2, 9.2).r, fonte: 'pianta', etichette: ['sedia'] });
   dentro('tvcc_rack', 'F2-monitor-tvcc', 'F2_Rack', P, D(48.25, 8.3, 0.6, 1.1), 90, { retro: 'muro', etichette: ['registratore', 'telecamere'] });
   // ---- armeria
@@ -559,7 +559,7 @@ for (const piano of ['pt', 'p1']) for (let i = 0; i < 8; i++) { cella(piano, i, 
     const ing = F(P, 47.4, 23.7);
     const cuc = dentro('ristoro_cucinotto', 'F6-ristoro-agenti', 'F6_Cucinotto', P, { r: [48.5, 23.7, 3.0, 0.6], fonte: 'pianta' }, 90, { retro: 'muro', etichette: ['cucina', 'caffe'] });
     cuc.ingombro = ing.r;
-    metti('ristoro_moka', 'F6-ristoro-agenti', 'F6_Moka', P, cuc.x + 0.5, cuc.y, 90, { alza: 1.01, collisione: 'nessuna', etichette: ['caffe', 'raccoglibile'] });
+    metti('ristoro_moka', 'F6-ristoro-agenti', 'F6_Moka', P, cuc.x + 0.5, cuc.y, 90, { alza: 1.0135, collisione: 'nessuna', etichette: ['caffe', 'raccoglibile'] });
     controMuro('ristoro_tavolino_ovest', 'F16-microonde', 'F16_Tavolino', P, 47.95, 24.0, 'n', { fonte: 'pianta', etichette: ['tavolo'] }).ingombro = ing.r;
     controMuro('ristoro_tavolino_est', 'F16-microonde', 'F16_Tavolino', P, 52.05, 24.0, 'n', { fonte: 'pianta', etichette: ['tavolo'] }).ingombro = ing.r;
   }
@@ -732,10 +732,10 @@ for (const piano of ['pt', 'p1']) for (let i = 0; i < 8; i++) { cella(piano, i, 
     aMuro(`staffa_estintore_${nome}`, 'I8-oggetti-di-scena', 'I8_StaffaEstintore', piano, x, y, verso, ALZA_STAFFA, { etichette: ['estintore', 'staffa'] });
     aMuro(`cartello_estintore_${nome}`, 'I4-estintore-cartelli', 'I4_CartelloEstintore', piano, x, y, verso, 1.45, { etichette: ['cartello'] });
   }
-  const divieti = [['pt', 'cucina', 0.6, 27.0, 'o'], ['pt', 'dispensa', 5.0, 30.6, 'n'], ['s', 'deposito', 0.6, 34.0 - 0.6, 'o'], ['s', 'centrale', 9.0, 5.0, 's'],
+  const divieti = [['pt', 'cucina', 0.6, 29.0, 'o'], ['pt', 'dispensa', 5.0, 30.6, 'n'], ['s', 'deposito', 0.6, 34.0 - 0.6, 'o'], ['s', 'centrale', 9.0, 5.0, 's'],
     ['s', 'generatore', 7.0, 43.4, 's'], ['s', 'lavanderia', 9.6, 12.6, 'n'], ['p1', 'archivio', 13.6, 37.0, 'o'], ['pt', 'baia', 0.6, 36.0, 'o']];
   for (const [piano, nome, x, y, verso] of divieti) aMuro(`cartello_divieto_fumo_${nome}`, 'I4-estintore-cartelli', 'I4_CartelloDivietoFumo', piano, x, y, verso, 1.7, { etichette: ['cartello'] });
-  const uscite = [['pt', 'atrio_portone', 50.0, 43.5, 's', 2.4], ['p1', 'corr_d1_uscita', 13.6, 35.2, 'o', 2.35], ['pt', 'baia_serranda', 6.8, 43.5, 's', 2.4], ['p1', 's3', 49.0, 35.2, 'e', 2.35]];
+  const uscite = [['pt', 'atrio_portone', 50.0, 43.5, 's', 2.4], ['p1', 'corr_d1_uscita', 13.6, 35.56, 'o', 2.35], ['pt', 'baia_serranda', 6.8, 43.5, 's', 2.4], ['p1', 's3', 49.0, 35.56, 'e', 2.35]];
   for (const [piano, nome, x, y, verso, z] of uscite) aMuro(`cartello_uscita_${nome}`, 'I4-estintore-cartelli', 'I4_CartelloUscita', piano, x, y, verso, z, { etichette: ['cartello'] });
   const cestini = [['p1', 'uffici_1', 38.6, 43.4, 's'], ['p1', 'uffici_2', 46.6, 37.0, 'n'], ['p1', 'segreteria', 30.4, 41.0, 'o'], ['p1', 'direttore', 29.6, 41.6, 'e'],
     ['p1', 'ristoro', 44.0, 27.3, 'o'], ['pt', 'mensa', 9.9, 12.6, 'n'], ['pt', 'visite', 40.6, 37.45, 'e'], ['pt', 'atrio', 52.9, 39.1, 'n'], ['pt', 'matricola', 43.8, 29.6, 'o']];
@@ -770,8 +770,24 @@ for (const piano of ['pt', 'p1']) for (let i = 0; i < 8; i++) { cella(piano, i, 
   }
 }
 
+/* =================================================================== aggiunte */
+// Gli oggetti che arricchiscono le stanze (segni di vita nelle celle, oggetti del mestiere, pareti…) stanno in file a
+// parte, uno per zona: strumenti/arredi/aggiunte/<zona>.js esporta una funzione che riceve gli strumenti di questo
+// programma e mette i suoi arredi (fonte "aggiunto": la simulazione non li conosce). I file si leggono in ordine
+// alfabetico, dopo tutte le stanze: così vedono gli arredi che ci sono già (in `arredi`).
+const AGGIUNTE = path.join(__dirname, 'aggiunte');
+if (fs.existsSync(AGGIUNTE)) {
+  const strumenti = { PIANTE, MODELLI, arredi, punti, usati, r3, norm, radice, nodoDi, ruota, impronta, faccia, VERSO_DIR,
+    F, FC, D, DC, S, stanza, metti, dentro, fila, controMuro, aMuro, punto, porta };
+  for (const f of fs.readdirSync(AGGIUNTE).filter(f => f.endsWith('.js')).sort()) {
+    const prima = arredi.length;
+    require(path.join(AGGIUNTE, f))(strumenti);
+    console.log(`aggiunte/${f}: ${arredi.length - prima} arredi`);
+  }
+}
+
 /* =================================================================== scrittura */
-const out = path.join(RADICE, 'gioco', 'dati', 'arredi.json');
+const out =path.join(RADICE, 'gioco', 'dati', 'arredi.json');
 const outPunti = path.join(RADICE, 'gioco', 'dati', 'arredi-punti.json');
 const json = a => '[\n' + a.map(v => '  ' + JSON.stringify(v)).join(',\n') + '\n]\n';
 fs.writeFileSync(out, json(arredi));
