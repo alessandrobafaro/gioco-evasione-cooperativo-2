@@ -388,12 +388,48 @@ func _aspetta(cond: Callable, ora: String, k: float = 6.0) -> bool:
 	return await att.fino_alle(ora, k, cond)
 
 
-## (oggetti fuori posto) Nessun agente sulla strada della leva, dalla porta a sbarre dell'officina allo scivolo: il
-## corridoio dell'Ala D, il pianerottolo della S4, il corridoio dell'Ala B e il nodo ovest, la mensa e la cucina (da
-## dove la ronda dell'Ala B rientra nel corridoio), la biancheria e il disimpegno, l'angolo ovest della sala comune.
+## (oggetti fuori posto) La strada della leva, dalla porta a sbarre dell'officina allo scivolo (la griglia della
+## simulazione: il corridoio dell'Ala B fino alla porta del cortile, il nodo ovest, il disimpegno, la biancheria).
+const STRADA_DELLA_LEVA := [Vector2(14.6, 35.8), Vector2(12.4, 34.1), Vector2(12.2, 14.2), Vector2(11.8, 12.6), Vector2(11.8, 11.4),
+	Vector2(10.9, 7.6), Vector2(6.6, 7.6), Vector2(6.4, 8.6), Vector2(8.1, 10.4), Vector2(8.4, 11.3)]
+
+
+## (oggetti fuori posto) Quando D può portare la leva allo scivolo senza farsi vedere, come lo deciderebbe chi gioca:
+## la ronda dell'Ala B (A10) è a ovest del corridoio (in mensa, in cucina, alla baia) e se ne va verso ovest, e nessun
+## altro agente al piano terra ha la strada nel suo cono di sguardo (14 m, 110°, senza contare i muri: per stare
+## larghi). Una strada senza nessun agente non c'è quasi mai (la ronda dell'Ala B e l'agente dell'Ala D ci passano
+## di continuo). Misurato con test/scena/misura_fuori_posto.gd -- --solo 3 (dalle 07:15 alle 11:00, un D virtuale
+## ogni mezzo secondo, di corsa): partendo così ne arriva il 96% (97 su 101), partendo a caso il 28%; la prima
+## occasione verso le 07:21, poi ogni 20 minuti circa.
 func _strada_della_leva_libera() -> bool:
-	return _agenti_in("pt", [Rect2(13, 34, 28, 2.4), Rect2(8.4, 34, 4.6, 2.4), Rect2(10.6, 3.8, 2.4, 30.2), Rect2(0, 12, 10.6, 18),
-		Rect2(5, 5.6, 5.6, 6.4), Rect2(13, 3.8, 8, 4.4)]).is_empty()
+	for pe in Sim.persone:
+		if pe.get("tipo") != "agente" or not pe.get("visibile", false) or pe.get("piano") != "pt" or pe.get("collegamento", "") != "":
+			continue
+		var x := float(pe["x"])
+		var y := float(pe["y"])
+		var d := float(pe.get("dir", 0.0))
+		if pe.get("codice") == "A10":
+			if x >= 10.6 or absf(wrapf(d, -180.0, 180.0)) <= 135.0:
+				return false
+		elif _guarda_la_strada(x, y, d):
+			return false
+	return true
+
+
+## Un agente in (x, y) girato verso `dir` ha un punto della strada della leva nel suo cono (o a meno di un metro).
+func _guarda_la_strada(x: float, y: float, dir: float) -> bool:
+	for i in STRADA_DELLA_LEVA.size() - 1:
+		var a: Vector2 = STRADA_DELLA_LEVA[i]
+		var b: Vector2 = STRADA_DELLA_LEVA[i + 1]
+		var n := maxi(1, int(a.distance_to(b)))
+		for k in n + 1:
+			var q := a.lerp(b, float(k) / n)
+			var dd := q.distance_to(Vector2(x, y))
+			if dd > Regole.VISTA_AGENTE_METRI:
+				continue
+			if dd < 1.0 or absf(wrapf(rad_to_deg(atan2(q.y - y, q.x - x)) - dir, -180.0, 180.0)) <= Regole.VISTA_AGENTE_GRADI * 0.5:
+				return true
+	return false
 
 
 ## Un agente (non fra gli esclusi) sul piano, dentro uno dei rettangoli.
@@ -485,8 +521,8 @@ func _fase_leva() -> void:
 		att.ok(await piedi.apri_porta("C", "pt:91"), "C riapre la porta della gabbia")
 	att.ok(await _vai("C", "pt", 24.95, 40.0), "C esce dalla gabbia")
 	att.ok(await _vai("C", "pt", 14.6, 37.05, 14.6, 36.0), "C porta la leva alla porta a sbarre")
-	# (oggetti fuori posto) C, dentro l'officina, aspetta con la leva che sulla strada di D non ci sia nessun agente
-	# (la ronda dell'Ala D passa davanti alla porta a sbarre, quella dell'Ala B su e giù per il corridoio)
+	# (oggetti fuori posto) C, dentro l'officina, aspetta con la leva il momento buono per D: la ronda dell'Ala B se ne
+	# va verso la cucina o la baia e nessun altro agente guarda la strada (vedi _strada_della_leva_libera)
 	att.ok(await _aspetta(_strada_della_leva_libera, "10:30", 2.0), "la strada della leva è libera (alle %s)" % Sim.ora())
 	att.nota("agenti vicini alla strada: %s" % [_agenti_in("pt", [Rect2(0, 3.8, 41, 40)])])
 	await att.controlla("C")

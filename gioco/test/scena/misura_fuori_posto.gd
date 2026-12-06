@@ -254,9 +254,23 @@ func _strada_della_leva() -> void:
 				if agenti.any(func(o: Dictionary) -> bool: return S.vede(o, "pt", q.x, q.y)):
 					guardata = true
 					break
+			# la regola della prova a piedi (_strada_della_leva_libera): A10 a ovest del corridoio che va verso ovest, e
+			# nessun altro agente con la strada nel cono (senza contare i muri)
+			var se_ne_va := true
+			for o in agenti:
+				var cod := String(Sim.persona_id(int(o["id"])).get("codice", ""))
+				if cod == "A10":
+					se_ne_va = se_ne_va and float(o["x"]) < 10.6 and absf(wrapf(float(o["dir"]), -180.0, 180.0)) > 135.0
+				else:
+					se_ne_va = se_ne_va and not campioni.any(func(q: Vector2) -> bool:
+						var dd := q.distance_to(Vector2(float(o["x"]), float(o["y"])))
+						return dd <= Regole.VISTA_AGENTE_METRI and (dd < 1.0 or absf(wrapf(rad_to_deg(atan2(q.y - float(o["y"]), q.x - float(o["x"]))) - float(o["dir"]), -180.0, 180.0)) <= Regole.VISTA_AGENTE_GRADI * 0.5))
 			corridori.append({"t0": t, "ora": Sim.ora(), "s": 0.0, "sosta": 0.0, "prossima": 0, "l": 0.0, "esito": "", "chi": "",
 				"regole": {"sempre": true, "nessuno sui corridoi": not sui_corridoi, "nessuno su tutta la strada": sopra.is_empty(),
-					"nessuno guarda la strada": not guardata, "nessuno sui corridoi e nessuno guarda": not sui_corridoi and not guardata}})
+					"nessuno guarda la strada": not guardata, "nessuno sui corridoi e nessuno guarda": not sui_corridoi and not guardata,
+					"A10 se ne va, nessun altro ha la strada nel cono": se_ne_va},
+				"a10": _dove_va("A10"), "a13": _dove_va("A13"), "corr_d": not sopra.any(func(x: String) -> bool: return x.ends_with("Ala D")),
+				"agenti": agenti.map(func(o: Dictionary) -> String: return "%s@%.1f,%.1f,%.0f" % [Sim.persona_id(int(o["id"])).get("codice", "?"), o["x"], o["y"], o["dir"]])})
 		for c: Dictionary in corridori:
 			if float(c["sosta"]) > 0.0:
 				c["sosta"] = float(c["sosta"]) - dt
@@ -316,7 +330,37 @@ func _strada_della_leva() -> void:
 		if c["esito"] != "arrivato":
 			fermi[c["chi"]] = int(fermi.get(c["chi"], 0)) + 1
 	print("chi ferma i corridori: %s" % [fermi])
+	if "--elenco" in OS.get_cmdline_user_args():
+		for c in finiti:
+			print("CORRIDORE;%s;%s;%s" % [c["ora"], c["esito"], " ".join(c["agenti"])])
+	# secondo dov'è e dove va la ronda dell'Ala B (A10) alla partenza, e se il corridoio dell'Ala D è vuoto
+	for chiave: String in ["a10", "a13"]:
+		var gruppi: Dictionary = {}
+		for c in finiti:
+			var k := "%s %s, corr. Ala D %s" % [chiave.to_upper(), c[chiave], "vuoto" if c["corr_d"] else "con agenti"]
+			var gr: Array = gruppi.get(k, [0, 0])
+			gr[0] += 1
+			gr[1] += 1 if c["esito"] == "arrivato" else 0
+			gruppi[k] = gr
+		var nomi := gruppi.keys().filter(func(k: String) -> bool: return int(gruppi[k][0]) >= 6)
+		nomi.sort_custom(func(x: String, y: String) -> bool: return float(gruppi[x][1]) / gruppi[x][0] > float(gruppi[y][1]) / gruppi[y][0])
+		print("secondo %s alla partenza (almeno 6 partenze):" % chiave.to_upper())
+		for k: String in nomi:
+			print("  %-60s partenze %4d, arrivati %3.0f%%" % [k, gruppi[k][0], 100.0 * gruppi[k][1] / gruppi[k][0]])
 	piedi.queue_free()
+
+
+## Dov'è un agente (stanza al piano terra, o il piano) e verso dove guarda (n, s, e, o).
+func _dove_va(codice: String) -> String:
+	var pe: Dictionary = Sim.persona_id(Sim.persona_da_codice(codice))
+	if pe.is_empty() or not pe.get("visibile", false):
+		return "assente"
+	if pe.get("piano") != "pt":
+		return "al piano %s" % pe.get("piano")
+	var st := String(Mondo.stanza("pt", float(pe["x"]), float(pe["y"])).get("id", "?"))
+	var d := wrapf(float(pe.get("dir", 0.0)), -180.0, 180.0)
+	var verso := "e" if absf(d) <= 45.0 else ("s" if d > 45.0 and d < 135.0 else ("n" if d < -45.0 and d > -135.0 else "o"))
+	return "%s→%s" % [st, verso]
 
 
 static func _punto_su(punti: Array, lungo: Array, s: float) -> Vector2:

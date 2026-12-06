@@ -513,7 +513,9 @@ Regole in `REGOLE.md` («Le cose di tutti i giorni», «Il rimprovero»); l'inte
   `strumenti/foto.sh res://test/scena/foto_scena.tscn` (`foto/scena_*.png`).
 - Gli oggetti fuori posto: `test/scena/prova_fuori_posto.tscn` (ogni tipo con un posto, anche uno aggiunto al volo:
   dentro niente, fuori rimprovero entro 3 s, in tasca niente, non visto niente; nascosto sotto gli occhi; la leva
-  abbandonata); la misura con le ronde vere `test/scena/misura_fuori_posto.tscn` (stampa e basta).
+  abbandonata); la misura con le ronde vere `test/scena/misura_fuori_posto.tscn` (stampa e basta: geometria, giri
+  nei corridoi, e con `-- --solo 3` la strada della leva della via 1 con i «corridori virtuali», da cui viene la
+  regola d'attesa di `test/collaudo/prova_a_piedi.gd`).
 - Le superfici che si contendono i pixel (z-fighting): `test/rifinitura/prova_complanari.tscn` (il mondo intero, o
   `-- --modelli` ogni modello da solo) e il controllo a immagine `strumenti/foto.sh
   res://test/rifinitura/foto_complanari.tscn` (vedi la sezione).

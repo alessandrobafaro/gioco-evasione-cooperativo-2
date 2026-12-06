@@ -286,6 +286,42 @@ Orari che contano: 12:00 controllo degli attrezzi · 13:00 il portiere sale a pr
 dell'atrio e ci resta fino alle 15:00, lasciando una traccia sul pavimento. Dalle 14:15 alle 15:00 il personale non
 passa da portineria e atrio (vedi sotto, «La portineria vuota»).
 
+### Gli oggetti proibiti, passo per passo
+
+Gli oggetti della via fuori dal loro posto non si tengono in mano sotto gli occhi di un agente (vedi «Ogni cosa al suo
+posto»). Ecco come si portano senza farseli togliere. È quello che fanno le prove della via:
+`test/via1/prova_via1.gd` (a salti) e `test/collaudo/prova_a_piedi.gd` (a piedi, come chi gioca).
+
+- **Piede di porco** (grande: non va in tasca, si porta solo in mano).
+  1. C lo stacca dal pannello, dentro la gabbia, quando il capo d'arte non guarda. Il gesto lo lascia «segnato» due
+     secondi, e C li fa passare lì dentro.
+  2. In officina, in mano, va bene. C lo porta alla porta a sbarre e **aspetta lì dentro il momento buono**: la ronda
+     dell'Ala B è scesa in cucina o alla baia e se ne va, e nessun altro agente guarda verso la strada (l'agente
+     davanti alle sbarre, quello del corridoio dell'Ala D, quello della sala comune). Una strada vuota non c'è quasi
+     mai; il momento buono torna ogni 20 minuti circa.
+  3. Allora C dà la leva a D fra le sbarre. D corre su per il corridoio dell'Ala B fino alla porta del cortile,
+     stacca il fermaporta (che va in tasca da solo: la mano è occupata), poi va per il nodo ovest e il disimpegno fino
+     allo scivolo. Sono circa 40 m, 15 secondi di corsa. Se un agente lo vede per 1,2 secondi è un rimprovero: D
+     torna in cella e la leva torna sul pannello. Si può riprovare, perché la gabbia si riapre.
+  4. Allo scivolo D la posa un attimo per prendere le lenzuola. Posata è «in giro», e un agente che la vede la rimanda
+     al pannello. Poi D la butta giù. Da lì in poi la leva è **dentro le cose** (il carrello d'arrivo, l'essiccatoio),
+     dove nessuno la toglie.
+  5. Nel sotterraneo A la porta dal carrello all'essiccatoio e, al passo 13, dall'essiccatoio al chiusino. Lì la vede
+     solo la telecamera, che non toglie niente. L'agente dell'isolamento invece la toglierebbe: quando esce a vedere,
+     A si nasconde dietro l'angolo, come prima (accanto alla botola forzata sarebbe allarme).
+  6. Nel locale del generatore A la posa a terra (lì non entra nessun agente) e la riprende al buio per il tecnico, che
+     è personale.
+- **Fermaporta** (piccolo). Nel corridoio dell'Ala B e in cortile è al suo posto. D lo porta **in tasca** fino allo
+  scivolo. Nel sotterraneo B lo tiene in tasca (`Q`) e blocca la porta del generatore direttamente dalla tasca. Sotto
+  la porta fa il suo lavoro e non è mai fuori posto.
+- **Chiavi del tecnico** (piccole, e non sono di nessuno di voi: in mano sono sempre fuori posto). B le prende dalla
+  borsa e le mette subito **in tasca** (`Q`). La porta del generatore si apre anche con le chiavi in tasca. Davanti
+  alla borsa, `Q` le riporta in mano ed `E` «Rimetti».
+- **Lassativo** (piccolo: in mano va bene solo in infermeria). D lo prende dal carrello dei farmaci e lo tiene in mano
+  sul lettino. Prima di uscire dall'infermeria lo mette **in tasca** (`Q`). Nel frigorifero si mette dalla tasca.
+- **Lenzuola sporche** (grandi). Non escono dalla loro zona: si prendono dal carrello della biancheria e si buttano
+  nello scivolo lì accanto, o le prendono A e B in lavanderia.
+
 ## Precisazioni della via 1 nel gioco
 
 Come la tabella diventa gioco (`src/gioco/via1/`). Dove questo elenco aggiunge qualcosa alla via di `gen4.js`, lo dice.
