@@ -196,6 +196,9 @@ aggiunto un modello: `godot --headless -s ../strumenti/arredi/misura-modelli.gd`
   gruppo `"arredi_punti"`) si trovano allo stesso modo.
 - `quota_appoggio(piano, x, y, da, a)`: la superficie di arredo più alta sotto un punto (sui triangoli dei modelli),
   fra `da` e `a` metri sopra il pavimento; NAN se non c'è niente. La usa Popolazione per sedili e materassi.
+- I decori dei muri e dei pavimenti (etichetta `decoro`) non hanno mesh loro: sono fusi per riquadro in
+  `Piano_<p>/Decori`; orologi, lavagna del menù e cartelli del pavimento bagnato li muove `Arredi/Tempo` (vedi «Decori
+  dei muri e oggetti che cambiano con l'ora»).
 - Gli arredi della via 1 hanno l'etichetta `via1`: `officina_pannello_attrezzi`, `officina_sagoma_piede_di_porco`,
   `biancheria_carrello_1`, `scivolo_carrello_arrivo`, `lavanderia_essiccatoio_1..3`, `lavanderia_carrello_1..3`,
   `lavanderia_bacheca`, `lavanderia_foglio_guasti`, `contatori_saracinesca`, `centrale_caldaia_1..2`,
@@ -1061,7 +1064,9 @@ res://test/oggetti_in_mano/foto_addosso.gd [-- --solo cassa,mocio --fermi]`.
 `VistaScorte` (`src/sim/vista_scorte.gd`, figlio di Popolazione) disegna le scorte: un `MultiMeshInstance3D` per
 gruppo (una chiamata di disegno) con tutte le copie già al loro posto; cambiare un numero cambia solo
 `visible_instance_count`. Ogni gruppo ha una scatola fissa (`custom_aabb`), così l'occlusione non lo perde quando le
-copie visibili sono poche. Banco: fino a 5 vassoi del pasto in corso; piatti puliti: due pile da 24 (fino a 48);
+copie visibili sono poche. Banco: fino a 5 vassoi del pasto in corso o, a pasto finito, dell'ultimo pasto cominciato
+(`VistaScorte.ultimo_pasto`, la stessa regola della lavagna del menù: dipende solo dalle scorte e dall'ora, che
+arrivano a tutti, anche a chi entra tardi; i vassoi del portavassoi seguono lo stesso tipo); piatti puliti: due pile da 24 (fino a 48);
 portavassoi: il `C11_Portavassoi` dell'arredo si nasconde e al suo posto c'è `L24_PortavassoiVuoto` con i vassoi
 sporchi infilati nelle guide dai due lati aperti (fino a 56); vassoi sporchi accanto al lavaggio: pile da 4 (fino a
 6 pile). Le misure sono in `oggetti_in_mano.json`, «scorte».
@@ -1285,3 +1290,54 @@ vogliono anche le voci mettono `Suoni.forza_attivo = true`.
   sente «entrare» chi c'era già e gli altri sentono entrare lui una volta.
 - Il costo misurato (alle 07:35, 55 persone visibili, 19 entro 10 m, 4 giocatori): circa 0,1 ms per fotogramma senza
   audio, 0,3 ms con le voci vere (`forza_attivo`).
+
+## Decori dei muri e oggetti che cambiano con l'ora
+
+Quello che sta sui muri e sui pavimenti di corridoi, nodi, disimpegni, scale, atrio e sale comuni (non nelle celle,
+non in officina): modelli Q1–Q4 (`asset/blender/q1_pareti.py`, `q2_orologio.py`, `q3_lavagna_cartello.py`,
+`q4_targhe.py`), posizioni calcolate da `strumenti/arredi/aggiunte/pareti.js` (arredi con l'etichetta `decoro`,
+tutti `collisione: nessuna`).
+
+- **Dove.** Per ogni stanza le facce dei muri che guardano dentro (dai muri di `piante.json`, a passi di 5 cm);
+  ogni oggetto va dove la faccia è libera (`libero()`): lontano dalle porte (con l'anta aperta), dalle finestre e
+  dalle inferriate (sotto il davanzale solo i termosifoni), dalle telecamere, dagli arredi che ci sono già (estintori,
+  cartelli, lettori di badge, mobili) e da quello che ci sta davanti; nel sotterraneo, sotto 1,4 m, fuori dalla
+  strada dei carrelli della via 1. Targhe accanto alle porte dal lato del corridoio (1,55 m, dalla parte della
+  maniglia); dentro le altre stanze solo orologio (sopra i 2,1 m), lampada d'emergenza sopra la porta che dà sul
+  corridoio, termosifoni sotto le finestre, interruttore accanto alla porta. Il box agenti ha due muri liberi.
+- **Proporzioni.** `dati/proporzioni.json`: `Q1-pareti|*`, `Q2-orologio|*`, `Q3-lavagna-cartello|*`, `Q4-targhe|*`
+  uniformi (`«modello|*»` vale per i nodi che non hanno una voce loro: `Arredi._proporzione`), le linee e le frecce a
+  terra `solo_altezza` (la lunghezza è quella della pianta). Ogni strato sta 3 mm davanti a quello che ha sotto
+  (2,5 mm nel gioco), mai un velo a filo.
+- **Fusi (`src/arredi/decori.gd`).** Dopo le ombre di contatto, i decori si fondono per riquadro di pianta (13,5 ×
+  11 m, quello del Fusore dell'edificio, così ogni mesh prende le luci vicine) e per materiale, in
+  `Arredi/Piano_<p>/Decori` (strato del piano, niente ombre, visibili fino a 40 m): i colori pieni tutti in una
+  superficie col colore nei vertici (anche quelli delle mesh di una superficie sola, che Stile non unisce); a parte
+  resta solo la lampadina delle lampade d'emergenza, col materiale «inverso» dell'edificio (`Edificio.materiale_luce`),
+  che si accende solo al buio come le lampade sopra le porte delle vie di fuga (le altre luci proprie, il LED verde
+  di carica, diventano colori pieni). Livelli di dettaglio generati come nel Fusore. Gli arredi restano (nomi,
+  etichette, ombre) ma senza mesh. `Decori.attivo = false` prima di costruire li lascia uno per uno (per le prove).
+- **Costo.** 382 decori in 26 mesh con 42 superfici (circa 293 000 triangoli, un quinto nei testi dei manifesti),
+  fusi in circa 0,26 s al caricamento. Con `misura_viste` (28 viste, Compatibility): 9098 → 9561 chiamate di disegno
+  (+5 %), primitive +10 %; le mesh dei riquadri non hanno occlusione, e ognuna si ripassa per ogni luce che la tocca.
+- **Che cambiano con l'ora (`src/arredi/tempo.gd`, nodo `Arredi/Tempo`, gruppo `tempo_arredi`).** Una volta al
+  secondo, mai a ogni fotogramma, e tocca qualcosa solo se cambia quello che mostra:
+  - orologi (`orologio`): le lancette di un piano sono due MultiMesh (`Piano_<p>/DecoriTempo`), rimesse quando cambia
+    il minuto di `Sim.minuto()`, che sul client arriva con l'istantanea;
+  - lavagna del menù in mensa (`lavagna_menu`): ha la mesh solo la scritta di `Tempo.menu_per(Sim.scorte_viste(),
+    minuto)`: il pasto in corso; a pasto finito, con vassoi ancora sul banco, l'ultimo pasto cominciato; se no
+    «CHIUSO». Dipende solo da quello che arriva a tutti;
+  - cartelli gialli del pavimento bagnato: li decide il server dove passa il mocio un addetto delle pulizie (le
+    persone di `Sim` con l'oggetto `mocio`, solo se la simulazione va avanti) o un giocatore (`scena.gd`, «pulisci»,
+    `Tempo.bagnato_qui`), uno per tratto di 5 m, accanto al muro più vicino (raggi sullo strato del mondo), per i 90 s
+    del pavimento bagnato della simulazione dopo l'ultima passata; `Rete.stato["decori/bagnato"] = [[piano, x, y,
+    dir], …]`, che arriva anche a chi entra tardi; ogni computer li disegna con un MultiMesh per piano.
+    `Tempo.metti_bagnato(piano, x, y, secondi)` per le prove e le foto.
+  - I vassoi sporchi che crescono durante i pasti sono le scorte `carrello` e `sporchi` di VistaScorte
+    (`src/sim/vista_scorte.gd`, «Gli oggetti in mano agli NPC»): qui non c'è niente di doppio.
+- **Prove.** `test/arredi/prova_sovrapposizioni.tscn` (`-- --solo <prefisso>`, `--tutti`): arredi che si compenetrano,
+  che entrano nei muri, nelle finestre e inferriate, nelle porte chiuse, a metà e aperte; `ECCEZIONI` i casi voluti
+  col perché, `NOTI` quelli già noti in stanze di altri (si stampano, non fanno fallire). `test/arredi/prova_tempo.tscn`;
+  `bash test/arredi/prova_tempo_rete.sh` (tre computer, uno entra tardi); foto `strumenti/foto.sh
+  res://test/arredi/foto_pareti.tscn -- [--prefisso p] [--vista v] [--ora 12:40] [--bagnato] [--buio]
+  [--senza-decori]` (`--senza-decori`: la stessa partita senza i decori, per il «prima»).

@@ -2,12 +2,13 @@ extends Node
 ## Fotografie dei muri e dei pavimenti di corridoi, sale comuni, mensa e sotterraneo (decori Q1–Q4 e oggetti che
 ## cambiano con l'ora), da guardare a occhio prima e dopo:
 ##   strumenti/foto.sh res://test/arredi/foto_pareti.tscn -- [--prefisso prima] [--vista nome] [--ora 12:20]
-##        [--bagnato] [--celle-aperte] [--buio]
+##        [--bagnato] [--celle-aperte] [--buio] [--senza-decori]
 ## La partita vera (edificio, arredi, decori): la simulazione gira qualche secondo all'ora data (così orologi, lavagna e
 ## vassoi sono quelli di quell'ora), poi si ferma e persone, giocatori e interfaccia si nascondono, così due versioni
 ## si confrontano fra loro. --bagnato mette un cartello «pavimento bagnato» davanti alla telecamera di ogni vista (per
 ## vederlo; con la regia del tempo, src/arredi/tempo.gd, se c'è). --buio: con la luce saltata (si accendono le lampade
-## d'emergenza). Le foto vanno in foto/pareti_<prefisso>_<vista>.png.
+## d'emergenza). --senza-decori: la stessa partita senza i decori dei muri (il «prima»). Le foto vanno in
+## foto/pareti_<prefisso>_<vista>.png.
 
 ## nome, piano, occhio x, y, altezza, guarda x, y, altezza (altezze dal pavimento del piano)
 const VISTE := [
@@ -57,6 +58,16 @@ func _ready() -> void:
 	partita.get_node("Giocatori").visible = false
 	for c in get_tree().root.find_children("*", "CanvasLayer", true, false):
 		(c as CanvasLayer).visible = false
+	if a.has("--senza-decori"):
+		# il «prima» nella stessa partita: spariscono i decori dei muri (gli arredi con l'etichetta, le mesh fuse, lancette
+		# e cartelli); tutto il resto è uguale, così le due foto si confrontano pixel per pixel
+		var arredi: Node = partita.get_node("Arredi")
+		for n in arredi.call("con_etichetta", "decoro"):
+			(n as Node3D).visible = false
+		for pn in arredi.get_children():
+			for nome in ["Decori", "DecoriTempo"]:
+				if pn.has_node(nome):
+					(pn.get_node(nome) as Node3D).visible = false
 	if a.has("--buio"):
 		partita.get_node("Edificio").imposta_buio(true)
 		Stile.imposta_buio(true)
