@@ -46,7 +46,7 @@ const CORPO := 0.25                 # metri: il mezzo ingombro di una persona fe
 const LUOGHI_SEDUTI := ["officina.banchi", "officina.capo"]
 const LUOGHI_GABBIA := ["officina.capo", "officina.pannello"]
 ## Parti di uno stesso arredo, messe come due: la sagoma del piede di porco (D11) ha l'origine del pannello (D12), la
-## sua faccia gialla comincia 1 mm dentro la tavola e il suo piolo ci è piantato (asset/blender/d11_*.py).
+## sua lastra gialla comincia 4 mm dentro la tavola e il suo piolo ci è piantato (asset/blender/d11_*.py).
 const STESSO_ARREDO := [["officina_pannello_attrezzi", "officina_sagoma_piede_di_porco"]]
 
 ## Dove si mette chi usa un contenitore: [x, y] di pianta (davanti, dalla parte libera).

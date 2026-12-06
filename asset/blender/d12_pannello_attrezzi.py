@@ -193,7 +193,9 @@ def costruisci(contorno=True):
         p.append(C.box_da(f'listello{z}', (-LX + 0.1, YB1, z - 0.035), (LX - 0.1, YB0, z + 0.035), 'legno_chiaro', smussa=0.004, seg=1))
     # la tavola entra 2 mm nei listelli: con il retro sul loro davanti, i due legni si contendevano i pixel
     p.append(C.box_da('tavola', (-LX, YB1 + 0.002, Z0), (LX, YP, Z1), 'd12_pannello', smussa=0.004, seg=1))
-    c0, c1 = YB1 + 0.004, YP - 0.004
+    # la cornice: davanti 4 mm oltre la faccia della tavola, dietro 6 mm prima del suo retro (a 2 mm il retro verde e
+    # quello della cornice stavano quasi sullo stesso piano)
+    c0, c1 = YB1 + 0.008, YP - 0.004
     for nome, q0, q1 in (('cornice_su', (-LX - 0.012, c0, Z1 - 0.018), (LX + 0.012, c1, Z1 + 0.012)),
                          ('cornice_giu', (-LX - 0.012, c0, Z0 - 0.012), (LX + 0.012, c1, Z0 + 0.018)),
                          ('cornice_sx', (-LX - 0.012, c0, Z0 + 0.016), (-LX + 0.018, c1, Z1 - 0.016)),

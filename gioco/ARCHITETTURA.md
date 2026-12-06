@@ -626,7 +626,11 @@ contenitore, che lo ripristina la mattina.
   per i tre più lunghi, listelli e tavole in spalla (`listello_portato`, `tavola_portata`) e distesi a terra.
 - **Prestazioni e rete** (misurati con `test/officina/prova_officina.tscn`): 30 modelli, 22 mesh distinte, 15 736
   triangoli in tutto; lo stato `ogg/<id>` degli oggetti dell'officina è 8,3 kB dei 29,4 kB dello stato iniziale che
-  riceve chi entra (72 chiavi), uno spostamento ~260 byte.
+  riceve chi entra (72 chiavi), uno spostamento ~260 byte. Dalla vista «officina» di `test/rifinitura/misura_viste.tscn`
+  (`--ferma`) prima e dopo: 212 → 256 chiamate di disegno e 279 → 323 oggetti nel fotogramma, primitive uguali (584 mila);
+  dalla vista «corridoio_ala_d» 297 → 307 chiamate, primitive +0,5 %. Le chiamate in più sono gli attrezzi: i modelli
+  degli oggetti non passano da `Stile.unisci_superfici` e ognuno ne costa una per colore. Il tempo del fotogramma, col
+  disegno via software su una macchina carica, è cambiato meno del rumore fra due misure uguali.
 - **Prove**: `test/officina/prova_officina.tscn` (nessun arredo che entra in un altro, triangolo per triangolo; le facce
   gialle delle sagome girate verso la stanza, perché le facce posteriori non si disegnano; corridoio
   e spazi davanti alle porte liberi negli ingombri, nei modelli e nella griglia della simulazione; posti raggiungibili

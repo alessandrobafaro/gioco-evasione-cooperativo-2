@@ -431,8 +431,9 @@ def _carrello():
         yi1 = KY1 - T - 0.015
         h = z1 - z0 - 0.015
         # il fondo entra 3 mm nel frontale e comincia 2 mm sopra le sponde: con il davanti e il sotto sugli stessi piani
-        # delle sponde, il ferro e il rosso si contendevano i pixel
-        q.append(C.box_da('fondo', (xi0, KY0 - 0.003, z0 + 0.006), (xi1, yi1, z0 + 0.012), 'ferro_scuro', smussa=0.002, seg=1))
+        # delle sponde, il ferro e il rosso si contendevano i pixel; per lo stesso motivo i suoi fianchi e il suo retro
+        # stanno 3 mm dentro le sponde (spesse 8 mm), non sulle loro facce di fuori
+        q.append(C.box_da('fondo', (xi0 + 0.003, KY0 - 0.003, z0 + 0.006), (xi1 - 0.003, yi1 - 0.003, z0 + 0.012), 'ferro_scuro', smussa=0.002, seg=1))
         for nome, q0, q1 in (('sponda_sx', (xi0, KY0, z0 + 0.004), (xi0 + 0.008, yi1, z0 + h)), ('sponda_dx', (xi1 - 0.008, KY0, z0 + 0.004), (xi1, yi1, z0 + h)),
                              ('sponda_retro', (xi0, yi1 - 0.008, z0 + 0.004), (xi1, yi1, z0 + h))):
             q.append(C.box_da(nome, q0, q1, 'rosso_sicurezza', smussa=0.002, seg=1))

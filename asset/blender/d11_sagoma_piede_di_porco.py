@@ -51,8 +51,9 @@ def costruisci(contorno=True):
     C.collezione('D11 Sagoma del piede di porco')
     # sagoma e piolo
     _, vert, facce = L19.sagoma(SCARTO)
-    # la sagoma comincia 1 mm dentro la tavola (il retro resta sepolto) e arriva a YS, come quelle di D12
-    p = [_piatto('sagoma', [(U0 + y, V0 - x) for x, y in vert], facce, YP + 0.001, YS, 'd12_sagoma')]
+    # la sagoma comincia 4 mm dentro la tavola (il retro resta sepolto; a 1 mm la prova dei complanari lo vedeva a filo
+    # della faccia verde) e arriva a YS, come quelle di D12
+    p = [_piatto('sagoma', [(U0 + y, V0 - x) for x, y in vert], facce, YP + 0.004, YS, 'd12_sagoma')]
     piolo = GIRA @ Vector((-0.30, L19.RHO, 0))
     p.append(C.cil('piolo', 0.007, 0.054, (piolo.x, YP - 0.023, piolo.z), 'ferro_medio', asse='Y', seg=8))
     p.append(C.cil('piolo_testa', 0.011, 0.008, (piolo.x, YP - 0.052, piolo.z), 'ferro_medio', asse='Y', seg=10))

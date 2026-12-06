@@ -49,9 +49,10 @@ def _rete(nome, x0, y0, x1, y1, z0, z1, p, passo=PASSO, filo=0.012):
                           (max(x0, x1) + ox + filo / 2 * abs(uy), max(y0, y1) + oy + filo / 2 * abs(ux), z + filo / 2), 'd3_rete', smussa=0))
 
 
-def _montante(nome, x, y, p, z1=HZ):
+def _montante(nome, x, y, p, z1=HZ, piede=True):
     p.append(C.box_da(nome, (x - 0.025, y - 0.025, 0), (x + 0.025, y + 0.025, z1), 'ferro_scuro', smussa=0.006, seg=1))
-    p.append(C.box_da(nome + '_piede', (x - 0.05, y - 0.05, 0), (x + 0.05, y + 0.05, 0.01), 'ferro_scuro', smussa=0.003, seg=1))
+    if piede:
+        p.append(C.box_da(nome + '_piede', (x - 0.05, y - 0.05, 0), (x + 0.05, y + 0.05, 0.01), 'ferro_scuro', smussa=0.003, seg=1))
 
 
 def _corrente(nome, q0, q1, z, p):
@@ -68,7 +69,9 @@ def costruisci(contorno=True):
     # montanti: battuta, a metà del davanti, angolo, lungo il fianco (ai lati dello sportello) e in fondo
     for nome, x, y in (('m_battuta', xb, yf), ('m_davanti', 0.7, yf), ('m_angolo', A, yf), ('m_sport0', A, SPORT[0] - 0.03),
                        ('m_sport1', A, SPORT[1] + 0.03), ('m_fianco', A, 0.55), ('m_fondo', A, yd)):
-        _montante(nome, x, y, p)
+        # il montante d'angolo sta nel moncone di muro della pianta (spesso 10 cm, x 22,45–22,55): il suo piede, largo
+        # 10 cm, aveva le facce sulle facce del muro
+        _montante(nome, x, y, p, piede=nome != 'm_angolo')
     # correnti in basso, all'altezza della porta e in cima, sul davanti e sul fianco
     for z in (0.06, PORTA[2] + 0.05, HZ - 0.03):
         _corrente(f'corr_f{z}', (xb, yf), (A, yf), z, p)
