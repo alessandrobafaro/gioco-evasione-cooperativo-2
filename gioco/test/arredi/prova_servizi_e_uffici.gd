@@ -10,7 +10,8 @@ extends SceneTree
 ##     ante e cassetti chiusi, gli altri attrezzi), davanti alle ante e ai cassetti degli arredi che si aprono, nei muri
 ##     e nei vani di finestre e porte (piante.json), nelle forme di collisione dell'edificio (muri, porte chiuse,
 ##     inferriate, porte da calcetto, impianti dei tetti), nel quarto di cerchio dove gira l'anta di una porta, vicino
-##     alle telecamere; non sale sopra i 2,1 m (la fascia dell'agente delle pareti) e non sta sui fianchi delle porte;
+##     alle telecamere, nelle porte e nei cancelli chiusi, a metà e aperti (anche quelli che scorrono); non sale sopra i
+##     2,1 m (la fascia dell'agente delle pareti) e non sta sui fianchi delle porte;
 ##   - non sta nei passaggi: niente a terra sopra un luogo o una tappa della simulazione (routine.json; tranne le cose
 ##     della simulazione stessa: panche, panche piane, sbarre), niente davanti a una porta; quello che ha collisione e la
 ##     simulazione non conosce (fonte «aggiunto») sta contro un muro; quello che è grande e ingombra il pavimento la
@@ -134,6 +135,7 @@ func _initialize() -> void:
 		_edificio(a)
 		_passaggi(a, v)
 	_cortile()
+	await _porte_che_si_aprono(miei, edificio)
 	print("controlli in %d ms" % (Time.get_ticks_msec() - t0))
 
 	for s in avvisi:
@@ -217,6 +219,34 @@ func _dentro_arredi(a: Node3D) -> void:
 		var prof := _compenetrazione(mie_qui, loro)
 		if prof > TOLL:
 			errori.append("%s entra in %s di %.1f cm" % [a.name, o.name, prof * 100.0])
+
+
+## porte e cancelli chiusi, a metà e aperti (le ante che girano, quelle che scorrono, i telai) contro i triangoli degli
+## attrezzi: il quarto di cerchio della pianta non dice dove passa l'anta di un cancello scorrevole
+func _porte_che_si_aprono(miei: Array[Node3D], edificio: Node3D) -> void:
+	var porte: Array = edificio.porte().values()
+	var trovati := {}
+	for f: float in [0.0, 0.5, 1.0]:
+		for p: Node3D in porte:
+			p._applica(f)
+		await process_frame
+		for p: Node3D in porte:
+			var bp := _aabb_globale(p)
+			if bp.size == Vector3.ZERO:
+				continue
+			var tp := PackedVector3Array()
+			for a in miei:
+				var b: AABB = _scatole[a]
+				if trovati.has([a, p]) or not _stringi(b, TOLL).intersects(bp):
+					continue
+				if tp.is_empty():
+					tp = _triangoli(p)
+				var prof := _compenetrazione(_filtra(_triangoli(a), bp), _filtra(tp, _stringi(b, TOLL)))
+				if prof > TOLL:
+					trovati[[a, p]] = true
+					errori.append("%s entra di %.1f cm nella porta %s %s" % [a.name, prof * 100.0, p.name, ["chiusa", "a metà", "aperta"][int(f * 2.0)]])
+	for p: Node3D in porte:
+		p._applica(0.0)
 
 
 ## le ante e i cassetti degli altri arredi: davanti a loro, per quanto sono larghi o profondi, non c'è niente

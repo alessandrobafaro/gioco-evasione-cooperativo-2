@@ -44,8 +44,10 @@ module.exports = ({ metti, aMuro, controMuro, dentro, F, r3 }) => {
   sopra('tvcc_ventilatore', 'P5_VentilatoreTavolo', 'p1', 46.95, 9.8, 270, 0.75, 'ventilatore');
 
   /* ---------------------------------------------------------------- armeria (p1) */
-  // scudi e caschi antisommossa nell'angolo nord-ovest, prima delle rastrelliere (pianta: gen2.js)
-  dentro('armeria_scudi_caschi', K5, 'P5_ScudiCaschi', 'p1', F('p1', 43.6, 12.15), 90, { retro: 'muro', dy: 0.01, etichette: M('scudi') });
+  // scudi e caschi antisommossa nell'angolo nord-ovest, prima delle rastrelliere e in fila con loro (pianta: gen2.js):
+  // fra loro e il muro nord, aperto, scorre il cancello del corridoio (fino a x = 45,02, y 12,04–12,33); 20 cm dal muro
+  // ovest, dove si apre la porta dell'armeria
+  dentro('armeria_scudi_caschi', K5, 'P5_ScudiCaschi', 'p1', F('p1', 43.8, 12.4), 90, { retro: 12.4, etichette: M('scudi') });
 
   /* ---------------------------------------------------------------- spogliatoio (p1) */
   // anfibi a terra in testa alla panca e accanto agli armadietti (non sulla panca: lì davanti si aprono le ante)

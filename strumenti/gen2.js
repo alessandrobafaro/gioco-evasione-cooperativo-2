@@ -250,7 +250,7 @@ const floors = [];
   p.rect(43.8, 11.45, 4.8, 0.3, 'f heavy'); p.rect(44.4, 9.6, 3.6, 0.7); p.circ(46.2, 9.2, 0.2);
   stairS2(p);
   p.rect(45.5, 12.4, 8, 0.4, 'f heavy'); p.rect(45.5, 15.7, 8, 0.4, 'f heavy');
-  p.rect(43.6, 12.15, 1.5, 0.5); // scudi e caschi antisommossa
+  p.rect(43.8, 12.4, 1.5, 0.5); // scudi e caschi antisommossa, in fila con le rastrelliere (dietro scorre il cancello)
   p.rect(46, 17.1, 6, 0.45); p.rect(46, 18.1, 6, 0.3); p.rect(46, 18.95, 6, 0.45);
   p.shower(51.9, 22.4, 0.9, 0.9); p.shower(52.85, 22.4, 0.9, 0.9); p.wc(53.8, 21.2, 90);
   // sala ristoro: pranzo a nord, relax a sud

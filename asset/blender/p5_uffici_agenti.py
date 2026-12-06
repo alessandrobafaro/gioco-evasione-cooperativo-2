@@ -92,7 +92,7 @@ def _piantana(nome):
     p = []
     p.append(C.cil(nome + 'base', 0.20, 0.03, (0, 0, 0.015), 'ferro_scuro', smussa=0.01, seg=20))
     p.append(C.cil(nome + 'colletto', 0.04, 0.06, (0, 0, 0.06), 'ferro_scuro', seg=10))
-    p.append(C.cil(nome + 'palo', 0.018, 1.62, (0, 0, 0.84), 'legno_scuro', seg=10))
+    p.append(C.cil(nome + 'palo', 0.018, 1.60, (0, 0, 0.85), 'legno_scuro', seg=10))   # comincia dentro il colletto
     p.append(C.sfera(nome + 'cima', 0.03, (0, 0, 1.68), 'legno_scuro', seg=10))
     for k in range(6):
         a = math.radians(-90 + 60 * k)
@@ -316,7 +316,7 @@ def _ritratto():
     p.append(C.box('giacca', (0.26, 0.003, 0.16), (0, y - 0.0015, -0.16), 'p5_completo', smussa=0.02, seg=2))
     p.append(C.box('camicia', (0.07, 0.003, 0.11), (0, y - 0.0045, -0.135), 'bianco_smalto', smussa=0, rot=(0, 0, 0)))
     p.append(C.box('cravatta', (0.022, 0.003, 0.10), (0, y - 0.0075, -0.14), 'rosso_sicurezza', smussa=0))
-    p.append(C.box('collo', (0.05, 0.003, 0.04), (0, y - 0.0015, -0.065), 'pelle_1', smussa=0))
+    p.append(C.box('collo', (0.05, 0.003, 0.035), (0, y - 0.0015, -0.0625), 'pelle_1', smussa=0))   # fino alla giacca, non sopra
     p.append(C.sfera('viso', 0.06, (0, y - 0.004, 0.0), 'pelle_1', seg=12, scala=(0.85, 0.06, 1.1)))
     p.append(C.sfera('capelli', 0.064, (0, y - 0.0015, 0.018), 'capelli_grigi', seg=12, scala=(0.92, 0.04, 1.0)))
     return C.unisci('P5_Ritratto', p)
@@ -364,9 +364,10 @@ def _scudi_caschi():
         p.append(C.box(f'ritto_r{s}', (0.04, 0.04, H), (x, D / 2 - 0.02, H / 2), 'ferro_scuro', smussa=0.005, seg=1))
         p.append(C.box(f'traverso{s}', (0.04, D, 0.04), (x, 0, 0.06), 'ferro_scuro', smussa=0.005, seg=1))
     p.append(C.box('ripiano', (W - 0.04, D - 0.04, 0.025), (0, 0, 1.30), 'grigio_armadio', smussa=0.004, seg=1))
-    p.append(C.box('battuta', (W - 0.04, 0.04, 0.05), (0, -D / 2 + 0.06, 0.09), 'ferro_scuro', smussa=0.005, seg=1))
+    p.append(C.box('battuta', (W - 0.04, 0.04, 0.05), (0, -D / 2 + 0.06, 0.095), 'ferro_scuro', smussa=0.005, seg=1))   # dalla pedana in su
     p.append(C.box('appoggio', (W - 0.04, 0.03, 0.03), (0, D / 2 - 0.03, 1.02), 'ferro_scuro', smussa=0.005, seg=1))
-    p.append(C.box('pedana', (W - 0.04, D - 0.04, 0.02), (0, 0, 0.07), 'grigio_armadio', smussa=0.004, seg=1))
+    # la pedana 5 mm sopra i traversi (sullo stesso piano le due facce di sopra si contenderebbero i pixel)
+    p.append(C.box('pedana', (W - 0.04, D - 0.04, 0.02), (0, 0, 0.075), 'grigio_armadio', smussa=0.004, seg=1))
     for i in range(3):
         x = -0.44 + 0.44 * i
         sc = []
@@ -374,7 +375,7 @@ def _scudi_caschi():
         sc.append(C.box(f'fascia{i}', (0.36, 0.004, 0.06), (0, -0.008, 0.80), 'bianco_smalto', smussa=0))
         sc.append(C.box(f'impugnatura{i}', (0.12, 0.04, 0.03), (0, 0.025, 0.50), 'plastica_nera', smussa=0.006, seg=1))
         o = C.unisci(f'scudo{i}', sc)
-        o.location = (x, 0.05, 0.08)
+        o.location = (x, 0.05, 0.085)
         o.rotation_euler.x = math.radians(-9)
         p.append(o)
         # casco sul ripiano: calotta, visiera alzata, paranuca

@@ -89,8 +89,9 @@ def _giornali():
         if i < 2:
             p += _giornale_piegato(f'h{i}', (0.145, 0.145)[i], yb, z - 0.012, ('rosso_sicurezza', 'p2_titoli')[i], (-2, 3)[i])
     # riviste sul ripiano
-    p.append(C.box('rivista1', (0.24, 0.30, 0.012), (-0.1, 0, 0.135), 'cartella_azzurra', smussa=0.002, seg=1, rot=(0, 0, math.radians(4))))
-    p.append(C.box('rivista2', (0.24, 0.30, 0.012), (0.12, 0.01, 0.135), 'arancio', smussa=0.002, seg=1, rot=(0, 0, math.radians(-6))))
+    # una accanto all'altra (sovrapposte sullo stesso piano si contenderebbero i pixel)
+    p.append(C.box('rivista1', (0.24, 0.30, 0.012), (-0.13, 0, 0.135), 'cartella_azzurra', smussa=0.002, seg=1, rot=(0, 0, math.radians(4))))
+    p.append(C.box('rivista2', (0.21, 0.28, 0.012), (0.14, 0.01, 0.135), 'arancio', smussa=0.002, seg=1, rot=(0, 0, math.radians(-6))))
     return C.unisci('P2_Giornali', p)
 
 

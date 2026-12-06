@@ -50,7 +50,8 @@ def asta(nome, p0, p1, r, mat, seg=8):
 def _canestro():
     p = []
     p.append(C.box('piastra', (0.40, 0.40, 0.02), (0, 0, 0.01), 'ferro_scuro', smussa=0.004, seg=1))
-    p.append(C.box('palo', (0.14, 0.14, 3.60), (0, 0, 1.80), 'acciaio_zincato', smussa=0.012, seg=2))
+    # il palo comincia dentro la piastra: col fondo a terra, le due facce di sotto sullo stesso piano
+    p.append(C.box('palo', (0.14, 0.14, 3.582), (0, 0, 1.809), 'acciaio_zincato', smussa=0.012, seg=2))
     p.append(C.box('tappo', (0.15, 0.15, 0.02), (0, 0, 3.61), 'ferro_scuro', smussa=0.004, seg=1))
     p.append(C.box('protezione', (0.20, 0.20, 1.60), (0, 0, 0.90), 'giallo_sicurezza', smussa=0.04, seg=2))
     yb = -2.17                                   # retro del tabellone
@@ -113,7 +114,7 @@ def _telaio():
     xs = (-1.95, -0.65, 0.65, 1.95)
     for i, x in enumerate(xs):
         p.append(C.box(f'plinto{i}', (0.26, 0.26, 0.04), (x, 0, 0.02), 'cemento', smussa=0.01, seg=1))
-        p.append(C.cil(f'montante{i}', 0.038, 2.60, (x, 0, 1.30), 'acciaio_zincato', seg=12))
+        p.append(C.cil(f'montante{i}', 0.038, 2.562, (x, 0, 1.319), 'acciaio_zincato', seg=12))   # dal plinto in su
         p.append(C.cil(f'tappo{i}', 0.042, 0.03, (x, 0, 2.615), 'ferro_scuro', seg=12))
     for i, z in enumerate((2.10, 2.30, 2.50)):
         p.append(C.cil(f'sbarra{i}', 0.017, 1.30, ((xs[i] + xs[i + 1]) / 2, 0, z), 'inox', asse='X', seg=10))
