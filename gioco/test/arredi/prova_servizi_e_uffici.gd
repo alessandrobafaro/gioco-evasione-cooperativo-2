@@ -82,7 +82,7 @@ var avvisi: Array[String] = []
 var mondo: Node
 var K := 1.0
 var arredi: Node3D
-var _facce := {}            # Mesh → PackedVector3Array (triangoli nello spazio della mesh)
+var _facce := {}            # Mesh → [triangoli nello spazio della mesh, bordi veri]
 var _scatole := {}          # arredo → AABB nel mondo
 var _muri := {}             # piano → [Rect2] (muri pieni e vani di finestre e vetri)
 var _muri_porte := {}       # piano → [Rect2] (anche i vani delle porte: sopra c'è l'architrave)
@@ -213,7 +213,7 @@ func _dentro_arredi(a: Node3D) -> void:
 		if not _stringi(b, TOLL).intersects(_stringi(bo, TOLL)):
 			continue
 		var loro := _filtra(_triangoli(o), _stringi(b, TOLL))
-		if loro.is_empty():
+		if (loro[0] as PackedVector3Array).is_empty():
 			continue
 		var mie_qui := _filtra(mie, _stringi(bo, TOLL))
 		var prof := _compenetrazione(mie_qui, loro)
@@ -234,7 +234,7 @@ func _porte_che_si_aprono(miei: Array[Node3D], edificio: Node3D) -> void:
 			var bp := _aabb_globale(p)
 			if bp.size == Vector3.ZERO:
 				continue
-			var tp := PackedVector3Array()
+			var tp := []
 			for a in miei:
 				var b: AABB = _scatole[a]
 				if trovati.has([a, p]) or not _stringi(b, TOLL).intersects(bp):
@@ -496,48 +496,98 @@ func _aabb_globale(n: Node) -> AABB:
 	return out
 
 
-## i triangoli dell'arredo nel mondo: [a, b, c, a, b, c, …]
-func _triangoli(a: Node3D) -> PackedVector3Array:
+## i triangoli dell'arredo nel mondo: [vertici a, b, c, a, b, c, …; per ogni triangolo i suoi bordi veri]
+func _triangoli(a: Node3D) -> Array:
 	var out := PackedVector3Array()
+	var bordi := PackedByteArray()
 	for mi: MeshInstance3D in a.find_children("*", "MeshInstance3D", true, false):
 		if mi.mesh == null:
 			continue
 		if not _facce.has(mi.mesh):
-			_facce[mi.mesh] = mi.mesh.get_faces()
-		var f: PackedVector3Array = _facce[mi.mesh]
+			var f0 := mi.mesh.get_faces()
+			_facce[mi.mesh] = [f0, _bordi_veri(f0)]
+		var f: PackedVector3Array = _facce[mi.mesh][0]
 		var xf := mi.global_transform
 		for p in f:
 			out.append(xf * p)
+		bordi.append_array(_facce[mi.mesh][1])
+	return [out, bordi]
+
+
+## per ogni triangolo, quali dei suoi tre spigoli (bit 0: a-b, 1: b-c, 2: c-a) sono un bordo vero della superficie: non
+## quelli che dividono una faccia in triangoli o le facce di un cilindro (il vicino ha quasi la stessa normale). Un
+## punto vicino a uno spigolo diviso è in mezzo alla superficie, non sul suo bordo
+func _bordi_veri(f: PackedVector3Array) -> PackedByteArray:
+	var n := f.size() / 3
+	var normali: Array[Vector3] = []
+	var spigoli := {}
+	for t in n:
+		normali.append((f[t * 3 + 1] - f[t * 3]).cross(f[t * 3 + 2] - f[t * 3]).normalized())
+		for e in 3:
+			var chiave := _chiave_spigolo(f[t * 3 + e], f[t * 3 + (e + 1) % 3])
+			if not spigoli.has(chiave):
+				spigoli[chiave] = []
+			(spigoli[chiave] as Array).append(t)
+	var out := PackedByteArray()
+	out.resize(n)
+	for t in n:
+		var m := 0
+		for e in 3:
+			var liscio := false
+			for u in spigoli[_chiave_spigolo(f[t * 3 + e], f[t * 3 + (e + 1) % 3])]:
+				if u != t and normali[t].dot(normali[u]) > 0.8:
+					liscio = true
+					break
+			if not liscio:
+				m |= 1 << e
+		out[t] = m
 	return out
+
+
+func _chiave_spigolo(p: Vector3, q: Vector3) -> String:
+	var a := Vector3i(roundi(p.x * 1e5), roundi(p.y * 1e5), roundi(p.z * 1e5))
+	var b := Vector3i(roundi(q.x * 1e5), roundi(q.y * 1e5), roundi(q.z * 1e5))
+	return "%s%s" % [a, b] if a < b else "%s%s" % [b, a]
 
 
 ## i triangoli che toccano la scatola
-func _filtra(t: PackedVector3Array, b: AABB) -> PackedVector3Array:
+func _filtra(t: Array, b: AABB) -> Array:
+	var v: PackedVector3Array = t[0]
+	var m: PackedByteArray = t[1]
 	var out := PackedVector3Array()
-	for i in range(0, t.size(), 3):
-		var tb := AABB(t[i], Vector3.ZERO).expand(t[i + 1]).expand(t[i + 2])
+	var bordi := PackedByteArray()
+	for i in range(0, v.size(), 3):
+		var tb := AABB(v[i], Vector3.ZERO).expand(v[i + 1]).expand(v[i + 2])
 		if tb.intersects(b):
-			out.append(t[i])
-			out.append(t[i + 1])
-			out.append(t[i + 2])
-	return out
+			out.append(v[i])
+			out.append(v[i + 1])
+			out.append(v[i + 2])
+			bordi.append(m[i / 3])
+	return [out, bordi]
 
 
 ## la compenetrazione più profonda fra due insiemi di triangoli (0 se nessuna coppia si incrocia)
-func _compenetrazione(t1: PackedVector3Array, t2: PackedVector3Array) -> float:
+func _compenetrazione(t1: Array, t2: Array) -> float:
+	var v1: PackedVector3Array = t1[0]
+	var m1: PackedByteArray = t1[1]
+	var v2: PackedVector3Array = t2[0]
+	var m2: PackedByteArray = t2[1]
 	var peggio := 0.0
 	var scatole2: Array[AABB] = []
-	for j in range(0, t2.size(), 3):
-		scatole2.append(AABB(t2[j], Vector3.ZERO).expand(t2[j + 1]).expand(t2[j + 2]))
-	for i in range(0, t1.size(), 3):
-		var a0 := t1[i]
-		var a1 := t1[i + 1]
-		var a2 := t1[i + 2]
+	for j in range(0, v2.size(), 3):
+		scatole2.append(AABB(v2[j], Vector3.ZERO).expand(v2[j + 1]).expand(v2[j + 2]))
+	for i in range(0, v1.size(), 3):
+		var a0 := v1[i]
+		var a1 := v1[i + 1]
+		var a2 := v1[i + 2]
 		var ba := AABB(a0, Vector3.ZERO).expand(a1).expand(a2)
 		for j in scatole2.size():
 			if not ba.intersects(scatole2[j]):
 				continue
-			var p := _incrocio(a0, a1, a2, t2[j * 3], t2[j * 3 + 1], t2[j * 3 + 2])
+			var b0 := v2[j * 3]
+			var b1 := v2[j * 3 + 1]
+			var b2 := v2[j * 3 + 2]
+			var p := maxf(_trafitto(a0, a1, a2, b0, b1, b2, m2[j]), _trafitto(b0, b1, b2, a0, a1, a2, m1[i / 3]))
 			if p > peggio:
 				peggio = p
 				if peggio > TOLL * 3.0:
@@ -545,15 +595,11 @@ func _compenetrazione(t1: PackedVector3Array, t2: PackedVector3Array) -> float:
 	return peggio
 
 
-## due triangoli: di quanto uno spigolo dell'uno trafigge l'altro (il minore fra quanto sporge da una parte, quanto
-## dall'altra e quanto il punto di passaggio sta dentro il triangolo trafitto); 0 se si toccano soltanto: complanari,
-## su uno spigolo o su un vertice, o con uno spigolo sul bordo dell'altro (un oggetto che sporge dal bordo del tavolo)
-func _incrocio(a0: Vector3, a1: Vector3, a2: Vector3, b0: Vector3, b1: Vector3, b2: Vector3) -> float:
-	return maxf(_trafitto(a0, a1, a2, b0, b1, b2), _trafitto(b0, b1, b2, a0, a1, a2))
-
-
-## quanto gli spigoli del triangolo a trafiggono il triangolo b
-func _trafitto(a0: Vector3, a1: Vector3, a2: Vector3, b0: Vector3, b1: Vector3, b2: Vector3) -> float:
+## Quanto gli spigoli del triangolo a trafiggono il triangolo b: per ogni spigolo che passa il piano di b dentro b, il
+## minore fra quanto sporge da una parte, quanto dall'altra e quanto il punto di passaggio sta lontano dai bordi veri di
+## b (bordi_b, vedi _bordi_veri). Così due triangoli che si toccano soltanto (complanari, su uno spigolo o un vertice,
+## uno spigolo sul bordo dell'altro: un oggetto che sporge dal bordo del tavolo) danno 0
+func _trafitto(a0: Vector3, a1: Vector3, a2: Vector3, b0: Vector3, b1: Vector3, b2: Vector3, bordi_b: int) -> float:
 	var n := (b1 - b0).cross(b2 - b0)
 	if n.length() < 1e-12:
 		return 0.0
@@ -571,14 +617,21 @@ func _trafitto(a0: Vector3, a1: Vector3, a2: Vector3, b0: Vector3, b1: Vector3, 
 		var t := p / (p - q)
 		var punto: Vector3 = (v[k] as Vector3).lerp(v[(k + 1) % 3], t)
 		var dentro := INF
+		var fuori := false
 		for e in 3:
 			var u: Vector3 = vb[e]
 			var w: Vector3 = vb[(e + 1) % 3]
 			var verso := n.cross(w - u)
 			var l := verso.length()
 			if l < 1e-12:
-				dentro = 0.0
+				fuori = true
 				break
-			dentro = minf(dentro, (verso / l).dot(punto - u))
-		peggio = maxf(peggio, minf(sporge, dentro))
+			var dist := (verso / l).dot(punto - u)
+			if dist < -1e-7:
+				fuori = true            # passa fuori da questo triangolo (se è dentro il vicino, lo trova il vicino)
+				break
+			if bordi_b & (1 << e):
+				dentro = minf(dentro, dist)
+		if not fuori:
+			peggio = maxf(peggio, minf(sporge, dentro))
 	return peggio

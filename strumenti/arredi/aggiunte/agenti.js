@@ -61,7 +61,7 @@ module.exports = ({ metti, aMuro, controMuro, dentro, F, r3 }) => {
   sopra('ristoro_tazza_2', 'P5_TazzaBlu', 'p1', 49.95, 26.85, 270, 0.76, 'tazza');
 
   /* ---------------------------------------------------------------- archivio (p1) */
-  sopra('archivio_faldoni', 'P5_Faldoni', 'p1', 20.5, 39.5, 180, 0.75, 'faldoni');
+  sopra('archivio_faldoni', 'P5_Faldoni', 'p1', 20.5, 39.45, 180, 0.75, 'faldoni');   // fra le pratiche e la tazza della scrivania
 
   /* ---------------------------------------------------------------- direttore (p1) */
   // ritratto e bandiera sul muro ovest, dietro le sedie degli ospiti; pianta nell'angolo nord-est; attaccapanni a est
