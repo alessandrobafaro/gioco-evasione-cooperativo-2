@@ -83,6 +83,25 @@ l'aveva visto e per 8 secondi non lo vede più) è **scappato → allarme**. Se 
 **Perquisizioni** (dalle 12:00, se in officina manca il piede di porco): gli agenti di ronda fermano e perquisiscono
 ogni giocatore che vedono entro 3 m. Gli oggetti rubati sequestrati sono persi per la giornata.
 
+**Le ronde guardano nelle stanze.** Lungo il giro l'agente di ronda si ferma davanti alle porte di alcune stanze,
+apre, fa un passo sulla soglia **senza entrare**, guarda dentro 3–5 secondi girando appena la testa, torna indietro e
+la porta si richiude. Dalla soglia vede solo quello che si vede dal vano: **chi sta in un angolo lungo il muro della
+porta non lo vede**, chi sta in mezzo alla stanza o davanti alla porta sì (e allora vale tutto quello che vale di solito:
+richiamo, allarme, rimprovero; se va incontro a qualcuno, entra e vede anche gli angoli). Le stanze, sempre le stesse e
+a ogni giro: ripostiglio delle pulizie e posta (ronda delle celle, circa ogni 33 minuti di gioco), deposito del primo
+piano (ronda dei ballatoi, circa 30), dispensa (ronda dell'Ala B, circa 28), matricola, segreteria e uffici (ronda delle
+Ali C e D, circa ogni ora e mezza). Mai nelle celle, nelle docce, in infermeria, nel box degli agenti e nella sala
+ristoro. L'angolo cieco è largo nella dispensa e negli uffici (tutta la parte ovest), nella posta è una fascia lungo il
+muro della porta, verso nord; nel ripostiglio
+delle pulizie e nel deposito del primo piano è un quadratino accanto alla porta, nella segreteria e nella matricola
+quasi niente. Mentre guarda dentro gli si può parlare, sente i rumori e insegue come sempre; poi riprende il giro.
+
+**In mensa c'è sempre una guardia.** A ogni pasto un agente arriva in sala circa un quarto d'ora prima (07:15,
+11:45, 17:45) e ci resta finché non è uscito l'ultimo detenuto del secondo turno: in piedi lungo il muro ovest, accanto
+alla pedana dell'agente o più a sud, guardando tavoli, fila e cancello, e ogni tanto si sposta dall'uno all'altro
+punto. Non intralcia la fila, i tavoli, il banco, il carrello né il cancello. In quel quarto d'ora prima dei pasti la
+sua ronda dell'Ala D resta senza nessuno.
+
 ## Parlare con le guardie
 
 `E` «Parla» davanti a un agente (entro 1,8 m): l'agente **si ferma**, si gira verso chi gli parla e dice una battuta

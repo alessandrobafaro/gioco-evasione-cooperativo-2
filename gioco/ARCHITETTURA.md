@@ -236,6 +236,47 @@ merendina, il vuoto, la lettera) sono in `dati/oggetti_in_mano.json`. Gli abiti 
 pulizie e allo scarico la divisa da lavoro, gli altri i vestiti propri. La misura e i controlli sono in
 `test/sim/prova_tempo_libero.gd` (vedi «Prove»).
 
+**Le ronde che si affacciano nelle stanze** (variante punto 9: `AFFACCI`, `SimVariante.affacci`;
+`SimComportamenti.Ronda` e `Scruta`; `SimLivello.affaccio`). Ogni voce di `AFFACCI` dice: porta, stanza, dopo quale
+tappa del percorso, quanti secondi guardare. `affacci()` ne ricava dalla pianta i punti (il centro del vano, la normale
+verso il centro della stanza): `fuori` 0,8 m davanti alla porta sul lato del corridoio, `soglia` 0,1 m prima del filo
+del vano (`AFFACCIO_SOGLIA`: un passo nel vano, senza entrare), la direzione della stanza, l'oscillazione
+(`AFFACCIO_OSCILLA`, ±10°); li scrive in `R.percorsi.<percorso>.affacci`, e mette a 0 la sosta della tappa che
+l'affaccio sostituisce (chiave `sosta`). `Ronda`, finita la tappa, fa gli affacci di quella tappa: va a `fuori` a passo
+di ronda, alla soglia a 0,8 m/s (mettendo `b.affaccio` = la porta, dall'arrivo davanti alla porta al ritorno), lì
+`Scruta` (fermo, anim `guarda_in_giro` → posa `guarda`, la direzione che oscilla col seno; finisce con `false` se
+qualcuno lo sposta di più di 0,4 m), torna a `fuori` e passa al prossimo. La porta la apre `porte.gd` su ogni computer,
+come per chiunque stia fermo nel vano (entro `NEL_VANO`); quando l'agente torna indietro si richiude da sé, e
+`sguardo.gd` (`_sincronizza_porte`) apre e chiude con lei la griglia della vista. Il resto non cambia: un rumore, un
+ordine, `Sim.trattieni`, il cambio d'orario si mettono sopra la ronda come sempre; al ritorno `Vai` ripianifica da dove
+l'agente si trova e il giro riprende dalla tappa a cui era. In rete decide il server (la simulazione); i client
+vedono la posa e la direzione dalle istantanee e la porta aperta dalle persone vicine, come tutte le porte.
+Le stanze (sette): ripostiglio delle pulizie `pt:44` e posta `pt:69` (A8, ronda delle celle), deposito del primo piano
+`p1:43` (A9, ballatoi), dispensa `pt:76` (A10, Ala B), matricola `pt:102`, segreteria `p1:75` e uffici `p1:77` (A11, Ali
+C e D). Fuori: le celle, le docce (l'indizio della via dice che lì gli agenti non guardano), l'infermeria (il carrello
+dei farmaci della via 1 è davanti alla porta), il box agenti, la sala ristoro (porta a vetri) e le porte a sbarre (si
+vede già). Misurato con `test/sim/prova_affacci.gd` (seme 3): occhiate da 2,9 a 4,9 s in posa `guarda`, entro ±11°
+dalla direzione della stanza; celle cieche dalla soglia (8 vicine libere, lontano dai muri): pulizie 2 su 36, posta
+41 su 497, deposito 2 su 48, dispensa 152 su 263, matricola 7 su 270, segreteria 2 su 250, uffici 213 su 876; il punto
+1,5 m dentro davanti alla porta si vede sempre. Il giro, senza → con gli affacci (minuti di gioco fra due occhiate
+nella stessa stanza): A10 24,5 → 28,5; A9 29,7 → 30,5; A8 27,7–30,5 → 32,8; A11 71–80 → 86,5 (il suo giro passa
+per due piani e il portone: è lungo da prima). Ogni stanza a ogni giro, senza sorteggi.
+
+**La guardia in mensa** (punto 10: `PRESIDIO_MENSA`, `PRESIDIO_MENSA_ORARI`, `SimVariante.presidio_mensa`). Nelle
+routine A13 cominciava il presidio all'ora del pasto partendo dalla sua ronda dell'Ala D, e arrivava 4–8 minuti
+dopo i primi detenuti; poi girava fra i quattro angoli (uno sulla strada della fila, uno dietro il carrello dei
+vassoi), camminando circa metà del tempo: la sala era nel suo sguardo per il 31–41% del pasto (misurato). Ora il
+percorso `mensa` ha due tappe lungo il muro ovest, la striscia libera fra muro e tavoli: (0,9; 13,9) accanto al posto
+dell'agente (`mensa.agente`, la pedana C12), girato verso i tavoli, e (1,1; 19,0) più a sud, girato verso la fila e il
+cancello; in ognuna sta 60 o 40 s veri (20 o 13 minuti di gioco) con lo sguardo che spazia (`Scruta`, ±20° in 19 s),
+poi passa all'altra (5 m, a passo di ronda). A13 ha tre voci
+d'orario in più (07:15–08:30, 11:45–13:30, 17:45–19:30) prima della sua fascia: il presidio comincia 15 minuti prima
+dei pasti. Misurato con `test/sim/prova_presidio_mensa.gd` (semi 3, 5, 7): agente in sala il 100% del pasto (dal
+primo detenuto del turno A all'ultimo del turno B), la sala nel cono (almeno il 75% dei 52 punti fra posti e fila)
+l'89,6–91,6%, arriva 3,3–12,7 minuti prima, e fermo non è mai a meno di 0,9 m da fila e posti, 0,6 m da carrello e banco,
+1,5 m dal cancello. Resta scoperta la ronda dell'Ala D nei 15 minuti prima di ogni pasto (corridoi dell'Ala B sud e
+dell'Ala D).
+
 ```gdscript
 signal registro(minuto, testo, tipo);  signal aggiornato;  signal anagrafe_cambiata
 signal ordine_finito(id, etichetta);   signal ordine_segnale(id, etichetta, nome)
@@ -521,6 +562,23 @@ Regole in `REGOLE.md` («Le cose di tutti i giorni», «Il rimprovero»); l'inte
   res://test/rifinitura/foto_complanari.tscn` (vedi la sezione).
 - I suoni: `test/suoni/prova_suoni.tscn` (dodici parti, `-- --solo 7`), `bash test/suoni/prova_suoni_rete.sh`
   (vedi «I suoni»).
+- Le ronde che si affacciano (vedi «`sim`»): `godot --headless -s res://test/sim/prova_affacci.gd [-- --seme 3
+  --dettagli]` — la geometria di ogni affaccio (il punto davanti libero, la soglia nel vano), la giornata dalle 06:50
+  alle 21:00 (ogni stanza almeno un'occhiata, posa `guarda`, direzione entro ±11°, durata), gli angoli ciechi dalla
+  soglia (celle dove ci si può mettere e che dalla soglia non si vedono, con le altre porte chiuse) e il punto davanti
+  visto, i minuti fra due occhiate nella stessa stanza (al massimo 34, 90 per il giro di A11; non contano gli intervalli
+  spezzati da pause, conte, aria e portineria, né i servizi sopra la ronda), e quattro interruzioni durante
+  un'occhiata di A8 (un rumore, `Sim.trattieni`, un ordine di priorità 7, il cambio d'orario): dopo ognuna si allontana
+  dalla porta e riprende. In rete: `bash test/gioco_sguardo/prova_rete_affacci.sh` (server e un client: porta aperta,
+  vista aperta, posa e direzione sui due computer, porta richiusa; A nell'angolo accanto alla porta non visto, B in
+  mezzo sì). Le foto: `strumenti/foto.sh res://test/integrazione/foto_ronde.tscn [-- --solo dispensa]` (dispensa,
+  pulizie e uffici dal corridoio e da dentro, la dispensa anche dall'angolo cieco; la mensa a pranzo da due punti;
+  `foto/ronde_*.png`).
+- La guardia in mensa: `godot --headless -s res://test/sim/prova_presidio_mensa.gd [-- --semi 3,5,7 --dettagli
+  --solo-misura]` — per ogni pasto, dal primo detenuto del turno A all'ultimo del turno B: un agente in sala (almeno il
+  98%), la sala nel suo cono (almeno il 75% dei posti e dei punti della fila visti, con la regola dello sguardo, per
+  almeno l'85% del pasto), quanto prima arriva (almeno 2 minuti) e che fermo non stia sulla strada di fila, posti,
+  carrello, banco e cancello.
 - La documentazione delle classi di Godot 4.7 è in `/opt/godot/doc` (XML), se in questa macchina c'è.
 
 ## Lingua

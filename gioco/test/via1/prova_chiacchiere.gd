@@ -16,6 +16,13 @@ extends Node
 
 const Attrezzi := preload("res://test/via1/attrezzi.gd")
 const PATTUGLIE := ["A8", "A10", "A11", "A13"]
+## La sala comune del dialogo del detenuto anziano (via1_azioni.gd, «via1:anziano»: lì ogni detenuto a 1,8 m è
+## «l'anziano», e il suo dialogo vince sulle chiacchiere). La parte 1 cerca la pattuglia lontano almeno MARGINE_SALA da
+## qui: dopo la lamentela «a tiro» deve restare l'agente, non un detenuto che passa. (Con gli affacci delle ronde,
+## SimVariante punto 9, il giro della ronda delle celle è più lungo e alle 08:36 spesso passa in mezzo alla sala: la
+## parte 1 falliva due volte su tre.)
+const SALA_COMUNE := Rect2(13.0, 3.8, 28.0, 4.4)
+const MARGINE_SALA := 3.5
 
 var att: Node
 
@@ -50,14 +57,17 @@ func pos(id: int) -> Vector2:
 	return Vector2(float(pe(id)["x"]), float(pe(id)["y"]))
 
 
-## Una pattuglia al piano terra che cammina e si può fermare (né in chiacchierata né in pausa).
-func pattuglia(esclusi: Array = []) -> int:
+## Una pattuglia al piano terra che cammina e si può fermare (né in chiacchierata né in pausa); con `fuori_sala`,
+## lontano dalla sala comune (SALA_COMUNE, MARGINE_SALA).
+func pattuglia(esclusi: Array = [], fuori_sala := false) -> int:
 	var trovato := {"id": -1}
 	await att.finche(func() -> bool:
 		for c in PATTUGLIE:
 			var id := Sim.persona_da_codice(c)
 			var q := pe(id)
 			if id in esclusi or q.get("piano") != "pt" or not q.get("visibile", false) or int(q.get("andatura", 0)) == 0:
+				continue
+			if fuori_sala and SALA_COMUNE.grow(MARGINE_SALA).has_point(pos(id)):
 				continue
 			if String(q.get("collegamento", "")) != "" or Sim.impegno(str(id)) != "" or Gioco.chiacchiere.motivo("A", id) != "":
 				continue
@@ -156,7 +166,7 @@ func _via() -> void:
 	print("\n========== 1. il dialogo della via (%s) ==========" % Sim.ora())
 	await att.controlla("A")
 	att.ok(not Gioco.taccuino.e_scoperto("frigo_ristoro"), "all'inizio la lamentela sul frigorifero non è nel taccuino")
-	var id := await pattuglia()
+	var id := await pattuglia([], true)
 	att.ok(id >= 0 and await davanti("A", id, "via1:agenti"), "A davanti a %s: a tiro c'è «via1:agenti» (%s)" % [pe(id).get("codice", ""), att.a_tiro()])
 	await att.premi("interagisci")
 	await att.finche(func() -> bool: return Gioco.taccuino.e_scoperto("frigo_ristoro"), 2.0)

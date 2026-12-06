@@ -871,11 +871,23 @@ class Posto extends SimCompito:
 
 
 ## ronda(c): un giro di tappe in loop; a certe tappe si ferma e guarda in una direzione.
+## Nella variante del gioco (SimVariante, punti 9 e 10), con dati che le routine non hanno, in più:
+##  - una tappa può avere un sesto numero, l'ampiezza: durante la sosta lo sguardo spazia di tanti gradi a destra e a
+##    sinistra della direzione, in posa «guarda» (anim «guarda_in_giro», vedi Scruta);
+##  - il percorso può avere «affacci»: dopo la sosta della tappa `dopo` va davanti alla porta di una stanza («fuori»),
+##    fa un passo sulla soglia, guarda dentro `durata` secondi con lo sguardo che oscilla di `osc` gradi e torna davanti
+##    alla porta; poi la tappa seguente. La porta la apre e la richiude il gioco (porte.gd: chi sta nel vano la tiene
+##    aperta). b.affaccio è l'id della porta da quando arriva davanti a quando ci torna. Un'interruzione (un rumore, un
+##    ordine, un inseguimento) lo porta via: al ritorno, se era già sulla soglia, salta il resto dell'affaccio; se ci stava
+##    andando, ci va.
 class Ronda extends SimCompito:
+	const VEL_SOGLIA := 0.8       # m/s: il passo sulla soglia e indietro, più piano della ronda (1,1)
 	var c: Dictionary
 	var perc: Dictionary
 	var T: Array
 	var i := 0
+	var af: Array = []            # gli affacci dopo la tappa i
+	var j := 0
 
 	func _init(c_: Dictionary) -> void:
 		c = c_
@@ -907,12 +919,86 @@ class Ronda extends SimCompito:
 						a.anim = "guarda"
 						if t.size() > 4 and t[4] != null:
 							a.dir = SimMotore.rad(t[4])
+						if t.size() > 5 and t[5]:
+							a.anim = "guarda_in_giro"
+							return chiama(Scruta.new(t[3], t[4] if t[4] != null else rad_to_deg(a.dir), t[5], 19.0), 3)
 						return chiama(Aspetta.new(t[3]), 3)
 				3:
-					i = (i + 1) % T.size()
-					b.tappa = i
-					pc = 1
+					af = []
+					j = 0
+					for f in perc.get("affacci", []):
+						if int(f["dopo"]) == i:
+							af.append(f)
+					pc = 4
+				4:
+					if j >= af.size():
+						b.affaccio = ""
+						i = (i + 1) % T.size()
+						b.tappa = i
+						pc = 1
+						continue
+					var f: Dictionary = af[j]
+					a.desc = perc["nome"] + ": va a guardare in " + M.nome_luogo(f["piano"], f["soglia"][0], f["soglia"][1])
+					b.affaccio = ""
+					return chiama(Vai.new(SimComportamenti.dest(f["piano"], f["fuori"][0], f["fuori"][1]), {"vel": M.R["velocita"]["ronda"]}), 5)
+				5:
+					var f: Dictionary = af[j]
+					b.affaccio = f["porta"]
+					a.desc = perc["nome"] + ": apre la porta e si affaccia (" + M.nome_luogo(f["piano"], f["soglia"][0], f["soglia"][1]) + ")"
+					return chiama(Vai.new(SimComportamenti.dest(f["piano"], f["soglia"][0], f["soglia"][1], f["dir"]), {"vel": VEL_SOGLIA}), 6)
+				6:
+					var f: Dictionary = af[j]
+					a.anim = "guarda_in_giro"
+					a.desc = perc["nome"] + ": guarda dentro (" + M.nome_luogo(f["piano"], f["soglia"][0], f["soglia"][1]) + ")"
+					return chiama(Scruta.new(f["durata"], f["dir"], f["osc"], f["durata"]), 7)
+				7:
+					if ricevuto == false:
+						# un'interruzione l'ha portato via dalla soglia: il resto dell'affaccio si salta
+						j += 1
+						pc = 4
+						continue
+					var f: Dictionary = af[j]
+					a.desc = perc["nome"] + ": torna indietro e riprende il giro"
+					return chiama(Vai.new(SimComportamenti.dest(f["piano"], f["fuori"][0], f["fuori"][1]), {"vel": VEL_SOGLIA}), 8)
+				8:
+					j += 1
+					pc = 4
 		return FINE
+
+
+## scruta(sec, d0, ampiezza, periodo): fermo per sec secondi, lo sguardo che va e viene fra d0 − ampiezza e d0 + ampiezza
+## (gradi; comincia da d0 e va verso + ampiezza) con un'oscillazione ogni `periodo` secondi. Finisce prima, con false,
+## se qualcosa lo ha portato via da lì (più di 40 cm o un altro piano: un ordine, un inseguimento); se no true.
+class Scruta extends SimCompito:
+	var t := 0.0
+	var d0 := 0.0
+	var amp := 0.0
+	var periodo := 1.0
+	var trascorso := 0.0
+	var piano := ""
+	var x := 0.0
+	var y := 0.0
+
+	func _init(sec: float, d0_: float, amp_: float, periodo_: float) -> void:
+		t = sec
+		d0 = d0_
+		amp = amp_
+		periodo = maxf(periodo_, 0.5)
+
+	func passo(M: SimMotore, a: SimPersona, _b: SimLivello) -> int:
+		if pc == 0:
+			piano = a.piano
+			x = a.x
+			y = a.y
+			pc = 1
+		if a.piano != piano or SimMat.ipot(a.x - x, a.y - y) > 0.4:
+			return fine(false)
+		if t <= 0:
+			return fine(true)
+		a.dir = SimMotore.rad(d0 + amp * SimMat.seno(TAU * trascorso / periodo))
+		t -= M.dt
+		trascorso += M.dt
+		return RESTA
 
 
 ## soste(passi): pausa e pranzo, soste una dopo l'altra; l'ultima dura finché non finisce la finestra d'orario.
