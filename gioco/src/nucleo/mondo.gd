@@ -31,6 +31,11 @@ const STATURA_GIOCO := 0.82
 ## Come si applica arredo per arredo: res://dati/proporzioni.json.
 const SCALA_ALTEZZE := 0.8446
 
+## La vista isometrica (la telecamera dall'alto, di sbieco) taglia muri, porte, inferriate e arredi alti a questa
+## altezza sopra il pavimento del piano che si guarda, così i muri davanti non coprono le stanze. Alla stessa quota
+## stanno i veli delle stanze in cui non si è (lo sbiadimento). Le persone non si tagliano.
+const TAGLIO_ISOMETRICA := 1.25
+
 # strati di collisione 3D (i nomi sono anche in project.godot)
 const STRATO_MONDO := 1         # muri, pavimenti, arredi fissi
 const STRATO_GIOCATORI := 2
