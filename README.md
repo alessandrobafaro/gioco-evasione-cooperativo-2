@@ -58,8 +58,8 @@ leggano da lontano.
 | `modelli/` | Per ogni voce il `.blend` da aprire in Blender e il `.glb` (glTF 2.0) da importare nel motore di gioco. In `personaggi/` un `.fbx` per ogni personaggio, da dare all'auto-rig di Mixamo. |
 | `blender/` | Gli script che costruiscono gli oggetti, uno per voce; `comune.py` con la palette e gli attrezzi; `personaggi.py` con il corpo dei personaggi; `STILE.md` con le regole da seguire per farne di nuovi. |
 
-I contorni neri e l'ombra a bande delle anteprime imitano lo shader del gioco: nei `.glb` ci sono solo forme e
-colori, l'effetto cartone lo farà il motore. Le parti che si muovono (porte, ante, cassetti, sportelli, coperchi,
+Le anteprime restano in stile cartone (contorni neri e ombra a bande); nel gioco gli stessi `.glb` prendono lo
+stile fumetto (vedi "Il gioco (Godot)"): nei `.glb` ci sono solo forme e colori, l'effetto lo fa il motore. Le parti che si muovono (porte, ante, cassetti, sportelli, coperchi,
 leve, pulsanti, volantini, la testa delle telecamere e del faro) sono oggetti separati con il perno già al posto
 giusto, e dietro ogni anta c'è un vano vero; in testa a ogni script c'è scritto come si muovono. Lenzuola, coperte,
 asciugamani e divise sono oggetti separati che si possono prendere. I personaggi sono in T-pose, senza scheletro.
@@ -68,6 +68,54 @@ Per rifare tutto dopo una modifica serve Python 3.13 con il modulo di Blender (`
 `python asset/blender/genera.py` rifà tutto e le tavole (ci vuole circa un'ora); `python asset/blender/genera.py B1`
 una voce sola, `python asset/blender/genera.py C` una categoria. Con Blender installato:
 `blender -b -P asset/blender/genera.py -- B1`.
+
+## Il gioco (Godot)
+
+Il progetto Godot sta nella radice del repository (`project.godot`). Serve **Godot 4.7** con il renderer
+**Forward+**: Mobile e Compatibility non hanno il buffer delle normali che serve alle linee. Si apre da Godot con
+Importa → `project.godot`; la prima volta Godot importa tutti i modelli di `asset/modelli/` e li mette già nello
+stile. Per ora c'è solo lo stile, con due scene di prova.
+
+Lo stile è il **fumetto all'italiana** (riferimento `asset/prove-stile/2-fumetto.png`, confronto con Godot in
+`asset/prove-stile/godot-confronto.png`): colori piatti un po' sbiaditi, ombra a due toni con il tratteggio
+diagonale (incrociato dove è più buio), linee d'inchiostro che tremano, carta.
+
+| File | Che cosa fa |
+|---|---|
+| `stile/fumetto.gdshader` | Il materiale degli oggetti: colore, ombra a due toni, tratteggio, storture. |
+| `stile/fumetto_retino.gdshader` | Vetri, acqua e trasparenti: una velatura del loro colore a retino. |
+| `stile/fumetto_post.gdshader` | La passata a tutto schermo: linee, colori da stampa, carta. |
+| `stile/fumetto_camera.tscn` | Il quadrato con la passata: va messo sotto ogni `Camera3D`. |
+| `stile/ambiente_fumetto.tres` | L'`Environment` da usare: sfondo carta, niente luce d'ambiente (la mette lo shader). |
+| `stile/fumetto.gd` | `Fumetto.applica(nodo)`: converte i materiali e mette i parametri agli oggetti. |
+| `addons/stile_fumetto/` | Il plugin che chiama `Fumetto.applica` a ogni import di `.glb` e `.fbx`. |
+| `prove/` | Le scene di prova: `prova_cella.tscn` (la cella della prova di stile) e `prova_modelli.tscn`. |
+
+In una scena: la `Camera3D` con sotto `stile/fumetto_camera.tscn`, un `WorldEnvironment` con
+`stile/ambiente_fumetto.tres` e le luci che servono, quante si vuole, con le ombre. Un sole o una lampada forte
+toglie il tratteggio dove arriva; una luce debole schiarisce e toglie solo l'incrociato. Le luci non si sommano:
+vale la più forte.
+
+**L'aspetto di un oggetto** lo decide la tabella `REGOLE` in `stile/fumetto.gd`, sul nome del nodo o di un suo
+genitore: peso della linea (nessuna, sottile, normale, grossa), quanto tratteggio e incrociato, quanto è storto,
+tratteggio nel mondo per i moduli dell'edificio. `REGOLE_MATERIALI` toglie tratteggio a certi colori (pelle,
+occhi). Dopo una modifica si reimportano i modelli (o si chiama `Fumetto.applica` sul nodo).
+
+**I parametri:**
+
+- per tutti i materiali insieme, in Impostazioni del progetto → Globali degli shader: `fumetto_passo` e
+  `fumetto_spessore` (le righe del tratteggio, in pixel su uno schermo alto 1000), `fumetto_ambiente` (il tono
+  delle ombre), `fumetto_soglia_luce` (dove cade il bordo dell'ombra), `fumetto_luce_piena` e
+  `fumetto_luce_debole` (quanto forte dev'essere una luce per togliere tutto il tratteggio o solo l'incrociato),
+  `fumetto_cielo` (1 all'aperto, 0 al chiuso), `fumetto_stortura` (in metri: quanto è storto il mondo),
+  `fumetto_inchiostro` e `fumetto_carta`;
+- le linee e la carta, nel materiale di `stile/fumetto_camera.tscn`: `sagoma`, `sagoma_sottile`, `sagoma_grossa`
+  (spessori in pixel), `piega`, `contorno_esterno`, `distanza_piena`, `tremolio`, `ribollio`; `saturazione`,
+  `sbiadito`, `registro`, `grana`.
+
+Le immagini `asset/prove-stile/godot-*.png` si rifanno con
+`godot --path . --resolution 1600x1000 res://prove/prova_cella.tscn -- --scatta` (e `res://prove/prova_modelli.tscn`);
+con `-- --tempi` la cella misura quanto costa lo stile.
 
 ## Il carcere in breve
 

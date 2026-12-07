@@ -1,3 +1,6 @@
 strumenti/*.html
 *.blend1
 __pycache__/
+
+# Godot: la cache degli import (i file .import e .uid accanto ai file invece si tengono)
+.godot/

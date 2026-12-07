@@ -1,0 +1,19 @@
+[gd_scene load_steps=4 format=3]
+
+[ext_resource type="Shader" path="res://stile/fumetto_post.gdshader" id="1_post"]
+
+[sub_resource type="QuadMesh" id="QuadMesh_post"]
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_post"]
+render_priority = -128
+shader = ExtResource("1_post")
+
+[node name="PostFumetto" type="MeshInstance3D"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -0.5)
+editor_description = "La passata a tutto schermo dello stile fumetto (stile/fumetto_post.gdshader): linee d'inchiostro, colori da stampa, carta. Va messa sotto la Camera3D; il quadrato copre sempre tutto lo schermo, i parametri sono nel materiale."
+cast_shadow = 0
+extra_cull_margin = 16384.0
+ignore_occlusion_culling = true
+gi_mode = 0
+mesh = SubResource("QuadMesh_post")
+surface_material_override/0 = SubResource("ShaderMaterial_post")
