@@ -55,6 +55,9 @@ const ENET_TIMEOUT_MAX := 20000         # ms: oltre questo tempo un peer che non
 const BATTITO := 0.5                    # secondi fra un «ci sono» e l'altro, nei due sensi (anche in sala d'attesa)
 const SILENZIO_MAX := 15.0              # secondi senza battiti dopo i quali l'altro si dà per perso: con molta perdita
                                         # di pacchetti ENet da solo può metterci di più, per come ritenta
+const SILENZIO_CARICAMENTO := 90.0      # lo stesso, sul server, per chi sta ancora caricando la partita (non ha detto
+                                        # «sono pronto»): un computer lento ci mette anche mezzo minuto e intanto non
+                                        # manda battiti; se è caduto davvero se ne accorge ENet (ENET_TIMEOUT_MAX)
 
 enum Modo { NESSUNO, OSPITE, DEDICATO, CLIENT }
 
@@ -833,6 +836,7 @@ func _sono_pronto() -> void:
 	if not _sono_server_di_rete() or not giocatori.has(id) or not partita_in_corso:
 		return
 	_pronti[id] = true
+	_ultimo_da[id] = Time.get_ticks_msec()      # ha finito di caricare: il silenzio si conta da adesso
 	if giocatore_di(id).is_empty() and not primo_libero().is_empty():
 		_assegna(id, primo_libero())
 	# dove sono tutti adesso, compreso il personaggio che prende: chi entra a partita iniziata riparte da lì
@@ -1111,10 +1115,15 @@ func _controlla_battiti() -> void:
 		for id in _ultimo_da.keys():
 			if fermo:
 				_ultimo_da[id] = ora
-			elif ora - int(_ultimo_da[id]) > int(SILENZIO_MAX * 1000.0) and giocatori.has(id):
-				_log("%s (peer %d) non risponde da %d secondi: lo considero uscito" % [nome_di(id), id, int(SILENZIO_MAX)])
+			elif ora - int(_ultimo_da[id]) > int(_silenzio_max(id) * 1000.0) and giocatori.has(id):
+				_log("%s (peer %d) non risponde da %d secondi: lo considero uscito" % [nome_di(id), id, int(_silenzio_max(id))])
 				(multiplayer as SceneMultiplayer).disconnect_peer(id)
 				_su_peer_disconnesso(id)
+
+
+## Server: dopo quanti secondi di silenzio il peer si dà per perso (di più mentre carica la partita).
+func _silenzio_max(id: int) -> float:
+	return SILENZIO_CARICAMENTO if partita_in_corso and not _pronti.has(id) else SILENZIO_MAX
 
 
 func _physics_process(_dt: float) -> void:
