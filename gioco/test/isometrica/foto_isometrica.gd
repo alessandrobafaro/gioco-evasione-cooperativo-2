@@ -18,6 +18,17 @@ const VISTE := [
 	["cella_c3", "pt", 21.75, 1.9, 90.0, 0, 9.0, []],
 	["cella_c3_lontano", "pt", 21.75, 1.9, 90.0, 0, 24.0, []],
 	["sala_comune", "pt", 24.0, 6.0, 0.0, 0, 12.0, []],
+	# i termosifoni da vicino, in tutte e quattro le viste (ognuna vede i muri che guardano da due parti): quelli della
+	# sala comune sotto il muro nord (19,1 × 3,9 e 26,1 × 3,9, guardano a sud) e sotto il muro sud (33,1 × 8,1,
+	# guardano a nord), quelli del corridoio C (x = 41,15, guardano a est); poi da lontano, a zoom 20 e 30
+	["termosifone_vicino", "pt", 19.6, 5.2, 90.0, 0, 6.0, []],
+	["termosifone_vicino_1", "pt", 25.6, 5.0, 90.0, 1, 6.0, []],
+	["termosifone_vicino_2", "pt", 33.6, 6.8, 90.0, 2, 6.0, []],
+	["termosifone_vicino_3", "pt", 33.6, 6.8, 90.0, 3, 6.0, []],
+	["termosifone_corridoio_1", "pt", 42.2, 19.0, 90.0, 1, 8.0, []],
+	["termosifone_corridoio_2", "pt", 42.2, 19.0, 90.0, 2, 8.0, []],
+	["termosifone_lontano", "pt", 21.0, 5.5, 90.0, 0, 20.0, []],
+	["termosifone_lontano_30", "pt", 21.0, 5.5, 90.0, 0, 30.0, []],
 	# B in cella C4 appena dietro il muro con C3 (dalla prima vista il muro gli sta davanti): sagoma gialla
 	["sala_comune_sagoma", "pt", 22.5, 5.0, 90.0, 0, 9.0, ["pt", 23.8, 1.2]],
 	["mensa", "pt", 5.3, 17.0, 90.0, 0, 12.0, []],

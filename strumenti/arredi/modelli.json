@@ -11915,9 +11915,9 @@
     -0.01,
     0.0
    ],
-   "superfici": 4,
+   "superfici": 5,
    "trasformata_radice": false,
-   "tri": 892
+   "tri": 668
   },
   "Q1_TermosifoneLungo": {
    "figli": [],
@@ -11932,9 +11932,9 @@
     -0.01,
     0.0
    ],
-   "superfici": 4,
+   "superfici": 5,
    "trasformata_radice": false,
-   "tri": 1156
+   "tri": 828
   }
  },
  "Q2-orologio": {
