@@ -99,6 +99,12 @@ func vai_alle(ora: String) -> void:
 	await aspetta(0.6)
 
 
+## Per una parte fatta da sola (-- --solo): la simulazione a quell'ora, se adesso A non è in turno.
+func in_turno(ora: String) -> void:
+	if L.turno("A", L.minuto()).is_empty():
+		await vai_alle(ora)
+
+
 ## Al riparo da tutti, il tempo accelerato finché la tolleranza di p non è finita.
 func fino_a_fine_tolleranza(p: String) -> bool:
 	solo([])
@@ -327,6 +333,7 @@ func prova_vicinanze() -> void:
 
 
 func prova_dopo() -> void:
+	await in_turno("09:00")
 	print("\n5. dopo la tolleranza (%s), fuori: rimprovero e al lavoro" % Sim.ora())
 	solo([])
 	var libro: String = Gioco.oggetti.crea("libro", {"a": "mano", "chi": "A"}) if Gioco.oggetti.has_method("crea") else ""
@@ -373,6 +380,7 @@ func prova_dopo() -> void:
 
 
 func prova_precedenza() -> void:
+	await in_turno("09:00")
 	print("\n6. precedenza (%s): vince la più grave" % Sim.ora())
 	solo([])
 	await aspetta(Regole.TREGUA_RIMPROVERO_SECONDI + 0.5)
@@ -410,6 +418,7 @@ func prova_precedenza() -> void:
 
 
 func prova_liberi() -> void:
+	await in_turno("09:30")
 	print("\n7. i personaggi liberi (%s)" % Sim.ora())
 	ok(Rete.peer_di("C") == 0 and L.esente("C") == "libero", "C non lo controlla nessuno")
 	metti("A", "s", 3.4, 20.2, 270)        # A al lavoro, fuori dalla vista
@@ -450,6 +459,8 @@ func prova_riprese() -> void:
 
 
 func prova_mestieri() -> void:
+	if L.minuto() < 14 * 60 or L.minuto() >= 14 * 60 + 10:
+		await vai_alle("14:01")
 	print("\n9. ogni mestiere (%s)" % Sim.ora())
 	var casi := [
 		{"p": "B", "fuori": ["pt", 30.0, 6.0], "locale": "lavanderia"},

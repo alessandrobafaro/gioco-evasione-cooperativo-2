@@ -43,7 +43,7 @@
 		"pulizie": {
 			"mansione": "pulizie",
 			"nome": "Pulizie",
-			"dove": "alle pulizie (corridoi, sala comune, docce, biancheria)",
+			"dove": "alle pulizie di corridoi e sale",
 			"_perche": "Chi fa le pulizie gira: il ripostiglio delle pulizie, tutti i corridoi, i nodi e i disimpegni, la sala comune e i ballatoi, docce e biancheria, e le stanze dove si passa il mocio (mensa, biblioteca, spaccio, posta: dati/scena.json, zona «pulizie»); al primo piano anche i corridoi degli agenti, come in dati/zone.json.",
 			"stanze": {
 				"pt": ["pulizie", "nodo_ovest", "nodo_est", "disimpegno_o", "disimpegno_e", "sala_comune", "corr_b", "corr_c",
