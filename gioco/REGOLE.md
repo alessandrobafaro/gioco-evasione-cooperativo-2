@@ -36,6 +36,27 @@ biblioteca, spaccio, posta, sala visite, corridoi del piano terra fino ai cancel
 
 Con meno di quattro giocatori i personaggi liberi restano fermi dove sono; `Tab` passa a un personaggio libero.
 
+## Le stanze in cui non si è
+
+- Tutte le stanze del mio piano si vedono sempre, ma quelle in cui il mio personaggio non è (quello che controllo su
+  questo computer: cambia con `Tab`) sono coperte da un **velo** lattiginoso, all'altezza a cui la vista isometrica
+  taglia i muri: si vede la pianta, non chi c'è dentro. Corridoi, nodi, ballatoi e cortile sono stanze come le altre;
+  una tromba delle scale (o il montacarichi) è una stanza sola per tutti i piani. Si vela solo il piano su cui sto;
+  anche i buchi verso il piano di sotto (il cortile e la sala comune visti dal primo piano) sono velati.
+- Le **persone della simulazione** (detenuti, agenti, personale, visitatori) si vedono solo nella mia stanza e sulla
+  **soglia** di un suo passaggio (porte, porte a sbarre, cancelli, serrande, varchi): fino a 60 cm oltre il filo del
+  muro, per la larghezza del vano; dietro una porta piena chiusa no. Con la persona spariscono quello che ha in mano e
+  il suo fumetto.
+- **Sempre visibili**: gli altri giocatori, con il nome; chi ha appena detto qualcosa a un giocatore (una battuta,
+  «Fermo lì!», la perquisizione, il rimprovero e il suo fumetto) per 8 secondi, e comunque finché dura il richiamo, la
+  perquisizione o il rimprovero di quel giocatore; un agente che corre (insegue un richiamato, va a vedere un rumore) e
+  per 2,5 secondi dopo che si è fermato. Non c'è un'eccezione per la pattuglia mandata a spegnere la radio o la tv:
+  ci va camminando, e chi è stato mandato lo sa solo il computer che ospita.
+- È solo quello che si vede su questo schermo: gli agenti vedono, sentono e richiamano come prima, i rumori si
+  sentono, mappa e minimappa (che mostrano solo i giocatori) non cambiano.
+- Cambiando stanza il velo della stanza in cui si entra si scioglie, e quello della stanza che si lascia torna, in un
+  quarto di secondo. Sulla soglia la stanza cambia a metà del vano, con 15 cm di tolleranza.
+
 ## Farsi vedere
 
 Vedono: gli **agenti**, il **personale** (tecnico, medico, capo d'arte) e le **telecamere** accese. Gli altri detenuti no.
