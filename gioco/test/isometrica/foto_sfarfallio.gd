@@ -16,10 +16,12 @@ extends Node
 ## I cambi si contano sulla scheda video (confronto_fotogrammi.gdshader: un pixel «cambia» se la somma delle differenze
 ## dei tre canali supera SOGLIA_COLORE su 255). Un pixel è «sfarfallante» se cambia almeno CAMBI_ASSE (o CAMBI_LATO)
 ## volte con almeno VICINI vicini nelle stesse condizioni. Per ogni vista: i pixel cambiati almeno una volta, gli
-## sfarfallanti, e i gruppi di sfarfallanti più grandi, con il punto del mondo che si vede lì (un raggio della fisica
-## lungo la vista, dalla quota del taglio in giù: è la collisione, non la mesh disegnata, serve a trovare il posto) e la
-## stanza. La mappa (la foto scurita, in magenta gli sfarfallanti, in giallo scuro i pixel cambiati una volta o due) si
-## salva se c'è almeno uno sfarfallante (o sempre, con --mappe).
+## sfarfallanti, e i gruppi di sfarfallanti più grandi (GRUPPI), con il punto della pianta che si vede lì (dove la retta
+## di vista passa a 0,6 m dal pavimento) e la stanza. Con --superfici, per il pixel di mezzo di ogni gruppo, le
+## superfici disegnate che la retta di vista incontra (i triangoli veri delle mesh, con le regole del taglio e delle
+## varianti di Stile: «testa» è la faccia di dietro di un pezzo con SEZIONE), dalla prima che si vede fin 3 mm più in
+## là: chi si contende quel pixel e a che distanza. La mappa (la foto scurita, in magenta gli sfarfallanti, in giallo
+## scuro i pixel cambiati una volta o due) si salva se c'è almeno uno sfarfallante (o sempre, con --mappe).
 ##
 ## Uso (da gioco/): strumenti/foto.sh res://test/isometrica/foto_sfarfallio.tscn -- [opzioni]
 ##   --prefisso prima_       i nomi dei file (foto/sfarf_<prefisso><zona>_q<quarto>_z<zoom>_<velo>_<serie>_mappa.png)
@@ -33,7 +35,12 @@ extends Node
 ##   --senza-lod             mesh_lod_threshold = 0 (niente livelli di dettaglio); --senza-occlusione
 ##   --porte aperte|chiuse   tutte le porte e i cancelli così (predefinito: come li lascia la simulazione)
 ##   --mappe                 salva le mappe di tutte le viste; --foto: anche la foto di ogni vista
+##   --superfici             chi si contende i pixel di ogni gruppo (lento: un paio di minuti per zona)
+##   --gruppi 5              quanti gruppi descrivere per vista
+##   --limite 14400          secondi: poi si chiude da sé (se qualcosa si blocca)
 ## Stampa una riga per vista e in fondo i totali per zona (anche in foto/sfarf_<prefisso>.txt). Non fallisce.
+## Con llvmpipe (xvfb) una zona con le sei viste predefinite ci mette 3-4 minuti, tutte le zone due ore e mezza: per
+## un confronto basta una vista (--viste 0@12) e qualche zona.
 
 const ZONE := [
 	# nome, piano (o «scala:<id>:<da>:<a>», e allora x è a che punto della salita, 0–1), x, y (pianta), verso (gradi)
@@ -75,6 +82,10 @@ const ZONE := [
 	["tetti_c", "t", 47.0, 23.0, 0.0],
 	["scala_s1", "scala:S1:pt:p1", 0.55, 0.0, 0.0],
 	["scala_s4", "scala:S4:s:pt", 0.5, 0.0, 0.0],
+	# A in cella C4 appena dietro il muro con C3: dalla prima vista il muro gli sta davanti e si vede la sua sagoma (lo
+	# stencil). Con --solo cella_c3,sagoma prima A si vede intero in mezzo allo schermo, poi sta coperto nello stesso
+	# punto: se lo stencil non si pulisse a ogni fotogramma, lì resterebbe l'1 scritto dal corpo e la sagoma non ci sarebbe
+	["sagoma_c4", "pt", 23.8, 1.2, 90.0],
 ]
 ## quarto @ zoom: le quattro direzioni allo zoom predefinito, più vicino e lontano nella prima
 const VISTE := "0@12,1@12,2@12,3@12,0@6,0@30"
