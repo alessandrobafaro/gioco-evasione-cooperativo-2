@@ -298,6 +298,20 @@ func _chi_si_vede() -> void:
 			nascosti += 1
 	ok(stanze.keys().all(func(k: String) -> bool: return k == "pt:C4" or k == "pt:sala_comune"),
 		"io in C4: si disegnano solo corpi della cella o sulla sua soglia %s; %d nascosti" % [stanze, nascosti])
+	# le ombre di contatto delle persone seguono lo strato del corpo (src/stile/ombre.gd): quelle dei nascosti sullo 0
+	var ombre: Object = Stile.ombre_contatto() if Stile.has_method("ombre_contatto") else null
+	if ombre and ombre.has_method("macchie_persone"):
+		var macchie: Dictionary = ombre.call("macchie_persone")
+		var disegnate := 0
+		for strato: int in macchie:
+			if strato & _cam().cull_mask:
+				disegnate += int(macchie[strato])
+		var corpi_disegnati := Gioco.giocatori().filter(func(g: Giocatore) -> bool: return _disegnato(g)).size()
+		for n: int in stanze.values():
+			corpi_disegnati += n
+		ok(int(macchie.get(0, 0)) > 0 and disegnate <= corpi_disegnati,
+			"le ombre di contatto dei nascosti sono sullo strato 0 (%d); se ne disegnano %d, per %d corpi disegnati (giocatori compresi)" % [
+			int(macchie.get(0, 0)), disegnate, corpi_disegnati])
 
 
 ## La porta piena fra cucina e corridoio dell'Ala B (pt:74, x = 10,6, y da 25 a 25,9): chiusa non lascia vedere chi
