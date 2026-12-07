@@ -40,7 +40,30 @@ func usa(id: String, testo: String = "", entro: float = 6.0) -> bool:
 	else:
 		await a.premi(tasto)
 	await a.pausa(0.4)
+	if testo == "Apri" and id.begins_with("porta:"):
+		await _riapri_se_richiusa(id)
 	return true
+
+
+## Due compagni davanti alla stessa porta chiusa premono E quasi insieme (B e D in cima alla scala a pioli della
+## portineria): la prima pressione che arriva al server apre la porta, la seconda la richiude, e restano chiusi fuori
+## tutti e due. Se la porta non si è aperta, la riapre; prima aspetta un tempo diverso per ogni personaggio (con la
+## stessa attesa ripremerebbero di nuovo insieme), e se intanto l'ha aperta l'altro non fa niente.
+func _riapri_se_richiusa(id: String) -> void:
+	var porta := id.trim_prefix("porta:")
+	for volta in 3:
+		await a.pausa(0.6)
+		if Gioco.porte.aperta(porta):
+			return
+		await a.pausa(0.7 * float("ABCD".find(a.mio()) + 1))
+		if Gioco.porte.aperta(porta) or a.a_tiro() != id:
+			return
+		var azioni: Array = Gioco.interazioni.a_tiro().get("azioni", [])
+		if not azioni.any(func(x: Dictionary) -> bool: return "Apri" in String(x["testo"]) and x.get("attiva", false)):
+			return
+		a.nota("  %s non si è aperta (l'ha premuta anche un altro, insieme): la riapro" % id)
+		await a.premi("interagisci")
+		await a.pausa(0.4)
 
 
 ## Risponde alla scelta aperta con l'opzione che contiene `cerca` (o la i-esima, se `cerca` è un numero).
