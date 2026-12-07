@@ -234,6 +234,7 @@ func aggiorna(id: String, prima: Dictionary) -> void:
 				porta.add_child(n)
 				n.transform = _sotto_porta(porta)
 				_a_misura(n)
+				_strato(n)
 		"mano":
 			var chi := String(p.get("chi", ""))
 			var g := Gioco.giocatore(chi)
