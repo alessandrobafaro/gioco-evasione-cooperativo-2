@@ -3,8 +3,10 @@ extends CanvasLayer
 ## sono liberi), mano e tasche con le icone, le azioni su ciò che è a tiro (con la barra delle azioni tenute), i
 ## messaggi (informazioni e avvisi), le frasi dei personaggi con il nome di chi parla, il riquadro per leggere un testo
 ## e quello per scegliere una risposta; in basso a destra la minimappa (minimappa.gd, uno strato suo). In alto a destra
-## e in alto al centro non c'è niente: sono per lo sguardo e le schermate. Disegnato per 1600×900 (lo stiramento
-## canvas_items lo scala a 1280×720 e a 1920×1080).
+## e in alto al centro non c'è niente: sono per lo sguardo e le schermate. Accanto alla punta del cursore del mouse, il
+## cartellino della cosa sotto il cursore (Gioco.interazioni.sotto_cursore()): il nome e le azioni con i tasti se è a
+## tiro (bordo arancio: E agisce su di lei), le azioni in grigio e «Avvicinati» se no. Disegnato per 1600×900 (lo
+## stiramento canvas_items lo scala a 1280×720 e a 1920×1080).
 ##
 ## INTERFACCIA
 ##   var minimappa                            la minimappa (src/ui/hud/minimappa.gd)
@@ -13,6 +15,8 @@ extends CanvasLayer
 ##   func mostra_messaggio(testo, tipo := "info", chi := "")      tipo: info | avviso | frase
 ##   func mostra_testo(titolo, testo)         func mostra_scelta(n, titolo, opzioni)      func chiudi_riquadri()
 ##   func mostra_lavagna(pannello)            la lavagna dei turni letta (lavagna_turni.gd, src/gioco/lavagna.gd)
+##   func copre(punto) -> bool               il punto dello schermo sta sopra un pannello del HUD (lì il cursore non
+##                                           indica cose del mondo: interazioni/puntatore.gd)
 ## Ascolta Rete.evento: &"messaggio" { testo, a, tipo, chi }, &"testo" { a, titolo, testo }, &"scelta" { n, a, titolo,
 ## opzioni }, &"lavagna" { a, pannello } (solo quelli per il personaggio che controllo, o per tutti se a è "").
 
@@ -55,6 +59,12 @@ var _scelta_n := -1
 var _scelta_opzioni: Array = []
 var _scelta_indice := 0
 var _lavagna: PanelContainer        # (aggiunta) la lavagna dei turni (lavagna_turni.gd, evento &"lavagna")
+var _alto: PanelContainer
+var _inv: PanelContainer
+var _cursore: PanelContainer        # il cartellino accanto al cursore
+var _cursore_nome: Label
+var _cursore_righe: VBoxContainer
+var _cursore_visto := ""
 var _chiuso_al_fotogramma := -1
 var _aperto_al_fotogramma := -1
 var _comandi_prima := true
@@ -97,6 +107,7 @@ func _costruisci() -> void:
 	var alto := Pezzi.pannello("Riquadro")
 	alto.position = Vector2(20, 18)
 	_radice.add_child(alto)
+	_alto = alto
 	var colonna := VBoxContainer.new()
 	colonna.add_theme_constant_override("separation", 8)
 	alto.add_child(colonna)
@@ -129,6 +140,7 @@ func _costruisci() -> void:
 	inv.offset_bottom = -20
 	inv.grow_vertical = Control.GROW_DIRECTION_BEGIN
 	_radice.add_child(inv)
+	_inv = inv
 	var colonna_inv := VBoxContainer.new()
 	colonna_inv.add_theme_constant_override("separation", 6)
 	inv.add_child(colonna_inv)
@@ -242,6 +254,21 @@ func _costruisci() -> void:
 	_lavagna = LavagnaTurni.new()
 	_radice.add_child(_lavagna)
 
+	# accanto al cursore: il cartellino della cosa sotto la punta (si sposta con il mouse)
+	_cursore = Pezzi.pannello("Cartellino")
+	_cursore.visible = false
+	_radice.add_child(_cursore)
+	var col_c := VBoxContainer.new()
+	col_c.add_theme_constant_override("separation", 4)
+	col_c.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_cursore.add_child(col_c)
+	_cursore_nome = Pezzi.etichetta("", "CursoreNome")
+	col_c.add_child(_cursore_nome)
+	_cursore_righe = VBoxContainer.new()
+	_cursore_righe.add_theme_constant_override("separation", 3)
+	_cursore_righe.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	col_c.add_child(_cursore_righe)
+
 	# in basso a destra: la minimappa, in uno strato suo (sopra i nomi dei compagni, sotto mappa e taccuino)
 	minimappa = Minimappa.new()
 	add_child(minimappa)
@@ -285,6 +312,7 @@ func _process(_dt: float) -> void:
 	if _frase.visible and ora > _frase_scade:
 		_frase.visible = false
 	_aggiorna_azioni()
+	_aggiorna_cursore()
 	_tasti_riquadri()
 
 
@@ -312,8 +340,8 @@ func _aggiorna_personaggi() -> void:
 		t.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		_personaggi.add_child(t)
 	if mio != "":
-		# la vista isometrica (TelecameraGiocatore): scatti di 90° e zoom
-		var v := Pezzi.etichetta("Z X: gira la vista   rotella: zoom", "Piccolo")
+		# la vista isometrica (TelecameraGiocatore): scatti di 90° (anche con la rotella premuta) e zoom
+		var v := Pezzi.etichetta("Z X o rotella premuta: gira la vista   rotella: zoom", "Piccolo")
 		v.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		_personaggi.add_child(v)
 	_aggiorna_inventario()
@@ -365,6 +393,65 @@ func _aggiorna_azioni() -> void:
 	if not tenuta.is_empty():
 		_barra.value = float(tenuta["progresso"])
 		_barra_testo.text = "Serve un compagno: tenete premuto insieme" if tenuta["aspetta"] else String(tenuta["testo"]) + "…"
+
+
+## Il cartellino accanto al cursore: che cosa c'è sotto la punta (Gioco.interazioni.sotto_cursore()).
+func _aggiorna_cursore() -> void:
+	var ia: Node = Gioco.interazioni
+	var s: Dictionary = ia.sotto_cursore() if ia and ia.has_method("sotto_cursore") else {}
+	var vis := not s.is_empty() and not modale_aperto()
+	_cursore.visible = vis
+	if not vis:
+		_cursore_visto = ""
+		return
+	var vicino := bool(s.get("a_portata", false))
+	var firma := str(s.get("id", "")) + str(s.get("nome", "")) + str(s.get("azioni", [])) + str(vicino)
+	if firma != _cursore_visto:
+		_cursore_visto = firma
+		_cursore.theme_type_variation = "CartellinoATiro" if vicino else "Cartellino"
+		_cursore_nome.text = String(s.get("nome", ""))
+		_cursore_nome.visible = _cursore_nome.text != ""
+		for c in _cursore_righe.get_children():
+			_cursore_righe.remove_child(c)
+			c.queue_free()
+		if vicino:
+			for a in s.get("azioni", []):
+				_cursore_righe.add_child(Pezzi.riga_tasto_piccola(String(a["tasto"]), String(a["testo"]), bool(a["attiva"]),
+					"" if a["attiva"] else String(a["no"])))
+		else:
+			var testi := PackedStringArray()
+			for a in s.get("azioni", []):
+				testi.append(String(a["testo"]))
+			if not testi.is_empty():
+				var l := Pezzi.etichetta(" · ".join(testi), "CursoreNo")
+				l.set_meta("testo", " · ".join(testi))
+				_cursore_righe.add_child(l)
+			var m := Pezzi.etichetta(String(s.get("motivo", "Avvicinati")), "CursoreLontano")
+			m.set_meta("testo", m.text)
+			_cursore_righe.add_child(m)
+		_cursore.reset_size()
+	# accanto alla punta, in basso a destra; dall'altra parte se non ci sta
+	var punta: Vector2 = s.get("schermo", Vector2.ZERO)
+	var misura := _cursore.get_combined_minimum_size()
+	var schermo := _radice.size
+	var p := punta + Vector2(20, 22)
+	if p.x + misura.x > schermo.x - 6:
+		p.x = punta.x - misura.x - 12
+	if p.y + misura.y > schermo.y - 6:
+		p.y = punta.y - misura.y - 10
+	_cursore.position = p.clamp(Vector2(6, 6), (schermo - misura - Vector2(6, 6)).max(Vector2(6, 6)))
+
+
+## Il punto dello schermo (coordinate del HUD, quelle degli eventi del mouse) sta sopra un pannello del HUD?
+func copre(punto: Vector2) -> bool:
+	for p: Control in [_alto, _inv, _azioni, _frase]:
+		if p and p.is_visible_in_tree() and p.get_global_rect().has_point(punto):
+			return true
+	for m in _messaggi.get_children():
+		if m is Control and (m as Control).get_global_rect().has_point(punto):
+			return true
+	return minimappa != null and minimappa.has_method("mostrata") and minimappa.mostrata() \
+			and minimappa.riquadro().grow(8.0).has_point(punto)
 
 
 # =====================================================================================================================
@@ -480,7 +567,8 @@ func modale_aperto() -> bool:
 
 
 ## Che cosa mostra adesso: per le prove e per chi scrive la via. { lettura: {titolo, testo}, scelta: {n, titolo,
-## opzioni}, frase: {chi, testo}, azioni: {nome, righe: [testi]}, messaggi: [testi], lavagna: {ora, testo} }
+## opzioni}, frase: {chi, testo}, azioni: {nome, righe: [testi]}, messaggi: [testi], lavagna: {ora, testo},
+## cursore: {nome, righe: [testi], a_tiro: bool, posizione: Vector2} (il cartellino accanto al cursore) }
 func contenuto() -> Dictionary:
 	var righe := []
 	for r in _azioni_righe.get_children():
@@ -495,7 +583,18 @@ func contenuto() -> Dictionary:
 		"azioni": {"nome": _azioni_titolo.text, "righe": righe} if _azioni.visible else {},
 		"messaggi": mess,
 		"lavagna": _lavagna.contenuto() if _lavagna.visible else {},
+		"cursore": _contenuto_cursore(),
 	}
+
+
+func _contenuto_cursore() -> Dictionary:
+	if not _cursore.visible:
+		return {}
+	var righe := []
+	for r in _cursore_righe.get_children():
+		righe.append(String(r.get_meta("testo", "")))
+	return {"nome": _cursore_nome.text, "righe": righe, "a_tiro": _cursore.theme_type_variation == "CartellinoATiro",
+		"posizione": _cursore.position}
 
 
 func _apri_modale() -> void:

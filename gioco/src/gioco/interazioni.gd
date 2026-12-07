@@ -29,6 +29,8 @@ extends Node
 ##                  punto: Vector3 | segmento: [Vector3, Vector3] (il punto più vicino) | posizione: Callable() -> Vector3
 ##                  (o Callable(da: Vector3) -> Vector3: riceve le mani di chi cerca; così un interagibile solo vale per
 ##                  tanti arredi uguali, il più vicino: i sedili, i lavandini di Gioco.scena)
+##   tutti: Callable() -> [[Node3D, Vector3]]   con `posizione`: tutti i posti (il nodo che si illumina e il punto), per
+##                               il cursore e gli aloni (i sedili di Gioco.scena: un interagibile, centinaia di posti)
 ##   alza: float | Vector3       spostamento del punto rispetto al nodo (giocatori e persone: già all'altezza del petto)
 ##   nome: String | Callable     il titolo sopra le azioni
 ##   raggio: float               (Regole.DISTANZA_INTERAZIONE)
@@ -59,10 +61,22 @@ extends Node
 ##   func aggiungi(id, def)   func togli(id)   func esiste(id) -> bool   func definizione(id) -> Dictionary
 ##   func parte_con_stato(chiave, arredo, parte, proprieta, spostamento, durata := 0.8)   una leva, un volantino, uno
 ##                                   sportello che seguono una chiave di stato (su tutti i computer, anche per chi entra dopo)
-##   func a_tiro() -> Dictionary     (client) { id, nome, azioni: [{ indice, tasto, testo, attiva, no, durata, in_due }] }
+##   func a_tiro() -> Dictionary     (client) { id, nome, azioni: [{ indice, tasto, testo, attiva, no, durata, in_due }],
+##                                   dal_cursore: true se l'ha scelto il cursore }
 ##   func tenuta() -> Dictionary     (client) { id, indice, testo, progresso: 0..1, aspetta: bool (serve un compagno) }
+##   func sotto_cursore() -> Dictionary   (client) la cosa sotto il cursore del mouse ({} se niente): { id, nome, azioni
+##                                   (come a_tiro), a_portata: bool (è a tiro adesso: E agisce su di lei), motivo
+##                                   ("Avvicinati" se non lo è), schermo: Vector2 (la punta del cursore) }
+##   func voci() -> Array            (client) le cose che il cursore può indicare e gli aloni illuminare (puntatore.gd)
 ##   signal a_tiro_cambiato()        (client)
 ##   signal negata(id, motivo)       (client) ho premuto un'azione che adesso non si può (la porta chiusa a chiave: i suoni)
+## IL CURSORE E GLI ALONI (client, src/gioco/interazioni/puntatore.gd e aloni.gd): passando il cursore su una cosa con
+##   cui si può fare qualcosa, anche lontana, la si illumina e il HUD scrive vicino alla punta il nome e le azioni (con
+##   «Avvicinati» se non è a tiro). Se è a tiro secondo le regole di sempre (distanza, linea di vista, e per gli
+##   interagibili con «tutti» il posto che sceglierebbe anche il server) e il cursore conta (si è mosso dopo l'ultimo
+##   passo con i tasti), E agisce su di lei al posto di quella scelta dal verso del corpo: la richiesta è la stessa e il
+##   server la ricontrolla com'è. Gli aloni tenui segnano le cose della stanza in cui sono (non quelle delle stanze
+##   velate), più forte quella a tiro.
 ## Solo server:
 ##   func mostra_testo(personaggio, titolo, testo, id := "")    a chi controlla il personaggio: riquadro di lettura
 ##   func dici(personaggio, chi_parla, frase, a_tutti := false)  una frase con il nome di chi parla
@@ -81,6 +95,8 @@ signal detto(personaggio: String, chi_parla: String, frase: String)
 signal fatto(personaggio: String, id: String, indice: int)
 
 const Evidenzia := preload("res://src/gioco/interazioni/evidenzia.gd")
+const Puntatore := preload("res://src/gioco/interazioni/puntatore.gd")
+const Aloni := preload("res://src/gioco/interazioni/aloni.gd")
 const TOLLERANZA := 0.8          # metri in più che il server concede (la sua copia della posizione è un po' indietro)
 const ATTESA_TENUTA := 0.8       # s: se il server non conferma la tenuta entro tanto, il client la lascia
 const ANGOLO_MIN := 0.15         # coseno: quanto di lato può stare una cosa per essere «davanti»
@@ -94,8 +110,17 @@ var _tenute: Dictionary = {}       # server: "id|a" → { chi: { personaggio: ms
 var _scelte: Dictionary = {}       # server: n → { chi, risposta }
 var _n_scelta := 0
 var _evidenzia: Evidenzia
+var _evidenzia_cursore: Evidenzia  # client: la cosa sotto il cursore, se non è quella a tiro
+var _puntatore: Puntatore
+var _aloni: Aloni
 var _attesa := 0.0
 var _attesa_server := 0.0
+var _versione := 0                 # cresce a ogni aggiungi e togli: le voci del cursore si rifanno
+var _voci: Array = []              # client: le voci (voci()), della versione _voci_versione
+var _voci_versione := -1
+var _voci_quando := 0.0
+var _con_persone: Array = []       # gli id degli interagibili con `persone`
+var _sotto: Dictionary = {}        # client: sotto_cursore()
 
 
 func _ready() -> void:
@@ -103,6 +128,15 @@ func _ready() -> void:
 	_evidenzia = Evidenzia.new()
 	_evidenzia.name = "Evidenzia"
 	add_child(_evidenzia)
+	_evidenzia_cursore = Evidenzia.new(Evidenzia.COLORE_CURSORE, true)
+	_evidenzia_cursore.name = "EvidenziaCursore"
+	add_child(_evidenzia_cursore)
+	_puntatore = Puntatore.new()
+	_puntatore.name = "Puntatore"
+	add_child(_puntatore)
+	_aloni = Aloni.new()
+	_aloni.name = "Aloni"
+	add_child(_aloni)
 	Rete.richiesta.connect(_su_richiesta)
 	Gioco.giorno_iniziato.connect(func(_g: int) -> void: ripristina())
 
@@ -129,10 +163,18 @@ func aggiungi(id: String, def: Dictionary) -> void:
 		azioni[i] = a
 	d["azioni"] = azioni
 	_registro[id] = d
+	_versione += 1
+	if d.has("persone"):
+		if not id in _con_persone:
+			_con_persone.append(id)
+	else:
+		_con_persone.erase(id)
 
 
 func togli(id: String) -> void:
 	_registro.erase(id)
+	_con_persone.erase(id)
+	_versione += 1
 	if not _a_tiro.is_empty() and _a_tiro.get("base", "") == id:
 		_imposta_a_tiro({})
 
@@ -388,15 +430,26 @@ func _process(dt: float) -> void:
 	if g == null or not g.is_inside_tree():
 		if not _a_tiro.is_empty():
 			_imposta_a_tiro({})
+		if not _sotto.is_empty():
+			_sotto = {}
+			_evidenzia_cursore.mostra(null, Vector3.INF)
 		return
 	_aggiorna_tenuta(g)
 	_attesa -= dt
+	if _puntatore.cambiata():
+		_attesa = 0.0          # sotto il cursore c'è un'altra cosa: a tiro, etichetta e luce si rifanno subito, insieme
 	if _attesa <= 0.0:
 		_attesa = 0.08
-		var nuovo := {} if (not g.comandi_attivi or _modale()) and _tenuta.is_empty() else _cerca(g, chi)
+		var nuovo := {}
+		if (g.comandi_attivi and not _modale()) or not _tenuta.is_empty():
+			# il cursore, se conta e indica una cosa a tiro, sceglie lui; se no il verso del corpo, come sempre
+			nuovo = _dal_cursore(g, chi)
+			if nuovo.is_empty():
+				nuovo = _cerca(g, chi)
 		if not _tenuta.is_empty() and not nuovo.is_empty() and nuovo["id"] != _tenuta["id"]:
 			nuovo = _a_tiro      # mentre si tiene premuto non si cambia bersaglio
 		_imposta_a_tiro(nuovo)
+		_aggiorna_sotto(g, chi)
 	if not g.comandi_attivi or _modale():
 		return
 	if Input.is_action_just_pressed("interagisci"):
@@ -418,15 +471,211 @@ func _imposta_a_tiro(nuovo: Dictionary) -> void:
 	var prima := String(_a_tiro.get("id", ""))
 	var testi_prima := str(_a_tiro.get("azioni", []))
 	_a_tiro = nuovo
-	if nuovo.is_empty():
-		_evidenzia.mostra(null, Vector3.INF)
-	else:
+	var n: Node3D = null
+	var punto := Vector3.INF
+	if not nuovo.is_empty():
 		var ia: Dictionary = _registro.get(nuovo["base"], {})
 		var spento := ia.get("evidenzia") is bool and not bool(ia["evidenzia"])
-		var n: Node3D = null if spento else _da_evidenziare(ia, int(nuovo["persona"]))
-		_evidenzia.mostra(n, nuovo["punto"] if n == null and not spento else Vector3.INF)
+		if not spento:
+			# scelto dal cursore: il nodo della voce (per i posti di un interagibile con «tutti», proprio quel posto)
+			var dato: Variant = nuovo.get("nodo")
+			n = dato if is_instance_valid(dato) and dato is Node3D else _da_evidenziare(ia, int(nuovo["persona"]))
+			punto = nuovo["punto"] if n == null else Vector3.INF
+	# le due sovrimpressioni non stanno mai sulle stesse mesh (ognuna rimette il materiale di prima quando si spegne):
+	# se il bersaglio nuovo tocca quello del cursore, prima si spegne quella del cursore
+	if _parenti(_evidenzia_cursore.bersaglio(), n):
+		_evidenzia_cursore.mostra(null, Vector3.INF)
+	_evidenzia.mostra(n, punto)
 	if prima != String(nuovo.get("id", "")) or testi_prima != str(nuovo.get("azioni", [])):
 		a_tiro_cambiato.emit()
+
+
+static func _parenti(a: Node, b: Node) -> bool:
+	if a == null or b == null or not is_instance_valid(a) or not is_instance_valid(b):
+		return false
+	return a == b or a.is_ancestor_of(b) or b.is_ancestor_of(a)
+
+
+# =====================================================================================================================
+# Il cursore (client): le voci, la cosa sotto il cursore, la scelta di E
+# =====================================================================================================================
+
+func sotto_cursore() -> Dictionary:
+	if not _sotto.is_empty():
+		_sotto["schermo"] = _puntatore.schermo()      # la punta di adesso: l'etichetta la segue a ogni fotogramma
+	return _sotto
+
+
+## Le cose del registro che il cursore può indicare e gli aloni illuminare, senza le persone della simulazione (il
+## puntatore le cerca fra Sim.persone, voce_persona): [{ id, base, persona: -1, nodo: Node3D | null (che cosa si
+## illumina; ne viene l'ingombro), punto: Vector3 (Vector3.INF per i giocatori, che si muovono), posto: bool (uno dei
+## posti di un interagibile con «tutti»: il server sceglie il più vicino alle mani), giocatore: "" | "A".."D",
+## porta: Porta | null, priorita, debole: bool (arredi d'uso e porte: alone più tenue) }]. Le condizioni (visibile,
+## azioni) non si guardano qui, costano e cambiano con lo stato: azioni_voce. Si rifanno quando il registro cambia (al
+## più ogni 0,5 s) e comunque ogni 3 s.
+func voci() -> Array:
+	var ora := Time.get_ticks_msec() / 1000.0
+	if _voci_versione < 0 or (_voci_versione != _versione and ora - _voci_quando > 0.5) or ora - _voci_quando > 3.0:
+		_voci = _fai_voci()
+		_voci_versione = _versione
+		_voci_quando = ora
+	return _voci
+
+
+func _fai_voci() -> Array:
+	var out := []
+	var e := Gioco.edificio()
+	for id: String in _registro:
+		var ia: Dictionary = _registro[id]
+		if ia.has("persone"):
+			continue
+		var pr := float(ia.get("priorita", 0.0))
+		var spento := ia.get("evidenzia") is bool and not bool(ia["evidenzia"])
+		var v := {"id": id, "base": id, "persona": -1, "posto": false, "priorita": pr, "nodo": null,
+			"giocatore": String(ia.get("giocatore", "")), "porta": null,
+			"debole": pr <= Puntatore.PRIORITA_DEBOLE or id.begins_with("porta:")}
+		if ia.has("tutti"):
+			var tutti: Variant = _chiama(ia["tutti"], [])
+			if tutti is Array:
+				for i in (tutti as Array).size():
+					var coppia: Array = tutti[i]
+					var w := v.duplicate()
+					w["nodo"] = null if spento or not is_instance_valid(coppia[0]) else coppia[0]
+					w["punto"] = coppia[1]
+					w["posto"] = true
+					w["chiave"] = "%s#%d" % [id, i]     # lo stesso id per tutti i posti: la chiave li distingue
+					out.append(w)
+			continue
+		if ia.has("porta"):
+			var porta: Porta = e.porta(String(ia["porta"])) if e else null
+			if porta == null:
+				continue
+			v["porta"] = porta
+			v["punto"] = porta.global_position + Vector3.UP * (1.1 * Mondo.SCALA_ALTEZZE)
+		elif ia.has("giocatore"):
+			v["punto"] = Vector3.INF
+		else:
+			v["punto"] = _punto(ia, -1, Vector3.ZERO)
+			if v["punto"] == Vector3.INF:
+				continue
+		if not spento:
+			v["nodo"] = _da_evidenziare(ia, -1)
+		out.append(v)
+	return out
+
+
+## Le azioni che la voce `v` ha adesso per `chi` ([] se adesso non c'è: non visibile, o senza azioni).
+func azioni_voce(v: Dictionary, chi: String) -> Array:
+	var ia: Dictionary = _registro.get(String(v.get("base", "")), {})
+	if ia.is_empty():
+		return []
+	var ctx := {"id": v["id"], "persona": int(v["persona"]), "peer": Rete.mio_id(), "chi_tutti": [chi]}
+	if not _visibile(ia, chi, ctx):
+		return []
+	return _azioni_per(ia, chi, ctx)
+
+
+## Il nome da scrivere per la voce `v`.
+func nome_voce(v: Dictionary, chi: String) -> String:
+	var ia: Dictionary = _registro.get(String(v.get("base", "")), {})
+	return String(_valore(ia.get("nome", ""), [chi])) if not ia.is_empty() else ""
+
+
+## La voce della persona della simulazione `pe` (una voce di Sim.persone) per `chi`: l'interagibile con `persone` che
+## vale per lei adesso (fra quelli che hanno azioni, il primo per priorità, come sceglierebbe _cerca), con il corpo
+## come nodo; {} se nessuno. Chi è nascosto dal velo lo scarta il puntatore, prima.
+func voce_persona(pe: Dictionary, chi: String) -> Dictionary:
+	var pid := int(pe.get("id", -1))
+	var migliore := {}
+	var p_max := -INF
+	for id: String in _con_persone:
+		var ia: Dictionary = _registro.get(id, {})
+		if ia.is_empty() or float(ia.get("priorita", 0.0)) <= p_max or not bool(_valore(ia["persone"], [pe])):
+			continue
+		var v := {"id": "%s@%d" % [id, pid], "base": id, "persona": pid, "posto": false, "giocatore": "", "porta": null,
+			"priorita": float(ia.get("priorita", 0.0)), "debole": false, "punto": Vector3.INF, "nodo": _corpo_persona(pid)}
+		if azioni_voce(v, chi).is_empty():
+			continue
+		p_max = float(v["priorita"])
+		migliore = v
+	return migliore
+
+
+## Il cursore indica una cosa a tiro e conta (si è mosso dopo l'ultimo passo con i tasti): la scelta come quelle di
+## _cerca (con «dal_cursore»), {} se no.
+func _dal_cursore(g: Giocatore, chi: String) -> Dictionary:
+	if not _puntatore.conta():
+		return {}
+	var v: Dictionary = _puntatore.voce()
+	return {} if v.is_empty() else scelta_voce(v, g, chi)
+
+
+## (client) La voce `v` è a tiro per il giocatore `g` secondo le regole di sempre (quelle che il server ricontrolla in
+## _valida, senza la sua tolleranza): visibile, con azioni, entro il raggio, con la linea di vista; per un posto di un
+## interagibile con «tutti», il posto che il server sceglierebbe (il più vicino alle mani, davanti). Non conta il
+## verso del corpo, che serve solo a scegliere fra le cose vicine. La scelta come quelle di _cerca, {} se no.
+func scelta_voce(v: Dictionary, g: Giocatore, chi: String) -> Dictionary:
+	var ia: Dictionary = _registro.get(String(v.get("base", "")), {})
+	if ia.is_empty() or g == null:
+		return {}
+	var pid := int(v["persona"])
+	var ctx := {"id": v["id"], "persona": pid, "peer": Rete.mio_id(), "chi_tutti": [chi]}
+	if not _visibile(ia, chi, ctx):
+		return {}
+	var origine := g.global_position + Vector3.UP * g.altezza_mani()
+	var t := _punto(ia, pid, origine)
+	if t == Vector3.INF or (v.get("posto", false) and t.distance_to(v["punto"]) > 0.05):
+		return {}
+	if origine.distance_to(t) > float(ia.get("raggio", Regole.DISTANZA_INTERAZIONE)) or absf(t.y - origine.y) > 2.0:
+		return {}
+	var azioni := _azioni_per(ia, chi, ctx)
+	if azioni.is_empty():
+		return {}
+	var occhi := g.global_position + Vector3.UP * g.altezza_occhi()
+	if ia.get("vista", true) and not _si_vede(occhi, t, _bersaglio_vista(ia, pid), String(ia.get("porta", ""))):
+		return {}
+	return {"id": v["id"], "base": v["base"], "persona": pid, "nome": String(_valore(ia.get("nome", ""), [chi])),
+		"azioni": azioni, "punto": t, "nodo": v.get("nodo"), "dal_cursore": true}
+
+
+## La voce `v` è proprio la cosa a tiro (per i posti di un interagibile con «tutti», lo stesso posto)?
+func e_a_tiro(v: Dictionary) -> bool:
+	if _a_tiro.is_empty() or String(v["id"]) != String(_a_tiro["id"]):
+		return false
+	if not v.get("posto", false):
+		return true
+	var p: Variant = _a_tiro.get("punto")
+	return p is Vector3 and (p as Vector3).distance_to(v["punto"]) < 0.05
+
+
+## Che cosa scrive il HUD accanto al cursore, e la sovrimpressione del cursore (se non è la cosa a tiro).
+func _aggiorna_sotto(_g: Giocatore, chi: String) -> void:
+	var v: Dictionary = _puntatore.voce() if _puntatore.mostra() else {}
+	if v.is_empty():
+		_sotto = {}
+		_evidenzia_cursore.mostra(null, Vector3.INF)
+		return
+	var a_portata := e_a_tiro(v)
+	_sotto = {"id": v["id"], "nome": nome_voce(v, chi), "a_portata": a_portata,
+		"azioni": _a_tiro.get("azioni", []) if a_portata else azioni_voce(v, chi),
+		"motivo": "" if a_portata else "Avvicinati", "schermo": _puntatore.schermo()}
+	# la cosa a tiro ha già la sua (arancio); le altre quella del cursore, più chiara, che si vede anche sotto il velo
+	var n: Node3D = null
+	var punto := Vector3.INF
+	if not a_portata:
+		var ia: Dictionary = _registro.get(String(v["base"]), {})
+		var spento := ia.get("evidenzia") is bool and not bool(ia["evidenzia"])
+		var dato: Variant = v.get("nodo")
+		n = dato if is_instance_valid(dato) and dato is Node3D else null
+		if n == null and v.get("giocatore", "") != "":
+			var gg := Gioco.giocatore(String(v["giocatore"]))
+			n = gg.figura() if gg and not spento else null
+		if n == null and not spento:
+			punto = _puntatore.punto_voce(v)
+		if _parenti(n, _evidenzia.bersaglio()):
+			n = null
+			punto = Vector3.INF
+	_evidenzia_cursore.mostra(n, punto)
 
 
 # =====================================================================================================================

@@ -38,11 +38,22 @@ static func tema() -> Theme:
 	_label(t, "Messaggio", 19, Tema.TESTO, null)
 	_label(t, "Sigla", 24, Tema.TESTO, grassetto)
 	_label(t, "Lettera", 22, INCHIOSTRO, grassetto)
+	# il cartellino accanto al cursore (hud.gd, _aggiorna_cursore): piccolo, per non coprire la scena
+	_label(t, "CursoreNome", 18, Tema.TESTO, grassetto)
+	_label(t, "Cursore", 16, Tema.TESTO, null)
+	_label(t, "CursoreNo", 16, SPENTO, null)
+	_label(t, "CursoreLontano", 16, Tema.GIALLO, mezzo)
+	_label(t, "TastoPiccolo", 14, Color("1d1408"), grassetto)
+	_label(t, "TastoPiccoloSpento", 14, Color("c3c9d3"), grassetto)
 	_pannello(t, "Riquadro", _scatola(Color(Tema.RIQUADRO, 0.88), Tema.BORDO, 2, 12, 14, 12))
 	_pannello(t, "Lettura", _scatola(Color(Tema.PANNELLO, 0.97), Tema.ACCENTO, 3, 14, 28, 24))
 	_pannello(t, "Fumetto", _scatola(CARTA, INCHIOSTRO, 3, 16, 22, 14))
 	_pannello(t, "Tasto", _scatola(Tema.ACCENTO, Tema.ACCENTO_SCURO, 2, 7, 10, 2))
 	_pannello(t, "TastoSpento", _scatola(Color("3a4253"), Color("4b5568"), 2, 7, 10, 2))
+	_pannello(t, "TastoPiccolo", _scatola(Tema.ACCENTO, Tema.ACCENTO_SCURO, 1, 5, 6, 0))
+	_pannello(t, "TastoPiccoloSpento", _scatola(Color("3a4253"), Color("4b5568"), 1, 5, 6, 0))
+	_pannello(t, "Cartellino", _scatola(Color(Tema.RIQUADRO, 0.9), Tema.BORDO, 1, 8, 10, 6))
+	_pannello(t, "CartellinoATiro", _scatola(Color(Tema.RIQUADRO, 0.9), Tema.ACCENTO, 2, 8, 10, 6))
 	_pannello(t, "Casella", _scatola(Color(0.05, 0.07, 0.1, 0.75), Tema.BORDO, 2, 10, 4, 4))
 	_pannello(t, "CasellaMano", _scatola(Color(0.05, 0.07, 0.1, 0.75), Tema.ACCENTO, 3, 12, 4, 4))
 	var mess := _scatola(Color(Tema.RIQUADRO, 0.86), Tema.BORDO, 0, 8, 14, 8)
@@ -215,6 +226,24 @@ static func riga_tasto(tasto: String, testo: String, attiva: bool, no: String = 
 		var m := etichetta("— " + no, "Motivo")
 		m.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		r.add_child(m)
+	r.set_meta("testo", testo)
+	return r
+
+
+## Una riga piccola «[E] Apri la porta» per il cartellino del cursore (spenta, con il motivo, se non si può).
+static func riga_tasto_piccola(tasto: String, testo: String, attiva: bool, no: String = "") -> HBoxContainer:
+	var r := HBoxContainer.new()
+	r.add_theme_constant_override("separation", 7)
+	r.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var cap := pannello("TastoPiccolo" if attiva else "TastoPiccoloSpento")
+	cap.custom_minimum_size = Vector2(22, 22)
+	var l := etichetta(tasto, "TastoPiccolo" if attiva else "TastoPiccoloSpento")
+	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	cap.add_child(l)
+	r.add_child(cap)
+	var t := etichetta(testo + ("" if attiva or no == "" else " — " + no), "Cursore" if attiva else "CursoreNo")
+	t.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	r.add_child(t)
 	r.set_meta("testo", testo)
 	return r
 
