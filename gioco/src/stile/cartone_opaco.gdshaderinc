@@ -2,6 +2,12 @@
 // isometrica (cartone_sezione.gdshader, cartone_intero.gdshader; vedi cartone.gdshaderinc).
 #include "res://src/stile/cartone.gdshaderinc"
 
+#ifdef SEZIONE
+void vertex() {
+	CARTONE_TESTA_AVANTI
+}
+#endif
+
 void fragment() {
 	CARTONE_TAGLIA
 	ALBEDO = colore.rgb;

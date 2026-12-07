@@ -59,6 +59,28 @@ vec3 cartone_testa() {
 #define CARTONE_TESTA
 #endif
 
+// In vertex(): con SEZIONE, nella vista isometrica, la testa (le facce di dietro) sta TESTA_AVANTI più vicina alla
+// telecamera di dove sarebbe. Dentro un pezzo tagliato la testa è la faccia di dietro del pezzo, e dove il pezzo ne
+// tocca un altro (un muro che continua in quello accanto, un manifesto appeso, i vestiti nell'armadietto) cade nello
+// stesso piano della faccia davanti dell'altro: la profondità delle due differisce solo per gli arrotondamenti (i
+// vertici compressi a 16 bit nel riquadro della mesh, i conti a 32 bit) e da un fotogramma all'altro, con la
+// telecamera che si sposta di niente, vinceva ora l'una ora l'altra: le strisce che cambiano muovendo la vista
+// (test/isometrica/foto_sfarfallio.gd; ARCHITETTURA.md, «Superfici che si contendono i pixel»). Spostata così vince
+// sempre la testa, e il pezzo tagliato sembra pieno anche dove ne tocca un altro.
+// Lo spostamento è lungo l'asse della vista, che nella proiezione ortografica non cambia il punto sullo schermo (solo la
+// profondità), e la faccia è «di dietro» se la sua normale si allontana dalla telecamera: nella proiezione ortografica
+// è la stessa cosa che decide FRONT_FACING. Si sposta nel vertex shader e non scrivendo DEPTH nel fragment, che
+// spegnerebbe il test di profondità anticipato (early-Z) per tutti i pezzi tagliati.
+// TESTA_AVANTI deve stare sopra quegli arrotondamenti (fino a qualche centesimo di millimetro, la compressione di un
+// arredo di 3 m: 0,05 mm) e sotto lo spessore del pezzo più sottile che il taglio attraversa: più sottile, da davanti
+// si vedrebbe la sua faccia di dietro (test/rifinitura/complanari.gd lo controlla).
+const float TESTA_AVANTI = 0.0001;   // metri: un decimo di millimetro, 14 gradini della profondità a 24 bit su 120 m
+#ifdef SEZIONE
+#define CARTONE_TESTA_AVANTI if (taglio_vista(PROJECTION_MATRIX) && (MODELVIEW_NORMAL_MATRIX * NORMAL).z < 0.0) { VERTEX += inverse(mat3(MODEL_MATRIX)) * (INV_VIEW_MATRIX[2].xyz * TESTA_AVANTI); }
+#else
+#define CARTONE_TESTA_AVANTI
+#endif
+
 
 float cartone_banda(float ndl) {
 	float b = smoothstep(SOGLIA_PENOMBRA - MORBIDO, SOGLIA_PENOMBRA + MORBIDO, ndl) * PENOMBRA;

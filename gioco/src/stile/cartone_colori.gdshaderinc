@@ -21,6 +21,7 @@ void vertex() {
 	float g = floor((v - r * 65536.0) / 256.0);
 	float b = v - r * 65536.0 - g * 256.0;
 	colore_srgb = vec3(r, g, b) / 255.0;
+	CARTONE_TESTA_AVANTI
 }
 
 void fragment() {
