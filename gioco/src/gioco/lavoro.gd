@@ -11,7 +11,8 @@ extends Node
 ## LA TOLLERANZA: da ogni inizio di turno, Regole.LAVORO_TOLLERANZA_MINUTI per arrivare. La scadenza è di ognuno:
 ##   - non scorre mentre il personaggio è esente (esente(): nessuno lo controlla, è in un richiamo, una perquisizione o
 ##     un rimprovero, è steso, portato, dentro un carrello, su una scala a pioli, fuori sulla strada): il tempo senza un
-##     giocatore non conta, e chi prende un personaggio con Tab ha ancora la tolleranza che gli restava;
+##     giocatore non conta, e chi prende un personaggio con Tab ha ancora la tolleranza che gli restava (una tolleranza
+##     già finita resta finita);
 ##   - ricomincia intera quando le guardie l'hanno appena spostato (in cella dopo un rimprovero, in sala comune dopo
 ##     un richiamo o una perquisizione) o la partita gli toglie una stanza permessa (dimesso dall'infermeria); NON quando
 ##     l'hanno rimandato al lavoro (è già al suo posto: non è un modo per avere altra tolleranza).
@@ -37,12 +38,13 @@ extends Node
 ##   stato(p) -> Dictionary                  per il HUD: {} senza mestiere, se no { turno: bool, nome, dove, fine: "HH:MM",
 ##                                           al_posto, restano: minuti di tolleranza (0 = finita), fuori: fuori posto dopo
 ##                                           la tolleranza e non esente }
+##   scadenza(p) -> float                    il minuto in cui finisce la tolleranza di p in questo turno (INF fuori
+##                                           turno); sui client dallo stato
 ## SOLO SERVER
 ##   signal invitato(personaggio, agente: int, frase)
 ##   infrazione(p) -> Dictionary             { gravita: GRAVITA, motivo, racconto, frase, lavoro: true } o {}
 ##   punto_arrivo(p) -> Dictionary           { piano, x, y, dir, pos: Vector3, rot } il primo punto d'arrivo libero
 ##   oggetto_fuori_posto_all_arrivo(p, arrivo) -> String   l'oggetto in mano che là sarebbe fuori posto ("" nessuno)
-##   scadenza(p) -> float                    il minuto in cui finisce la tolleranza di p in questo turno (INF fuori turno)
 ## STATO: "lavoro/<A-D>" il minuto (intero, arrotondato in su) in cui finisce la tolleranza; manca fuori turno.
 
 signal invitato(personaggio: String, agente: int, frase: String)

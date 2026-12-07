@@ -479,6 +479,7 @@ all'autoload `Gioco` (`src/gioco/gioco.gd`), che è il perno: segnali comuni (`g
 | `lavagna` | `lavagna.gd`, `src/ui/hud/lavagna_turni.gd` | la lavagna dei turni nel box agenti: «Leggi la lavagna» manda a chi legge le ronde con i prossimi passaggi, calcolati sul giro vero (`Sim.ronde()`); «sbirciare» è un'infrazione (vedi «Gli oggetti che servono a giocare») | — (evento `&"lavagna"`) |
 | `rumorosi` | `rumorosi.gd` | il secchio e la pila dei vassoi: urtati a passo cadono, `Sim.rumore`, l'agente che arriva li rimette a posto | `rumorosi/<id>` |
 | `distrazioni` | `distrazioni.gd` | la radio della sala comune e i televisori: accesi da un giocatore fuori orario richiamano la pattuglia più vicina (`Sim.ordina`), che li spegne e torna al giro | `distrazioni/radio` (e `scena/tv`) |
+| `lavoro` | `lavoro.gd`, `dati/lavoro.json` | il turno di lavoro: luogo designato per mestiere, tolleranza a ogni inizio turno, inviti degli agenti, l'infrazione «lavoro» (rimandati al posto di lavoro; vedi sotto) | `lavoro/<A-D>` |
 | `suoni` | `src/suoni/suoni_partita.gd` (e `passi.gd`, `porte_suoni.gd`, `ambiente.gd`), `dati/suoni.json` | che cosa suona e quando, su ogni computer; il motore è l'autoload `Suoni` (vedi «I suoni») | — (legge soltanto) |
 | `velo` | `src/edificio/velo_stanze.gd`, `velo_stanze.gdshader` | le stanze in cui non si è: veli sulle altre stanze del mio piano, persone della simulazione fuori dalla mia stanza non disegnate; solo disegno, su ogni computer con uno schermo (vedi «Le stanze in cui non si è») | — (locale) |
 | interfaccia | `src/ui/hud.tscn`, `schermate.tscn`, `mappa.tscn`, `taccuino.tscn` | orologio e personaggi, inventario, azioni a tiro, minimappa, indicatore dello sguardo, schermate di fine giornata, mappa (`M`), taccuino (`J`) | — |
@@ -505,8 +506,9 @@ Regole in `REGOLE.md` («Le cose di tutti i giorni», «Il rimprovero»); l'inte
   personaggio lo tiene fermo, gli altri vedono posizione e animazione come sempre) e lo stato `scena/posa/<P>`
   (dove, e da dove ci si è seduti: «Alzati» riporta lì). L'altezza del sedile e del materasso è
   `Arredi.quota_appoggio`, la posa `Personaggio.alzata_per`.
-- **Le infrazioni**: `Gioco.sguardo` chiede `Gioco.scena.infrazione(p)` insieme alle sue; la gravità `rimprovero` è
-  la più leggera (allarme 3, richiamo 2, rimprovero 1) e la contano **solo gli agenti** (`tipo == "agente"`). A
+- **Le infrazioni**: `Gioco.sguardo` chiede `Gioco.scena.infrazione(p)` (e `Gioco.lavoro.infrazione(p)`) insieme alle
+  sue; le gravità `rimprovero` e `lavoro` sono le più leggere (`GRAVITA` in `sguardo.gd`: allarme 4, richiamo 3, rimprovero
+  2, lavoro 1) e le contano **solo gli agenti** (`tipo == "agente"`). A
   indicatore pieno lo sguardo mette la fase `rimprovero` (l'agente è occupato) e chiama `Gioco.scena.rimprovera`;
   finito, `Gioco.sguardo.fine_rimprovero(p)` azzera e dà la tregua (`Regole.TREGUA_RIMPROVERO_SECONDI`, che vale
   anche per i richiami). Durante la fase lo stato `sguardo/<P>` tiene il perché (`m`), che l'indicatore scrive.
@@ -541,6 +543,42 @@ Regole in `REGOLE.md` («Le cose di tutti i giorni», «Il rimprovero»); l'inte
   dell'estintore, la merendina, la cartaccia, il bicchierino pieno e vuoto, la bottiglietta vuota, la foto. L'estintore
   (`I4_Estintore`), il cestino (`I4_Cestino`), i distributori, gli armadietti, i vassoi, la cesta, il mocio, il libro,
   l'asciugamano e la bottiglia c'erano già.
+
+### `Gioco.lavoro` — il turno di lavoro
+
+Regole in `REGOLE.md` («Il turno di lavoro»); l'interfaccia in testa a `src/gioco/lavoro.gd`.
+
+- **I dati** (`dati/lavoro.json`, scritto a mano): per mestiere (`Regole.LAVORO`: A e B lavanderia, C officina, D
+  pulizie) la `mansione` di `routine.json`, il nome, `dove` (le parole del HUD), `stanze` per piano (gli id di
+  `Mondo.stanza` / `Gioco.zone.stanza_di`), `rettangoli` in pianta `[x0, y0, x1, y1]`, `arrivo` (per personaggio,
+  quattro punti `[piano, x, y, dir]` in ordine di preferenza), `inviti` e `rimprovero` (le frasi). Gli orari NON sono
+  qui: `turni(p)` li legge da `Mondo.routine` (la mansione → i suoi `turni` → le `fasce`, ristrette da `da`/`a`), così
+  restano quelli dei lavoranti della simulazione (`routine.json` è generato: non si tocca).
+- **Lo stato**: `lavoro/<P>` = il minuto (intero, arrotondato in su) in cui finisce la tolleranza di P nel turno in
+  corso; manca fuori turno. I client lo leggono per il HUD (`stato(p)`, `scadenza(p)`); se a un cambio di turno arriva
+  un attimo dopo, contano dall'inizio del turno.
+- **Il server** (`_process`, ogni 0,25 s) segue per ogni personaggio il turno, la scadenza e le esenzioni
+  (`esente(p)`: libero, fuori, in una fase delle guardie, portato, guidato, steso, nascosto; la scadenza si sposta in
+  avanti dei minuti passati da esente, finché la tolleranza non è finita). Ricomincia intera alla fine di una fase
+  delle guardie (i segnali `Gioco.richiamo`, `Gioco.perquisito`, `Scena.rimproverato`) tranne quando la fase ha
+  rimandato al lavoro (`punto_arrivo` se lo segna), e quando `Gioco.zone.classi_cambiate` toglie un'eccezione della
+  partita (il ferito dimesso).
+- **Gli inviti** (in tolleranza, fuori posto, nessun'altra infrazione): gli agenti di `Gioco.sguardo.chi_vede(p)`;
+  dopo `Regole.SECONDI_PER_ESSERE_NOTATI` di sguardo, con le pause per agente e per giocatore, l'evento
+  `&"scena_fumetto"` `{ persona, testo, secondi, per }` e `Gioco.messaggio(frase, p, "frase", nome)`: niente
+  `Sim.trattieni`, niente fase, niente indicatore. Il velo (`Gioco.velo`) lascia vedere l'agente per il fumetto e per
+  il messaggio con `chi`.
+- **L'infrazione**: `infrazione(p)` (server) dà `{ gravita: "lavoro", motivo, racconto, frase, lavoro: true }` dopo la
+  tolleranza fuori dal luogo designato, se il personaggio non è esente. `Gioco.sguardo.infrazione` la aggiunge alle
+  altre e `_peggiore` sceglie con `GRAVITA`; la contano solo gli agenti; a indicatore pieno è una fase `rimprovero`
+  come le altre, con lo stato `sguardo/<P>` che porta `g: "lavoro"` (l'indicatore scrive «Torni al tuo posto di
+  lavoro»). `Gioco.scena.rimprovera` vede `lavoro: true`: al posto di `punto_cella` usa `Gioco.lavoro.punto_arrivo(p)`
+  (il primo punto d'arrivo senza persone della simulazione né altri giocatori entro `Regole.LAVORO_ARRIVO_METRI`) e,
+  degli oggetti della via, rimette a posto solo quello in mano che al punto d'arrivo sarebbe fuori posto
+  (`oggetto_fuori_posto_all_arrivo`, con `infrazione_in_mano` in quel punto).
+- **Il HUD** (`hud.gd`, `_aggiorna_lavoro`): una riga accanto a ora e giorno (`testo_lavoro()` per le prove).
+- **Contro la simulazione finta** (`test/gioco_base/sim_finta.gd`, senza persone): ogni chiamata a sistemi e
+  simulazione passa da `has_method` / `has_signal` / `get()`, e senza agenti la regola non fa niente.
 
 ## Prove
 
@@ -619,6 +657,11 @@ Regole in `REGOLE.md` («Le cose di tutti i giorni», «Il rimprovero»); l'inte
 - Gli oggetti che servono a giocare (lavagna dei turni, oggetti rumorosi, radio e televisori):
   `test/gioco_oggetti/prova_lavagna.gd`, `test/gioco_oggetti/prova_oggetti.tscn`, `bash test/gioco_oggetti/prova_rete.sh`,
   le foto `foto_giocare.tscn` (vedi la sezione).
+- Il turno di lavoro: `test/gioco_lavoro/prova_lavoro.tscn` (nove parti, `-- --solo 3,5`: i dati e i punti d'arrivo,
+  fuori orario, in tolleranza solo un invito, le immediate vicinanze, rimandati al lavoro, la precedenza, i
+  personaggi liberi, le riprese, ogni mestiere) e `bash test/gioco_lavoro/prova_rete.sh` (server, un client invitato e
+  rimandato in lavanderia con HUD e indicatore, uno che entra dopo e legge lo stato). `prova_a_piedi` stampa gli
+  inviti (solo parole) e, come ogni rimprovero, fallirebbe con un rimandato al lavoro.
 - Le cose di tutti i giorni e il rimprovero: `test/scena/prova_scena.tscn` (undici parti, `-- --solo 3,4` per farne
   solo alcune), `bash test/scena/prova_scena_rete.sh` (in rete, con chi entra a partita iniziata), le foto
   `strumenti/foto.sh res://test/scena/foto_scena.tscn` (`foto/scena_*.png`).
@@ -1778,8 +1821,9 @@ sistemi). È **solo disegno, tutto locale**: niente rete, niente stato condiviso
   proprio sulla soglia di solito si vede.
 - **Le eccezioni** (`eccezione(id)`), con quello che ogni computer sa: l'evento `&"messaggio"` con `chi` (il nome,
   uguale dappertutto perché viene dall'anagrafe) → «parla» per 8 s, e finché lo stato `sguardo/<P>` del giocatore a
-  cui ha parlato ha una fase (richiamo, perquisizione, rimprovero); `&"scena_fumetto"` con `per` (il rimprovero) →
-  «fumetto» per la durata del fumetto; un agente con la posa «corri» in `Sim.persone` → «corsa», e per 2,5 s dopo (gli
+  cui ha parlato ha una fase (richiamo, perquisizione, rimprovero); `&"scena_fumetto"` con `per` (il rimprovero, e
+  l'invito ad andare al lavoro di `Gioco.lavoro`, che manda anche il messaggio con `chi`) → «fumetto» per la durata
+  del fumetto; un agente con la posa «corri» in `Sim.persone` → «corsa», e per 2,5 s dopo (gli
   agenti corrono solo per inseguire un richiamato, per andare a vedere un rumore e quando la via li manda). Manca la
   pattuglia mandata a spegnere la radio o la tv: va a passo di ronda e chi è stato mandato lo sa solo il server
   (`distrazioni._mandati`).
