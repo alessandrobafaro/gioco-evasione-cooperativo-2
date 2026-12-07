@@ -1,6 +1,7 @@
 extends Control
 ## L'indicatore dello sguardo, in alto a destra: un occhio e una barra. Vuoto: l'occhio è chiuso e tenue. Si riempie:
-## l'occhio si apre, giallo, e la barra cresce. Pieno: rosso (allarme), arancio (richiamo) o ambra (rimprovero), con il
+## l'occhio si apre, giallo, e la barra cresce. Pieno: rosso (allarme), arancio (richiamo) o ambra (rimprovero, anche
+## quello che rimanda al posto di lavoro: gravità «lavoro»), con il
 ## perché scritto sotto («Sei in un luogo vietato: …», «Il piede di porco si tiene in mano solo in officina»). Durante un
 ## richiamo, una perquisizione o un rimprovero lo dice (il rimprovero con il suo perché e la conseguenza). Legge Gioco.sguardo.indicatore(personaggio) (lo stato "sguardo/<P>" che manda il server) del
 ## personaggio che controllo.
@@ -53,7 +54,7 @@ func _colore() -> Color:
 		match info.get("gravita", ""):
 			"allarme":
 				return Tema.ROSSO.darkened(0.05)
-			"rimprovero":
+			"rimprovero", "lavoro":
 				return AMBRA
 		return Color("f08a3c")
 	if livello > 0.01:
@@ -130,6 +131,8 @@ func _testo_sotto() -> String:
 	if info.get("fase", "") == "richiamo":
 		return "Fermati e lasciati perquisire: corre più di te, e se scappi è allarme."
 	if info.get("fase", "") == "rimprovero":
+		if info.get("gravita", "") == "lavoro":
+			return (m + ". " if m != "" else "") + "Torni al tuo posto di lavoro, e quello che hai spostato torna a posto."
 		return (m + ". " if m != "" else "") + "Torni in cella, e quello che hai spostato torna a posto."
 	if livello > 0.01 and m != "":
 		return m

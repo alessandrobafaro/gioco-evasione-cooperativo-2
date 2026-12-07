@@ -40,6 +40,10 @@ extends Node
 ##   messaggio). Alla fine Gioco.sguardo.fine_rimprovero (tregua). Gli oggetti fuori posto lasciati in giro (anche
 ##   quelli della via con un posto; il fermaporta sotto una porta no) tornano al loro posto quando un agente li vede
 ##   per Regole.ABBANDONATO_SECONDI.
+##   Fuori dal posto di lavoro dopo la tolleranza (Gioco.lavoro, infrazione con «lavoro»: true) il rimprovero è lo
+##   stesso, ma a metà della dissolvenza il giocatore è AL SUO POSTO DI LAVORO (Gioco.lavoro.punto_arrivo: dentro il
+##   locale, lontano da arredi e persone) invece che in cella, e con le cose di tutti i giorni torna al suo posto anche
+##   l'oggetto in mano che là sarebbe fuori posto (Gioco.lavoro.oggetto_fuori_posto_all_arrivo).
 ##
 ## INTERFACCIA
 ##   signal rimproverato(personaggio, agente: int, motivo)     solo server
@@ -372,12 +376,14 @@ func rimprovera(personaggio: String, agente: int, inf: Dictionary) -> void:
 		mv.blocca(personaggio, "fermo", null, rot)
 	Rete.imposta_stato("scena/posa/" + personaggio, null)
 	var frase := String(inf.get("frase", "In cella, subito!"))
+	# fuori dal posto di lavoro dopo la tolleranza (Gioco.lavoro): lo stesso rimprovero, ma si torna al lavoro
+	var al_lavoro := bool(inf.get("lavoro", false)) and Gioco.lavoro != null
 	Rete.annuncia(&"scena_fumetto", {"persona": agente, "testo": frase, "secondi": secondi, "per": personaggio})
 	Gioco.messaggio(frase, personaggio, "frase", nome)
 	Gioco.messaggio(messaggio_rimprovero(inf), personaggio, "avviso")
 	for altro in Gioco.PERSONAGGI:
 		if altro != personaggio and Rete.peer_di(altro) != 0:
-			Gioco.messaggio("%s è stato rimproverato da %s ed è tornato in cella." % [personaggio, nome], altro, "info")
+			Gioco.messaggio("%s è stato rimproverato da %s ed è tornato %s." % [personaggio, nome, "al lavoro" if al_lavoro else "in cella"], altro, "info")
 	rimproverato.emit(personaggio, agente, String(inf.get("motivo", "")))
 	await get_tree().create_timer(Regole.RIMPROVERO_SECONDI, false).timeout
 	if gen != _gen:
@@ -386,8 +392,16 @@ func rimprovera(personaggio: String, agente: int, inf: Dictionary) -> void:
 	await get_tree().create_timer(Regole.DISSOLVENZA_SECONDI * 0.5, false).timeout
 	if gen != _gen:
 		return
-	rimetti_a_posto(personaggio, String(inf.get("oggetto", "")))
 	var c := punto_cella(personaggio)
+	var oggetto := String(inf.get("oggetto", ""))
+	if al_lavoro:
+		# al suo posto di lavoro (il primo punto d'arrivo libero, dentro il locale); l'oggetto in mano che là sarebbe
+		# fuori posto torna al suo posto con le cose di tutti i giorni
+		var arrivo: Dictionary = Gioco.lavoro.punto_arrivo(personaggio)
+		if not arrivo.is_empty():
+			c = arrivo
+			oggetto = Gioco.lavoro.oggetto_fuori_posto_all_arrivo(personaggio, arrivo)
+	rimetti_a_posto(personaggio, oggetto)
 	if Gioco.movimenti:
 		Gioco.movimenti.libera(personaggio, c["pos"], float(c["rot"]))
 	else:
@@ -401,6 +415,8 @@ func rimprovera(personaggio: String, agente: int, inf: Dictionary) -> void:
 func messaggio_rimprovero(inf: Dictionary) -> String:
 	var perche := String(inf.get("motivo", ""))
 	perche = perche.left(1).to_lower() + perche.substr(1)
+	if bool(inf.get("lavoro", false)):
+		return "Rimprovero (%s): torni al tuo posto di lavoro, e le cose che hai spostato tornano al loro posto." % perche
 	var id := String(inf.get("oggetto", ""))
 	var og: Node = Gioco.oggetti
 	if id != "" and og and og.esiste(id) and og.scena(id).is_empty():

@@ -42,15 +42,19 @@ extends Node
 ##   tiene il perché, «m», anche mentre la barra si svuota); alla fine fine_rimprovero(personaggio) e
 ##   una tregua di Regole.TREGUA_RIMPROVERO_SECONDI (contano solo gli allarmi). Durante un richiamo, una
 ##   perquisizione o un altro rimprovero non si viene rimproverati.
+##   Gravità LAVORO (Gioco.lavoro.infrazione: negli orari di lavoro, fuori dal luogo designato, dopo la tolleranza), la
+##   più leggera di tutte: ALLARME > RICHIAMO > RIMPROVERO > LAVORO. Conta solo se a vedere è un agente; pieno, è lo
+##   stesso rimprovero (fase "rimprovero"), ma Gioco.scena lo rimanda al posto di lavoro invece che in cella. Durante
+##   il rimprovero lo stato tiene la gravità con cui è cominciato («g»: "rimprovero" o "lavoro").
 ##   Perquisizioni (perquisizioni_attive, la via le accende alle 12:00 se manca la leva): gli agenti di ronda che vedono
 ##   un giocatore entro Regole.PERQUISIZIONE_METRI lo fermano e lo perquisiscono subito, anche se è al suo posto (non lo
 ##   riaccompagnano); lo stesso giocatore non viene riperquisito prima di CONTROLLO_RIPETUTO_SECONDI.
 ##
 ## INTERFACCIA (le funzioni che cambiano qualcosa: SOLO server)
-##   const ALLARME := "allarme", RICHIAMO := "richiamo", RIMPROVERO := "rimprovero"
+##   const ALLARME := "allarme", RICHIAMO := "richiamo", RIMPROVERO := "rimprovero", LAVORO := "lavoro"
 ##   signal indicatore_cambiato(personaggio: String, info: Dictionary)   su tutti (vedi indicatore)
 ##   indicatore(personaggio) -> Dictionary   { livello: 0–1, motivo: "Sei in un luogo vietato: …", gravita: "" |
-##       ALLARME | RICHIAMO | RIMPROVERO, fase: "" | "richiamo" | "perquisizione" | "rimprovero",
+##       ALLARME | RICHIAMO | RIMPROVERO | LAVORO, fase: "" | "richiamo" | "perquisizione" | "rimprovero",
 ##       chi: "agente" | "personale" | "telecamera" | "" }
 ##   fine_rimprovero(personaggio)            (Gioco.scena, a rimprovero finito: fase "" e tregua)
 ##   infrazione(personaggio) -> Dictionary   { gravita, motivo, racconto } o {} (che cosa non va, ora, visto o no)
@@ -75,7 +79,8 @@ signal indicatore_cambiato(personaggio: String, info: Dictionary)
 const ALLARME := "allarme"
 const RICHIAMO := "richiamo"
 const RIMPROVERO := "rimprovero"
-const GRAVITA := {ALLARME: 3, RICHIAMO: 2, RIMPROVERO: 1}
+const LAVORO := "lavoro"              # fuori dal posto di lavoro dopo la tolleranza (Gioco.lavoro): la più leggera
+const GRAVITA := {ALLARME: 4, RICHIAMO: 3, RIMPROVERO: 2, LAVORO: 1}
 const INTERVALLO := 0.1               # secondi fra un controllo e l'altro (dieci volte al secondo, non a ogni fotogramma)
 const SVUOTA_SECONDI := 2.4           # da pieno a vuoto senza nessuno che guarda
 const MEMORIA_SOTTO := 0.05           # sotto, l'indicatore si vede vuoto (lo stato è a passi di 0,05): l'agente non
@@ -239,15 +244,20 @@ func infrazione(personaggio: String) -> Dictionary:
 		var l: Dictionary = _luoghi[id]
 		if l["piano"] == piano and q.distance_to(Vector2(l["x"], l["y"])) <= float(l["raggio"]):
 			migliore = _peggiore(migliore, {"gravita": l["gravita"], "motivo": l["motivo"], "racconto": "%s: %s" % [personaggio, l["motivo"]]})
-	# le cose di tutti i giorni (la più leggera: solo gli agenti, solo se non c'è niente di peggio)
+	# le cose di tutti i giorni (leggera: solo gli agenti, solo se non c'è niente di peggio)
 	if Gioco.scena and Gioco.scena.has_method("infrazione"):
 		var sc: Dictionary = Gioco.scena.infrazione(personaggio)
 		if not sc.is_empty():
 			migliore = _peggiore(migliore, sc)
+	# fuori dal posto di lavoro dopo la tolleranza (la più leggera di tutte: solo gli agenti; rimanda al lavoro)
+	if Gioco.lavoro and Gioco.lavoro.has_method("infrazione"):
+		var lv: Dictionary = Gioco.lavoro.infrazione(personaggio)
+		if not lv.is_empty():
+			migliore = _peggiore(migliore, lv)
 	return migliore
 
 
-## La più grave delle due (ALLARME > RICHIAMO > RIMPROVERO); a parità la prima.
+## La più grave delle due (ALLARME > RICHIAMO > RIMPROVERO > LAVORO); a parità la prima.
 static func _peggiore(a: Dictionary, b: Dictionary) -> Dictionary:
 	if a.is_empty():
 		return b
@@ -367,9 +377,10 @@ func _controlla() -> void:
 		# durante un richiamo, o subito dopo, contano solo gli allarmi
 		if not inf.is_empty() and inf["gravita"] != ALLARME and (s["fase"] != "" or _t < s["tregua"]):
 			inf = {}
-		# il rimprovero lo fanno solo gli agenti: il personale e le telecamere, per le cose di tutti i giorni, niente
+		# il rimprovero lo fanno solo gli agenti: il personale e le telecamere, per le cose di tutti i giorni (e per il
+		# posto di lavoro), niente
 		var chi_conta := visti
-		if not inf.is_empty() and inf["gravita"] == RIMPROVERO:
+		if not inf.is_empty() and (inf["gravita"] == RIMPROVERO or inf["gravita"] == LAVORO):
 			chi_conta = visti.filter(func(o: Dictionary) -> bool: return o["tipo"] == "agente")
 		if s["fase"] == "" and not b.is_empty() and perquisizioni_attive and _t >= s["tregua"]:
 			for o in visti:
@@ -457,10 +468,12 @@ func _pieno(p: String, s: Dictionary, b: Dictionary, o: Dictionary, inf: Diction
 		return
 	if s["fase"] != "":
 		return
-	if inf["gravita"] == RIMPROVERO:
+	if inf["gravita"] == RIMPROVERO or inf["gravita"] == LAVORO:
+		# (LAVORO: lo stesso rimprovero, ma Gioco.scena lo rimanda al posto di lavoro invece che in cella)
 		if o["tipo"] != "agente" or _occupati().has(int(o["id"])) or Gioco.scena == null:
 			return
 		s["fase"] = "rimprovero"
+		s["gravita_fase"] = inf["gravita"]
 		s["agente"] = int(o["id"])
 		s["inizio"] = _t
 		s["motivo_richiamo"] = inf["motivo"]
@@ -657,9 +670,11 @@ func annulla_richiamo(personaggio: String) -> void:
 
 func _pubblica(p: String, s: Dictionary) -> void:
 	var l := snappedf(s["livello"], 0.05)
-	# durante il rimprovero l'indicatore dice ancora il perché (l'indicatore si svuota, il motivo resta)
+	# durante il rimprovero l'indicatore dice ancora il perché (l'indicatore si svuota, il motivo resta) e la gravità
+	# (RIMPROVERO: in cella; LAVORO: al posto di lavoro)
 	var m: String = s["motivo_richiamo"] if s["fase"] == "rimprovero" else s["motivo"]
-	var v := {"l": l, "m": m, "g": s["gravita"], "f": s["fase"], "chi": s["chi"]}
+	var g: String = String(s.get("gravita_fase", s["gravita"])) if s["fase"] == "rimprovero" else s["gravita"]
+	var v := {"l": l, "m": m, "g": g, "f": s["fase"], "chi": s["chi"]}
 	var prima: Dictionary = _inviati.get(p, {})
 	if prima == v:
 		return
