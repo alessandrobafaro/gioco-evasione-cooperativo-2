@@ -66,6 +66,8 @@ func _ridisegna() -> void:
 	for o in oss:
 		if o["piano"] != piano or Vector2(o["x"], o["y"]).distance_to(Vector2(c.x, c.z)) > RAGGIO_INTORNO:
 			continue
+		if not _si_vede(o):
+			continue
 		_cono(o, spazio)
 		vuoto = false
 	# chi vede chi: un nastro da chi guarda a chi è visto
@@ -75,6 +77,8 @@ func _ridisegna() -> void:
 			continue
 		var male: bool = not sg.infrazione(p).is_empty()
 		for o in visti[p]:
+			if not _si_vede(o):
+				continue
 			var q := float(Mondo.QUOTA.get(o["piano"], 0.0))
 			var occhi: float = NASTRO_TELECAMERA if o["tipo"] == "telecamera" else OCCHI_PERSONA
 			_nastro(Vector3(o["x"], q + occhi, o["y"]), g.global_position + Vector3.UP * PETTO_VISTO,
@@ -85,6 +89,13 @@ func _ridisegna() -> void:
 		for k in 3:
 			_mesh.surface_add_vertex(Vector3.ZERO)
 	_mesh.surface_end()
+
+
+## [velo] Il cono (e il nastro) di un agente o del personale che il velo delle stanze nasconde non si disegna; quelli
+## delle telecamere sì (src/edificio/velo_stanze.gd).
+func _si_vede(o: Dictionary) -> bool:
+	var velo: Node = Gioco.get("velo")
+	return velo == null or o.get("tipo", "") == "telecamera" or int(o.get("id", -1)) < 0 or bool(velo.call("si_vede", int(o["id"])))
 
 
 func _nastro(a: Vector3, b: Vector3, colore: Color) -> void:

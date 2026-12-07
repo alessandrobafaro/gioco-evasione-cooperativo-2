@@ -480,6 +480,7 @@ all'autoload `Gioco` (`src/gioco/gioco.gd`), che è il perno: segnali comuni (`g
 | `rumorosi` | `rumorosi.gd` | il secchio e la pila dei vassoi: urtati a passo cadono, `Sim.rumore`, l'agente che arriva li rimette a posto | `rumorosi/<id>` |
 | `distrazioni` | `distrazioni.gd` | la radio della sala comune e i televisori: accesi da un giocatore fuori orario richiamano la pattuglia più vicina (`Sim.ordina`), che li spegne e torna al giro | `distrazioni/radio` (e `scena/tv`) |
 | `suoni` | `src/suoni/suoni_partita.gd` (e `passi.gd`, `porte_suoni.gd`, `ambiente.gd`), `dati/suoni.json` | che cosa suona e quando, su ogni computer; il motore è l'autoload `Suoni` (vedi «I suoni») | — (legge soltanto) |
+| `velo` | `src/edificio/velo_stanze.gd`, `velo_stanze.gdshader` | le stanze in cui non si è: veli sulle altre stanze del mio piano, persone della simulazione fuori dalla mia stanza non disegnate; solo disegno, su ogni computer con uno schermo (vedi «Le stanze in cui non si è») | — (locale) |
 | interfaccia | `src/ui/hud.tscn`, `schermate.tscn`, `mappa.tscn`, `taccuino.tscn` | orologio e personaggi, inventario, azioni a tiro, minimappa, indicatore dello sguardo, schermate di fine giornata, mappa (`M`), taccuino (`J`) | — |
 
 Una chiave che manca dallo stato vale il suo valore della mattina (`giorno` assente = 1, `allarme` assente = "").
@@ -648,6 +649,13 @@ Regole in `REGOLE.md` («Le cose di tutti i giorni», «Il rimprovero»); l'inte
   98%), la sala nel suo cono (almeno il 75% dei posti e dei punti della fila visti, con la regola dello sguardo, per
   almeno l'85% del pasto), quanto prima arriva (almeno 2 minuti) e che fermo non stia sulla strada di fila, posti,
   carrello, banco e cancello.
+- Le stanze in cui non si è: `test/velo/prova_velo.tscn` (la partita vera, con il velo acceso a mano: la mia stanza
+  in tredici punti e sulla soglia con l'isteresi, chi si disegna guardando gli strati di resa contro la `cull_mask`
+  della telecamera, le soglie delle porte a sbarre e piene, le scale, `Tab`, le eccezioni, oggetto in mano, fumetto e
+  cono che seguono il corpo, `visible` e `Sim.persone` che non cambiano, i veli, `attivo = false`); le foto
+  `strumenti/foto.sh res://test/velo/foto_velo.tscn [-- --solo mensa]` (una telecamera ortogonale tutta sua, muri
+  tagliati con copie dei materiali solo per le foto; `foto/velo_<vista>.png` e `_senza.png`, la dissolvenza a metà;
+  vedi la sezione).
 - La documentazione delle classi di Godot 4.7 è in `/opt/godot/doc` (XML), se in questa macchina c'è.
 
 ## Lingua
@@ -1014,6 +1022,8 @@ scala S1 a più punti della salita).
   giocatori (`Giocatore._aggiorna_strato`, con quello che hanno in mano) hanno lo strato del loro piano, gli oggetti
   delle regole quello del piano dove sono posati (`VistaOggetti._strato`). Quello che non ha uno di questi strati
   (montacarichi, strada) si disegna sempre. `visible` non si tocca: le regole possono continuare a usarlo.
+  Le persone che stanno in una stanza in cui il mio personaggio non è hanno lo strato 0 (nessuna telecamera le
+  disegna) e i veli delle stanze stanno sullo strato 20: vedi «Le stanze in cui non si è».
 - **Occlusione**: muri e solai sono occlusori (`Piano_*/Occlusori`), con `rendering/occlusion_culling` acceso nel
   progetto; si spegne dalle opzioni.
 - **Occlusione ambientale ferma** (`Stile.ombre_contatto()`, `src/stile/ombre.gd`): niente passaggio a schermo intero
@@ -1735,3 +1745,61 @@ intervalli (0,1–0,5 s veri) e solo sul server; sui client non fa niente.
   - Foto: `strumenti/foto.sh res://test/gioco_oggetti/foto_giocare.tscn -- [--prefisso p] [--vista v] [--ora 10:40]
     [--senza-oggetti] [--caduti] [--radio] [--lavagna]` (`--senza-oggetti`: la stessa partita senza gli arredi nuovi,
     il «prima»; `--lavagna`: anche lo schermo con la lavagna letta); `foto/giocare_<prefisso>_<vista>.png`.
+
+## Le stanze in cui non si è
+
+Le regole sono in `REGOLE.md` («Le stanze in cui non si è»); l'interfaccia completa è in testa a
+`src/edificio/velo_stanze.gd` (`Gioco.velo`, nodo `Partita/Regole/VeloStanze`, creato da Partita come gli altri
+sistemi). È **solo disegno, tutto locale**: niente rete, niente stato condiviso, niente sul server senza schermo.
+`Sim.persone` (`visibile` compreso), lo sguardo, i suoni e le regole non se ne accorgono.
+
+- **Acceso solo nella partita vera** (`attivo`): c'è uno schermo, la partita è la scena corrente, lo SceneTree è
+  quello normale (non uno script lanciato con `-s`) e fra gli argomenti non c'è `--senza-velo`. Prove e strumenti di
+  foto lo trovano spento e lo accendono da sé; `attivo = false` rimette tutto com'era (strati dei corpi, niente veli).
+- **La mia stanza** (`stanza_mia()`, segnale `stanza_cambiata`): la stanza di `piante.json` che contiene il
+  personaggio di `Gioco.mio()` sul suo piano (`Giocatore.piano()`, quello dei piedi: sulle scale cambia a 0,6 m sotto
+  il pavimento di sopra); dove due stanze si sovrappongono vince la più piccola (l'ufficio del comandante sul tetto
+  basso); le trombe delle scale e il montacarichi (`s1`, `s2`, `s3`, `s4`, `mc`: le stanze dove arriva lo stesso
+  collegamento su più piani) sono una chiave sola, `tromba:<id>`, per tutti i piani (sui tetti il casotto prende il
+  rettangolo del piano di sotto); sulla soglia cambia a metà del vano con 15 cm di isteresi; `cunicolo` sotto il
+  sotterraneo (niente veli, nessuno); `""` fuori da ogni stanza (la strada: tutto velato, nessuno).
+- **Chi si disegna**: Popolazione (`src/sim/popolazione.gd`, le righe segnate `[velo]`) chiede
+  `velo.si_vede_corpo(id, posizione)` per ogni corpo a ogni fotogramma (qualche confronto di rettangoli); chi non si
+  vede prende lo strato di resa **0** al posto di `Visibilita.CONTENUTO[piano]`, così nessuna telecamera lo disegna,
+  qualunque sia la sua `cull_mask`. `visible` non si tocca. Con il corpo spariscono da sé quello che ha in mano
+  (VistaInMano prende lo strato del corpo), l'ombra di contatto (`ombre.gd` la fa con lo strato del corpo) e il fumetto
+  (`fumetti.gd` lo disegna solo se la telecamera disegna il corpo); il cono di debug dello sguardo chiede `si_vede`
+  (`sguardo_coni.gd`, `[velo]`). Il nome sopra la testa ce l'hanno solo i giocatori, e mappa e minimappa disegnano
+  solo i giocatori: lì non c'è niente da nascondere.
+- **Le soglie**: per ogni apertura di tipo `d`, `bd`, `g`, `r`, `o` fra due stanze diverse, il vano allungato di
+  `SOGLIA` (0,6 m) oltre il filo del muro dalle due parti, e di 15 cm per lato lungo il muro, dato a tutte e due le
+  stanze; le porte piene (`d`, `r`, tranne quella a vetri `p1:72`) contano solo se `Porta.aperta` o si stanno aprendo.
+  Chi sta fermo a meno di 55 cm dal vano apre la porta da sé (`src/gioco/porte.gd`, `NEL_VANO`), quindi chi sta
+  proprio sulla soglia di solito si vede.
+- **Le eccezioni** (`eccezione(id)`), con quello che ogni computer sa: l'evento `&"messaggio"` con `chi` (il nome,
+  uguale dappertutto perché viene dall'anagrafe) → «parla» per 8 s, e finché lo stato `sguardo/<P>` del giocatore a
+  cui ha parlato ha una fase (richiamo, perquisizione, rimprovero); `&"scena_fumetto"` con `per` (il rimprovero) →
+  «fumetto» per la durata del fumetto; un agente con la posa «corri» in `Sim.persone` → «corsa», e per 2,5 s dopo (gli
+  agenti corrono solo per inseguire un richiamato, per andare a vedere un rumore e quando la via li manda). Manca la
+  pattuglia mandata a spegnere la radio o la tv: va a passo di ronda e chi è stato mandato lo sa solo il server
+  (`distrazioni._mandati`).
+- **I veli**: un `MultiMeshInstance3D` per piano (`VeloStanze/Veli/Veli_<piano>`), un'istanza per pezzo di stanza (il
+  rettangolo meno le stanze più piccole che ci stanno sopra e meno i vuoti, rientrato fino alla faccia dei muri del
+  suo bordo), alla quota `Mondo.TAGLIO_ISOMETRICA + 0,02` sopra il pavimento; i vuoti (zone `void`, `void-b` e, sui
+  tetti, `roof-lo`) alla quota del pavimento, velati tranne quello su cui sto. Si mostra solo il MultiMesh del mio
+  piano: **un oggetto di disegno in più**, una chiamata. Quanto è velato un pezzo sta in `INSTANCE_CUSTOM.r` (0–1);
+  il materiale `src/edificio/velo_stanze.gdshader` (unshaded, `blend_mix`, `depth_draw_never`, `cull_disabled`,
+  niente ombre né nebbia, `render_priority` 100: dopo vetri e ombre di contatto) fa `ALPHA = opacita · velato` con
+  il colore `COLORE` (al buio `COLORE_BUIO`) e `OPACITA` 0,72, costanti in testa allo script. La dissolvenza
+  (`DISSOLVENZA`, 0,25 s) cambia solo i dati delle istanze; a velo fermo non si fa niente. Cambiando piano o
+  personaggio, o dopo un salto di più di 3 m, i veli vanno subito al loro posto.
+- **Strato di resa 20** (`STRATO_VELI`, il bit 19), fuori da quelli di Visibilita (11–18): la telecamera del giocatore
+  lo ha nella sua `cull_mask` (Visibilita tocca solo i bit 10–17); una telecamera che non vuole i veli lo toglie.
+- **Renderer**: funziona in Compatibility (i dati per istanza dei MultiMesh ci sono; le uniform per istanza no). In
+  Forward+ `colore` (`source_color`) si converte da sRGB come in tutti gli shader di Stile: il colore è lo stesso, la
+  miscela con quello che sta sotto può venire appena diversa.
+- **Prove e foto**: `test/velo/prova_velo.tscn`; `strumenti/foto.sh res://test/velo/foto_velo.tscn [-- --solo
+  <vista>]` (viste `cella`, `sala_comune`, `sotterraneo`, `cortile` alle 10:45, `corridoio`, `mensa` alle 12:35, e la
+  dissolvenza a metà dopo la mensa): ogni vista senza velo e con il velo, e per ogni foto chi si disegna e in che
+  stanza, con un controllo delle soglie fatto da capo sulle piante; i muri li taglia lo strumento stesso, con copie
+  dei materiali di Edificio e Arredi a cui aggiunge un `discard` sopra il taglio (solo nelle foto).

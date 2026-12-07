@@ -45,6 +45,7 @@ var lavagna: Node          # la lavagna dei turni nel box agenti (src/gioco/lava
 var rumorosi: Node         # il secchio e i vassoi che cadono se ci si va addosso (src/gioco/rumorosi.gd)
 var distrazioni: Node      # la radio e i televisori accesi per distrarre le ronde (src/gioco/distrazioni.gd)
 var suoni: Node           # che cosa suona durante la partita (src/suoni/suoni_partita.gd; il motore è l'autoload Suoni)
+var velo: Node            # le stanze in cui non si è: veli e NPC nascosti, solo disegno (src/edificio/velo_stanze.gd)
 
 const PERSONAGGI: Array[String] = ["A", "B", "C", "D"]
 
