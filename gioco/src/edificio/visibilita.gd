@@ -121,10 +121,10 @@ static func etichetta(radice: Node, strato: int) -> void:
 	radice.set_meta("strato", strato)
 
 
-## Quello che sotto `radice` ha lo strato del contenuto di un piano e comincia più di MARGINE_ALTI sopra il taglio
-## della vista isometrica di quel piano (Mondo.TAGLIO_ISOMETRICA sopra il pavimento) passa allo strato ALTI del piano.
-## Non quello sopra le rampe delle scale e il vano del montacarichi (Scale.rettangoli_taglio): lì il taglio segue i
-## piedi di chi sale. Da chiamare una volta, con il mondo costruito e al suo posto (Edificio, Arredi). Torna quanti.
+## Le mesh che sotto `radice` hanno lo strato del contenuto di un piano e cominciano più di MARGINE_ALTI sopra il
+## taglio della vista isometrica di quel piano (Mondo.TAGLIO_ISOMETRICA sopra il pavimento) passano allo strato ALTI
+## del piano. Non quelle sopra le rampe delle scale e il vano del montacarichi (Scale.rettangoli_taglio): lì il taglio
+## segue i piedi di chi sale. Da chiamare una volta, con il mondo costruito e al suo posto (Edificio, Arredi). Torna quanti.
 static func segna_alti(radice: Node) -> int:
 	if radice == null:
 		return 0
@@ -134,6 +134,17 @@ static func segna_alti(radice: Node) -> int:
 	var n := 0
 	for g in radice.find_children("*", "GeometryInstance3D", true, false):
 		var gi := g as GeometryInstance3D
+		# mesh e MultiMesh (decori, lancette); di un MultiMesh riempito da RenderingServer (le macchie delle ombre) la
+		# scatola può essere vuota, nell'origine: quelli no
+		if gi is MeshInstance3D:
+			if (gi as MeshInstance3D).mesh == null:
+				continue
+		elif gi is MultiMeshInstance3D:
+			var mm := (gi as MultiMeshInstance3D).multimesh
+			if mm == null or mm.instance_count == 0 or mm.get_aabb().size == Vector3.ZERO:
+				continue
+		else:
+			continue
 		var piano := ""
 		for p in PIANI:
 			if gi.layers == CONTENUTO[p]:
