@@ -38,10 +38,24 @@ bool taglio_vista(mat4 proiezione) {
 }
 
 
+// Metri: la mappa si legge in due punti, TAGLIO_BORDO più in là e più in qua in x e in z, e il punto sta nelle trombe
+// delle scale solo se ci stanno tutti e due. I bordi dei texel (ogni 25 cm) cadono proprio sui muri delle trombe: una
+// faccia lì, con il rumore dei float nella posizione ricostruita, leggeva ora un texel ora l'altro, e fra le due soglie
+// (quella dei piedi e quella del pavimento) si disegnava a caso, a ogni spostamento della telecamera (la scala S4, un
+// muro intero dietro chi sale: 3600 pixel che sfarfallano a zoom 12). Così sta sempre fuori, come vuole la mappa (i
+// rettangoli delle rampe, stretti di 5 cm: i muri intorno non ci stanno).
+const float TAGLIO_BORDO = 0.001;
+
+bool taglio_in_mappa(vec2 uv) {
+	return uv.x > 0.0 && uv.x < 1.0 && uv.y > 0.0 && uv.y < 1.0 && texture(taglio_mappa, uv).r > 0.5;
+}
+
+
 // La soglia del taglio di edificio e arredi nel punto `p` del mondo (TAGLIO_FILO sotto la quota): sopra non si disegna.
 float taglio_soglia(vec3 p) {
 	vec2 uv = p.xz / TAGLIO_PIANTA;
-	if (uv.x > 0.0 && uv.x < 1.0 && uv.y > 0.0 && uv.y < 1.0 && texture(taglio_mappa, uv).r > 0.5) {
+	vec2 d = vec2(TAGLIO_BORDO) / TAGLIO_PIANTA;
+	if (taglio_in_mappa(uv + d) && taglio_in_mappa(uv - d)) {
 		return taglio_tetto - TAGLIO_FILO;
 	}
 	return taglio_quota - TAGLIO_FILO;

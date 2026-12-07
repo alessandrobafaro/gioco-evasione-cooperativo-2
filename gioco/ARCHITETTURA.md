@@ -965,7 +965,10 @@ terza persona di prima: il mouse non gira più niente ed è sempre libero.
   nel fragment con qualche µm di rumore, e una faccia orizzontale proprio a 1,25 m dal pavimento (ce ne sono: il piano
   di una macchina del primo piano, il traverso del portone A12, il ripiano di uno scaffale C6) si tagliava a macchie,
   diverse a ogni spostamento della telecamera; così si toglie sempre, e si vede la testa del pezzo. `Stile.attraversa_taglio`
-  usa la stessa soglia, e un pezzo con la faccia di sopra alla quota ha la testa.
+  usa la stessa soglia, e un pezzo con la faccia di sopra alla quota ha la testa. Per lo stesso rumore la mappa si
+  legge in due punti, `TAGLIO_BORDO` (1 mm) più in là e più in qua in x e in z, e il punto sta in una tromba solo se
+  ci stanno tutti e due: i bordi dei texel cadono sui muri delle trombe, e una faccia lì leggeva ora un texel ora
+  l'altro (il muro dietro il pianerottolo della S4 si disegnava a caso fra le due soglie).
 - **Tre varianti per materiale** (`Stile.variante`, `variante_di`, `base_di`; i `.gdshader` `*_sezione`/`*_intero`
   includono gli stessi `.gdshaderinc` con un `#define`): BASE si taglia e scarta le facce di dietro; SEZIONE si taglia,
   disegna le facce di dietro (`cull_disabled`) di un grigio scuro pieno (`TAGLIO_TESTA`): un muro, una porta, un
