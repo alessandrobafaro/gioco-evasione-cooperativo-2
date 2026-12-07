@@ -10,13 +10,13 @@ render_mode unshaded, blend_mix, depth_draw_never, cull_disabled, shadows_disabl
 
 #include "res://src/stile/taglio.gdshaderinc"
 
-uniform vec4 colore : source_color = vec4(1.0, 0.91, 0.66, 1.0);
+uniform vec4 colore : source_color = vec4(1.0, 0.86, 0.42, 1.0);
 uniform vec4 colore_a_tiro : source_color = vec4(0.94, 0.64, 0.23, 1.0);
-uniform float spessore = 0.05;      // m: la linea
+uniform float spessore = 0.065;     // m: la linea
 uniform float raggio = 0.12;        // m: gli angoli arrotondati
 uniform float velo = 0.22;          // quanto si vede il dentro rispetto alla linea
 uniform vec4 filo : source_color = vec4(0.12, 0.09, 0.05, 1.0);
-uniform float filo_forza = 0.5;     // il filo scuro ai lati della linea
+uniform float filo_forza = 0.6;     // il filo scuro ai lati della linea
 
 varying vec4 dati;
 
