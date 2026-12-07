@@ -478,8 +478,6 @@ func _seguono_il_corpo() -> void:
 	await _io("pt", 28.0, 6.0, 0.0)
 	var rig := TelecameraGiocatore.di()
 	if rig:
-		rig.imbardata = Mondo.rot_y(0.0)
-		rig.beccheggio = -0.1
 		rig.salta_al_bersaglio()
 	await _fotogrammi(4)
 	in_mano = (pop.get("in_mano") as Object).call("pezzi_di", ag)
