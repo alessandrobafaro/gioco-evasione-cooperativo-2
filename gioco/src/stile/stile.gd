@@ -84,6 +84,9 @@ const PRIORITA_SAGOMA := 110
 ## Le quote dei pavimenti che la vista isometrica può guardare (i quattro piani e il fondo del cunicolo): a
 ## TAGLIO_ISOMETRICA sopra ciascuna c'è un piano di taglio (vedi prepara_sezioni e TelecameraGiocatore).
 const PAVIMENTI_TAGLIO: Array[float] = [-5.8, -3.5, 0.0, 3.5, 7.0]
+## Metri: lo shader taglia da tanto sotto la quota (TAGLIO_FILO di taglio.gdshaderinc, il perché è lì; la prova
+## complanari controlla che siano uguali), così le facce orizzontali proprio alla quota si tolgono sempre.
+const TAGLIO_FILO := 0.00002
 const _Unione := preload("res://src/stile/unione.gd")
 const _Opzioni := preload("res://src/stile/opzioni.gd")
 const _Ombre := preload("res://src/stile/ombre.gd")
@@ -327,10 +330,11 @@ func sagoma(colore: Color) -> ShaderMaterial:
 	return s
 
 
-## true se il box (nel mondo) attraversa uno dei piani di taglio della vista isometrica.
+## true se il box (nel mondo) attraversa uno dei piani di taglio della vista isometrica (TAGLIO_FILO sotto la quota,
+## come lo shader: un pezzo con la faccia di sopra proprio alla quota la perde, e ha la testa).
 static func attraversa_taglio(box: AABB) -> bool:
 	for q in PAVIMENTI_TAGLIO:
-		var y: float = q + _Mondo.TAGLIO_ISOMETRICA
+		var y: float = q + _Mondo.TAGLIO_ISOMETRICA - TAGLIO_FILO
 		if box.position.y < y and box.end.y > y:
 			return true
 	return false

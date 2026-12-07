@@ -20,6 +20,16 @@ global uniform sampler2D taglio_mappa : filter_nearest, repeat_disable;
 
 const vec2 TAGLIO_PIANTA = vec2(54.0, 44.0);
 
+// Metri: la soglia sta tanto sotto la quota. La quota di un punto si ricostruisce nel fragment dalla posizione nella
+// vista (INV_VIEW_MATRIX * VERTEX), con qualche µm di rumore dei float che cambia a ogni spostamento della telecamera;
+// i modelli hanno facce orizzontali proprio a 1,25 m dal pavimento (il piano di una macchina del primo piano, il
+// traverso del portone A12, il ripiano di uno scaffale): lì il discard le tagliava a macchie, ora le toglie sempre e
+// si vede la testa del pezzo, come per tutto quello che il taglio attraversa. Venti µm: più del rumore (le facce a
+// 8 µm sopra la quota, i cuscini dei letti B1, non sfarfallano) e meno della distanza dalla quota delle facce vere che
+// ci stanno vicino (decori a 36 µm sotto). Stile.TAGLIO_FILO è lo stesso (prova_complanari controlla tutti e due, e le
+// facce orizzontali vicine alla soglia).
+const float TAGLIO_FILO = 0.00002;
+
 
 // La telecamera di adesso taglia? Solo quelle ortografiche (la vista isometrica): la proiezione prospettica ha 0
 // nell'angolo in basso a destra, l'ortografica 1.
@@ -28,11 +38,25 @@ bool taglio_vista(mat4 proiezione) {
 }
 
 
-// La soglia del taglio di edificio e arredi nel punto `p` del mondo: sopra non si disegna.
+// Metri: la mappa si legge in due punti, TAGLIO_BORDO più in là e più in qua in x e in z, e il punto sta nelle trombe
+// delle scale solo se ci stanno tutti e due. I bordi dei texel (ogni 25 cm) cadono proprio sui muri delle trombe: una
+// faccia lì, con il rumore dei float nella posizione ricostruita, leggeva ora un texel ora l'altro, e fra le due soglie
+// (quella dei piedi e quella del pavimento) si disegnava a caso, a ogni spostamento della telecamera (la scala S4, un
+// muro intero dietro chi sale: 3600 pixel che sfarfallano a zoom 12). Così sta sempre fuori, come vuole la mappa (i
+// rettangoli delle rampe, stretti di 5 cm: i muri intorno non ci stanno).
+const float TAGLIO_BORDO = 0.001;
+
+bool taglio_in_mappa(vec2 uv) {
+	return uv.x > 0.0 && uv.x < 1.0 && uv.y > 0.0 && uv.y < 1.0 && texture(taglio_mappa, uv).r > 0.5;
+}
+
+
+// La soglia del taglio di edificio e arredi nel punto `p` del mondo (TAGLIO_FILO sotto la quota): sopra non si disegna.
 float taglio_soglia(vec3 p) {
 	vec2 uv = p.xz / TAGLIO_PIANTA;
-	if (uv.x > 0.0 && uv.x < 1.0 && uv.y > 0.0 && uv.y < 1.0 && texture(taglio_mappa, uv).r > 0.5) {
-		return taglio_tetto;
+	vec2 d = vec2(TAGLIO_BORDO) / TAGLIO_PIANTA;
+	if (taglio_in_mappa(uv + d) && taglio_in_mappa(uv - d)) {
+		return taglio_tetto - TAGLIO_FILO;
 	}
-	return taglio_quota;
+	return taglio_quota - TAGLIO_FILO;
 }
