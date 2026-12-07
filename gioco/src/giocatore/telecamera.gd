@@ -2,8 +2,14 @@ class_name TelecameraGiocatore
 extends Node3D
 ## La telecamera della vista isometrica: una sola, segue il Giocatore che controllo e passa a un altro quando cambio
 ## personaggio (Tab). Ortografica, dall'alto e di sbieco, sulle diagonali della pianta: si gira a scatti di 90° (Z e
-## X, i dorsali del gamepad), la rotella (o la levetta destra) avvicina e allontana. Il mouse non la muove ed è sempre
-## libero.
+## X, i dorsali del gamepad, la rotella del mouse premuta), la rotella girata (o la levetta destra) avvicina e
+## allontana. Il mouse per il resto non la muove ed è sempre libero (il cursore indica le cose: interazioni/puntatore.gd).
+##
+## LA ROTELLA PREMUTA: tenendola premuta e trascinando di lato la vista gira di uno scatto ogni PIXEL_SCATTO pixel
+## contati da dove la si è premuta, nel verso del trascinamento (VERSO_TRASCINA: a destra come Z, «si prende il mondo e
+## lo si gira», come nei programmi di modellazione); tornando al punto di partenza si torna alla vista di partenza.
+## Premuta e lasciata senza trascinare (meno di SOGLIA_CLIC pixel in tutto) gira di uno scatto come X. Il movimento in
+## alto e in basso non conta.
 ##
 ## Come è fatta:
 ## - la Camera3D sta NEL fuoco (i piedi del personaggio, un po' alzati), con il piano vicino negativo: con una
@@ -33,6 +39,10 @@ const ZOOM_MIN := 6.0
 const ZOOM_MAX := 30.0
 const ZOOM_INIZIALE := 12.0
 const PASSO_ZOOM := 1.15              # uno scatto della rotella
+const PIXEL_SCATTO := 80.0            # px di trascinamento con la rotella premuta per uno scatto di 90°
+const SOGLIA_CLIC := 6.0              # px: muovendosi meno di così la rotella premuta e lasciata è un clic (come X)
+## Il verso dello scatto trascinando a destra con la rotella premuta (−1: come Z; +1: come X).
+const VERSO_TRASCINA := -1
 const ZOOM_LEVETTA := 1.6             # quante volte al secondo, con la levetta destra tutta piegata
 const PROFONDITA := 60.0              # m davanti e dietro il fuoco che si disegnano
 const ALZA_FUOCO := 0.9               # m sopra i piedi: il centro dello schermo
@@ -74,6 +84,11 @@ var _livello := 2                     # indice in PAVIMENTI del piano guardato
 var _passaggio := 0.0                 # s che restano del passaggio a un altro personaggio
 var _da := Vector3.ZERO               # da dove è partito il passaggio
 var _terra: MeshInstance3D
+var _premuta := false                 # la rotella del mouse è premuta (da quando, con i comandi attivi)
+var _trascina := 0.0                  # px di lato da dove è stata premuta (a destra positivi)
+var _trascina_tutto := 0.0            # px percorsi in tutto da quando è premuta
+var _scatti_trascina := 0             # scatti di adesso rispetto alla vista di quando è stata premuta (a destra positivi)
+var _mossa := false                   # trascinando ha girato almeno una volta
 
 
 ## La telecamera che segue `g`, se c'è (null altrimenti).
@@ -217,6 +232,8 @@ func quota_taglio() -> float:
 
 
 func _unhandled_input(e: InputEvent) -> void:
+	if _rotella_premuta(e):
+		return
 	if not _comandi():
 		return
 	if e is InputEventMouseButton and e.pressed:
@@ -233,6 +250,36 @@ func _unhandled_input(e: InputEvent) -> void:
 		cambia_zoom(1.0 / PASSO_ZOOM)
 	elif e.is_action_pressed("allontana", true, true):
 		cambia_zoom(PASSO_ZOOM)
+
+
+## La rotella premuta (vedi «LA ROTELLA PREMUTA»): true se l'evento era suo.
+func _rotella_premuta(e: InputEvent) -> bool:
+	if e is InputEventMouseButton and (e as InputEventMouseButton).button_index == MOUSE_BUTTON_MIDDLE:
+		if e.pressed:
+			_premuta = _comandi()
+			_trascina = 0.0
+			_trascina_tutto = 0.0
+			_scatti_trascina = 0
+			_mossa = false
+		elif _premuta:
+			_premuta = false
+			if not _mossa and _trascina_tutto < SOGLIA_CLIC and _comandi():
+				ruota_vista(1)
+		return true
+	if e is InputEventMouseMotion and _premuta:
+		var m := e as InputEventMouseMotion
+		if m.button_mask & MOUSE_BUTTON_MASK_MIDDLE == 0 or not _comandi():
+			_premuta = false             # lasciata fuori dalla finestra, o si è aperto un menu: niente clic
+			return false
+		_trascina_tutto += m.relative.length()
+		_trascina += m.relative.x
+		var voluti := int(_trascina / PIXEL_SCATTO)      # verso lo zero: uno scatto ogni PIXEL_SCATTO pixel interi
+		while _scatti_trascina != voluti:
+			var s := signi(voluti - _scatti_trascina)
+			ruota_vista(s * VERSO_TRASCINA)
+			_scatti_trascina += s
+			_mossa = true
+	return false
 
 
 func _comandi() -> bool:

@@ -749,6 +749,12 @@ func _aggiungi_tipo(tipo: String, def: Dictionary) -> void:
 		return
 	var d := def.duplicate()
 	d["posizione"] = func(da: Vector3) -> Vector3: return _vicina(tipo, da).get("punto", Vector3.INF)
+	# tutti i posti, per il cursore e gli aloni (Gioco.interazioni.voci): il nodo che si illumina e il punto
+	d["tutti"] = func() -> Array:
+		var out := []
+		for v: Dictionary in _voci.get(tipo, []):
+			out.append([v.get("nodo"), v["punto"]])
+		return out
 	if not d.has("evidenzia"):
 		d["evidenzia"] = func() -> Node3D:
 			var n: Variant = _ultima.get(tipo, {}).get("nodo")

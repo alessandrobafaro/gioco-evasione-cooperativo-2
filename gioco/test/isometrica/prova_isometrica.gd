@@ -5,8 +5,11 @@ extends Node
 ##    guarda a nord-est, ogni vista in più gira lo sguardo di 90° in senso antiorario), nel fuoco sul personaggio.
 ## 2. Segue il personaggio che cammina (mai più indietro di 0,8 m, ferma sopra di lui quando si ferma); con Tab passa
 ##    al compagno vicino con un passaggio morbido (nessuno scatto) e ci arriva in 0,8 s.
-## 3. Si gira a scatti di 90° con Z e X e con i dorsali del gamepad; il mouse non la gira; la rotella e +/− cambiano lo
-##    zoom, fermo fra ZOOM_MIN e ZOOM_MAX.
+## 3. Si gira a scatti di 90° con Z e X e con i dorsali del gamepad; il mouse che si muove (anche con il pulsante
+##    destro o sinistro premuto) non la gira; la rotella premuta sì: un clic gira come X, trascinando di lato uno scatto
+##    ogni PIXEL_SCATTO pixel nel verso del trascinamento (a destra come Z), avanti e indietro, e lasciandola dopo un
+##    trascinamento niente scatto in più; il movimento in su e in giù non gira. La rotella girata e +/− cambiano lo zoom,
+##    fermo fra ZOOM_MIN e ZOOM_MAX.
 ## 4. Il movimento è rispetto allo schermo, in tutte e quattro le viste: W verso l'alto, D verso destra, S+A in basso a
 ##    sinistra; il corpo si gira verso dove va.
 ## 5. Un piano alla volta: guardando s si disegna solo s, pt solo pt (più s se un buco del solaio è inquadrato), p1 pt e
@@ -120,6 +123,37 @@ func _evento(e: InputEvent) -> void:
 		su.set("pressed", false)
 		Input.parse_input_event(su)
 		await _fotogrammi(2)
+
+
+## La rotella premuta (MOUSE_BUTTON_MIDDLE) in `p` (coordinate dello schermo) o lasciata.
+func _mezzo(premuto: bool, p: Vector2) -> void:
+	var e := InputEventMouseButton.new()
+	e.button_index = MOUSE_BUTTON_MIDDLE
+	e.pressed = premuto
+	e.button_mask = MOUSE_BUTTON_MASK_MIDDLE if premuto else 0
+	e.position = get_viewport().get_final_transform() * p      # gli eventi finti arrivano in coordinate della finestra
+	e.global_position = e.position
+	Input.parse_input_event(e)
+	await _fotogrammi(2)
+
+
+## Il mouse trascinato di `di` (coordinate dello schermo) a passetti di `passo` pixel, con la rotella premuta.
+func _trascina(da: Vector2, di: Vector2, passo: float = 10.0) -> Vector2:
+	var xf := get_viewport().get_final_transform()
+	var n := maxi(1, ceili(di.length() / passo))
+	var p := da
+	for k in n:
+		var m := InputEventMouseMotion.new()
+		var q := da + di * float(k + 1) / n
+		m.relative = (xf.basis_xform(q - p))
+		m.position = xf * q
+		m.global_position = m.position
+		m.button_mask = MOUSE_BUTTON_MASK_MIDDLE
+		Input.parse_input_event(m)
+		p = q
+		await get_tree().process_frame
+	await _fotogrammi(1)
+	return p
 
 
 func _tasto(k: Key) -> InputEventKey:
@@ -342,6 +376,7 @@ func _giro_e_zoom() -> void:
 	await att.reale(0.3)
 	att.ok(rig.quarto == 0 and is_equal_approx(rig.imbardata, imb) and is_equal_approx(rig.zoom, TelecameraGiocatore.ZOOM_INIZIALE),
 		"il mouse che si muove non gira la vista né cambia lo zoom")
+	await _rotella_premuta()
 	# rotella: fino ai limiti, e non oltre
 	var zooms := [rig.zoom]
 	await _evento(_rotella(MOUSE_BUTTON_WHEEL_UP))
@@ -367,6 +402,61 @@ func _giro_e_zoom() -> void:
 	att.ok(is_equal_approx(dopo_piu, TelecameraGiocatore.ZOOM_INIZIALE / TelecameraGiocatore.PASSO_ZOOM)
 		and is_equal_approx(rig.zoom, TelecameraGiocatore.ZOOM_INIZIALE * TelecameraGiocatore.PASSO_ZOOM),
 		"«=» avvicina di uno scatto (%.2f), «−» allontana (%.2f)" % [dopo_piu, rig.zoom])
+	await _vista(0)
+
+
+## La rotella premuta: clic, trascinamento a destra e a sinistra, su e giù.
+func _rotella_premuta() -> void:
+	await _vista(0)
+	var c := get_viewport().get_visible_rect().size * 0.5
+	var px := TelecameraGiocatore.PIXEL_SCATTO
+	var v := TelecameraGiocatore.VERSO_TRASCINA
+	# un clic (premuta e lasciata, con un tremolio di 2 pixel): uno scatto come X
+	await _mezzo(true, c)
+	var p := await _trascina(c, Vector2(2, 1), 2.0)
+	await _mezzo(false, p)
+	att.ok(rig.quarto == 1, "rotella premuta e lasciata (2 px di tremolio): uno scatto come X (vista %d, attesa 1)" % rig.quarto)
+	await _vista(0)
+	# trascinata a destra di 2,5 scatti: due scatti nel verso di VERSO_TRASCINA, mentre la si trascina
+	await _mezzo(true, c)
+	p = await _trascina(c, Vector2(px * 0.6, 0))
+	var dopo_poco := rig.quarto
+	p = await _trascina(p, Vector2(px * 0.6, 0))
+	var dopo_uno := rig.quarto
+	p = await _trascina(p, Vector2(px * 1.3, 0))
+	var dopo_due := rig.quarto
+	# e indietro fin dove la si è premuta: si torna alla vista di partenza (anche lasciandola)
+	p = await _trascina(p, Vector2(-px * 2.5, 0))
+	var indietro := rig.quarto
+	await _mezzo(false, p)
+	var lasciata := rig.quarto
+	var attesi := [0, posmod(v, 4), posmod(2 * v, 4), 0, 0]
+	att.ok([dopo_poco, dopo_uno, dopo_due, indietro, lasciata] == attesi,
+		"trascinata a destra di 0,6 / 1,2 / 2,5 scatti (%.0f px l'uno), poi indietro fino al punto di partenza, poi lasciata: viste %s (attese %s)" % [
+		px, [dopo_poco, dopo_uno, dopo_due, indietro, lasciata], attesi])
+	# a sinistra: il verso contrario
+	await _vista(0)
+	await _mezzo(true, c)
+	p = await _trascina(c, Vector2(-px * 1.2, 0))
+	await _mezzo(false, p)
+	att.ok(rig.quarto == posmod(-v, 4), "trascinata a sinistra di 1,2 scatti: vista %d (attesa %d)" % [rig.quarto, posmod(-v, 4)])
+	await _vista(0)
+	# su e giù: niente, e lasciandola dopo essersi mossa non è un clic
+	await _mezzo(true, c)
+	p = await _trascina(c, Vector2(5, px * 3.0))
+	p = await _trascina(p, Vector2(-5, -px * 2.0))
+	await _mezzo(false, p)
+	att.ok(rig.quarto == 0, "trascinata in su e in giù (e lasciata): la vista non gira (vista %d)" % rig.quarto)
+	# il mouse che si muove con la rotella «premuta» ma senza la pressione (premuta fuori dalla finestra): niente
+	await _trascina(c, Vector2(px * 2.5, 0))
+	att.ok(rig.quarto == 0, "un trascinamento senza la pressione della rotella non gira la vista (vista %d)" % rig.quarto)
+	# con i comandi spenti (un menu aperto) niente
+	var g := Gioco.giocatore("A")
+	g.comandi_attivi = false
+	await _mezzo(true, c)
+	await _mezzo(false, c)
+	g.comandi_attivi = true
+	att.ok(rig.quarto == 0, "con i comandi spenti la rotella premuta non gira la vista (vista %d)" % rig.quarto)
 	await _vista(0)
 
 

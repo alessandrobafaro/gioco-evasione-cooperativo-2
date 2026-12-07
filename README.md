@@ -31,10 +31,11 @@ Per una partita sempre accesa c'è anche il server senza schermo:
 | Tasto | Che cosa fa |
 |---|---|
 | `W A S D` | camminare (`W` è sempre verso l'alto dello schermo) |
-| `Z` / `X` | girare la vista di 90° (sul gamepad i dorsali) |
+| `Z` / `X`, rotella premuta | girare la vista di 90° (con la rotella premuta: un clic gira come `X`, trascinando di lato uno scatto ogni tanto; sul gamepad i dorsali) |
 | rotella, `=` / `−` | avvicinare e allontanare la vista (sul gamepad la levetta destra) |
+| cursore del mouse | passandoci sopra, una cosa con cui si può fare qualcosa si illumina e accanto al cursore compaiono il nome e le azioni («Avvicinati» se è lontana); se è a tiro, `E` agisce su di lei |
 | `Maiusc` / `Ctrl` | correre / accovacciarsi |
-| `E` / `F` | azione sull'oggetto evidenziato / seconda azione |
+| `E` / `F` | azione sull'oggetto evidenziato (in arancio) / seconda azione |
 | `G` / `Q` | posare quello che si ha in mano / scorrere fra mano e tasche |
 | `Tab` | passare a un personaggio libero |
 | `M` / `J` | mappa / taccuino degli indizi (in basso a destra c'è sempre la minimappa del piano dove sei) |
