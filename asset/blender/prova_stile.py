@@ -27,8 +27,15 @@
 #   python asset/blender/prova_stile.py 2          solo la versione 2 (con il suo dettaglio); anche "1 3", ecc.
 #   python asset/blender/prova_stile.py confronto  solo la tavola di confronto, dalle immagini che ci sono
 #   python asset/blender/prova_stile.py 3 --veloce prova piccola (un terzo della risoluzione, pochi campioni)
+#   python asset/blender/prova_stile.py glb        la scena per Godot (vedi sotto), niente render
 # Le immagini vanno in asset/prove-stile/: 1-attuale.png, 2-fumetto.png, 3-diorama.png (1600 × 1000),
 # 2-fumetto-dettaglio.png, 3-diorama-dettaglio.png e confronto.png.
+#
+# Modalità glb: la stessa scena (la geometria della versione 1: niente storture, niente base, braccia abbassate) con
+# la camera, esportata in prove/cella_prova.glb nella radice del repository. La scena di prova di Godot
+# (prove/prova_cella.tscn) la carica e rifà la stessa inquadratura, per il confronto diretto con 2-fumetto.png. Il
+# glTF non conosce lo spostamento dell'obiettivo (shift) delle camere di Blender: lente, sensore e spostamento vanno
+# nelle proprietà della camera ("extras" del glTF), con la risoluzione e la direzione del sole.
 import sys, os, math, time, colorsys
 
 QUI = os.path.dirname(os.path.abspath(__file__))
@@ -200,9 +207,10 @@ FOGLIO = (0.28, 0.34)
 
 
 def _scritta_conta():
-    """La scritta a pennarello del foglio della conta (oggetto a parte: i segni non hanno contorno)."""
+    """La scritta a pennarello del foglio della conta (oggetto a parte: i segni non hanno contorno). Lettere da 5 cm
+    con il passo stretto: "ORE 21" finisce 2,5 cm prima del bordo (con 5,6 cm l'1 finale usciva dal foglio)."""
     w, h = FOGLIO
-    tr = _scritta(['CONTA', 'ORE 21'], 0.056, -w / 2 + 0.028, h / 2 - 0.03, 0.9)
+    tr = _scritta(['CONTA', 'ORE 21'], 0.05, -w / 2 + 0.035, h / 2 - 0.03, 0.86)
     tr.append([(-w / 2 + 0.03, -0.112), (0.0, -0.118), (w / 2 - 0.035, -0.108)])       # sottolineato
     ob = _tratti('scritta_conta', tr, 0.0042, 'inchiostro')
     ob.location.y = -0.0055
@@ -1460,6 +1468,33 @@ def confronto():
     print('== confronto fatto', flush=True)
 
 
+# ---------------------------------------------------------------- la scena per Godot
+def esporta_glb():
+    """La scena della prova con la camera in prove/cella_prova.glb (vedi in testa). Nei dati della camera: lente e
+    larghezza del sensore in mm, spostamento dell'obiettivo (frazioni della larghezza dell'immagine), risoluzione e
+    la direzione del sole nel sistema di Godot (Y in alto: x, z, -y)."""
+    G = scena()
+    sc = bpy.context.scene
+    sc.render.resolution_x, sc.render.resolution_y = LARGO, ALTO
+    cam = camera()
+    cd = cam.data
+    cd['fumetto_lente'] = cd.lens
+    cd['fumetto_sensore'] = cd.sensor_width
+    cd['fumetto_spostamento'] = [cd.shift_x, cd.shift_y]
+    cd['fumetto_risoluzione'] = [LARGO, ALTO]
+    s = Vector(SOLE).normalized()
+    cd['fumetto_sole'] = [s.x, s.z, -s.y]
+    for o in sc.objects:
+        o.select_set(o.type == 'CAMERA' or (o.type == 'MESH' and not o.hide_render))
+    bpy.context.view_layer.objects.active = cam
+    uscita = os.path.join(os.path.dirname(C.RADICE), 'prove', 'cella_prova.glb')
+    os.makedirs(os.path.dirname(uscita), exist_ok=True)
+    bpy.ops.export_scene.gltf(filepath=uscita, export_format='GLB', use_selection=True, export_apply=True,
+                              export_yup=True, export_cameras=True, export_extras=True)
+    n = sum(1 for o in sc.objects if o.select_get() and o.type == 'MESH')
+    print(f'== glb: {n} oggetti e la camera in {uscita}', flush=True)
+
+
 # ---------------------------------------------------------------- main
 if __name__ == '__main__':
     arg = sys.argv[sys.argv.index('--') + 1:] if '--' in sys.argv else sys.argv[1:]
@@ -1475,3 +1510,5 @@ if __name__ == '__main__':
             versione_3(veloce)
         elif s == 'confronto':
             confronto()
+        elif s == 'glb':
+            esporta_glb()
