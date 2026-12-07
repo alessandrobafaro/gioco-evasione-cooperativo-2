@@ -132,8 +132,10 @@ func aggiungi(mi: MeshInstance3D, nome: String, gr: int = 0, dentro: Array = [],
 
 
 ## -1 da lasciare fuori, 0 opaco con il colore nel materiale, 1 opaco con il colore nei vertici (superfici unite),
-## 2 trasparente (si vede dalle due parti: cull_disabled).
+## 2 trasparente (si vede dalle due parti: cull_disabled). Le varianti della vista isometrica (Stile.variante: la
+## «sezione», che disegna anche il retro come testa del taglio, e l'«intera») contano come il loro materiale di base.
 func _tipo_materiale(m: Material) -> int:
+	m = Stile.base_di(m)
 	if m is ShaderMaterial:
 		var sh := (m as ShaderMaterial).shader
 		if sh == _shader_colori:
@@ -157,6 +159,7 @@ func _tipo_materiale(m: Material) -> int:
 ## true se il materiale è trasparente e non scrive la profondità (vetri, acqua, pellicole): contro un opaco si contende
 ## i pixel (il test di profondità lo fa vedere o no a caso), contro un altro velo no.
 func _velo(m: Material) -> bool:
+	m = Stile.base_di(m)
 	if m is ShaderMaterial:
 		var sh := (m as ShaderMaterial).shader
 		if sh == _shader_trasparente:

@@ -373,6 +373,9 @@ func _stile(modello: Node3D) -> void:
 		# una superficie sola per i colori pieni (pelle, divisa, capelli…): una chiamata di disegno invece di quindici
 		if stile.has_method("unisci_superfici"):
 			stile.unisci_superfici(modello)
+		# le persone non si tagliano nella vista isometrica (Stile.intero; i giocatori ci aggiungono la sagoma)
+		if stile.has_method("intero"):
+			stile.intero(modello)
 
 
 func _aggancio(nome: String, osso: String) -> BoneAttachment3D:

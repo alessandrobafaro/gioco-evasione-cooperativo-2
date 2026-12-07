@@ -138,11 +138,16 @@ func _segue() -> void:
 	await att.metti("A", "pt", 20.0, 30.0, 90.0)
 	await _fotogrammi(3)
 	ok(mm.freccia().distance_to(Vector2(0, 1)) < 0.05, "guardando a sud va in giù (%s)" % mm.freccia())
-	# la freccia è la telecamera, non il corpo: girando solo la telecamera verso ovest
+	# la freccia è il corpo (da lì si prende quello che è a tiro), non la vista: girando la vista non cambia, girando
+	# il corpo verso ovest va a sinistra
 	var rig := TelecameraGiocatore.di(g)
-	rig.imbardata = Mondo.rot_y(180.0)
+	rig.ruota_vista(1)
 	await _aggiornata()
-	ok(mm.freccia().distance_to(Vector2(-1, 0)) < 0.1, "girando la telecamera verso ovest la freccia va a sinistra (%s)" % mm.freccia())
+	ok(mm.freccia().distance_to(Vector2(0, 1)) < 0.05, "girando la vista la freccia resta dove guarda il corpo (%s)" % mm.freccia())
+	rig.ruota_vista(-1)
+	g.rotation.y = Mondo.rot_y(180.0)
+	await _aggiornata()
+	ok(mm.freccia().distance_to(Vector2(-1, 0)) < 0.1, "girando il corpo verso ovest la freccia va a sinistra (%s)" % mm.freccia())
 
 
 # --------------------------------------------------------------------------------------------- gli altri

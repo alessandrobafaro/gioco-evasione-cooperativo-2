@@ -522,13 +522,10 @@ func _esci(p: String, g: Giocatore, v: Dictionary, s: Dictionary, in_cima: bool)
 	g.imposta_bloccato(false)
 	g.global_position = dove
 	g.velocity = Vector3.ZERO
-	# girato dalla parte opposta ai pioli (e al buco): chi tiene premuto W si allontana
+	# girato dalla parte opposta ai pioli (e al buco); la vista isometrica non gira (W resta l'alto dello schermo)
 	var via := Vector3(dove.x - base.x, 0, dove.z - base.z)
 	if via.length() > 0.1:
 		g.rotation.y = atan2(-via.x, -via.z)
-		var rig := TelecameraGiocatore.di(g)
-		if rig and rig.bersaglio == g:
-			rig.imbardata = g.rotation.y
 	Rete.chiedi(&"mov/fine", {"n": int(v.get("n", -1))})
 
 

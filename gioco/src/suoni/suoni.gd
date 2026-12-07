@@ -13,9 +13,9 @@ extends Node
 ##   ferma_ciclo(chiave, sfuma := 0.25)     ferma_cicli(prefisso)     cicli() -> Array delle chiavi attive
 ##
 ## DOVE SI ASCOLTA (ascolta / smetti_di_ascoltare, le chiama Gioco.suoni a ogni fotogramma)
-##   L'ascoltatore (AudioListener3D) sta alla testa del personaggio controllato, girato come la telecamera. In terza
-##   persona la telecamera sta 3–4 m dietro e un po' sopra: con l'ascoltatore lì i passi del proprio personaggio e le
-##   porte che si aprono davanti suonerebbero lontani e tutto ciò che è dietro di lui troppo vicino. Alla testa, le
+##   L'ascoltatore (AudioListener3D) sta alla testa del personaggio controllato, girato come la telecamera. La vista
+##   isometrica guarda dall'alto e da lontano (la Camera3D sta sul fuoco, ma quello che si vede è un pezzo di piano
+##   largo da 6 a 30 m): il posto giusto per sentire è il personaggio, non un punto dell'inquadratura. Alla testa, le
 ##   distanze sono quelle del personaggio (quello che lui sente, anche per l'occlusione: il suo piano, la sua stanza);
 ##   girato come la telecamera, destra e sinistra sono quelle dello schermo. Senza partita (menu) non c'è ascoltatore:
 ##   suonano solo i suoni 2D.

@@ -2,25 +2,26 @@ extends Node3D
 ## L'evidenziatura di ciò che è a tiro (solo sul computer di chi gioca): un materiale in sovrimpressione
 ## (material_overlay) su tutte le mesh del bersaglio, con velatura e contorno arancio; per un interagibile senza
 ## modello (un punto) un piccolo rombo che gira sopra il punto.
+## Nella vista isometrica la sovrimpressione si taglia come il bersaglio (edificio e arredi sopra il taglio non si
+## disegnano; persone e oggetti delle regole sì: Stile.intero, e per loro c'è il materiale «intero»). Un bersaglio
+## che il taglio toglie tutto (una bacheca appesa in alto) ha anche il rombo, sopra il punto.
 
 const VELATURA := preload("res://src/gioco/interazioni/evidenzia.gdshader")
 const BORDO := preload("res://src/gioco/interazioni/evidenzia_bordo.gdshader")
 const COLORE := Color("f0a33a")
 
-var _materiale: ShaderMaterial
+var _materiale: ShaderMaterial          # per edificio e arredi (si taglia)
+var _materiale_intero: ShaderMaterial   # per persone e oggetti delle regole
 var _nodo: Node3D
 var _mesh: Array = []          # [GeometryInstance3D, overlay di prima]
 var _rombo: MeshInstance3D
+var _sotto := INF              # la quota più bassa delle mesh del bersaglio che si tagliano (INF: nessuna)
+var _tutto_intero := true
 
 
 func _ready() -> void:
-	_materiale = ShaderMaterial.new()
-	_materiale.shader = VELATURA
-	_materiale.set_shader_parameter("colore", COLORE)
-	var bordo := ShaderMaterial.new()
-	bordo.shader = BORDO
-	bordo.set_shader_parameter("colore", COLORE)
-	_materiale.next_pass = bordo
+	_materiale = _crea(false)
+	_materiale_intero = _crea(true)
 	_rombo = MeshInstance3D.new()
 	_rombo.name = "Rombo"
 	var m := PrismMesh.new()
@@ -37,6 +38,19 @@ func _ready() -> void:
 	add_child(_rombo)
 
 
+func _crea(intero: bool) -> ShaderMaterial:
+	var v := ShaderMaterial.new()
+	v.shader = VELATURA
+	v.set_shader_parameter("colore", COLORE)
+	v.set_shader_parameter("intero", intero)
+	var bordo := ShaderMaterial.new()
+	bordo.shader = BORDO
+	bordo.set_shader_parameter("colore", COLORE)
+	bordo.set_shader_parameter("intero", intero)
+	v.next_pass = bordo
+	return v
+
+
 ## Illumina `nodo` (null: niente); se il nodo manca e `punto` non è INF mette il rombo lì.
 func mostra(nodo: Node3D, punto: Vector3) -> void:
 	if not is_instance_valid(nodo):
@@ -49,9 +63,13 @@ func mostra(nodo: Node3D, punto: Vector3) -> void:
 			tutte.append_array(nodo.find_children("*", "GeometryInstance3D", true, false))
 			for g: GeometryInstance3D in tutte:
 				if g is MeshInstance3D:
+					var intero := _intero(g as MeshInstance3D)
 					_mesh.append([g, g.material_overlay])
-					g.material_overlay = _materiale
-	_rombo.visible = nodo == null and punto != Vector3.INF
+					g.material_overlay = _materiale_intero if intero else _materiale
+					if not intero and g.is_visible_in_tree():
+						_tutto_intero = false
+						_sotto = minf(_sotto, (g.global_transform * g.get_aabb()).position.y)
+	_rombo.visible = (nodo == null or _tagliato()) and punto != Vector3.INF
 	if _rombo.visible:
 		_rombo.global_position = punto + Vector3.UP * 0.25
 
@@ -61,12 +79,32 @@ func bersaglio() -> Node3D:
 	return _nodo if is_instance_valid(_nodo) else null
 
 
+# La mesh ha i materiali delle persone e degli oggetti delle regole (Stile.intero)?
+func _intero(mi: MeshInstance3D) -> bool:
+	var m: Material = mi.material_override
+	if m == null and mi.mesh and mi.mesh.get_surface_count() > 0:
+		m = mi.get_surface_override_material(0)
+		if m == null:
+			m = mi.mesh.surface_get_material(0)
+	return m != null and Stile.variante_di(m) == Stile.INTERO
+
+
+# Il bersaglio è tutto sopra il taglio della vista isometrica (e quindi non si vede)?
+func _tagliato() -> bool:
+	if _nodo == null or _tutto_intero:
+		return false
+	var t := TelecameraGiocatore.di()
+	return t != null and t.bersaglio != null and _sotto > t.quota_taglio()
+
+
 func _spegni() -> void:
 	for coppia in _mesh:
 		if is_instance_valid(coppia[0]):
 			(coppia[0] as GeometryInstance3D).material_overlay = coppia[1]
 	_mesh.clear()
 	_nodo = null
+	_sotto = INF
+	_tutto_intero = true
 
 
 func _process(dt: float) -> void:

@@ -1,6 +1,6 @@
 extends Node
 ## Comandi — le azioni di input del gioco, definite qui e non in project.godot così ogni modulo le trova uguali.
-## Tastiera e mouse, più il gamepad per il movimento.
+## Tastiera e mouse, più il gamepad per il movimento e per girare la vista.
 
 const AZIONI := {
 	"muovi_avanti": [KEY_W, KEY_UP],
@@ -18,10 +18,20 @@ const AZIONI := {
 	"taccuino": [KEY_J],               # indizi raccolti
 	"chat": [KEY_ENTER],
 	"pausa": [KEY_ESCAPE],
+	# la vista isometrica (TelecameraGiocatore): scatti di 90° e zoom (anche con la rotella del mouse)
+	"ruota_vista_sinistra": [KEY_Z],
+	"ruota_vista_destra": [KEY_X],
+	"avvicina": [KEY_EQUAL, KEY_KP_ADD],
+	"allontana": [KEY_MINUS, KEY_KP_SUBTRACT],
 }
 const ASSI := {
 	"muovi_avanti": [JOY_AXIS_LEFT_Y, -1.0], "muovi_indietro": [JOY_AXIS_LEFT_Y, 1.0],
 	"muovi_sinistra": [JOY_AXIS_LEFT_X, -1.0], "muovi_destra": [JOY_AXIS_LEFT_X, 1.0],
+}
+## I pulsanti del gamepad: i dorsali girano la vista (lo zoom è sulla levetta destra, la legge TelecameraGiocatore).
+const PULSANTI := {
+	"ruota_vista_sinistra": [JOY_BUTTON_LEFT_SHOULDER],
+	"ruota_vista_destra": [JOY_BUTTON_RIGHT_SHOULDER],
 }
 
 
@@ -33,6 +43,11 @@ func _enter_tree() -> void:
 			var ev := InputEventKey.new()
 			ev.physical_keycode = tasto
 			InputMap.action_add_event(azione, ev)
+	for azione in PULSANTI:
+		for pulsante in PULSANTI[azione]:
+			var eb := InputEventJoypadButton.new()
+			eb.button_index = pulsante
+			InputMap.action_add_event(azione, eb)
 	for azione in ASSI:
 		var ej := InputEventJoypadMotion.new()
 		ej.axis = ASSI[azione][0]

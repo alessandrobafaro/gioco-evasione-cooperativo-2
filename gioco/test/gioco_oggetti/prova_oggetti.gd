@@ -86,7 +86,8 @@ func finche_sim(cond: Callable, secondi: float) -> bool:
 	return true
 
 
-## Il personaggio cammina (W, telecamera girata verso `meta`) per `secondi` veri al più, o finché `fermati`.
+## Il personaggio cammina (i tasti di movimento verso `meta`, rispetto allo schermo) per `secondi` veri al più, o
+## finché `fermati`.
 func spingi_verso(p: String, meta: Vector2, secondi: float, fermati: Callable = Callable()) -> void:
 	var gg := att.g(p)
 	var t0 := Time.get_ticks_msec()
@@ -94,10 +95,9 @@ func spingi_verso(p: String, meta: Vector2, secondi: float, fermati: Callable = 
 		if fermati.is_valid() and fermati.call():
 			break
 		var d := meta - gg.pianta()
-		att._gira_telecamera(gg, Mondo.rot_y(rad_to_deg(d.angle())))
-		Input.action_press("muovi_avanti")
+		Attrezzi.TastiVista.premi_verso(gg, Mondo.rot_y(rad_to_deg(d.angle())))
 		await get_tree().physics_frame
-	Input.action_release("muovi_avanti")
+	Attrezzi.TastiVista.lascia()
 	await att.reale(0.2)
 
 

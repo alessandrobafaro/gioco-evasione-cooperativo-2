@@ -167,11 +167,6 @@ func metti(p: String, piano: String, x: float, y: float, gradi: float, quota: fl
 	if not is_nan(quota):
 		pos.y = quota
 	g.call("teletrasporta", pos, float(mondo.call("rot_y", gradi)))
-	var rig: Node = null
-	for n in get_nodes_in_group("telecamera_giocatore"):
-		rig = n
-	if rig and rig.get("bersaglio") == g:
-		rig.set("imbardata", g.rotation.y)
 	await pausa(0.4)
 
 

@@ -20,6 +20,7 @@ extends Node
 ## Uso: strumenti/prova.sh res://test/suoni/prova_suoni.tscn [-- --solo 3,4]
 
 const OPZIONI_PROVA := "user://prova_suoni_opzioni.cfg"
+const TastiVista := preload("res://test/isometrica/tasti_vista.gd")
 ## Le parti che toccano solo i suoni (per il controllo dei nodi orfani): senza schermo, superfici, passi, ambiente,
 ## tetto delle voci, opzioni, costo.
 const SOLO_SUONI := [2, 3, 7, 8, 9, 10, 12]
@@ -72,9 +73,6 @@ func metti(p: String, piano: String, x: float, y: float, dir: float) -> void:
 		ui.chiudi_riquadri()          # (la frase di un agente apre il riquadro: fermi finché non si chiude)
 	var g := Gioco.giocatore(p)
 	g.teletrasporta(Mondo.a_mondo(piano, x, y, 0.02), Mondo.rot_y(dir))
-	var rig := TelecameraGiocatore.di(g)
-	if rig and rig.bersaglio == g:
-		rig.imbardata = g.rotation.y
 	await aspetta(0.35)
 
 
@@ -491,13 +489,14 @@ func _passi() -> void:
 	var tracce := {}
 	var an: AnimationPlayer = g.figura().call("animatore")
 	var ciclo := 0.0              # quanto dura un ciclo del passo adesso (s): durata della clip / velocità
-	Input.action_press("muovi_avanti")
+	# i tasti di movimento verso est (sono rispetto allo schermo: quelli giusti per come è girata la vista)
+	TastiVista.premi_verso(g, g.rotation.y)
 	while Time.get_ticks_msec() - t0 < 2000:
 		tracce[Time.get_ticks_msec()] = g.global_position
 		if an.current_animation == "cammina" and an.speed_scale > 0.0:
 			ciclo = an.current_animation_length / an.speed_scale
 		await get_tree().process_frame
-	Input.action_release("muovi_avanti")
+	TastiVista.lascia()
 	await aspetta(0.3)
 	var a := g.global_position
 	var miei := []

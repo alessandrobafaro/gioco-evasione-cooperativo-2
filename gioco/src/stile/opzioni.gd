@@ -12,7 +12,8 @@ extends Node
 ##                    (le ombre di contatto di Stile, fatte di geometria: uguali e accese in tutte le qualità)
 ##   occlusione       true: muri e solai nascondono quello che hanno dietro (occlusione di Godot, molto più veloce;
 ##                    raramente un oggetto piccolo e lontano visto da una fessura sparisce per un attimo)
-##   sensibilita      moltiplica la sensibilità del mouse (0,25–3); la legge TelecameraGiocatore
+##   zoom             lo zoom con cui comincia la vista isometrica: metri di mondo dall'alto in basso dello schermo
+##                    (6–30, TelecameraGiocatore.ZOOM_MIN–ZOOM_MAX); in partita lo cambia la rotella
 ##   contatore_fps    il contatore dei fotogrammi in basso a destra (anche con F2, azione "contatore_fps")
 ##   minimappa        la minimappa in basso a destra durante la partita (src/ui/hud/minimappa.gd, che la legge da sé)
 ##   volume_generale, volume_effetti, volume_interfaccia, volume_ambiente
@@ -33,7 +34,7 @@ const PREDEFINITE := {
 	"vsync": true,
 	"occlusione": true,
 	"occlusione_ambientale": true,
-	"sensibilita": 1.0,
+	"zoom": 12.0,
 	"contatore_fps": false,
 	"minimappa": true,
 	"volume_generale": 0.8,
@@ -125,8 +126,9 @@ func _pulisci(chiave: String, v: Variant) -> Variant:
 		"scala_3d":
 			var f := float(v)
 			return 0.0 if f <= 0.0 else clampf(f, 0.5, 1.0)
-		"sensibilita":
-			return clampf(float(v), 0.25, 3.0)
+		"zoom":
+			# fra TelecameraGiocatore.ZOOM_MIN e ZOOM_MAX (qui i numeri: Stile è un autoload e viene prima)
+			return clampf(float(v), 6.0, 30.0) if (v is float or v is int) else float(PREDEFINITE[chiave])
 		"volume_generale", "volume_effetti", "volume_interfaccia", "volume_ambiente":
 			return clampf(float(v), 0.0, 1.0) if (v is float or v is int) else float(PREDEFINITE[chiave])
 		_:

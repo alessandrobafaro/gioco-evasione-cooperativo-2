@@ -84,7 +84,9 @@ func _prepara_orologi(arredi: Node) -> void:
 			if not raccolte.has(piano):
 				raccolte[piano] = {}
 			if not raccolte[piano].has(tipo):
-				raccolte[piano][tipo] = [mi.mesh, []]
+				# il materiale di Stile (nella mesh c'è quello importato): così le lancette si tagliano con il muro
+				# nella vista isometrica (src/stile/taglio.gdshaderinc)
+				raccolte[piano][tipo] = [mi.mesh, [], mi.get_active_material(0)]
 			raccolte[piano][tipo][1].append(_nel_piano(mi, _piani[piano]))
 			mi.mesh = null
 	for piano in raccolte:
@@ -97,6 +99,7 @@ func _prepara_orologi(arredi: Node) -> void:
 			var mmi := MultiMeshInstance3D.new()
 			mmi.name = "Lancette_" + tipo
 			mmi.multimesh = mm
+			mmi.material_override = raccolte[piano][tipo][2]
 			mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 			_contenitore(piano).add_child(mmi)
 			_lancette[piano][tipo] = [mmi, raccolte[piano][tipo][1], (raccolte[piano][tipo][1] as Array).duplicate()]

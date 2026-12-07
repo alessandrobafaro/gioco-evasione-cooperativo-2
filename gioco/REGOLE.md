@@ -36,6 +36,13 @@ biblioteca, spaccio, posta, sala visite, corridoi del piano terra fino ai cancel
 
 Con meno di quattro giocatori i personaggi liberi restano fermi dove sono; `Tab` passa a un personaggio libero.
 
+**La vista** è isometrica: dall'alto e di sbieco, sul piano dove sta il proprio personaggio. Si gira di 90° con `Z` e
+`X` e si avvicina e allontana con la rotella (o `=` e `−`); `W` va sempre verso l'alto dello schermo. I muri e gli
+arredi alti sono tagliati a 1,25 m sopra il pavimento, così si vede dentro le stanze; le persone non si tagliano mai, e
+un compagno coperto da un muro si vede come sagoma del suo colore. I piani di sopra non si vedono; quelli di sotto
+solo dove c'è un buco (il vuoto della sala comune, le scale, il cortile). Per prendere o usare qualcosa conta dove è
+girato il corpo, non la vista: per scegliere fra due cose vicine ci si gira verso quella.
+
 ## Farsi vedere
 
 Vedono: gli **agenti**, il **personale** (tecnico, medico, capo d'arte) e le **telecamere** accese. Gli altri detenuti no.

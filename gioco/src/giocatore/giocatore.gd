@@ -3,7 +3,9 @@ extends CharacterBody3D
 ## Giocatore — uno dei quattro detenuti giocabili (A, B, C, D). Il contratto è in ARCHITETTURA.md.
 ##
 ## Lo muove chi lo controlla (Rete.controllori[personaggio]): sul suo computer il movimento è fisico (camminata, corsa,
-## accovacciarsi, gradini, rampe, gravità) e una sola telecamera in terza persona (TelecameraGiocatore) lo segue.
+## accovacciarsi, gradini, rampe, gravità) e una sola telecamera, quella della vista isometrica (TelecameraGiocatore),
+## lo segue: il movimento è rispetto allo schermo (W verso l'alto, qualunque delle quattro viste) e il corpo si gira
+## verso dove va.
 ## Sugli altri computer segue lo stato che arriva dalla rete (stato_rete / applica_stato_rete), con un piccolo ritardo
 ## e l'interpolazione fra un pacchetto e l'altro. Chi non è controllato da nessuno sta fermo dov'è.
 ##
@@ -14,6 +16,11 @@ extends CharacterBody3D
 signal azione_finita(nome: String)
 ## Il corpo è passato da in piedi ad accovacciato o viceversa.
 signal accovacciato_cambiato(si: bool)
+
+## Il gruppo di tutti i Giocatore (la telecamera ci cerca chi deve avere la sagoma accesa).
+const GRUPPO := "giocatori"
+## Il colore di ogni personaggio: nomi sopra le teste, sagoma dietro i muri (Stile.sagoma).
+const COLORI := {"A": Color("e05a4a"), "B": Color("e9c24a"), "C": Color("5fa8e0"), "D": Color("6cc46f")}
 
 const ASPETTI_INIZIALI := {
 	"A": "M1_Rosso_Lavorante", "B": "M1_Giallo_Lavorante", "C": "M1_Azzurro_Lavorante", "D": "M1_Verde_Lavorante",
@@ -30,6 +37,7 @@ const GRAVITA := 14.0                 # un po' più della vera: i salti giù dai
 # 1,44 m). Le velocità e il gradino restano quelli: sono del gioco e dell'edificio, non della persona. La figurina che
 # si vede (Personaggio, Mondo.SCALA_PERSONE) è fra 1,25 e 1,54 m nel mondo: la capsula sta nel mezzo.
 const _Mondo := preload("res://src/nucleo/mondo.gd")
+const _Visibilita := preload("res://src/edificio/visibilita.gd")
 const STATURA: float = _Mondo.STATURA_GIOCO
 const RAGGIO := 0.28 * STATURA
 const ALTEZZA := 1.75 * STATURA
@@ -79,7 +87,7 @@ var _ero_mio := false
 var _xf_prima := Transform3D.IDENTITY
 var _xf_ora := Transform3D.IDENTITY
 var _scarto_y := 0.0                  # alzata di un gradino ancora da smaltire nella figura
-var _sfuma := 0.0                     # 0 opaco, 1 invisibile (la telecamera è addosso)
+var _piano_strato := ""               # il piano dello strato di resa della figura (vedi _aggiorna_strato)
 
 # stato ricevuto dalla rete: [tempo del mittente (s), posizione, rot_y, animazione, velocità animazione, accovacciato]
 var _pacchetti: Array = []
@@ -92,6 +100,7 @@ var _mio := false                     # lo controllavo all'ultimo cambio dei con
 
 
 func _ready() -> void:
+	add_to_group(GRUPPO)
 	collision_layer = Mondo.STRATO_GIOCATORI
 	collision_mask = Mondo.STRATO_MONDO
 	floor_max_angle = deg_to_rad(46.0)
@@ -116,6 +125,7 @@ func _ready() -> void:
 		aspetto = ASPETTI_INIZIALI.get(personaggio, "M1_Rosso_Lavorante")
 	_corpo.imposta_aspetto(aspetto)
 	Stile.applica(_corpo)
+	_applica_materiali()
 	_corpo.imposta_animazione("fermo")
 	_xf_prima = global_transform
 	_xf_ora = global_transform
@@ -225,7 +235,7 @@ func imposta_aspetto(nome: String) -> void:
 	if _corpo:
 		_corpo.imposta_aspetto(nome)
 		Stile.applica(_corpo)
-		_applica_sfumatura()
+		_applica_materiali()
 
 
 ## Fa un'azione (un nome di Personaggio.ANIMAZIONI) e blocca il movimento per la sua durata (s; se < 0 quella di
@@ -271,11 +281,13 @@ func telecamera() -> Camera3D:
 	return null
 
 
-## Dove guarda: la direzione della telecamera se lo controllo io, altrimenti il davanti del corpo.
+## Il colore del personaggio (COLORI).
+func colore() -> Color:
+	return COLORI.get(personaggio, Color.WHITE)
+
+
+## Dove guarda: il davanti del corpo (nella vista isometrica la telecamera guarda dall'alto, non dove guarda lui).
 func direzione_sguardo() -> Vector3:
-	var cam := telecamera()
-	if cam:
-		return -cam.global_basis.z
 	return davanti()
 
 
@@ -284,16 +296,11 @@ func davanti() -> Vector3:
 	return -global_basis.z.slide(Vector3.UP).normalized()
 
 
-## Un punto davanti al giocatore, all'altezza delle mani: serve a scegliere con che cosa interagire. Se lo controllo
-## io tiene conto anche di dove guarda la telecamera (a destra o a sinistra del corpo).
+## Un punto davanti al giocatore, all'altezza delle mani: serve a scegliere con che cosa interagire («a tiro»). Conta
+## solo il davanti del corpo, che si gira verso dove si cammina: per scegliere una cosa fra due vicine ci si gira
+## verso quella (un passo, anche solo un tocco del tasto di quella direzione).
 func punto_davanti(distanza: float = 0.8) -> Vector3:
-	var d := davanti()
-	var cam := telecamera()
-	if cam:
-		var s := (-cam.global_basis.z).slide(Vector3.UP)
-		if s.length() > 0.1 and s.normalized().dot(d) > 0.0:
-			d = (d + s.normalized()).normalized()
-	return global_position + d * distanza + Vector3.UP * altezza_mani()
+	return global_position + davanti() * distanza + Vector3.UP * altezza_mani()
 
 
 ## L'altezza dello sguardo sopra i piedi (in piedi o accovacciato), quella del corpo di gioco: per le regole.
@@ -331,7 +338,7 @@ func in_mano(nodo: Node3D) -> void:
 			nodo.get_parent().remove_child(nodo)
 		_corpo.mano().add_child(nodo)
 		Stile.applica(nodo)
-		_applica_sfumatura()
+		_applica_materiali()
 
 
 func oggetto_in_mano() -> Node3D:
@@ -343,18 +350,10 @@ func figura() -> Personaggio:
 	return _corpo
 
 
-## Rimette la sfumatura su tutta la figura (chi le attacca pezzi nuovi, come gli oggetti in mano, la richiama).
-func aggiorna_sfumatura() -> void:
-	_applica_sfumatura()
-
-
-## Quanto la figura è sfumata (0 opaca, 1 invisibile): la telecamera la sfuma quando le sta addosso.
-func imposta_sfumatura(f: float) -> void:
-	f = clampf(f, 0.0, 1.0)
-	if absf(f - _sfuma) < 0.01:
-		return
-	_sfuma = f
-	_applica_sfumatura()
+## Rimette i materiali della vista isometrica e lo strato di resa su tutta la figura (chi le attacca pezzi nuovi, come
+## gli oggetti in mano, la richiama).
+func aggiorna_materiali() -> void:
+	_applica_materiali()
 
 
 # ---------------------------------------------------------------- movimento
@@ -401,6 +400,7 @@ func _process(dt: float) -> void:
 			xf = _xf_prima.interpolate_with(_xf_ora, Engine.get_physics_interpolation_fraction())
 	xf.origin.y += _scarto_y
 	_corpo.global_transform = xf
+	_aggiorna_strato(false)
 
 
 func _muovi(dt: float) -> void:
@@ -588,7 +588,6 @@ func _controllo_cambiato() -> void:
 		rig.segui(self)
 	else:
 		_mio = false
-		imposta_sfumatura(0.0)
 		if _ero_mio:
 			_ero_mio = false
 			_ferma()
@@ -633,15 +632,21 @@ func _segui_rete(dt: float) -> void:
 		_pacchetti.pop_front()
 
 
-func _applica_sfumatura() -> void:
+## I materiali della figura per la vista isometrica: interi (il taglio non li tocca) e con la sagoma del colore del
+## personaggio dietro i muri (Stile.intero, Stile.sagoma); e lo strato di resa del suo piano.
+func _applica_materiali() -> void:
 	if _corpo == null:
 		return
-	var compat := Stile.compatibility()
-	for mi in _corpo.find_children("*", "GeometryInstance3D", true, false):
-		var g: GeometryInstance3D = mi
-		if compat:
-			# in compatibility la trasparenza per istanza non c'è: sparisce quando la telecamera è proprio addosso
-			g.visible = _sfuma < 0.6
-		else:
-			g.transparency = _sfuma
-			g.visible = _sfuma < 0.97
+	Stile.intero(_corpo, Stile.sagoma(colore()))
+	_aggiorna_strato(true)
+
+
+## Lo strato di resa della figura è quello del contenuto del piano dove sta (Visibilita.CONTENUTO), come per gli NPC:
+## la telecamera disegna solo i piani che si vedono, e chi sta al piano di sopra non galleggia sopra le stanze di
+## quello guardato. Si rimette quando cambia piano (o `sempre`, dopo che le si è attaccato qualcosa).
+func _aggiorna_strato(sempre: bool) -> void:
+	var p := Mondo.piano_di(global_position.y)
+	if (p == _piano_strato and not sempre) or not _Visibilita.CONTENUTO.has(p):
+		return
+	_piano_strato = p
+	_Visibilita.etichetta(_corpo, _Visibilita.CONTENUTO[p])

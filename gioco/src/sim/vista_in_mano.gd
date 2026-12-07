@@ -434,6 +434,9 @@ func _prototipo(chiave: String) -> Node3D:
 			p = n.duplicate() as Node3D
 			p.transform = Transform3D.IDENTITY
 			_prepara(p)
+			# quello che si ha in mano non si taglia nella vista isometrica, come chi lo tiene (Stile.intero)
+			if stile and stile.has_method("intero"):
+				stile.intero(p)
 		if not tieni:
 			radice.free()
 	if p == null:

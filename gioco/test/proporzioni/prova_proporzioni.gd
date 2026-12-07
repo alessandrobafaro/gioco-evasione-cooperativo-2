@@ -108,8 +108,6 @@ func _porte(e: Node3D) -> void:
 	_verifica(bassa > float(cm["cima"]) + 0.03, "la porta più bassa, %s, ha la luce di %.3f m: il più alto col cappello (%s, %.3f) passa" % [
 		quale, bassa, cm["aspetto"], cm["cima"]])
 	_verifica(bassa > Giocatore.ALTEZZA + 0.1, "e passa la capsula del giocatore (%.3f m)" % Giocatore.ALTEZZA)
-	_verifica(bassa > Giocatore.OCCHI + TelecameraGiocatore.SONDA + 0.05,
-		"e la sonda della telecamera all'altezza degli occhi (%.3f + %.2f m)" % [Giocatore.OCCHI, TelecameraGiocatore.SONDA])
 	for k in ["A6-porta-blindata", "A7-porte-ufficio", "A3-porta-cella", "A5-porta-sbarre"]:
 		if tipi.has(k):
 			_rapporto("luce della porta %s" % k, tipi[k][1], 2.10)

@@ -43,10 +43,10 @@ func esegui(attore: Object) -> void:
 	var g: Giocatore = Gioco.giocatore(a.mio())
 	if _fa("menu"):
 		var rig := TelecameraGiocatore.di(g)
-		rig.imbardata += PI
+		rig.quarto = posmod(rig.quarto + 2, 4)          # la vista dalla parte opposta
 		await a.pausa(0.8)
 		await foto("inizio_girato")
-		rig.imbardata -= PI
+		rig.quarto = posmod(rig.quarto - 2, 4)
 		await _pagina("taccuino", "taccuino_vuoto")
 		await _pagina("mappa", "mappa_inizio")
 		# il regolamento sulla bacheca della sala comune: evidenziato, e letto
@@ -94,7 +94,7 @@ func esegui(attore: Object) -> void:
 			await a.pausa(1.5)
 			await foto("qualita_" + q)
 	if _fa("corridoio"):
-		# la telecamera del giocatore nel corridoio di servizio (stretto, con i condotti sotto il soffitto)
+		# la vista nel corridoio di servizio (stretto, con i condotti sotto il soffitto)
 		await h.prendi("A")
 		for y in [10.0, 20.0, 28.0]:
 			await h.metti("A", "s", 11.8, y, 11.8, y + 10.0)
@@ -131,7 +131,7 @@ func esegui(attore: Object) -> void:
 		await h.metti("B", "pt", 47.3, 36.4, 48.7, 35.0)
 		await a.pausa(1.0)
 		await foto("portineria_botola_aperta")
-		# B sale per la scala a pioli fino a metà: la telecamera fra i due piani
+		# B sale per la scala a pioli fino a metà: la vista fra i due piani
 		await h.metti("B", "s", 48.1, 35.0, 48.7, 35.0, -5.78)
 		await h.usa("scala:botola_portineria:basso", "Sali")
 		await h.pioli("B", true, 25.0, func() -> bool: return Gioco.giocatore("B").global_position.y > -1.5)

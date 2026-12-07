@@ -153,6 +153,12 @@ func _carrello(arredi: Node, d: Dictionary) -> void:
 	a.add_child(r)
 	if strato:
 		Visibilita.etichetta(r, strato)
+	# è un arredo: nella vista isometrica si taglia come gli altri, con la testa chiusa (il prototipo viene dagli oggetti
+	# in mano, che non si tagliano)
+	var stile := get_node_or_null(^"/root/Stile")
+	if stile and stile.has_method("prepara_sezioni"):
+		stile.ripristina(r)
+		stile.prepara_sezioni(r)
 	# le copie dei vassoi, nel riferimento dell'arredo: grandi K volte il modello in tutte le direzioni, sulle guide del
 	# portavassoi (che ha le altezze scalate come l'arredo). La torre è aperta sui due lati lunghi e ogni guida tiene
 	# due vassoi, uno per lato (vicini all'apertura, se no le fiancate li nascondono): prima il lato della mensa,
@@ -227,6 +233,10 @@ func _gruppo(chiave: String, copie: Array, sotto: Node3D) -> MultiMeshInstance3D
 	var mat := mi.get_surface_override_material(0) if mi.mesh.get_surface_count() > 0 else null
 	if mat == null and mi.material_override:
 		mat = mi.material_override
+	# le scorte stanno sugli arredi e si tagliano come loro nella vista isometrica (il prototipo, un oggetto in mano, no)
+	var stile := get_node_or_null(^"/root/Stile")
+	if mat and stile and stile.has_method("base_di"):
+		mat = stile.base_di(mat)
 	if mat:
 		mmi.material_override = mat
 	mmi.visible = false

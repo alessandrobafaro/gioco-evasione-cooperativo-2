@@ -3,12 +3,14 @@ extends Node
 ## ne fa una fotografia. Va lanciata con lo schermo finto, perché senza schermo il disegno è finto e i contatori valgono 0:
 ##   strumenti/foto.sh res://test/rifinitura/misura_viste.tscn -- [--etichetta prima] [--senza-visibilita]
 ##        [--senza-occlusione] [--senza-unione] [--ferma] [--vista nome] [--qualita alta|media|bassa] [--ora 12:20]
-##        [--celle-aperte]
+##        [--celle-aperte] [--isometrica [--zoom 12] [--quarto 0]]
 ## --senza-visibilita spegne la regia della visibilità (Visibilita.attiva = false), --senza-occlusione l'occlusione di
 ## Godot, --senza-unione l'unione delle superfici (Stile): con tutti e tre le viste sono come prima del lavoro.
 ## --ferma: niente simulazione, persone, giocatori, interfaccia e ventole, così due versioni si confrontano pixel per
 ## pixel (le porte restano chiuse come alla partenza).
 ## --celle-aperte: tutte le porte delle celle aperte (come di giorno quando passa qualcuno), dallo stato condiviso.
+## --isometrica: invece della telecamera prospettica messa all'occhio della vista (com'era la terza persona), la vista
+## isometrica del gioco con A messo in quel punto (il punto «occhio» della vista), con lo zoom e la vista (0–3) dati.
 ## Per ogni vista misura anche il tempo medio di un fotogramma (ms, su FOTOGRAMMI fotogrammi: con il disegno via
 ## software vale solo per confrontare due versioni sulla stessa macchina).
 ## Le foto vanno in foto/viste_<etichetta>_<vista>.png; in fondo stampa la tabella dei conteggi (anche in
@@ -85,9 +87,14 @@ func _ready() -> void:
 	while Time.get_ticks_msec() - t1 < (1000 if ferma else 5000):
 		await get_tree().process_frame
 	var rig: Node = get_tree().get_first_node_in_group("telecamera_giocatore")
-	if rig:
+	var iso := a.has("--isometrica")
+	if rig and not iso:
 		rig.set_process(false)
 		rig.set_physics_process(false)
+	if iso and rig:
+		cam = rig.get("camera")
+		rig.set("zoom", float(_arg(a, "--zoom", "12")))
+		rig.set("quarto", int(_arg(a, "--quarto", "0")))
 	if ferma:
 		# scena ferma, per confrontare i pixel fra due versioni: niente persone, giocatori, interfaccia, ventole
 		Sim.ferma()
@@ -113,13 +120,21 @@ func _ready() -> void:
 		var t2 := Time.get_ticks_msec()
 		while Time.get_ticks_msec() - t2 < 1500:          # il tempo di finire di aprirsi
 			await get_tree().process_frame
-	cam.make_current()
+	if not iso:
+		cam.make_current()
 	var pop: Node = partita.get_node_or_null("Popolazione")
 	for v in VISTE:
 		if solo != "" and v[0] != solo:
 			continue
-		cam.position = Mondo.a_mondo(v[1], v[2], v[3], v[4])
-		cam.look_at(Mondo.a_mondo(v[1], v[5], v[6], v[7]))
+		if iso:
+			var g: Node3D = partita.get_node("Giocatori/A")
+			g.call("teletrasporta", Mondo.a_mondo(v[1], v[2], v[3], 0.02), Mondo.rot_y(0.0))
+			rig.call("salta_al_bersaglio")
+			for k in 4:
+				await get_tree().process_frame
+		else:
+			cam.position = Mondo.a_mondo(v[1], v[2], v[3], v[4])
+			cam.look_at(Mondo.a_mondo(v[1], v[5], v[6], v[7]))
 		if vis and vis.has_method("aggiorna_subito"):
 			vis.aggiorna_subito()
 		# le lampade accese sono le più vicine alla telecamera: si sceglie subito (Edificio lo fa ogni 0,25 s, e con il

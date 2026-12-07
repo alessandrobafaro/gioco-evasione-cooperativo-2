@@ -557,9 +557,7 @@ func _usa(id: String, testo: String) -> bool:
 	for passo in 3:
 		if await att.finche(func() -> bool: return att.a_tiro() == id, 0.8):
 			break
-		Input.action_press("muovi_avanti")
-		await att.reale(0.1)
-		Input.action_release("muovi_avanti")
+		await att.passo_avanti(Gioco.mio(), 0.1)
 		await att.reale(0.2)
 	return await att.usa(id, testo, 1.0)
 

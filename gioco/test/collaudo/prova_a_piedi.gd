@@ -456,9 +456,7 @@ func _usa(id: String, testo: String = "", secondi: float = 2.0) -> bool:
 				var t: String = att.a_tiro()
 				return t == id or (id.ends_with("@") and t.begins_with(id)), 0.8):
 			break
-		Input.action_press("muovi_avanti")
-		await att.reale(0.12)
-		Input.action_release("muovi_avanti")
+		await att.passo_avanti(Gioco.mio(), 0.12)
 		await att.reale(0.2)
 	return await att.usa(id, testo, secondi)
 

@@ -1,6 +1,7 @@
 extends Node
 ## Piedi — il personaggio che controllo va da dov'è a un punto di pianta, anche su un altro piano, SOLO con i tasti:
-## W (e Maiusc per correre) con la telecamera girata verso dove deve andare, E per aprire le porte che trova chiuse
+## quelli di movimento (rispetto allo schermo: i due giusti per la vista isometrica, test/isometrica/tasti_vista.gd;
+## e Maiusc per correre), E per aprire le porte che trova chiuse
 ## sul cammino, le scale a rampa salite camminando. Niente spostamenti di colpo. Il percorso lo calcola la griglia
 ## della simulazione (Sim.percorso: prima il profilo «detenuto», che non passa da stanze vietate e porte chiuse ai
 ## detenuti, poi «agente»); le scale le segue lungo Edificio.percorso_collegamento, come le persone della simulazione.
@@ -14,6 +15,7 @@ const ARRIVO := 0.2            # metri dalla meta per dire arrivato
 const PORTA_A := 1.25          # metri dalla porta (lungo il percorso) a cui ci si ferma ad aprirla
 const SUL_CAMMINO := 0.6       # una porta il cui centro è così vicino al percorso è sul cammino
 const FERMO := 1.6             # secondi senza avanzare: incastrato
+const TastiVista := preload("res://test/isometrica/tasti_vista.gd")
 
 var att: Node
 ## Il registro dell'ultimo vai(): { metri, secondi, porte: [id], problemi: [testo], profilo }
@@ -297,10 +299,10 @@ func vai(p: String, piano: String, x: float, y: float, corsa: bool = true, smett
 		if ok or _incastrato == "":
 			break
 		att.nota("%s: rifà la strada (%s)" % [p, _incastrato])
-		await _di_lato(rifai + 2)
+		await _di_lato(att.g(p), rifai + 2)
 	if not ok and _incastrato != "":
 		att.ok(false, _incastrato)
-	Input.action_release("muovi_avanti")
+	TastiVista.lascia()
 	Input.action_release("corri")
 	var sec := (Time.get_ticks_msec() - t0) / 1000.0
 	ultimo["secondi"] = sec
@@ -330,7 +332,7 @@ func _segui(p: String, piani: Array, punti: Array, corsa: bool, smetti: Callable
 		if smetti.is_valid() and smetti.call():
 			return true
 		if not Gioco.giornata.in_corso():
-			Input.action_release("muovi_avanti")
+			TastiVista.lascia()
 			return att.ok(false, "%s: la giornata è finita mentre camminava (%s)" % [p, Gioco.giornata.esito().get("motivo", "")])
 		var q := g.pianta()
 		ultimo["metri"] = float(ultimo["metri"]) + q.distance_to(prima)
@@ -355,7 +357,7 @@ func _segui(p: String, piani: Array, punti: Array, corsa: bool, smetti: Callable
 				porte.pop_front()
 				continue
 			if float(pr["s"]) - s_q < PORTA_A and not porta.aperta and g.piano() == porta.piano:
-				Input.action_release("muovi_avanti")
+				TastiVista.lascia()
 				if not await apri_porta(p, String(pr["id"])):
 					return false
 				fermo_da = 0.0
@@ -363,10 +365,9 @@ func _segui(p: String, piani: Array, punti: Array, corsa: bool, smetti: Callable
 		# avanti verso un punto un po' più in là sul percorso, girando attorno a quello che si urterebbe
 		var meta := _punto_a(punti, lungo, minf(s_q + AVANTI, tot))
 		var d2 := _schiva(g, (meta - q).normalized())
-		att._gira_telecamera(g, Mondo.rot_y(rad_to_deg(atan2(d2.y, d2.x))))
 		if corsa:
 			Input.action_press("corri")
-		Input.action_press("muovi_avanti")
+		TastiVista.premi_verso(g, Mondo.rot_y(rad_to_deg(atan2(d2.y, d2.x))))
 		await get_tree().physics_frame
 		var dt := get_physics_process_delta_time()
 		if s_q > s_meglio + 0.05:
@@ -375,7 +376,7 @@ func _segui(p: String, piani: Array, punti: Array, corsa: bool, smetti: Callable
 		else:
 			fermo_da += dt
 		if fermo_da > FERMO:
-			Input.action_release("muovi_avanti")
+			TastiVista.lascia()
 			tentativi += 1
 			if tentativi > 3:
 				# vai() rifà la strada da qui
@@ -389,20 +390,21 @@ func _segui(p: String, piani: Array, punti: Array, corsa: bool, smetti: Callable
 			if t.begins_with("porta:") and not Gioco.porte.aperta_qui(t.trim_prefix("porta:")):
 				await apri_porta(p, t.trim_prefix("porta:"))
 			else:
-				await _di_lato(tentativi)
+				await _di_lato(g, tentativi)
 			fermo_da = 0.0
 			s_meglio = -1.0
 	return true
 
 
-func _di_lato(n: int) -> void:
-	var lato := "muovi_sinistra" if n % 2 == 1 else "muovi_destra"
-	Input.action_press("muovi_indietro")
+## Un passo indietro e uno di lato (a sinistra o a destra del corpo, a seconda di `n`).
+func _di_lato(g: Giocatore, n: int) -> void:
+	var rot := g.rotation.y
+	TastiVista.premi_verso(g, rot + PI)
 	await att.reale(0.15)
-	Input.action_release("muovi_indietro")
-	Input.action_press(lato)
+	TastiVista.premi_verso(g, rot + (PI / 2.0 if n % 2 == 1 else -PI / 2.0))
 	await att.reale(0.25 + 0.1 * n)
-	Input.action_release(lato)
+	TastiVista.lascia()
+	g.rotation.y = rot
 
 
 func _lunghezze(punti: Array) -> Array:
@@ -453,9 +455,10 @@ func apri_porta(p: String, id: String) -> bool:
 				await att.reale(0.15)
 				return true
 		# a tiro c'è altro (una persona, un arredo): un passo più vicino e di nuovo
-		Input.action_press("muovi_avanti")
+		var g: Giocatore = att.g(p)
+		TastiVista.premi_verso(g, g.rotation.y)
 		await att.reale(0.12)
-		Input.action_release("muovi_avanti")
+		TastiVista.lascia()
 		await att.guarda(p, porta.centro.x, porta.centro.y)
 	return att.ok(false, "%s non riesce ad aprire la porta %s: a tiro c'è «%s» (%s)" % [p, id, att.a_tiro(), att.azioni_a_tiro()])
 
@@ -482,7 +485,7 @@ func raggiungi_persona(p: String, pid: int, id_base: String, max_s: float = 60.0
 			return false
 		var c := Vector2(float(pe["x"]), float(pe["y"]))
 		if String(pe.get("piano", "")) == g.piano() and g.pianta().distance_to(c) < 1.4:
-			Input.action_release("muovi_avanti")
+			TastiVista.lascia()
 			await att.guarda(p, c.x, c.y)
 			if att.a_tiro() == voluto:
 				return true

@@ -72,9 +72,6 @@ func metti(p: String, piano: String, x: float, y: float, dir: float, quota: floa
 	if not is_nan(quota):
 		pos.y = quota
 	g.teletrasporta(pos, Mondo.rot_y(dir))
-	var rig := TelecameraGiocatore.di(g)
-	if rig and rig.bersaglio == g:
-		rig.imbardata = g.rotation.y
 	await aspetta(0.35)
 
 
