@@ -69,13 +69,18 @@ const _SHADER_TRASPARENTE := preload("res://src/stile/cartone_trasparente.gdshad
 const _SHADER_COLORI := preload("res://src/stile/cartone_colori.gdshader")
 const _SHADER_CIELO := preload("res://src/stile/cielo.gdshader")
 const _SHADER_SAGOMA := preload("res://src/stile/sagoma.gdshader")
-## shader di base → [quello per SEZIONE, quello per INTERO]
+## shader di base → [quello per SEZIONE, quello per INTERO, quello per INTERO posato (senza stencil: intero_posato)]
 const _VARIANTI := {
-	_SHADER_OPACO: [preload("res://src/stile/cartone_sezione.gdshader"), preload("res://src/stile/cartone_intero.gdshader")],
+	_SHADER_OPACO: [preload("res://src/stile/cartone_sezione.gdshader"), preload("res://src/stile/cartone_intero.gdshader"),
+			preload("res://src/stile/cartone_posato.gdshader")],
 	_SHADER_COLORI: [preload("res://src/stile/cartone_colori_sezione.gdshader"),
-			preload("res://src/stile/cartone_colori_intero.gdshader")],
-	_SHADER_TRASPARENTE: [_SHADER_TRASPARENTE, preload("res://src/stile/cartone_trasparente_intero.gdshader")],
+			preload("res://src/stile/cartone_colori_intero.gdshader"), preload("res://src/stile/cartone_colori_posato.gdshader")],
+	_SHADER_TRASPARENTE: [_SHADER_TRASPARENTE, preload("res://src/stile/cartone_trasparente_intero.gdshader"),
+			preload("res://src/stile/cartone_trasparente_intero.gdshader")],
 }
+## render_priority della sagoma dei giocatori: sopra il velo delle stanze in cui non si è (VeloStanze.PRIORITA, 100),
+## così un compagno dietro un muro si vede nitido anche in una stanza velata.
+const PRIORITA_SAGOMA := 110
 ## Le quote dei pavimenti che la vista isometrica può guardare (i quattro piani e il fondo del cunicolo): a
 ## TAGLIO_ISOMETRICA sopra ciascuna c'è un piano di taglio (vedi prepara_sezioni e TelecameraGiocatore).
 const PAVIMENTI_TAGLIO: Array[float] = [-5.8, -3.5, 0.0, 3.5, 7.0]
@@ -241,19 +246,20 @@ func _colore_unibile(m: Material) -> Variant:
 ## La variante `tipo` (BASE, SEZIONE, INTERO) di un materiale di Stile, con `sagoma` come passo dopo (solo per
 ## INTERO: la sagoma di un giocatore, vedi sagoma()). Una per combinazione, condivisa; i parametri sono quelli del
 ## materiale di base (copiati una volta: i materiali di Stile non cambiano dopo). Un materiale che non è di Stile, o
-## che non ha varianti, torna com'è.
-func variante(m: Material, tipo: int, sagoma: ShaderMaterial = null) -> Material:
+## che non ha varianti, torna com'è. `posato` (solo per INTERO): la variante che non scrive nello stencil (intero_posato).
+func variante(m: Material, tipo: int, sagoma: ShaderMaterial = null, posato := false) -> Material:
 	if m == null or not _miei.has(m):
 		return m
 	var base: ShaderMaterial = _di_base.get(m, m)
 	var shader: Shader = base.shader
 	if tipo != BASE and _VARIANTI.has(base.shader):
-		shader = (_VARIANTI[base.shader] as Array)[0 if tipo == SEZIONE else 1]
+		shader = (_VARIANTI[base.shader] as Array)[0 if tipo == SEZIONE else (2 if posato else 1)]
 	if tipo != INTERO:
 		sagoma = null
+		posato = false
 	if shader == base.shader and sagoma == null:
 		return base
-	var chiave := "%d|%d|%d" % [base.get_instance_id(), tipo, sagoma.get_instance_id() if sagoma else 0]
+	var chiave := "%d|%d|%d|%d" % [base.get_instance_id(), tipo, sagoma.get_instance_id() if sagoma else 0, int(posato)]
 	var v: ShaderMaterial = _varianti.get(chiave)
 	if v:
 		return v
@@ -264,7 +270,7 @@ func variante(m: Material, tipo: int, sagoma: ShaderMaterial = null) -> Material
 		if x != null:
 			v.set_shader_parameter(p, x)
 	v.next_pass = sagoma
-	v.resource_name = base.resource_name + ["", "_sezione", "_intero"][tipo]
+	v.resource_name = base.resource_name + ("_posato" if posato else ["", "_sezione", "_intero"][tipo])
 	_varianti[chiave] = v
 	_miei[v] = true
 	_di_base[v] = base
@@ -289,6 +295,12 @@ func intero(radice: Node, sagoma: ShaderMaterial = null) -> void:
 	_varia(radice, INTERO, sagoma, false)
 
 
+## Gli oggetti delle regole posati nel mondo: interi come le persone (il taglio non li tocca), ma senza scrivere nello
+## stencil, così il velo delle stanze in cui non si è li sbiadisce con il resto della stanza (variante_di dà INTERO).
+func intero_posato(radice: Node) -> void:
+	_varia(radice, INTERO, null, false, true)
+
+
 ## Edificio e arredi, dopo averli costruiti e messi al loro posto nel mondo: le mesh che attraversano un piano di
 ## taglio (TAGLIO_ISOMETRICA sopra uno dei PAVIMENTI_TAGLIO) prendono la variante SEZIONE, quella con la testa chiusa;
 ## le altre restano BASE (si tagliano lo stesso se un giorno ci arrivano, ma senza testa: costano meno).
@@ -309,6 +321,7 @@ func sagoma(colore: Color) -> ShaderMaterial:
 		s = ShaderMaterial.new()
 		s.shader = _SHADER_SAGOMA
 		s.set_shader_parameter("colore", colore)
+		s.render_priority = PRIORITA_SAGOMA
 		s.resource_name = "Sagoma_" + k
 		_sagome[k] = s
 	return s
@@ -323,7 +336,7 @@ static func attraversa_taglio(box: AABB) -> bool:
 	return false
 
 
-func _varia(radice: Node, tipo: int, sagoma: ShaderMaterial, solo_se_taglia: bool) -> void:
+func _varia(radice: Node, tipo: int, sagoma: ShaderMaterial, solo_se_taglia: bool, posato := false) -> void:
 	if radice == null:
 		return
 	var tutte: Array = [radice] if radice is GeometryInstance3D else []
@@ -333,14 +346,14 @@ func _varia(radice: Node, tipo: int, sagoma: ShaderMaterial, solo_se_taglia: boo
 			if not g.is_inside_tree() or not attraversa_taglio(g.global_transform * g.get_aabb()):
 				continue
 		if g.material_override != null:
-			g.material_override = _verso(g.material_override, tipo, sagoma, solo_se_taglia)
+			g.material_override = _verso(g.material_override, tipo, sagoma, solo_se_taglia, posato)
 		var mi := g as MeshInstance3D
 		if mi == null or mi.mesh == null:
 			var mm := g as MultiMeshInstance3D
 			if mm and mm.material_override == null and mm.multimesh and mm.multimesh.mesh \
 					and mm.multimesh.mesh.get_surface_count() == 1:
 				var m0 := mm.multimesh.mesh.surface_get_material(0)
-				var v0 := _verso(m0, tipo, sagoma, solo_se_taglia)
+				var v0 := _verso(m0, tipo, sagoma, solo_se_taglia, posato)
 				if v0 != m0:
 					mm.material_override = v0
 			continue
@@ -349,17 +362,17 @@ func _varia(radice: Node, tipo: int, sagoma: ShaderMaterial, solo_se_taglia: boo
 			var dal_mesh := m == null
 			if dal_mesh:
 				m = mi.mesh.surface_get_material(i)
-			var v := _verso(m, tipo, sagoma, solo_se_taglia)
+			var v := _verso(m, tipo, sagoma, solo_se_taglia, posato)
 			if v != m:
 				mi.set_surface_override_material(i, null if (dal_mesh and v == mi.mesh.surface_get_material(i)) else v)
 
 
 # La variante per _varia: preparando le sezioni non si tocca quello che è già INTERO (le parti degli arredi che fanno
 # le veci di un oggetto, vedi vista_oggetti.gd).
-func _verso(m: Material, tipo: int, sagoma: ShaderMaterial, solo_se_taglia: bool) -> Material:
+func _verso(m: Material, tipo: int, sagoma: ShaderMaterial, solo_se_taglia: bool, posato := false) -> Material:
 	if solo_se_taglia and variante_di(m) == INTERO:
 		return m
-	return variante(m, tipo, sagoma)
+	return variante(m, tipo, sagoma, posato)
 
 
 func _materiale(colore: Color, luce: Vector3) -> ShaderMaterial:

@@ -2,12 +2,13 @@ extends Node
 ## Fotografie della vista isometrica nella partita vera (con la simulazione: persone, porte, luci dell'ora scelta):
 ## il mio personaggio (A) messo in un posto, la telecamera del gioco con una delle quattro viste e uno zoom.
 ## Uso: strumenti/foto.sh res://test/isometrica/foto_isometrica.tscn [-- --prefisso prima_] [--solo nome,nome…]
-##        [--ora 12:20] [--ferma]
+##        [--ora 12:20] [--ferma] [--velo]
 ## (In Forward+, dalla cartella gioco/: xvfb-run -a -s "-screen 0 1600x900x24" godot --rendering-method forward_plus
 ## --resolution 1600x900 res://test/isometrica/foto_isometrica.tscn -- …; senza una scheda Vulkan va anche col
 ## Vulkan software, lavapipe: VK_ICD_FILENAMES=<cartella di lavapipe>/lvp_icd.json davanti.)
 ## Salva foto/<prefisso>iso_<vista>.png e stampa per ogni foto chiamate di disegno, primitive e oggetti. --solo prende
 ## le viste il cui nome comincia con uno dei nomi dati.
+## --velo: con lo sbiadimento delle stanze in cui non si è (Gioco.velo, che fuori dalla partita vera è spento).
 ## --ferma: niente simulazione (niente persone). Le viste sono in VISTE: il posto, la vista (0–3) e lo zoom, e dove
 ## mettere B (per la sagoma dietro un muro) se serve.
 
@@ -62,6 +63,8 @@ func _ready() -> void:
 	# le foto mettono A di colpo anche dove è vietato: nessuno lo vede (se no un agente lo riporta in cella)
 	if Gioco.sguardo:
 		Gioco.sguardo.filtro_osservatori = func(_o: Dictionary) -> bool: return false
+	if args.has("--velo") and Gioco.velo:
+		Gioco.velo.attivo = true
 	rig = TelecameraGiocatore.di()
 	if rig == null:
 		push_error("manca la telecamera del giocatore")
@@ -98,6 +101,8 @@ func _metti(piano: String, x: float, y: float, verso: float, quarto: int, zoom: 
 	rig.zoom = zoom
 	rig.salta_al_bersaglio()
 	await _fotogrammi(30)
+	if Gioco.velo and Gioco.velo.attivo:
+		Gioco.velo.aggiorna_subito()
 	var e: Node = partita.get_node_or_null("Edificio")
 	if e and e.has_method("_aggiorna_luci"):
 		e.call("_aggiorna_luci", true)

@@ -25,8 +25,10 @@ var _mostrata := ""                     # la fase che il velo sta mostrando
 var _fondo_prima := Color.BLACK
 
 
-## Strati: l'indicatore e i nomi stanno sotto le pagine (mappa e taccuino, 55); avviso e schermate a tutto schermo
-## sopra le pagine e sotto il menu di pausa (90).
+## Strati: i nomi dei compagni stanno sotto il HUD (20): con la vista isometrica un compagno capita spesso dietro la
+## barra in alto, e il suo nome non deve coprirla. L'indicatore e i fumetti stanno sotto le pagine (mappa e taccuino,
+## 55); avviso e schermate a tutto schermo sopra le pagine e sotto il menu di pausa (90).
+const STRATO_NOMI := 15
 const STRATO_INDICATORE := 50
 const STRATO_SCHERMATE := 70
 
@@ -46,13 +48,22 @@ func _ready() -> void:
 	var nomi := Control.new()
 	nomi.name = "Nomi"
 	nomi.set_script(Nomi)
-	# i fumetti prima dei nomi: non li coprono, ma se la punta deve passare sotto un nome il nome resta sopra
+	# i fumetti sanno dei nomi per non coprirli
 	var fumetti := Control.new()
 	fumetti.name = "Fumetti"
 	fumetti.set_script(Fumetti)
 	fumetti.set("nomi", nomi)
 	base.add_child(fumetti)
-	base.add_child(nomi)
+	var sotto_hud := CanvasLayer.new()
+	sotto_hud.name = "SottoHud"
+	sotto_hud.layer = STRATO_NOMI
+	add_child(sotto_hud)
+	var base_nomi := Control.new()
+	base_nomi.theme = tema
+	base_nomi.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	base_nomi.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	sotto_hud.add_child(base_nomi)
+	base_nomi.add_child(nomi)
 	var ind := Control.new()
 	ind.name = "Indicatore"
 	ind.set_script(Indicatore)

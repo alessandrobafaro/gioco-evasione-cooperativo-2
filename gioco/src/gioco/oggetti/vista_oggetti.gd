@@ -339,7 +339,7 @@ func _disponi(c: String) -> void:
 			var parte := rif.find_child(String(parti[tipo]), true, false) as Node3D
 			if parte:
 				if not parte.has_meta("fa_le_veci"):
-					Stile.intero(parte)                 # come gli oggetti: la vista isometrica non la taglia
+					Stile.intero_posato(parte)          # come gli oggetti: la vista isometrica non la taglia
 				parte.set_meta("fa_le_veci", true)      # _libera la nasconde invece di toglierla
 				parte.visible = presenti.has(tipo) or intatto
 				if presenti.has(tipo):
@@ -497,7 +497,7 @@ func _modello(file: String, nome_nodo: String) -> Node3D:
 				proto.transform = Transform3D.IDENTITY
 				# gli oggetti delle regole non si tagliano nella vista isometrica (Stile.intero): sopra un armadio o
 				# appesi al pannello degli attrezzi si vedono anche più in alto del taglio, e si possono scegliere
-				Stile.intero(proto)
+				Stile.intero_posato(proto)
 		_proto[chiave] = proto
 	var p: Node3D = _proto[chiave]
 	return p.duplicate() as Node3D if p else null
@@ -535,7 +535,7 @@ func _segnaposto_modello() -> Node3D:
 	var b := BoxMesh.new()
 	b.size = Vector3(0.15, 0.1, 0.15)
 	mi.mesh = b
-	mi.material_override = Stile.variante(Stile.materiale_palette("giallo_sicurezza"), Stile.INTERO)
+	mi.material_override = Stile.variante(Stile.materiale_palette("giallo_sicurezza"), Stile.INTERO, null, true)
 	return mi
 
 

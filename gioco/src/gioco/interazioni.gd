@@ -324,11 +324,17 @@ func _cerca(g: Giocatore, chi: String) -> Dictionary:
 	var avanti := g.punto_davanti(0.8) - origine
 	var av := Vector2(avanti.x, avanti.z).normalized()
 	var candidati := []
+	var velo: Node = Gioco.get("velo")
+	if velo != null and not velo.attivo:
+		velo = null
 	for id in _registro:
 		var ia: Dictionary = _registro[id]
 		if ia.has("persone"):
 			for pe in Sim.persone:
 				if not pe.get("visibile", false) or not bool(_valore(ia["persone"], [pe])):
+					continue
+				# chi è nascosto dal velo delle stanze in cui non si è non si può scegliere: la scritta lo tradirebbe
+				if velo and not velo.si_vede(pe):
 					continue
 				_valuta(candidati, id, ia, int(pe["id"]), chi, origine, av)
 		else:
