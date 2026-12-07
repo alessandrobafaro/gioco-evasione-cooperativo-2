@@ -2,7 +2,10 @@ extends Node
 ## Fotografie della vista isometrica nella partita vera (con la simulazione: persone, porte, luci dell'ora scelta):
 ## il mio personaggio (A) messo in un posto, la telecamera del gioco con una delle quattro viste e uno zoom.
 ## Uso: strumenti/foto.sh res://test/isometrica/foto_isometrica.tscn [-- --prefisso prima_] [--solo nome,nome…]
-##        [--ora 12:20] [--ferma] [--forward]
+##        [--ora 12:20] [--ferma]
+## (In Forward+, dalla cartella gioco/: xvfb-run -a -s "-screen 0 1600x900x24" godot --rendering-method forward_plus
+## --resolution 1600x900 res://test/isometrica/foto_isometrica.tscn -- …; senza una scheda Vulkan va anche col
+## Vulkan software, lavapipe: VK_ICD_FILENAMES=<cartella di lavapipe>/lvp_icd.json davanti.)
 ## Salva foto/<prefisso>iso_<vista>.png e stampa per ogni foto chiamate di disegno, primitive e oggetti. --solo prende
 ## le viste il cui nome comincia con uno dei nomi dati.
 ## --ferma: niente simulazione (niente persone). Le viste sono in VISTE: il posto, la vista (0–3) e lo zoom, e dove
