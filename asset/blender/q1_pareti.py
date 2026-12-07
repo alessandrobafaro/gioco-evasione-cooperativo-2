@@ -10,8 +10,9 @@
 #
 # Origini e orientamento (radici separate, tutte esportate nell'origine; sporgono verso -Y come i cartelli I4):
 #   - a muro, origine sul muro (y = 0):
-#       Q1_Termosifone, Q1_TermosifoneLungo   ghisa a colonne, 0,80 e 1,20 m, dal pavimento (z = 0) a 0,74 m: i tubi
-#                                             entrano nel pavimento. Sporge 14 cm (12 nel gioco).
+#       Q1_Termosifone, Q1_TermosifoneLungo   ghisa a colonne, 0,80 e 1,20 m (8 e 12 elementi con le fessure scure),
+#                                             dal pavimento (z = 0) a 0,74 m: i tubi entrano nel pavimento. Sporge
+#                                             14 cm (12 nel gioco).
 #       Q1_Idrante                            cassetta rossa 0,55 × 0,70 × 0,17 con il vetro e la manichetta avvolta:
 #                                             origine al centro del fondo (alza = quota del fondo)
 #       Q1_Presa, Q1_Interruttore             placchette 8 × 8 cm: origine al centro
@@ -35,8 +36,10 @@ import comune as C
 NOME = 'Q1-pareti'
 
 C.colori({
-    'q1_ghisa':       ('#E9E5DA', 0.45, 0),     # termosifone smaltato chiaro
-    'q1_valvola':     ('#C9CED3', 0.35, 0),
+    'q1_ghisa':       ('#E2DDD1', 0.45, 0),     # termosifone smaltato chiaro, un po' più grigio dell'intonaco
+    'q1_ghisa_ombra': ('#7C786F', 0.80, 0),     # fianchi degli elementi nelle fessure, dietro e piedi: l'ombra fra
+                                                # un elemento e l'altro, che lo stile non disegna da sé
+    'q1_valvola':     ('#AEB5BC', 0.35, 0),
     'q1_umido':       ('#D8CFB6', 0.95, 0),     # alone d'umidità (appena più scuro dell'intonaco)
     'q1_umido_scuro': ('#C2B697', 0.95, 0),
     'q1_muffa':       ('#8F937A', 0.95, 0),
@@ -127,27 +130,85 @@ def macchia_punti(cx, cz, rx, rz, n, seme, irregolare=0.28, piatta_sotto=False):
 
 # ---------------------------------------------------------------- termosifoni e impianti
 
+def _elemento(nome, x, we, ye0, ye1, z0, z1, chiaro_sx, chiaro_dx, seg_su=6, seg_giu=3):
+    """Un elemento (colonna) del termosifone: profilo nel piano x-z con la testa a mezzo tondo e il piede smussato,
+    estruso da ye0 (dietro) a ye1 (davanti). Davanti e testa sono di smalto chiaro; i fianchi che guardano gli
+    elementi vicini, il dietro e il piede sono del grigio d'ombra (q1_ghisa_ombra): nella vista dall'alto, di sbieco,
+    in ogni fessura si vede il fianco dell'elemento accanto, e la fessura è una riga scura. Il fianco di un elemento
+    di testa (chiaro_sx/chiaro_dx) resta chiaro, perché guarda fuori."""
+    import bmesh
+    r = we / 2
+    pts, tipo = [], []                  # tipo del lato che parte da quel punto: 'giu', 'dx', 'su', 'sx'
+    for k in range(seg_giu + 1):        # piede: da sinistra a destra passando per il basso
+        a = math.pi + math.pi * k / seg_giu
+        pts.append((x + r * math.cos(a), z0 + r + r * math.sin(a)))
+        tipo.append('giu' if k < seg_giu else 'dx')
+    for k in range(seg_su + 1):         # testa: da destra a sinistra passando per l'alto
+        a = math.pi * k / seg_su
+        pts.append((x + r * math.cos(a), z1 - r + r * math.sin(a)))
+        tipo.append('su' if k < seg_su else 'sx')
+    bm = bmesh.new()
+    die = [bm.verts.new((px, ye0, pz)) for px, pz in pts]
+    dav = [bm.verts.new((px, ye1, pz)) for px, pz in pts]
+    f = bm.faces.new(list(reversed(dav)))
+    f.material_index = 0
+    f = bm.faces.new(die)
+    f.material_index = 1
+    n = len(pts)
+    for i in range(n):
+        j = (i + 1) % n
+        f = bm.faces.new((dav[i], dav[j], die[j], die[i]))
+        t = tipo[i]
+        f.material_index = 0 if t == 'su' or (t == 'sx' and chiaro_sx) or (t == 'dx' and chiaro_dx) else 1
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    bmesh.ops.triangulate(bm, faces=bm.faces)
+    me = bpy.data.meshes.new(nome)
+    bm.to_mesh(me)
+    bm.free()
+    me.materials.append(C.materiale('q1_ghisa'))
+    me.materials.append(C.materiale('q1_ghisa_ombra'))
+    ob = bpy.data.objects.new(nome, me)
+    C._coll.objects.link(ob)
+    return ob
+
+
 def _termosifone(nome, w):
+    """Ghisa a colonne larghe 0,8 o 1,2 m. Dall'alto e di sbieco (la vista isometrica) gli elementi devono leggersi uno
+    per uno anche da lontano, e lo stile non ha ombre fra pezzi vicini: pochi elementi grossi (un passo di 10 cm, il
+    doppio del vero) con fessure larghe 4 cm, i fianchi che guardano nelle fessure del grigio d'ombra, le teste
+    tonde; lo smalto un po' più grigio dell'intonaco. Valvola in alto a sinistra con la manopola nera e il suo tubo
+    che sale lungo il fianco, detentore in basso a destra; i due tubi entrano nel pavimento."""
     p = []
     H0, H1 = 0.14, 0.74
     ye0, ye1 = -0.035, -0.14         # dal muro: le colonne cominciano a 3,5 cm
-    n = int(round(w / 0.065))
+    n = int(round(w / 0.10))
     passo = w / n
+    we = passo * 0.62                # larghezza di un elemento; la fessura è il resto
+    yc = (ye0 + ye1) / 2
     for i in range(n):
         x = -w / 2 + passo * (i + 0.5)
-        p.append(C.box(f'elemento{i}', (passo * 0.82, abs(ye1 - ye0), H1 - H0), (x, (ye0 + ye1) / 2, (H0 + H1) / 2), 'q1_ghisa', smussa=0.014, seg=1))
-    # collettori in alto e in basso (uniscono gli elementi)
-    for k, z in enumerate((H0 + 0.05, H1 - 0.05)):
-        p.append(C.cil(f'collettore{k}', 0.022, w - 0.01, (0, (ye0 + ye1) / 2, z), 'q1_ghisa', asse='X', seg=10))
-    # valvola e detentore, con i tubi che scendono nel pavimento
-    for lato, mat in ((-1, 'q1_valvola'), (1, 'q1_valvola')):
-        x = lato * (w / 2 + 0.035)
-        p.append(C.cil(f'raccordo{lato}', 0.018, 0.07, (lato * (w / 2 + 0.01), -0.088, H0 + 0.05), mat, asse='X', seg=10))
-        p.append(C.cil(f'tubo{lato}', 0.011, H0 + 0.06, (x, -0.088, (H0 + 0.06) / 2 - 0.01), mat, seg=8))
-    p.append(C.cil('manopola', 0.024, 0.05, (-(w / 2 + 0.035), -0.088, H0 + 0.11), 'plastica_bianca', seg=12, smussa=0.006))
-    # mensole che lo tengono al muro
+        p.append(_elemento(f'elemento{i}', x, we, ye0, ye1, H0, H1, i == 0, i == n - 1))
+    bordo = w / 2 - (passo - we) / 2     # il fianco di fuori degli elementi di testa
+    # i due tubi; l'ingombro resta quello di prima (da -w/2 - 0,059 a w/2 + 0,046: manopola e detentore), così i
+    # posti dei termosifoni in pareti.js non cambiano
+    xt = w / 2 + 0.030
+    # valvola (a sinistra, in alto): il tubo sale dal pavimento lungo il fianco, il corpo della valvola, il raccordo
+    # che entra nel primo elemento e la manopola nera sopra
+    zv = H1 - 0.08
+    p.append(C.cil('tubo_valvola', 0.013, zv + 0.01, (-xt, yc, (zv + 0.01) / 2 - 0.01), 'q1_valvola', seg=8))
+    zb0, zb1 = zv - 0.02, H1 - 0.035     # il corpo della valvola entra 5 mm nella manopola
+    p.append(C.cil('valvola', 0.019, zb1 - zb0, (-xt, yc, (zb0 + zb1) / 2), 'q1_valvola', seg=10))
+    p.append(C.cil('raccordo_valvola', 0.014, xt - bordo + 0.006, (-(xt + bordo - 0.006) / 2, yc, zv), 'q1_valvola', asse='X', seg=8))
+    p.append(C.cil('manopola', 0.029, 0.04, (-xt, yc, H1 - 0.02), 'plastica_nera', seg=12, smussa=0.005))
+    # detentore (a destra, in basso)
+    zd = H0 + 0.05
+    p.append(C.cil('tubo_detentore', 0.013, zd + 0.01, (xt, yc, (zd + 0.01) / 2 - 0.01), 'q1_valvola', seg=8))
+    p.append(C.cil('detentore', 0.017, 0.045, (xt, yc, zd + 0.008), 'q1_valvola', seg=10))
+    p.append(C.cil('raccordo_detentore', 0.014, xt - bordo + 0.006, ((xt + bordo - 0.006) / 2, yc, zd), 'q1_valvola', asse='X', seg=8))
+    # mensole che lo tengono al muro, dietro il secondo elemento da ogni parte (dentro l'elemento, non in una fessura)
     for lato in (-1, 1):
-        p.append(B(f'mensola{lato}', (lato * w * 0.3 - 0.02, -0.04, H1 - 0.14), (lato * w * 0.3 + 0.02, 0.0, H1 - 0.11), 'ferro_medio'))
+        x = lato * (w / 2 - passo * 1.5)
+        p.append(B(f'mensola{lato}', (x - 0.018, -0.04, H1 - 0.14), (x + 0.018, 0.0, H1 - 0.11), 'ferro_medio'))
     return C.unisci(nome, p, (0, 0, 0))
 
 

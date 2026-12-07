@@ -1004,7 +1004,7 @@ le viste e a zoom 6 e 30, per tre attrezzi vicini del pannello dell'officina, l'
 porta. Foto: `strumenti/foto.sh res://test/isometrica/foto_isometrica.tscn [-- --solo mensa,scala --ferma --ora
 12:20 --prefisso dopo_]` (`foto/iso_*.png`: celle, sala comune con la sagoma di B dietro il muro, mensa nelle quattro
 viste e a zoom 6 e 30, cucina, officina, cortile, lavanderia e corridoio del sotterraneo, ballatoi, uffici, tetti,
-scala S1 a più punti della salita).
+scala S1 a più punti della salita, `termosifone_*`: i termosifoni da vicino nelle quattro viste e a zoom 20 e 30).
 
 ## Prestazioni, visibilità e opzioni (rifinitura)
 
@@ -1617,6 +1617,16 @@ tutti `collisione: nessuna`).
   uniformi (`«modello|*»` vale per i nodi che non hanno una voce loro: `Arredi._proporzione`), le linee e le frecce a
   terra `solo_altezza` (la lunghezza è quella della pianta). Ogni strato sta 3 mm davanti a quello che ha sotto
   (2,5 mm nel gioco), mai un velo a filo.
+- **Termosifoni** (`Q1_Termosifone` 0,8 m, `Q1_TermosifoneLungo` 1,2 m; 64 nel mondo). Lo stile non ha ombre fra
+  pezzi vicini (niente occlusione a schermo, niente contorni), quindi l'ombra fra un elemento e l'altro sta nel
+  modello: elementi grossi (passo 10 cm, il doppio del vero: 8 e 12) con fessure di 4 cm, teste a mezzo tondo, e i
+  fianchi che guardano nelle fessure, il dietro e il piede di un grigio d'ombra (`q1_ghisa_ombra`). Le quattro viste
+  guardano ogni muro di sbieco a 45°: in ogni fessura si vede il fianco dell'elemento accanto, che è la riga scura,
+  davanti e dall'alto; i fianchi di fuori dei due elementi di testa restano chiari. Smalto (`q1_ghisa`) un po' più
+  grigio dell'intonaco, valvola in alto a sinistra con la manopola nera e il tubo che sale lungo il fianco, detentore
+  in basso a destra. Gli elementi si leggono uno per uno a zoom 12 e 20, e a zoom 30 (qualità alta) ancora come
+  righe (`foto_isometrica -- --solo termosifone`).
+  668 e 828 triangoli (erano 892 e 1156: in tutto da 63 700 a 46 800); ingombro uguale a prima.
 - **Fusi (`src/arredi/decori.gd`).** Dopo le ombre di contatto, i decori si fondono per riquadro di pianta (13,5 ×
   11 m, quello del Fusore dell'edificio, così ogni mesh prende le luci vicine) e per materiale, in
   `Arredi/Piano_<p>/Decori` (strato del piano, niente ombre, visibili fino a 40 m): i colori pieni tutti in una
@@ -1625,7 +1635,7 @@ tutti `collisione: nessuna`).
   che si accende solo al buio come le lampade sopra le porte delle vie di fuga (le altre luci proprie, il LED verde
   di carica, diventano colori pieni). Livelli di dettaglio generati come nel Fusore. Gli arredi restano (nomi,
   etichette, ombre) ma senza mesh. `Decori.attivo = false` prima di costruire li lascia uno per uno (per le prove).
-- **Costo.** 382 decori in 26 mesh con 42 superfici (circa 293 000 triangoli, un quinto nei testi dei manifesti),
+- **Costo.** 382 decori in 26 mesh con 42 superfici (circa 276 000 triangoli, un quinto nei testi dei manifesti),
   fusi in circa 0,26 s al caricamento. Con `misura_viste` (28 viste, Compatibility): 9098 → 9561 chiamate di disegno
   (+5 %), primitive +10 %; le mesh dei riquadri non hanno occlusione, e ognuna si ripassa per ogni luce che la tocca.
 - **Che cambiano con l'ora (`src/arredi/tempo.gd`, nodo `Arredi/Tempo`, gruppo `tempo_arredi`).** Una volta al

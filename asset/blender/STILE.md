@@ -101,3 +101,8 @@ python asset/blender/genera.py C4             # versione finale
   poligoni: per i personaggi si toglie.
 - **Anteprime:** la terra che prende le ombre sta a z = 0 e nasconde quello che c'è sotto; gli oggetti che scendono
   sotto il pavimento (solai, botole, canaline) nell'anteprima si alzano.
+- **Pezzi in fila visti dall'alto:** nel gioco non ci sono contorni né ombre fra pezzi vicini, e la vista isometrica
+  guarda da lontano e di sbieco: elementi di termosifone, doghe, sbarre fitte dello stesso colore diventano un blocco
+  unico. Si fanno meno e più grossi del vero, con fessure larghe (almeno 3–4 cm), e le facce che guardano nelle
+  fessure di un grigio d'ombra (un secondo materiale sulla stessa mesh, non un pannello a filo): vedi `_elemento` in
+  `q1_pareti.py`.
