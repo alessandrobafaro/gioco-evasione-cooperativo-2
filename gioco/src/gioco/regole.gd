@@ -63,5 +63,22 @@ const DISTRAZIONE_MASSIMO_AGENTE := 3     # volte al giorno che lo stesso agente
 const DISTRAZIONE_SECONDI_SPEGNERE := 2.0 # davanti all'apparecchio, prima di spegnerlo
 const DISTRAZIONE_DAVANTI_METRI := 3.0    # chi l'ha acceso e gli resta così vicino è in infrazione (rimprovero)
 
-## Il lavoro di ogni personaggio (decide divisa e luoghi permessi).
+## Il lavoro di ogni personaggio (decide divisa e luoghi permessi; il posto negli orari di lavoro: dati/lavoro.json).
 const LAVORO := {"A": "lavanderia", "B": "lavanderia", "C": "officina", "D": "pulizie"}
+
+## Il turno di lavoro (REGOLE.md, «Il turno di lavoro»; src/gioco/lavoro.gd, dati/lavoro.json). Negli orari di lavoro
+## (08:30–10:30, 11:30–12:00, 14:00–17:30) ognuno deve stare nel suo luogo designato.
+## La tolleranza, in minuti di gioco dall'inizio di ogni turno: il tempo per arrivarci, durante il quale un agente che vede
+## il giocatore fuori posto lo invita e basta. Calcolata sul tragitto più lungo: dal punto plausibile più lontano a ogni
+## inizio di turno (alle 08:30 dalla mensa, alle 11:30 dall'angolo del cortile alla fine dell'ora d'aria, alle 14:00
+## dalla cella dopo la conta) fino al posto d'arrivo più lontano. Il peggiore è dal cortile alla lavanderia: circa 90 m
+## e la scala S4, 64 secondi veri a passo (1,6 m/s; Sim.percorso con il profilo dei detenuti, scala 7 s); dalla mensa
+## sono 45 s, dalla cella 56 s; all'officina e alle pulizie molto meno. 25 minuti di gioco sono 75 secondi veri: il
+## passo più un margine (porte da aprire, gente in mezzo, accorgersene) di almeno il 15% nel caso peggiore. Correndo
+## (3,2 m/s) ci si mette la metà. La prova test/gioco_lavoro/prova_lavoro.gd rifà la misura e controlla il margine.
+const LAVORO_TOLLERANZA_MINUTI := 25.0
+const LAVORO_TOLLERANZA_MARGINE := 1.15     # la prova vuole la tolleranza ≥ tragitto più lungo a passo × questo
+const LAVORO_INVITO_PAUSA_AGENTE_SECONDI := 30.0  # lo stesso agente allo stesso giocatore al più una volta ogni tanto
+const LAVORO_INVITO_PAUSA_SECONDI := 8.0    # un giocatore, da chiunque, al più un invito ogni tanto
+const LAVORO_INVITO_FUMETTO_SECONDI := 3.0  # quanto resta il fumetto dell'invito sopra l'agente
+const LAVORO_ARRIVO_METRI := 0.7            # un punto d'arrivo con qualcuno così vicino è occupato: si prova il prossimo

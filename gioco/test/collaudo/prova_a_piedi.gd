@@ -31,7 +31,10 @@ var _segnalati: Array = []
 var _ora_passo: Dictionary = {}       # passo → ora in cui è stato fatto
 var _richiami: Array = []             # [ora, personaggio, motivo] di ogni richiamo o perquisizione di controllo
 var _allarmi: Array = []              # [ora, personaggio, motivo]
-var _rimproveri: Array = []           # [ora, personaggio, motivo] (oggetti fuori posto: la leva in mano vista…)
+var _rimproveri: Array = []           # [ora, personaggio, motivo] (oggetti fuori posto: la leva in mano vista…; fuori
+                                      # dal posto di lavoro a tolleranza finita: anche questo sporca la corsa)
+var _inviti: Array = []               # [ora, personaggio, frase] gli inviti ad andare al lavoro (Gioco.lavoro, nella
+                                      # tolleranza): solo parole, non sporcano la corsa; si contano per sapere quanti
 # Il tecnico, campionato a ogni fotogramma (_process): salti, il pannello degli attrezzi nel suo sguardo mentre è in
 # officina, le stanze in cui entra (con il tempo della simulazione: secondi veri a velocità normale).
 var _tec_ultimo := {}
@@ -70,6 +73,10 @@ func _ready() -> void:
 	Gioco.scena.rimproverato.connect(func(p: String, _a: int, m: String) -> void:
 		_rimproveri.append([Sim.ora(), p, m])
 		_nota_passo("RIMPROVERO di %s: %s" % [p, m]))
+	if Gioco.lavoro and Gioco.lavoro.has_signal("invitato"):
+		Gioco.lavoro.invitato.connect(func(p: String, _a: int, f: String) -> void:
+			_inviti.append([Sim.ora(), p, f])
+			att.nota("invito al lavoro per %s: «%s»" % [p, f]))
 	via.passo_fatto.connect(func(n: int) -> void:
 		if not n in _segnalati:
 			_segnalati.append(n)
@@ -94,6 +101,7 @@ func _ready() -> void:
 	_chiudi_passo()
 	_stampa_registro()
 	print("\npassi riusciti: ", via.passi())
+	print("inviti al lavoro (solo parole): ", _inviti)
 	att.ok(_richiami.is_empty(), "nessun richiamo in tutta la corsa (%s)" % [_richiami])
 	att.ok(_allarmi.is_empty(), "nessun allarme in tutta la corsa (%s)" % [_allarmi])
 	att.ok(_rimproveri.is_empty(), "nessun rimprovero in tutta la corsa (%s)" % [_rimproveri])

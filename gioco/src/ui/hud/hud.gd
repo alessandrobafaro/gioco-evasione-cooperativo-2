@@ -17,6 +17,7 @@ extends CanvasLayer
 ##   func mostra_lavagna(pannello)            la lavagna dei turni letta (lavagna_turni.gd, src/gioco/lavagna.gd)
 ##   func copre(punto) -> bool               il punto dello schermo sta sopra un pannello del HUD (lì il cursore non
 ##                                           indica cose del mondo: interazioni/puntatore.gd)
+##   func testo_lavoro() -> String           la riga del turno di lavoro accanto all'ora (Gioco.lavoro.stato; "" fuori turno)
 ## Ascolta Rete.evento: &"messaggio" { testo, a, tipo, chi }, &"testo" { a, titolo, testo }, &"scelta" { n, a, titolo,
 ## opzioni }, &"lavagna" { a, pannello } (solo quelli per il personaggio che controllo, o per tutti se a è "").
 
@@ -34,6 +35,8 @@ var minimappa: CanvasLayer
 var _radice: Control
 var _ora: Label
 var _giorno: Label
+var _lavoro: Label                  # (aggiunta) il turno di lavoro: dove stare, la tolleranza, «Sei fuori dal tuo posto»
+var _lavoro_fuori := false
 var _personaggi: HBoxContainer
 var _messaggi: VBoxContainer
 var _frase: PanelContainer
@@ -119,6 +122,11 @@ func _costruisci() -> void:
 	_giorno = Pezzi.etichetta("Giorno 1", "Giorno")
 	_giorno.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	riga_ora.add_child(_giorno)
+	# (aggiunta) il turno di lavoro del mio personaggio (Gioco.lavoro.stato): c'è solo durante il turno
+	_lavoro = Pezzi.etichetta("", "Piccolo")
+	_lavoro.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	_lavoro.visible = false
+	riga_ora.add_child(_lavoro)
 	_personaggi = HBoxContainer.new()
 	_personaggi.add_theme_constant_override("separation", 8)
 	colonna.add_child(_personaggi)
@@ -302,6 +310,7 @@ func _process(_dt: float) -> void:
 	elif _ora.text.is_empty():
 		_ora.text = Regole.ORA_INIZIO
 	_giorno.text = "Giorno %d" % int(Rete.leggi_stato("giorno", 1))
+	_aggiorna_lavoro()
 	var ora := Time.get_ticks_msec() / 1000.0
 	for m in _messaggi.get_children():
 		var scade := float(m.get_meta("scade", 0.0))
@@ -314,6 +323,40 @@ func _process(_dt: float) -> void:
 	_aggiorna_azioni()
 	_aggiorna_cursore()
 	_tasti_riquadri()
+
+
+## Il turno di lavoro del personaggio che controllo, accanto all'ora: dove deve stare e fino a quando; in tolleranza
+## quanti minuti restano per arrivarci; dopo, se è fuori posto, l'avviso in ambra (REGOLE.md, «Il turno di lavoro»).
+func _aggiorna_lavoro() -> void:
+	var p := Gioco.mio()
+	var st: Dictionary = Gioco.lavoro.stato(p) if Gioco.lavoro and p != "" else {}
+	var testo := ""
+	var fuori := false
+	if st.get("turno", false):
+		var dove := String(st["dove"])
+		if st["fuori"]:
+			testo = "Sei fuori dal tuo posto di lavoro: %s" % dove
+			fuori = true
+		elif st["al_posto"]:
+			testo = "Al lavoro fino alle %s · %s" % [st["fine"], dove]
+		elif float(st["restano"]) > 0.0:
+			testo = "Al lavoro fino alle %s · %s · %d min per arrivarci" % [st["fine"], dove, ceili(float(st["restano"]))]
+		else:
+			testo = "Al lavoro fino alle %s · %s" % [st["fine"], dove]
+	if testo != _lavoro.text:
+		_lavoro.text = testo
+	_lavoro.visible = testo != ""
+	if fuori != _lavoro_fuori:
+		_lavoro_fuori = fuori
+		if fuori:
+			_lavoro.add_theme_color_override("font_color", Color("e6b43c"))    # l'ambra del rimprovero (indicatore.gd)
+		else:
+			_lavoro.remove_theme_color_override("font_color")
+
+
+## Per le prove: il testo della riga del turno di lavoro ("" se non c'è).
+func testo_lavoro() -> String:
+	return _lavoro.text if _lavoro and _lavoro.visible else ""
 
 
 func _aggiorna_personaggi() -> void:

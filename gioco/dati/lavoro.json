@@ -1,0 +1,61 @@
+{
+	"_come_si_legge": [
+		"Il luogo designato di ogni mestiere negli orari di lavoro (REGOLE.md, «Il turno di lavoro»; lo usa src/gioco/lavoro.gd).",
+		"Un mestiere per ogni lavoro di Regole.LAVORO (A e B lavanderia, C officina, D pulizie), con:",
+		"  mansione: la mansione di routine.json da cui vengono gli orari (turni → fasce, ristrette da «da» e «a» se ci sono). Lavanderia, officina e pulizie: 08:30–10:30, 11:30–12:00, 14:00–17:30. routine.json è generato: gli orari si cambiano lì (strumenti/routine), non qui;",
+		"  nome: come lo scrive il HUD; dove: come lo dicono le guardie e il HUD («in lavanderia»);",
+		"  stanze: piano → id delle stanze di piante.json che fanno il luogo designato: il locale e le sue immediate vicinanze;",
+		"  rettangoli: piano → [[x1, y1, x2, y2], …] in metri di pianta: pezzi di una stanza che valgono anche loro (il tratto di corridoio davanti alla porta dell'officina);",
+		"  arrivo: personaggio → [[piano, x, y, dir], …] dove si arriva quando le guardie lo rimandano al lavoro: il primo punto senza nessuno entro Regole.LAVORO_ARRIVO_METRI. Sono dentro il locale, fuori dagli arredi, lontani dalle porte e dai posti dei colleghi (dir in gradi di pianta: 0 est, 90 sud);",
+		"  inviti: quello che dice un agente durante la tolleranza (uno alla volta, a turno); rimprovero: quello che dice dopo, quando lo rimanda al lavoro.",
+		"Ogni stanza del luogo designato deve essere permessa al personaggio in dati/zone.json, e ogni punto d'arrivo deve stare nel luogo designato, libero e raggiungibile: lo controlla test/gioco_lavoro/prova_lavoro.gd."
+	],
+	"mestieri": {
+		"lavanderia": {
+			"mansione": "lavanderia",
+			"nome": "Lavanderia",
+			"dove": "in lavanderia",
+			"_perche": "La lavanderia e i locali di servizio del sotterraneo che sono del lavoro di A e B (corridoio di servizio, arrivo dello scivolo, disimpegno, deposito), la scala S4 e il montacarichi con i due pianerottoli.",
+			"stanze": {
+				"s": ["lavanderia", "corr_serv", "scivolo", "disimpegno_s", "deposito", "pian_s4", "s4", "mc"],
+				"pt": ["s4", "mc", "pian_s4"]
+			},
+			"arrivo": {
+				"A": [["s", 3.4, 20.2, 270], ["s", 2.6, 20.9, 270], ["s", 6.6, 19.9, 270], ["s", 5.2, 20.2, 270]],
+				"B": [["s", 5.2, 20.2, 270], ["s", 6.6, 19.9, 270], ["s", 3.4, 20.2, 270], ["s", 2.6, 20.9, 270]]
+			},
+			"inviti": ["Al lavoro: in lavanderia.", "Il tuo turno è giù in lavanderia. Muoviti.", "Che ci fai qui? In lavanderia, forza."],
+			"rimprovero": "Il turno è cominciato da un pezzo! Giù in lavanderia, subito!"
+		},
+		"officina": {
+			"mansione": "officina",
+			"nome": "Officina",
+			"dove": "in officina",
+			"_perche": "L'officina e il tratto di corridoio dell'Ala D davanti alla sua porta a sbarre.",
+			"stanze": {"pt": ["officina"]},
+			"rettangoli": {"pt": [[13.0, 34.0, 16.8, 36.4]]},
+			"arrivo": {
+				"C": [["pt", 19.6, 40.9, 90], ["pt", 17.0, 40.9, 90], ["pt", 21.2, 39.6, 90], ["pt", 15.6, 40.9, 90]]
+			},
+			"inviti": ["Al lavoro: in officina.", "Il tuo turno è in officina. Muoviti.", "Che ci fai qui? In officina, forza."],
+			"rimprovero": "Il turno è cominciato da un pezzo! In officina, subito!"
+		},
+		"pulizie": {
+			"mansione": "pulizie",
+			"nome": "Pulizie",
+			"dove": "alle pulizie di corridoi e sale",
+			"_perche": "Chi fa le pulizie gira: il ripostiglio delle pulizie, tutti i corridoi, i nodi e i disimpegni, la sala comune e i ballatoi, docce e biancheria, e le stanze dove si passa il mocio (mensa, biblioteca, spaccio, posta: dati/scena.json, zona «pulizie»); al primo piano anche i corridoi degli agenti, come in dati/zone.json.",
+			"stanze": {
+				"pt": ["pulizie", "nodo_ovest", "nodo_est", "disimpegno_o", "disimpegno_e", "sala_comune", "corr_b", "corr_c",
+					"corr_d", "corr_d_est", "pian_s4", "docce", "biancheria", "mensa", "biblioteca", "spaccio", "posta"],
+				"p1": ["ballatoi", "sala_comune_p1", "nodo_ovest_p1", "disimpegno_p1o", "biancheria_p1", "bussola",
+					"corr_c1", "corr_d1", "disimpegno_p1"]
+			},
+			"arrivo": {
+				"D": [["pt", 11.2, 2.6, 315], ["pt", 12.4, 2.7, 270], ["pt", 11.8, 5.6, 270]]
+			},
+			"inviti": ["Al lavoro: il carrello delle pulizie ti aspetta.", "Il tuo turno è alle pulizie. Muoviti.", "Che ci fai qui? Ai corridoi, forza."],
+			"rimprovero": "Il turno è cominciato da un pezzo! Al carrello delle pulizie, subito!"
+		}
+	}
+}

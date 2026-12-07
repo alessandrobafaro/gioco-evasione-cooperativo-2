@@ -8,7 +8,8 @@ vale la via. Le regole si possono ritoccare: i numeri stanno tutti in `src/gioco
 
 - Si comincia alle **06:50** del giorno 1, in cella. Un minuto di gioco dura **3 secondi** (la mattina fino alle 14:30
   dura circa 23 minuti veri). L'orario dei detenuti è quello delle routine; ai giocatori **non** è chiesto di
-  rispettarlo (niente conta, niente mensa obbligatoria): contano solo i luoghi in cui si fanno vedere.
+  rispettarlo (niente conta, niente mensa obbligatoria): contano i luoghi in cui si fanno vedere e, **negli orari di
+  lavoro** (08:30–10:30, 11:30–12:00, 14:00–17:30), il proprio posto di lavoro (vedi «Il turno di lavoro»).
 - Ogni giorno è un tentativo. Se scatta l'**allarme**, o arrivano le **21:00**, la giornata finisce: schermo nero,
   «Giorno 2», e tutto torna com'era la mattina (oggetti, porte, valvole, personaggi). Resta solo il **taccuino** con
   gli indizi scoperti. Chi ospita può anche chiudere la giornata dal menu di pausa.
@@ -113,6 +114,9 @@ continuo e si svuota quando lo sguardo cessa). Quando è pieno:
   mano fuori dal suo posto: il vassoio fuori dalla mensa, **il piede di porco fuori dall'officina**…), e solo se a
   vedere è un **agente** → **rimprovero** (vedi «Il rimprovero»). Vale meno del richiamo e dell'allarme: se il
   giocatore è anche in un luogo fuori posto o vietato, conta quello.
+- negli orari di lavoro, finita la tolleranza, **fuori dal proprio posto di lavoro**, e solo se a vedere è un
+  **agente** → **rimandato al lavoro** (un rimprovero che porta al posto di lavoro invece che in cella; vedi «Il turno
+  di lavoro»). È la più leggera di tutte: conta solo se non c'è nient'altro.
 
 **Scoperto** con un oggetto vuol dire: un agente lo vede **in mano** fuori dal suo posto (vedi «Ogni cosa al suo
 posto») per 1,2 secondi di sguardo. La mano si vede sempre; le **tasche no**: un oggetto piccolo in tasca lo trova solo
@@ -202,8 +206,9 @@ Niente scorciatoie:
 - **posato in giro**: un oggetto lasciato fuori dal suo posto (per terra in corridoio, anche il piede di porco), quando
   un agente lo vede per 1,2 secondi, torna al suo posto («E questo cosa ci fa qui? Al suo posto.»).
 
-I turni non sono una regola in più: chi può stare dove, e quando, lo decidono già i luoghi (sopra). La leva in mano a
-C in officina va bene perché C ci lavora; A, in officina, è fuori posto lui (richiamo), con o senza la leva.
+Dove si può stare lo decidono i luoghi (sopra); il turno di lavoro dice soltanto dove si **deve** stare negli orari
+di lavoro (vedi «Il turno di lavoro») e non cambia dove si tengono gli oggetti. La leva in mano a C in officina va
+bene perché C ci lavora; A, in officina, è fuori posto lui (richiamo), con o senza la leva.
 
 | Oggetto | Dove si può tenere in mano | Grande / piccolo | Rimproverati, torna… |
 |---|---|---|---|
@@ -285,6 +290,79 @@ Quando l'indicatore si riempie per un'infrazione di tutti i giorni (in ambra, «
 
 Durante un richiamo o un allarme non ci sono rimproveri. Gli altri giocatori leggono «B è stato rimproverato da … ed è
 tornato in cella.». Una perquisizione rimette al suo posto anche l'estintore e la roba degli altri.
+
+Negli orari di lavoro c'è anche il rimprovero che **rimanda al posto di lavoro** invece che in cella: è lo stesso, con
+le differenze dette in «Il turno di lavoro».
+
+## Il turno di lavoro
+
+Negli orari di lavoro ogni personaggio ha un **luogo designato**: il suo posto di lavoro e le sue immediate
+vicinanze. Gli agenti che lo vedono altrove prima lo invitano ad andarci, poi ce lo rimandano.
+
+**Gli orari** sono quelli dei turni dei lavoranti nelle routine (`dati/routine.json`, le fasce `mattina`,
+`mattina2`, `pomeriggio`), uguali per i tre mestieri: **08:30–10:30**, **11:30–12:00**, **14:00–17:30**. Fuori da
+questi orari (colazione, ora d'aria 10:30–11:30, pranzo e conta 12:00–14:00, la sera) la regola non c'è.
+
+**I luoghi** (`dati/lavoro.json`):
+
+| | Luogo designato | Dove si arriva, rimandati |
+|---|---|---|
+| A, B (lavanderia) | sotterraneo: lavanderia, corridoio di servizio, arrivo dello scivolo, disimpegno, deposito; la scala S4 con i suoi pianerottoli (anche quello del piano terra) e il montacarichi | in mezzo alla lavanderia, lontano dalle macchine |
+| C (officina) | l'officina e il tratto del corridoio dell'Ala D davanti alla sua porta a sbarre | in officina, nello spazio libero a sud |
+| D (pulizie) | il ripostiglio delle pulizie e dove si fanno le pulizie: corridoi e nodi del piano terra, disimpegni, sala comune, pianerottolo della S4, docce, locale biancheria, mensa, biblioteca, spaccio, posta; al primo piano ballatoi, sala comune, nodo ovest, disimpegni, biancheria, bussola e i corridoi delle Ali C e D | nel ripostiglio delle pulizie, accanto al carrello |
+
+Ogni stanza del luogo designato è anche un luogo permesso a quel personaggio (la prova lo controlla): il turno non
+rende lecito niente che prima non lo fosse. Il ferito sul lettino dell'infermeria (passo 9) è al suo posto finché ci
+resta.
+
+**La tolleranza.** A ogni inizio turno (08:30, 11:30, 14:00) chi non è al suo posto ha **25 minuti di gioco (75
+secondi veri)** per arrivarci. Bastano per il tragitto più lungo, a passo: dal fondo del cortile alla lavanderia,
+circa 87 m e una scala, 62 secondi; la prova lo rimisura sulla griglia della simulazione e vuole almeno il 15% di
+margine. Ogni ripresa (dopo l'ora d'aria, dopo pranzo) ha la sua tolleranza intera. Un messaggio la annuncia:
+«Comincia il turno di lavoro, fino alle 10:30: in lavanderia. Hai 25 minuti per arrivarci.»
+
+- **Durante la tolleranza** un agente che vede il giocatore fuori dal suo posto per 1,2 secondi (come per
+  accorgersi di qualunque cosa) lo **invita** soltanto: un fumetto sopra la sua testa e la frase nel riquadro del
+  giocatore, con il suo nome («Al lavoro: in lavanderia.», «Il tuo turno è in officina. Muoviti.»). Non si ferma, non
+  ferma nessuno, non toglie niente, l'indicatore non si riempie; il velo lascia vedere l'agente che parla. Lo stesso
+  agente non invita lo stesso giocatore più di una volta ogni **30 secondi**, e fra due inviti allo stesso giocatore
+  passano almeno **8 secondi**. Se c'è un'altra infrazione (un luogo fuori posto, un oggetto in mano) vale quella, e
+  niente invito.
+- **Finita la tolleranza**, chi è fuori dal suo posto è in infrazione: un agente che lo vede per 1,2 secondi lo
+  **rimprovera e lo rimanda al lavoro**. È il rimprovero di sempre (si ferma 2 secondi, lo schermo si oscura, gli
+  oggetti di tutti i giorni che ha spostato tornano al loro posto, 10 secondi di tregua), ma il giocatore si ritrova
+  **al suo posto di lavoro**, non in cella: in un punto dentro il locale, fuori dagli arredi, lontano dalle porte; il
+  primo libero di quattro, così non si finisce addosso a un altro. Degli oggetti della via torna al suo posto solo
+  quello che **là** sarebbe fuori posto (il fermaporta in mano a C, rimandato in officina, torna alla porta del
+  cortile). La frase è del mestiere («Il turno è cominciato da un pezzo! Giù in lavanderia, subito!»); sull'indicatore
+  «Sei fuori dal tuo posto di lavoro (in lavanderia). Torni al tuo posto di lavoro, e quello che hai spostato torna a
+  posto.»; gli altri leggono «… ed è tornato al lavoro.». La tolleranza non ricomincia: uscito di nuovo, dopo la
+  tregua, è di nuovo rimandato.
+- Come ogni rimprovero lo fanno **solo gli agenti**: il personale e le telecamere no.
+
+**Precedenza**: vince l'infrazione più grave. **Allarme** (luogo vietato, il pugno, il ferito, la botola) >
+**richiamo** (luogo fuori posto, il gesto di staccare la leva) > **rimprovero in cella** (oggetti, estintore, rifiuti…)
+> **rimandato al lavoro**. Così D in cucina è richiamato, non rimandato; A con l'estintore in mano fuori dalla
+lavanderia torna in cella, e l'estintore sulla staffa.
+
+**Quando la tolleranza si ferma o ricomincia.**
+
+- Si **ferma** (i minuti non contano) per chi nessuno controlla (i personaggi liberi: restano dove li si è lasciati, e
+  nessuno li invita o li rimprovera), per chi è in mano alle guardie (richiamo, perquisizione, rimprovero), portato in
+  braccio, steso a terra, su una scala a pioli o giù per lo scivolo, nascosto (nel carrello), o fuori dal portone. Chi
+  prende un personaggio con `Tab` gli trova la tolleranza che gli restava.
+- **Ricomincia intera** quando le guardie lo hanno messo altrove: dopo un richiamo o una perquisizione (riaccompagnato
+  in sala comune), dopo un rimprovero in cella, e quando il medico rimanda il ferito in sezione.
+
+**Sullo schermo**, accanto all'ora, una riga per il proprio personaggio negli orari di lavoro: «Al lavoro fino alle
+10:30 · in lavanderia · 24 min per arrivarci» durante la tolleranza, «Al lavoro fino alle 10:30 · in lavanderia» al
+suo posto, e, discreto, in ambra, «Sei fuori dal tuo posto di lavoro: in lavanderia» quando un agente che lo vedesse
+lo rimanderebbe al lavoro.
+
+Decide il computer che ospita; i client leggono la scadenza della tolleranza dallo stato condiviso. I numeri sono in
+`src/gioco/regole.gd` (`LAVORO_TOLLERANZA_MINUTI` 25, `LAVORO_TOLLERANZA_MARGINE` 1,15,
+`LAVORO_INVITO_PAUSA_AGENTE_SECONDI` 30, `LAVORO_INVITO_PAUSA_SECONDI` 8, `LAVORO_INVITO_FUMETTO_SECONDI` 3,
+`LAVORO_ARRIVO_METRI` 0,7); i luoghi, i punti d'arrivo e le frasi in `dati/lavoro.json`.
 
 I numeri sono in `src/gioco/regole.gd`: `RIMPROVERO_SECONDI` 2, `DISSOLVENZA_SECONDI` 0,8, `TREGUA_RIMPROVERO_SECONDI`
 10, `RIFIUTO_SECONDI` 10, `RIFIUTO_METRI` 3, `FRUGARE_METRI` 1,8, `ABBANDONATO_SECONDI` 1,2, `NASCOSTO_METRI` 3. Le
@@ -397,12 +475,12 @@ mattina arriva anche come messaggio.
 | 6 | Il tecnico posa la borsa in centrale termica e va ai contatori: **prendere le chiavi** dalla borsa (e metterle in tasca) | centrale termica, s | B | il tecnico vede B in centrale → allarme; le chiavi in mano viste da un agente → rimprovero, tornano nella borsa |
 | 7 | Aprire la **porta del generatore** con le chiavi e bloccarla con il fermaporta | fondo del corridoio, s | B | — (la telecamera vede B, ma ha la divisa) |
 | 8 | B **rimette le chiavi** prima che il tecnico torni dai contatori (chi è in ritardo: A richiude l'acqua e il tecnico ci torna) | s | B (A) | se il tecnico riprende la borsa senza chiavi → allarme |
-| 9 | C **stende D** con un pugno alle docce; C lo dice a un agente; D viene portato in infermeria | docce → infermeria, pt | C, D | pugno visto → allarme |
+| 9 | C **stende D** con un pugno alle docce; C lo dice a un agente; D viene portato in infermeria | docce → infermeria, pt | C, D | pugno visto → allarme. Negli orari di lavoro, finita la tolleranza, C visto da un agente fuori dall'officina è rimandato in officina (vedi «Il turno di lavoro e la via») |
 | 10 | Mentre il medico va a prendere il ghiaccio, D prende il **lassativo** e torna a stendersi | infermeria | D | il medico vede D in piedi → richiamo |
 | 11 | (indizi) il portiere è vegano, pranza alle 13; il suo pranzo è nel frigo della sala ristoro | portineria, cucina | chiunque | — |
 | 12 | Mettere la dose nel **tofu**, prima delle 13:00 | sala ristoro, p1 | D | visto entrare o dentro → allarme. Pranzo sbagliato: sta male un altro |
 | 13 | Forzare la **botola**: rumore, l'agente dell'isolamento viene a metà corridoio; nascondersi dietro l'angolo, poi finire | fondo del corridoio, s | A, B | visti accanto alla botola forzata → allarme |
-| 14 | Verso le 14:30 C e D lanciano lenzuola e **si buttano nello scivolo**; nei **carrelli** fino in fondo al corridoio, spinti da A e B | pt → s | tutti | C o D visti da telecamera o agente → allarme |
+| 14 | Verso le 14:30 C e D lanciano lenzuola e **si buttano nello scivolo**; nei **carrelli** fino in fondo al corridoio, spinti da A e B | pt → s | tutti | C o D visti da telecamera o agente → allarme. Dalle 14:25 C, visto da un agente fuori dall'officina (per strada, al locale biancheria), è rimandato in officina (vedi «Il turno di lavoro e la via») |
 | 15 | **Valvola** del gasolio, poi **quadro di scambio**: buio | gruppo elettrogeno | B, A | ordine sbagliato: niente buio |
 | 16 | **Stendere il tecnico** con la leva quando entra | porta del generatore | A | se arriva al generatore → luce e allarme |
 | 17 | C e D **sollevano la botola**; cunicolo fino alla portineria; scaletta | s → pt | tutti | portiere (o sostituto) in portineria → allarme |
@@ -531,6 +609,29 @@ Come la tabella diventa gioco (`src/gioco/via1/`). Dove questo elenco aggiunge q
   officina, scende dalla scala di servizio, e ai contatori ci perde quasi mezz'ora), la sesta frase del portiere (quando
   sta male resta mezz'ora nel bagno dell'atrio); alle 14:30 il messaggio dice che il portiere torna alle 15:00. Le
   frasi si dicono una alla volta, a turno, e il turno riparte ogni mattina.
+- **Il turno di lavoro e la via** (aggiunta: nella via i giocatori non hanno turni; vedi «Il turno di lavoro»). Passo
+  per passo:
+  - passi 1–3: C in officina è al suo posto; D nel corridoio dell'Ala B, alla porta del cortile, nel nodo ovest e nel
+    locale biancheria è alle pulizie. Niente di nuovo.
+  - passi 4–8, 13, 15, 16 (A e B nel sotterraneo): lavanderia, corridoio di servizio, arrivo dello scivolo, deposito
+    sono il loro posto; contatori, centrale termica e gruppo elettrogeno erano e restano locali vietati, dove non
+    entra nessun agente. Niente di nuovo.
+  - passo 9: C va dall'officina alle docce e poi parla con un agente in sezione, fuori dal suo posto. Si fa fuori
+    dagli orari di lavoro (prima delle 08:30, all'ora d'aria, fra le 12:00 e le 14:00) o nei primi 25 minuti di un
+    turno, quando gli agenti lo invitano soltanto; un agente in sezione a cui dirlo c'è in quasi ogni minuto di
+    queste finestre. Le prove lo fanno in turno con la tolleranza di C ancora intera, perché fino a lì C era libero
+    (quella a salti verso le 09:10, quella a piedi alle 09:55–10:18, con due inviti). D steso e portato non conta; sul
+    lettino è al suo posto.
+  - passi 10–12: D in infermeria (al suo posto finché è il ferito) e nei corridoi del primo piano (pulizie); la sala
+    ristoro era e resta vietata. Le frasi del portiere (passo 11) all'inferriata le ascolta D, o gli altri fuori
+    dagli orari di lavoro.
+  - passo 14: C va dall'officina al locale biancheria: dalle 14:25, visto da un agente per strada o dal nodo ovest, è
+    rimandato in officina. Nascosto nel carrello e giù per lo scivolo la tolleranza è ferma. Si fa entro le 14:25, o
+    prima (la prova a piedi fra le 11:29 e le 12:09, quella a salti alle 12:55; poi C e D aspettano nel sotterraneo),
+    oppure senza farsi vedere.
+  - passi 17–18: portineria e atrio erano e restano vietati; fuori dal portone la regola non c'è più.
+  - In quattro, negli orari di lavoro chi non serve alla via sta al suo posto (C in officina, D alle pulizie, che sono
+    quasi dappertutto, A e B in lavanderia). Con meno giocatori i personaggi liberi non rischiano niente.
 
 ## Le inferriate e la via
 
