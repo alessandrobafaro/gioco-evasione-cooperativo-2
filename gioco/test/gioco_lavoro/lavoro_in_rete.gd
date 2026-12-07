@@ -190,7 +190,9 @@ func _server() -> void:
 	await aspetta(func() -> bool: return vicino("B", ar[0], ar[1], ar[2]), 5.0, "B al suo punto d'arrivo in lavanderia (sul server)")
 	controlla(L.stato("B")["al_posto"] and L.infrazione("B").is_empty(), "al suo posto: nessuna infrazione")
 	await pausa(1.0)
-	scrivi("rimandato", str(int(ceil(L.scadenza("B")))))
+	var vc: Variant = R.leggi_stato("lavoro/C", null)
+	controlla(vc is Dictionary and float(vc.get("ferma", -1.0)) > 20.0, "nello stato, la tolleranza di C (libero) è ferma: %s" % [vc])
+	scrivi("rimandato", "%.3f" % L.scadenza("B"))
 	nota("scadenza di B: %.2f (%s)" % [L.scadenza("B"), R.leggi_stato("lavoro/B", null)])
 	# il ritardatario prende C: la sua tolleranza riparte da dove era ferma
 	await aspetta(func() -> bool: return R.peer_di("C") != 0, 90.0, "Tardi ha preso C")
@@ -260,13 +262,14 @@ func _tardi() -> void:
 	await aspetta(func() -> bool: return Gi.mio() == "C", 10.0, "ho preso C")
 	await pausa(1.0)
 	var L: Node = Gi.lavoro
-	var sb := int(leggi("rimandato"))
-	controlla(absf(L.scadenza("B") - sb) < 1.01, "la scadenza di B dallo stato \"lavoro/B\": %.1f (server %d)" % [L.scadenza("B"), sb])
+	var sb := float(leggi("rimandato"))
+	controlla(absf(L.scadenza("B") - sb) < 0.06, "la scadenza di B dallo stato \"lavoro/B\": %.2f (server %.2f)" % [L.scadenza("B"), sb])
 	var ar := arrivo_b()
 	controlla(vicino("B", ar[0], ar[1], ar[2], 0.6), "vedo B in lavanderia (%s %s)" % [Gi.giocatore("B").piano(), Gi.giocatore("B").pianta()])
 	var st: Dictionary = L.stato("C")
-	controlla(st["turno"] and st["fine"] == "10:30" and float(st["restano"]) > 20.0,
+	controlla(st["turno"] and st["fine"] == "10:30" and float(st["restano"]) > 20.0 and float(st["restano"]) <= 25.0,
 		"C, libero fino a ora: gli restano %.1f minuti" % float(st["restano"]))
+	controlla(not (R.leggi_stato("lavoro/C", null) is Dictionary), "preso C, la sua tolleranza scorre (%s)" % [R.leggi_stato("lavoro/C", null)])
 	var hud: Node = Gi.interfaccia
 	await aspetta(func() -> bool: return hud.testo_lavoro().contains("in officina") and hud.testo_lavoro().contains("min per arrivarci"), 5.0,
 		"il HUD di C: «%s»" % hud.testo_lavoro())

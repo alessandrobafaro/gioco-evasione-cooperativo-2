@@ -554,9 +554,10 @@ Regole in `REGOLE.md` («Il turno di lavoro»); l'interfaccia in testa a `src/gi
   quattro punti `[piano, x, y, dir]` in ordine di preferenza), `inviti` e `rimprovero` (le frasi). Gli orari NON sono
   qui: `turni(p)` li legge da `Mondo.routine` (la mansione → i suoi `turni` → le `fasce`, ristrette da `da`/`a`), così
   restano quelli dei lavoranti della simulazione (`routine.json` è generato: non si tocca).
-- **Lo stato**: `lavoro/<P>` = il minuto (intero, arrotondato in su) in cui finisce la tolleranza di P nel turno in
-  corso; manca fuori turno. I client lo leggono per il HUD (`stato(p)`, `scadenza(p)`); se a un cambio di turno arriva
-  un attimo dopo, contano dall'inizio del turno.
+- **Lo stato**: `lavoro/<P>` = il minuto (a passi di 0,05) in cui finisce la tolleranza di P nel turno in corso, o,
+  mentre la tolleranza è ferma, `{ ferma: minuti che restano }` (non cambia finché resta ferma: niente traffico); manca
+  fuori turno. I client lo leggono per il HUD (`stato(p)`, `scadenza(p)`); se a un cambio di turno arriva un attimo
+  dopo, contano dall'inizio del turno.
 - **Il server** (`_process`, ogni 0,25 s) segue per ogni personaggio il turno, la scadenza e le esenzioni
   (`esente(p)`: libero, fuori, in una fase delle guardie, portato, guidato, steso, nascosto; la scadenza si sposta in
   avanti dei minuti passati da esente, finché la tolleranza non è finita). Ricomincia intera alla fine di una fase

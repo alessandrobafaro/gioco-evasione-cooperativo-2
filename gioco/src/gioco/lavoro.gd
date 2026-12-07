@@ -45,7 +45,8 @@ extends Node
 ##   infrazione(p) -> Dictionary             { gravita: GRAVITA, motivo, racconto, frase, lavoro: true } o {}
 ##   punto_arrivo(p) -> Dictionary           { piano, x, y, dir, pos: Vector3, rot } il primo punto d'arrivo libero
 ##   oggetto_fuori_posto_all_arrivo(p, arrivo) -> String   l'oggetto in mano che là sarebbe fuori posto ("" nessuno)
-## STATO: "lavoro/<A-D>" il minuto (intero, arrotondato in su) in cui finisce la tolleranza; manca fuori turno.
+## STATO: "lavoro/<A-D>" il minuto (a passi di 0,05) in cui finisce la tolleranza, o, mentre è ferma (esente),
+##   { ferma: i minuti che restano }; manca fuori turno.
 
 signal invitato(personaggio: String, agente: int, frase: String)
 
@@ -212,7 +213,7 @@ func stato(p: String) -> Dictionary:
 	out["turno"] = true
 	out["fine"] = _ora(int(t[1]))
 	out["al_posto"] = posto
-	out["restano"] = maxf(0.0, sc - m)
+	out["restano"] = clampf(sc - m, 0.0, Regole.LAVORO_TOLLERANZA_MINUTI)
 	out["fuori"] = not posto and m >= sc and esente(p) == ""
 	return out
 
@@ -230,6 +231,8 @@ func scadenza(p: String) -> float:
 			return da_inizio
 		return float(_scadenza.get(p, da_inizio))
 	var v: Variant = Rete.leggi_stato("lavoro/" + p, null)
+	if v is Dictionary:
+		return m + float(v.get("ferma", 0.0))      # ferma: quella che resta va avanti con l'ora
 	if v == null or float(v) < float(t[0]):
 		return da_inizio
 	return float(v)
@@ -361,7 +364,8 @@ func _controlla(p: String, m: float, dm: float, passo: float) -> void:
 		_turno[p] = int(t[0])
 		_scadenza[p] = float(t[0]) + Regole.LAVORO_TOLLERANZA_MINUTI
 		_annuncia_turno(p, t)
-	if esente(p) != "":
+	var ferma := esente(p) != ""
+	if ferma:
 		# il tempo senza un giocatore (o in mano alle guardie) non conta; di un salto di tempo, solo quello nel turno.
 		# Una tolleranza già finita resta finita (non si allunga mentre si è esenti)
 		if m - dm < float(_scadenza[p]):
@@ -371,7 +375,11 @@ func _controlla(p: String, m: float, dm: float, passo: float) -> void:
 		_forse_invita(p, passo)
 	else:
 		_visto[p] = 0.0
-	_pubblica(p, int(ceil(float(_scadenza[p]))))
+	# nello stato la scadenza, o, mentre è ferma, quella che resta (non cambia: niente traffico a ogni controllo)
+	if ferma:
+		_pubblica(p, {"ferma": snappedf(maxf(0.0, float(_scadenza[p]) - m), 0.05)})
+	else:
+		_pubblica(p, snappedf(float(_scadenza[p]), 0.05))
 
 
 func _ricomincia(p: String, m: float) -> void:
@@ -430,7 +438,8 @@ func _invita(p: String, agente: int, nome: String) -> void:
 
 
 func _pubblica(p: String, v: Variant) -> void:
-	if _pubblicato.get(p, null) == v:
+	var prima: Variant = _pubblicato.get(p, null)
+	if typeof(prima) == typeof(v) and prima == v:     # (un numero e un dizionario non si confrontano)
 		return
 	_pubblicato[p] = v
 	Rete.imposta_stato("lavoro/" + p, v)
