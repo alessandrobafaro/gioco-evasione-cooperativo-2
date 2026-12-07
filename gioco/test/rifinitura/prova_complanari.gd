@@ -52,7 +52,8 @@ extends Node
 ## 2. Quello che il taglio SCOPRE: un caso sepolto (dentro un solido) ma più vicino di quanto la profondità della
 ##    vista isometrica separa (Complanari.soglia_iso), da cui un raggio verso una delle telecamere isometriche arriva
 ##    alla quota del taglio senza trovare una faccia che si disegna (Complanari.segna_sepolti, `scoperto`), si vede.
-## E le facce orizzontali a filo della quota di un taglio (entro FILO_TAGLIO): il discard le taglierebbe a macchie.
+## E le facce orizzontali a filo della soglia di un taglio (entro FILO_TAGLIO; la soglia sta TAGLIO_FILO sotto la
+## quota, e le facce proprio alla quota si tolgono sempre): il discard le taglierebbe a macchie.
 
 const Complanari = preload("res://test/rifinitura/complanari.gd")
 const Scale = preload("res://src/edificio/scale.gd")
@@ -73,8 +74,9 @@ const FILE_AMMESSI := "res://test/rifinitura/complanari_ammessi.json"
 const TOCCO_TESTA := 0.00003       # m lungo la normale: fin qui la faccia «tocca» la testa (compressione dei vertici)
 const COLORE_TESTA := 0x454A54     # TAGLIO_TESTA di cartone.gdshaderinc in sRGB (0,27 0,29 0,33)
 const SHADER_TESTA := "res://src/stile/cartone.gdshaderinc"
-## m: una faccia orizzontale così vicina alla quota del taglio si taglia a caso (la quota ricostruita nel fragment ha
-## qualche µm di rumore); fino a VICINO_TAGLIO la prova la elenca e basta
+const SHADER_TAGLIO := "res://src/stile/taglio.gdshaderinc"
+## m: una faccia orizzontale così vicina alla soglia del taglio (TAGLIO_FILO sotto la quota) si taglia a caso (la
+## quota ricostruita nel fragment ha qualche µm di rumore); fino a VICINO_TAGLIO la prova la elenca e basta
 const FILO_TAGLIO := 0.00001
 const VICINO_TAGLIO := 0.00005
 var _testa_avanti := -1.0          # TESTA_AVANTI letto dallo shader
@@ -601,13 +603,16 @@ func _sotto_taglio(caso: Dictionary) -> bool:
 	return y < pav + Mondo.TAGLIO_ISOMETRICA
 
 
-## Le facce orizzontali a filo della quota di un taglio della vista isometrica (un pavimento + 1,25 m): lo shader
-## scarta quello che sta sopra la quota, e la quota di un punto, ricostruita nel fragment dalla posizione nella vista,
-## ha il rumore dei float: una faccia lì sopra si taglierebbe a macchie, diverse a ogni spostamento della telecamera.
+## Le facce orizzontali a filo della soglia di un taglio della vista isometrica (un pavimento + 1,25 m, meno
+## TAGLIO_FILO): lo shader scarta quello che sta sopra la soglia, e la quota di un punto, ricostruita nel fragment
+## dalla posizione nella vista, ha il rumore dei float: una faccia lì sopra si taglierebbe a macchie, diverse a ogni
+## spostamento della telecamera. Le facce proprio alla quota (ce ne sono) stanno TAGLIO_FILO sopra la soglia.
 func _orizzontali_al_taglio(c: Complanari) -> void:
+	var filo := _leggi_costante(SHADER_TAGLIO, "TAGLIO_FILO")
+	_controlla(is_equal_approx(filo, Stile.TAGLIO_FILO), "TAGLIO_FILO uguale nello shader (%.1f µm) e in Stile (%.1f µm)" % [filo * 1e6, Stile.TAGLIO_FILO * 1e6])
 	var quote: Array[float] = []
 	for q: float in Stile.PAVIMENTI_TAGLIO:
-		quote.append(q + Mondo.TAGLIO_ISOMETRICA)
+		quote.append(q + Mondo.TAGLIO_ISOMETRICA - filo)
 	# sorgente e verso (in su, o in giù vista da dietro come testa: quelle che dall'alto si vedono) →
 	# [area, scatola, scarto più piccolo, più grande, area a filo]
 	var per_sorgente := {}
@@ -634,12 +639,13 @@ func _orizzontali_al_taglio(c: Complanari) -> void:
 				if lo > -FILO_TAGLIO and hi < FILO_TAGLIO:
 					prima[4] = float(prima[4]) + area
 				per_sorgente[nome] = prima
-	print("\nFacce orizzontali vicine alla quota del taglio (entro %.3f mm; a filo, entro %.3f mm, si tagliano a caso):" % [VICINO_TAGLIO * 1000.0, FILO_TAGLIO * 1000.0])
+	print("\nFacce orizzontali vicine alla soglia del taglio, %.0f µm sotto la quota (entro %.0f µm; a filo, entro %.0f µm, si tagliano a caso):" % [
+		filo * 1e6, VICINO_TAGLIO * 1e6, FILO_TAGLIO * 1e6])
 	var a_filo := 0
 	for nome: String in per_sorgente:
 		var r: Array = per_sorgente[nome]
 		var s: AABB = r[1]
-		print("  %s: %.1f cm², da %+.1f a %+.1f µm dalla quota%s, x %.2f–%.2f, z %.2f–%.2f, a %.3f m" % [nome,
+		print("  %s: %.1f cm², da %+.1f a %+.1f µm dalla soglia%s, x %.2f–%.2f, z %.2f–%.2f, a %.5f m" % [nome,
 			float(r[0]) * 1e4, float(r[2]) * 1e6, float(r[3]) * 1e6,
 			", a filo %.1f cm²" % (float(r[4]) * 1e4) if float(r[4]) > 0.0 else "",
 			s.position.x, s.end.x, s.position.z, s.end.z, s.position.y])
@@ -647,13 +653,18 @@ func _orizzontali_al_taglio(c: Complanari) -> void:
 			a_filo += 1
 	if per_sorgente.is_empty():
 		print("  nessuna")
-	_controlla(a_filo == 0, "nessuna faccia orizzontale a filo della quota del taglio della vista isometrica (%d sorgenti)" % a_filo)
+	_controlla(a_filo == 0, "nessuna faccia orizzontale a filo della soglia del taglio della vista isometrica (%d sorgenti)" % a_filo)
 
 
 ## TESTA_AVANTI di cartone.gdshaderinc, in metri (0 se non c'è: la testa non si sposta).
 static func _leggi_testa_avanti() -> float:
-	var re := RegEx.create_from_string("const\\s+float\\s+TESTA_AVANTI\\s*=\\s*([0-9.eE+-]+)")
-	var m := re.search(FileAccess.get_file_as_string(SHADER_TESTA))
+	return _leggi_costante(SHADER_TESTA, "TESTA_AVANTI")
+
+
+## Una `const float` di uno shader, in metri (0 se non c'è).
+static func _leggi_costante(file: String, nome: String) -> float:
+	var re := RegEx.create_from_string("const\\s+float\\s+" + nome + "\\s*=\\s*([0-9.eE+-]+)")
+	var m := re.search(FileAccess.get_file_as_string(file))
 	return float(m.get_string(1)) if m else 0.0
 
 

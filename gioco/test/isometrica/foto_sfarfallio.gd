@@ -500,7 +500,9 @@ func _triangoli(mesh: Mesh, s: int) -> Array:
 	if _cache_triangoli.has(k):
 		return _cache_triangoli[k]
 	var out := []
-	if mesh.surface_get_primitive_type(s) == Mesh.PRIMITIVE_TRIANGLES:
+	# le PrimitiveMesh (PlaneMesh, BoxMesh…) non hanno surface_get_primitive_type: sono sempre triangoli
+	var tipo := (mesh as ArrayMesh).surface_get_primitive_type(s) if mesh is ArrayMesh else Mesh.PRIMITIVE_TRIANGLES
+	if tipo == Mesh.PRIMITIVE_TRIANGLES:
 		var arr := mesh.surface_get_arrays(s)
 		var vv: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
 		var ind: PackedInt32Array = arr[Mesh.ARRAY_INDEX] if arr[Mesh.ARRAY_INDEX] != null else PackedInt32Array(range(vv.size()))

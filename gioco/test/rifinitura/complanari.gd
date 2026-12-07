@@ -658,13 +658,14 @@ func segna_sepolti(casi: Array, coppie: Array, nodo: Node) -> void:
 									servono[k0 + Vector3i(dx, dy, dz)] = true
 	await nodo.get_tree().physics_frame
 	tri_di = {}
-	corpi = _corpi_di_prova(servono, nodo, tri_di)
+	var per_cella := {}
+	corpi = _corpi_di_prova(servono, nodo, tri_di, per_cella)
 	await nodo.get_tree().physics_frame
 	await nodo.get_tree().physics_frame
 	spazio = (nodo.get_viewport() as Viewport).find_world_3d().direct_space_state
 	for ci in da_scoprire:
 		for pn: Array in punti_di[ci]:
-			if _scoperto(spazio, pn[0], pn[1], tri_di, viste):
+			if not _sotto_una_testa(pn[0], pn[1], per_cella) and _scoperto(spazio, pn[0], pn[1], tri_di, viste):
 				(casi[ci] as Dictionary)["scoperto"] = true
 				break
 	for corpo in corpi:
@@ -672,10 +673,10 @@ func segna_sepolti(casi: Array, coppie: Array, nodo: Node) -> void:
 
 
 ## I corpi di prova (figli di `nodo`, strato STRATO_PROVA) con i triangoli opachi che toccano le celle `servono`;
-## riempie `tri_di` (RID del corpo → i triangoli delle sue facce).
-func _corpi_di_prova(servono: Dictionary, nodo: Node, tri_di: Dictionary) -> Array[Node]:
+## riempie `tri_di` (RID del corpo → i triangoli delle sue facce) e, se c'è, `per_cella` (cella → i triangoli).
+func _corpi_di_prova(servono: Dictionary, nodo: Node, tri_di: Dictionary, per_cella: Variant = null) -> Array[Node]:
 	var facce := {}                    # cella → PackedVector3Array
-	var indici := {}                   # cella → PackedInt32Array (il triangolo di ogni faccia)
+	var indici: Dictionary = per_cella if per_cella != null else {}   # cella → PackedInt32Array (il triangolo di ogni faccia)
 	for t in src.size():
 		if doppia[t] == 1:
 			continue
@@ -834,21 +835,37 @@ func _gemella_da_dietro(lista: PackedInt32Array, f: int, h: Vector3) -> bool:
 	for g in lista:
 		if g == f or nrm[g].dot(nrm[f]) > -0.999 or absf(dist[g] + dist[f]) > 0.00005:
 			continue
-		var a := v[g * 3]
-		var e0 := v[g * 3 + 1] - a
-		var e1 := v[g * 3 + 2] - a
-		var w := h - a
-		var d00 := e0.dot(e0)
-		var d01 := e0.dot(e1)
-		var d11 := e1.dot(e1)
-		var den := d00 * d11 - d01 * d01
-		if den < 1e-14:
-			continue
-		var bv := (d11 * w.dot(e0) - d01 * w.dot(e1)) / den
-		var bw := (d00 * w.dot(e1) - d01 * w.dot(e0)) / den
-		if bv >= -1e-4 and bw >= -1e-4 and bv + bw <= 1.0001:
+		if _contiene(g, h):
 			return true
 	return false
+
+
+## true se il punto `p` di un caso (con la normale `n`) sta sotto una testa: la faccia di dietro di un pezzo con SEZIONE,
+## girata come il caso (la sua normale al contrario) e entro `soglia_iso` dal suo piano. Con TESTA_AVANTI vince lei e
+## il caso non si vede: il quadro delle chiavi B7 appeso al muro tagliato, con il fondo sul piano del muro (i raggi di
+## _scoperto partono qualche millimetro davanti al caso, e quella testa non la incontrano).
+func _sotto_una_testa(p: Vector3, n: Vector3, per_cella: Dictionary) -> bool:
+	for g in per_cella.get(Vector3i((p / CELLA_RAGGI).floor()), PackedInt32Array()):
+		if testa[g] == 1 and nrm[g].dot(n) < -0.999 and absf(nrm[g].dot(p) - dist[g]) < soglia_iso and _contiene(g, p):
+			return true
+	return false
+
+
+## true se il triangolo `g` contiene il punto `h` (preso sul suo piano).
+func _contiene(g: int, h: Vector3) -> bool:
+	var a := v[g * 3]
+	var e0 := v[g * 3 + 1] - a
+	var e1 := v[g * 3 + 2] - a
+	var w := h - a
+	var d00 := e0.dot(e0)
+	var d01 := e0.dot(e1)
+	var d11 := e1.dot(e1)
+	var den := d00 * d11 - d01 * d01
+	if den < 1e-14:
+		return false
+	var bv := (d11 * w.dot(e0) - d01 * w.dot(e1)) / den
+	var bw := (d00 * w.dot(e1) - d01 * w.dot(e0)) / den
+	return bv >= -1e-4 and bw >= -1e-4 and bv + bw <= 1.0001
 
 
 ## Quanto sono diversi due colori sRGB (0xRRGGBB): la differenza più grande fra i tre canali, da 0 a 255.
