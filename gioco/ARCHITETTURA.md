@@ -1215,18 +1215,21 @@ muro e quella dello stipite del telaio A3 stavano sullo stesso piano, tutte e du
   ogni vista una foto e dodici fotogrammi con la telecamera che avanza di 0,1 mm. Gli spigoli si spostano di frazioni
   di pixel, due superfici che si contendono i pixel cambiano colore a caso: i pixel che cambiano almeno quattro volte,
   con almeno due vicini che fanno lo stesso, sono «sfarfallanti» (conteggio e mappa `_mappa.png` in magenta).
-- **Quello che resta** sta in `complanari_ammessi.json`, tipo per tipo con il perché: 619 casi di 220 tipi (l'elenco
-  ne ha 240: 20 la prova li trova sepolti, ma non sono stati corretti e restano, vedi la regola «Sepolti per caso»), in
-  63 gruppi. Fra porte e muri e fra un oggetto e l'altro non resta niente. Gli altri sono:
-  - decori a 0,25–1,98 mm da quello che hanno sotto (177 casi): oggetti piccoli e etichette di pochi centimetri
-    (badge F11, latte e pacchi di E9 ed E11, oggetti della scrivania F9…), che si guardano da vicino; di fronte puliti
-    fino a 7–19 m;
-  - pezzi a filo dentro un modello (255 casi): piccoli (pochi cm²) o sotto, dietro e dentro qualcosa che non si guarda
-    (fondi, piedi, schienali, cassetti chiusi); sopra i 100 cm² solo il gruppo elettrogeno G7 e l'armadio E6, con il
-    motivo scritto;
-  - veli trasparenti a filo di un opaco (86 casi: pellicola dei pallet C8, tasche dei badge F11, vetri blindati nei
-    telai delle altane H4 e della bussola…): va e viene solo la tinta;
-  - modelli fusi nella struttura (101 casi): fondo e teste dei moduli del muro di cinta A24 (sul muro dell'Ala B),
+- **Quello che resta** sta in `complanari_ammessi.json`, tipo per tipo con il perché: 952 casi di 236 tipi (l'elenco
+  ne ha 249: 13 la prova li trova sepolti, ma non sono stati corretti e restano, vedi la regola «Sepolti per caso»), in
+  66 gruppi. I casi erano 619 prima della vista isometrica: da allora un caso che si ripete conta una volta per piano
+  (vedi sotto, *La prova*), e la prova vede anche quello che il taglio scopre. Fra porte e muri e fra un oggetto e
+  l'altro non resta niente. Gli altri sono:
+  - decori a 0,25–1,98 mm da quello che hanno sotto: oggetti piccoli e etichette di pochi centimetri (badge F11, latte
+    e pacchi di E9 ed E11, oggetti della scrivania F9…), che si guardano da vicino; di fronte puliti fino a 7–19 m;
+  - pezzi a filo dentro un modello: piccoli (pochi cm²) o sotto, dietro e dentro qualcosa che non si guarda (fondi,
+    piedi, schienali, cassetti chiusi); sopra i 100 cm² solo il gruppo elettrogeno G7, l'armadio E6 e l'isola di
+    cottura C3, con il motivo scritto; nella vista isometrica sfarfallano l'isola C3, i cancelli A4 e il banco D1
+    (una cinquantina, una decina e una ventina di pixel), da correggere nei sorgenti Blender;
+  - le teste delle porte a metà A7 e A6, guardate quasi di taglio mentre la porta gira (vedi sotto);
+  - veli trasparenti a filo di un opaco (pellicola dei pallet C8, tasche dei badge F11, vetri blindati nei telai delle
+    altane H4 e della bussola…): va e viene solo la tinta;
+  - modelli fusi nella struttura: fondo e teste dei moduli del muro di cinta A24 (sul muro dell'Ala B),
     pezzi a filo dell'intonaco sopra l'atrio e la portineria, ferri, cartelli e scale a filo della parete nei pozzi
     della via 1 (A20) e nel locale del gruppo elettrogeno, sbarre delle inferriate piantate nei davanzali, piedi delle
     altane.
@@ -1243,26 +1246,55 @@ muro e quella dello stipite del telaio A3 stavano sullo stesso piano, tutte e du
 - **Nella vista isometrica.** La profondità ha lo stesso passo dappertutto (7 µm), e il taglio apre i pezzi: si vedono
   le loro teste (la SEZIONE, vedi «La vista isometrica»), cioè le facce di dietro, che con la terza persona non si
   disegnavano.
-  - *Che cosa sfarfallava* (misurato con `foto_sfarfallio`, sotto): a zoom 12 nella prima vista 1 400–4 600 pixel
-    sfarfallanti per zona lungo l'asse della vista (34 232 su tredici zone), lo stesso nelle altre tre viste e a zoom 6
-    e 30 (900–4 900), col velo e senza, con le tre qualità. Dei gruppi più grandi, 100 su 104 erano la testa di un
-    pezzo tagliato contro la faccia davanti di un pezzo che tocca: dove un muro continua in quello accanto (le scatole
-    dei muri fusi), i decori appesi ai muri, i vestiti dentro l'armadietto B2 (i due quadrati in ogni cella), lo
-    specchio B11, la cella frigorifera C5, il furgone C7, il quadro C9, il cartello dell'estintore I4, le scrivanie
-    F10, il forno C3. La faccia di dietro di uno sta sul piano della faccia davanti dell'altro, girata verso di lei:
-    entro 0,03 mm (la compressione dei vertici dei `.glb`, 16 bit sulla scatola del modello), cioè entro quattro passi
-    della profondità.
+  - *Che cosa sfarfallava* (misurato con `foto_sfarfallio`, sotto): a zoom 12 nella prima vista 78 433 pixel
+    sfarfallanti lungo l'asse della vista in 38 zone (fino a 5 700 per zona; 90 294 con gli spostamenti di lato), lo
+    stesso nelle altre tre viste e a zoom 6 e 30 (81 152 in nove zone), col velo e senza, con le tre qualità. Dei
+    gruppi più grandi, 100 su 104 erano la testa di un pezzo tagliato contro la faccia davanti di un pezzo che tocca:
+    dove un muro continua in quello accanto (le scatole dei muri fusi), i decori appesi ai muri, i vestiti dentro
+    l'armadietto B2 (i due quadrati in ogni cella), lo specchio B11, la cella frigorifera C5, il furgone C7, il quadro
+    C9, il cartello dell'estintore I4, le scrivanie F10, il forno C3. La faccia di dietro di uno sta sul piano della
+    faccia davanti dell'altro, girata verso di lei: entro 0,03 mm (la compressione dei vertici dei `.glb`, 16 bit
+    sulla scatola del modello), cioè entro quattro passi della profondità. E due del taglio: le facce orizzontali
+    proprio alla quota (il piano di una macchina del primo piano: 140 pixel nel tetto basso), tagliate a macchie dal
+    rumore della quota ricostruita nel fragment, e il muro dietro la rampa della scala S4 (3 600 pixel), sul bordo
+    di un texel di `taglio_mappa`, che leggeva ora un texel ora l'altro (vedi «Il taglio», `TAGLIO_FILO` e
+    `TAGLIO_BORDO`).
   - *Il rimedio* è `TESTA_AVANTI` (0,1 mm verso la telecamera, lungo l'asse della vista, nel vertex shader): lungo il
     raggio la faccia che tocca sta s / c davanti alla testa (s lungo la normale, c il coseno fra raggio e normale, 0,45
     per una faccia verticale e 0,77 per una orizzontale nelle quattro viste), e la testa vince se s / c < 0,1 mm, cioè
     fino a s = 0,045 mm (0,077 orizzontale). Le facce che toccano davvero stanno entro 0,03 mm: la testa vince con un
     margine da 5 a 14 passi. Le facce vere davanti a una testa stanno da 0,1 mm in su, e restano davanti con almeno 17
     passi (4 se orizzontali). Fra 0,03 e 0,1 mm la prova ne trova 49 a porte chiuse, e nessuna è contesa. Così la testa
-    scura resta dov'è, e dove non tocca niente non cambia un pixel. Spostare la profondità nel fragment (`DEPTH`) spegnerebbe il test di profondità anticipato di
-    tutti i pezzi tagliati; `DEPTH` non si scrive. Il costo (`misura_viste --isometrica --ferma`, le due copie insieme
-    sulla stessa macchina): COSTO.
-  - *Dopo*: DOPO.
-  - *Esclusi misurando*: ESCLUSI.
+    scura resta dov'è, e dove non tocca niente non cambia un pixel. Spostare la profondità nel fragment (`DEPTH`)
+    spegnerebbe il test di profondità anticipato di tutti i pezzi tagliati; `DEPTH` non si scrive. Il costo
+    (`misura_viste --isometrica --ferma`, 28 punti di vista, le due copie, senza e con, lanciate insieme sulla stessa
+    macchina): chiamate di disegno e primitive uguali (a zoom 12 in media 415 e 619 000, al massimo 889; a zoom 30
+    1078 e 1 100 000, al massimo 1856), i ms del disegno via software uguali entro il rumore (−1,6 % a zoom 12, −1,1 %
+    a zoom 30; da una vista all'altra fra −47 % e +43 %, con la macchina condivisa). Nello shader: nel vertex, per le
+    facce di dietro, un'inversa 3 × 3 della matrice del modello; nel fragment una seconda lettura di `taglio_mappa`
+    solo dove la prima cade nelle trombe delle scale. Il test di profondità anticipato resta quello di prima (il
+    `discard` del taglio c'era già).
+  - *Dopo* (`TESTA_AVANTI`, `TAGLIO_FILO`, `TAGLIO_BORDO`): nella prima vista a zoom 12, nelle stesse 38 zone, da
+    78 433 a 325 pixel sfarfallanti lungo l'asse (da 90 294 a 9 479 con gli spostamenti di lato: quasi tutti spigoli
+    di un pixel, che si spostano con la telecamera come in ogni fotogramma, e le ringhiere lontane dei tetti); nelle
+    altre tre viste e a zoom 6 e 30 da 81 152 a 660; senza velo, in quattro zone, da 13 504 a 116; con la qualità media
+    da 12 073 a 71, con la bassa da 11 749 a 83. Lungo l'asse restano: l'isola C3 (55 pixel), colonne di un pixel
+    lungo spigoli verticali (ringhiere dei ballatoi, letti, cancelli: in ortografica lo spigolo cade proprio a metà di
+    un pixel e l'arrotondamento lo sposta di qua o di là; c'erano anche prima), il banco D1 e il tappeto D5 (pochi
+    pixel a zoom 12; il banco una ventina a zoom 6), la giunta fra due blocchi dello stesso intonaco nel corridoio
+    dell'Ala B (26 pixel nella terza vista) e, mentre girano, le porte a metà A7 e A6.
+  - *Esclusi misurando*: il velo (senza velo prima sfarfallava lo stesso, e dopo non sfarfalla); la qualità (MSAA 4×,
+    2× e niente, scala 3D 1, 0,85 e 0,7, LOD: le stesse cifre prima e dopo con le tre); LOD e occlusione (senza, a zoom
+    30, 10, 0 e 0 pixel in tre zone, come con; la scala S4 senza LOD e occlusione 0, come con); lo stencil della
+    sagoma dietro i muri (1, 9 e 25 pixel con le tre qualità, sparsi, non una fascia); le luci (le 24 più vicine,
+    `Edificio._aggiorna_luci`: spente e riaccese in un altro ordine, al più 12 pixel diversi in dieci viste; più di
+    otto luci per mesh, oltre il limite del renderer, non cambiano niente da un fotogramma all'altro). Le ombre del
+    sole con il renderer Compatibility non ci sono (`Stile`: `shadow_enabled = not compatibility() …`), la nebbia
+    non c'è. Le
+    distanze di disegno degli arredi (`visibility_range`, senza dissolvenza) fanno sparire un oggetto quando il
+    personaggio si allontana, non da un fotogramma all'altro. Quello che il taglio scopre dentro un pezzo (lo scudo di
+    P5, il distributore E8, i cassetti del banco del prestito E3) misurato da vicino nelle quattro viste: non
+    sfarfalla.
   - *Lo strumento*: `test/isometrica/foto_sfarfallio.tscn` (`strumenti/foto.sh … -- --viste 0@12 --solo cella,mensa
     --superfici`), la partita vera con la telecamera del giocatore, ferma; per ogni posto e vista dodici fotogrammi
     con la telecamera spostata lungo l'asse della vista (sullo schermo non si muove niente: cambia solo la profondità)
@@ -1284,9 +1316,9 @@ muro e quella dello stipite del telaio A3 stavano sullo stesso piano, tutte e du
     stesso piano e girata come lui, non si vede (vince la testa: il quadro delle chiavi B7 appeso al muro tagliato, il
     portone A12 nel suo muro). E le facce orizzontali a filo della soglia di un taglio, `TAGLIO_FILO` sotto la quota
     (entro 10 µm la prova fallisce, entro 50 µm le elenca, con il verso e dove stanno; anche `--vicino`), e che
-    `TAGLIO_FILO` sia lo stesso nello shader e in `Stile`. Nell'elenco un caso uguale a un altro (stesse sorgenti, stessa cella di 30 cm) non si ripete solo se
-    sta anche sullo stesso piano: il fondo e il dietro della piastra dell'isola C3 sono due casi, e quello che si vede
-    non resta nascosto dietro l'altro.
+    `TAGLIO_FILO` sia lo stesso nello shader e in `Stile`. Nell'elenco un caso uguale a un altro (stesse sorgenti,
+    stessa cella di 30 cm) non si ripete solo se sta anche sullo stesso piano: il fondo e il dietro della piastra
+    dell'isola C3 sono due casi, e quello che si vede non resta nascosto dietro l'altro.
 
 ## Gli oggetti in mano agli NPC
 
