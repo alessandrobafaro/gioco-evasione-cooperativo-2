@@ -3,6 +3,8 @@ extends RefCounted
 ## sul suo computer, con i tasti veri (E/F tenuti quanto serve, W sulle scale a pioli e per camminare, le risposte alle
 ## scelte come il HUD). `a` è l'attore (test/gioco_base/attore_gioco.gd).
 
+const TastiVista := preload("res://test/isometrica/tasti_vista.gd")
+
 var a: Object
 
 
@@ -54,14 +56,11 @@ func rispondi(cerca: Variant) -> bool:
 	return true
 
 
-## Gira il mio personaggio (e la telecamera) verso un punto di pianta.
+## Gira il mio personaggio verso un punto di pianta (a tiro c'è quello che ha davanti il corpo).
 func guarda(p: String, x: float, y: float) -> void:
 	var g: Giocatore = Gioco.giocatore(p)
 	var q := g.pianta()
 	g.rotation.y = Mondo.rot_y(rad_to_deg(atan2(y - q.y, x - q.x)))
-	var rig := TelecameraGiocatore.di(g)
-	if rig and rig.bersaglio == g:
-		rig.imbardata = g.rotation.y
 	await a.pausa(0.3)
 
 
@@ -77,7 +76,8 @@ func pioli(p: String, su: bool, secondi: float = 25.0, fermati: Callable = Calla
 	return ok
 
 
-## Cammina (correndo) per i punti di pianta dati con W e la telecamera girata verso il punto; smette se `arrivato`.
+## Cammina (correndo) per i punti di pianta dati con i tasti di movimento verso il punto (rispetto allo schermo, per
+## come è girata la vista isometrica); smette se `arrivato`.
 func cammina(p: String, punti: Array, arrivato: Callable = Callable()) -> bool:
 	var g: Giocatore = Gioco.giocatore(p)
 	Input.action_press("corri")
@@ -90,10 +90,7 @@ func cammina(p: String, punti: Array, arrivato: Callable = Callable()) -> bool:
 			var d := meta - g.pianta()
 			if d.length() < 0.3 or (arrivato.is_valid() and arrivato.call()):
 				break
-			var rig := TelecameraGiocatore.di(g)
-			if rig and rig.bersaglio == g:
-				rig.imbardata = Mondo.rot_y(rad_to_deg(atan2(d.y, d.x)))
-			Input.action_press("muovi_avanti")
+			TastiVista.premi_verso(g, Mondo.rot_y(rad_to_deg(atan2(d.y, d.x))))
 			await a.physics_frame
 			if d.length() < meglio - 0.05:
 				meglio = d.length()
@@ -105,7 +102,7 @@ func cammina(p: String, punti: Array, arrivato: Callable = Callable()) -> bool:
 					break
 		if not ok:
 			break
-	Input.action_release("muovi_avanti")
+	TastiVista.lascia()
 	Input.action_release("corri")
 	await a.pausa(0.2)
 	return ok

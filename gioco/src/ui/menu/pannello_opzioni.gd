@@ -33,8 +33,8 @@ var _occlusione: CheckButton
 var _occlusione_ambientale: CheckButton
 var _schermo: CheckButton
 var _vsync: CheckButton
-var _sensibilita: HSlider
-var _valore_sensibilita: Label
+var _zoom: HSlider
+var _valore_zoom: Label
 var _contatore: CheckButton
 var _minimappa: CheckButton
 var _volumi: Dictionary = {}       # opzione → HSlider
@@ -91,21 +91,22 @@ func _ready() -> void:
 	_vsync = _interruttore("Aspetta lo schermo (niente strappi, al più i suoi Hz)", "vsync")
 	_riga(griglia, "Sincronia verticale", _vsync)
 
-	var riga_sens := HBoxContainer.new()
-	riga_sens.add_theme_constant_override("separation", 12)
-	_sensibilita = HSlider.new()
-	_sensibilita.min_value = 0.25
-	_sensibilita.max_value = 3.0
-	_sensibilita.step = 0.05
-	_sensibilita.custom_minimum_size.x = 380
-	_sensibilita.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	_sensibilita.value_changed.connect(func(v: float) -> void:
-		_valore_sensibilita.text = "%.2f×" % v
-		_imposta("sensibilita", v))
-	riga_sens.add_child(_sensibilita)
-	_valore_sensibilita = _etichetta("", "Tenue")
-	riga_sens.add_child(_valore_sensibilita)
-	_riga(griglia, "Sensibilità del mouse", riga_sens)
+	# lo zoom con cui comincia la vista (in partita lo cambia la rotella): metri di mondo in altezza sullo schermo
+	var riga_zoom := HBoxContainer.new()
+	riga_zoom.add_theme_constant_override("separation", 12)
+	_zoom = HSlider.new()
+	_zoom.min_value = TelecameraGiocatore.ZOOM_MIN
+	_zoom.max_value = TelecameraGiocatore.ZOOM_MAX
+	_zoom.step = 1.0
+	_zoom.custom_minimum_size.x = 380
+	_zoom.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	_zoom.value_changed.connect(func(v: float) -> void:
+		_valore_zoom.text = _testo_zoom(v)
+		_imposta("zoom", v))
+	riga_zoom.add_child(_zoom)
+	_valore_zoom = _etichetta("", "Tenue")
+	riga_zoom.add_child(_valore_zoom)
+	_riga(griglia, "Zoom della vista", riga_zoom)
 
 	_minimappa = _interruttore("La pianta attorno a te, in basso a destra", "minimappa")
 	_riga(griglia, "Minimappa", _minimappa)
@@ -154,8 +155,8 @@ func aggiorna() -> void:
 	_occlusione_ambientale.button_pressed = bool(o.valore("occlusione_ambientale"))
 	_schermo.button_pressed = bool(o.valore("schermo_intero"))
 	_vsync.button_pressed = bool(o.valore("vsync"))
-	_sensibilita.value = float(o.valore("sensibilita"))
-	_valore_sensibilita.text = "%.2f×" % _sensibilita.value
+	_zoom.value = float(o.valore("zoom"))
+	_valore_zoom.text = _testo_zoom(_zoom.value)
 	_contatore.button_pressed = bool(o.valore("contatore_fps"))
 	_minimappa.button_pressed = bool(o.valore("minimappa"))
 	for k in _volumi:
@@ -221,6 +222,11 @@ func _imposta(chiave: String, valore: Variant) -> void:
 	var o := _opzioni()
 	if o:
 		o.imposta(chiave, valore)
+
+
+## Come si legge lo zoom: i metri di mondo che stanno in altezza sullo schermo.
+static func _testo_zoom(v: float) -> String:
+	return "%d m" % roundi(v)
 
 
 func _opzioni() -> Node:

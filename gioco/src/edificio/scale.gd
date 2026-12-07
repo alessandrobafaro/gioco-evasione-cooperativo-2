@@ -39,6 +39,34 @@ static func prepara(ctx: C) -> void:
 	ctx.fori["pt"].append(VANO_MC)
 
 
+## La scala della mappa del taglio della vista isometrica: metri per texel.
+const PASSO_MASCHERA := 0.25
+## Il rettangolo (pianta) delle rampe della scala delle celle, fra le due ringhiere (vedi _scala_celle).
+const RAMPE_SC := Rect2(35.2, 5.37, 5.0, 1.26)
+
+
+## La mappa del taglio della vista isometrica (src/stile/taglio.gdshaderinc, taglio_mappa): un texel ogni
+## PASSO_MASCHERA metri sulla pianta (54 × 44 m), 1 dove ci sono le rampe delle scale e il vano del montacarichi.
+## Lì il taglio segue i piedi di chi gioca (taglio_tetto, vedi TelecameraGiocatore): salendo le rampe si vedono, sotto
+## i piedi e davanti, invece di sparire alla quota del taglio. I muri attorno restano fuori (i rettangoli si stringono
+## di 5 cm) e si tagliano come gli altri.
+static func maschera_taglio() -> ImageTexture:
+	# la pianta è 54 × 44 m (Mondo.LARGHEZZA, Mondo.PROFONDITA; TAGLIO_PIANTA dello shader)
+	var w := ceili(54.0 / PASSO_MASCHERA)
+	var h := ceili(44.0 / PASSO_MASCHERA)
+	var img := Image.create(w, h, false, Image.FORMAT_R8)
+	var rett: Array[Rect2] = [RAMPE_SC, VANO_MC]
+	for s in SCALE:
+		rett.append(_rett(s, 0.0, s["L"] + s["P1"], -_mezza(s), _mezza(s)))
+	for r in rett:
+		var dentro := r.grow(-0.05)
+		for i in range(maxi(0, floori(dentro.position.x / PASSO_MASCHERA)), mini(w, ceili(dentro.end.x / PASSO_MASCHERA))):
+			for k in range(maxi(0, floori(dentro.position.y / PASSO_MASCHERA)), mini(h, ceili(dentro.end.y / PASSO_MASCHERA))):
+				if dentro.has_point(Vector2((i + 0.5) * PASSO_MASCHERA, (k + 0.5) * PASSO_MASCHERA)):
+					img.set_pixel(i, k, Color(1, 1, 1))
+	return ImageTexture.create_from_image(img)
+
+
 static func costruisci(ctx: C) -> void:
 	for s in SCALE:
 		_scala(ctx, s)

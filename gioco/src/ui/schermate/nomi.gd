@@ -5,13 +5,16 @@ extends Control
 ## Un compagno su un altro piano (Giocatore.piano(), rispetto al mio personaggio) ha il nome solo se lo si vede davvero
 ## (dal vuoto della sala comune, dal cortile, lungo una scala): attraverso un solaio, o un muro di un altro piano, no.
 ## I nomi si disegnano sopra la scena, quindi gli strati dei piani (Visibilita) non li nascondono: lo si fa qui.
+## Con la vista isometrica (telecamera ortografica col fuoco sul mio personaggio) «davanti» vuol dire nell'inquadratura,
+## il raggio per i muri parte dalla quota del taglio sulla retta di vista (sopra non c'è niente che si veda) e la
+## grandezza va con lo zoom: TelecameraGiocatore.inquadra, occhio_verso, vicinanza.
 
 const Tema := preload("res://src/ui/menu/tema_menu.gd")
 const DISTANZA_MAX := 40.0
 const SOPRA := 0.13                            # metri sopra la cima della figura (capelli e cappello compresi)
 const SOPRA_SENZA := 2.05 * Giocatore.STATURA  # metri sopra i piedi, se la figura non c'è ancora
 const SPALLE := 1.5 * Giocatore.STATURA        # il punto del corpo che si guarda per i muri in mezzo, se non c'è la figura
-const COLORI := {"A": Color("e05a4a"), "B": Color("e9c24a"), "C": Color("5fa8e0"), "D": Color("6cc46f")}
+const COLORI := Giocatore.COLORI
 
 var _grassetto: FontVariation
 var _vista := {}                       # personaggio → c'è un muro in mezzo (aggiornato ogni tanto)
@@ -40,7 +43,8 @@ func _controlla_muri() -> void:
 		return
 	var spazio := cam.get_world_3d().direct_space_state
 	for g in Gioco.giocatori():
-		var q := PhysicsRayQueryParameters3D.create(cam.global_position, g.global_position + Vector3.UP * _occhi(g), Mondo.STRATO_VISTA)
+		var occhi := g.global_position + Vector3.UP * _occhi(g)
+		var q := PhysicsRayQueryParameters3D.create(TelecameraGiocatore.occhio_verso(cam, occhi), occhi, Mondo.STRATO_VISTA)
 		_vista[g.personaggio] = not spazio.intersect_ray(q).is_empty()
 
 
@@ -68,8 +72,11 @@ func si_vede(g: Giocatore, cam: Camera3D) -> bool:
 	var mio_piano: String = io.piano() if io else Mondo.piano_di(cam.global_position.y - 1.0)
 	if g.piano() != mio_piano and (not _vista.has(p) or _vista[p]):
 		return false
+	# la vista isometrica non disegna i piani sopra quello che si guarda
+	if cam.has_meta("piano_vista") and float(Mondo.QUOTA.get(g.piano(), 0.0)) > float(Mondo.QUOTA.get(String(cam.get_meta("piano_vista")), 0.0)):
+		return false
 	var punto := g.global_position + Vector3.UP * sopra(g)
-	return not cam.is_position_behind(punto) and cam.global_position.distance_to(punto) <= DISTANZA_MAX
+	return TelecameraGiocatore.inquadra(cam, punto) and cam.global_position.distance_to(punto) <= DISTANZA_MAX
 
 
 ## Rifà subito il controllo dei muri (per le prove).
@@ -95,9 +102,8 @@ func _etichetta(g: Giocatore, cam: Camera3D) -> Dictionary:
 	if _grassetto == null or not si_vede(g, cam):
 		return {}
 	var punto := g.global_position + Vector3.UP * sopra(g)
-	var d := cam.global_position.distance_to(punto)
 	var s := cam.unproject_position(punto)
-	var vicino := clampf(1.0 - (d - 4.0) / (DISTANZA_MAX - 4.0), 0.0, 1.0)
+	var vicino := TelecameraGiocatore.vicinanza(cam, punto, DISTANZA_MAX)
 	var misura := int(lerpf(15.0, 21.0, vicino))
 	var chi := Rete.peer_di(p)
 	var nome := "libero" if chi == 0 else Rete.nome_di(chi)

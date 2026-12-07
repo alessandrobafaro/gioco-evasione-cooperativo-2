@@ -63,3 +63,18 @@ renderer/rendering_method.mobile="gl_compatibility"
 anti_aliasing/quality/msaa_3d=2
 occlusion_culling/occlusion_rays_per_thread=2048
 occlusion_culling/use_occlusion_culling=true
+
+[shader_globals]
+
+taglio_quota={
+"type": "float",
+"value": 10000.0
+}
+taglio_tetto={
+"type": "float",
+"value": 10000.0
+}
+taglio_mappa={
+"type": "sampler2D",
+"value": ""
+}

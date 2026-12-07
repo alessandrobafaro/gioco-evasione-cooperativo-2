@@ -91,9 +91,6 @@ func metti(p: String, piano: String, x: float, y: float, dir: float) -> void:
 		ui.chiudi_riquadri()
 	var g := Gioco.giocatore(p)
 	g.teletrasporta(Mondo.a_mondo(piano, x, y, 0.02), Mondo.rot_y(dir))
-	var rig := TelecameraGiocatore.di(g)
-	if rig and rig.bersaglio == g:
-		rig.imbardata = g.rotation.y
 	await aspetta(0.35)
 
 

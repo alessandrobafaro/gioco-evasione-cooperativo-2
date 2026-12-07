@@ -88,7 +88,7 @@ var dati: Dictionary = {}
 var _voci: Dictionary = {}          # tipo → [{ nodo, punto, chiave, … }]
 var _ultima: Dictionary = {}        # tipo → l'ultima voce trovata (per illuminarla)
 var _schermi: Dictionary = {}       # arredo → MeshInstance3D (lo schermo scuro delle tv spente)
-var _materiale_schermo: StandardMaterial3D
+var _materiale_schermo: Material
 var _t := 0.0
 var _attesa := 0.0
 # (server)
@@ -1095,9 +1095,8 @@ func _schermo_spento(a: Node3D) -> MeshInstance3D:
 	if m == null:
 		return null
 	if _materiale_schermo == null:
-		_materiale_schermo = StandardMaterial3D.new()
-		_materiale_schermo.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-		_materiale_schermo.albedo_color = Color(0.07, 0.08, 0.1)
+		# un materiale di Stile, quasi nero: si taglia nella vista isometrica come il televisore su cui sta
+		_materiale_schermo = Stile.materiale(Color(0.07, 0.08, 0.1))
 	var s := MeshInstance3D.new()
 	s.name = "SchermoSpento"
 	var b := BoxMesh.new()

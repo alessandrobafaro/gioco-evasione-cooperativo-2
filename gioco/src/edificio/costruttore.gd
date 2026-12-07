@@ -486,27 +486,37 @@ func occlusore(piano: String, a: Vector3, b: Vector3) -> void:
 		occlusori[piano].append(AABB(lo, hi - lo))
 
 
-## Un OccluderInstance3D (Piano_<piano>/Occlusori) con tutte le scatole del piano.
+## Due OccluderInstance3D per piano: Piano_<piano>/Occlusori con le scatole dei muri e Piano_<piano>/Occlusori_solai
+## con quelle basse (i solai, il cortile). La vista isometrica taglia i muri del piano che si guarda e non disegna i
+## piani di sopra: lì Visibilita spegne gli occlusori dei muri di quel piano e tutti quelli dei piani di sopra, e
+## lascia i solai fino al piano guardato (il suo pavimento nasconde ancora quello che c'è sotto).
 func _crea_occlusori() -> void:
 	for piano in occlusori:
-		var scatole: Array = occlusori[piano]
-		if scatole.is_empty():
-			continue
-		var v := PackedVector3Array()
-		var ind := PackedInt32Array()
-		for a: AABB in scatole:
-			var base := v.size()
-			for k in 8:
-				v.append(a.get_endpoint(k))
-			# le sei facce (gli angoli di get_endpoint: bit 0 = x, bit 1 = y, bit 2 = z)
-			for f in [[0, 1, 3, 2], [4, 6, 7, 5], [0, 4, 5, 1], [2, 3, 7, 6], [0, 2, 6, 4], [1, 5, 7, 3]]:
-				ind.append_array(PackedInt32Array([base + f[0], base + f[1], base + f[2], base + f[0], base + f[2], base + f[3]]))
-		var occ := ArrayOccluder3D.new()
-		occ.set_arrays(v, ind)
-		var oi := OccluderInstance3D.new()
-		oi.name = "Occlusori"
-		oi.occluder = occ
-		(nodi_piano[piano] as Node3D).add_child(oi)
+		var muri: Array = []
+		var solai: Array = []
+		for a: AABB in occlusori[piano]:
+			# un solaio è basso e largo nei due versi; l'architrave sopra una finestra è basso ma sottile
+			var solaio := a.size.y < 0.5 and minf(a.size.x, a.size.z) > 0.6
+			(solai if solaio else muri).append(a)
+		for coppia in [["Occlusori", muri], ["Occlusori_solai", solai]]:
+			var scatole: Array = coppia[1]
+			if scatole.is_empty():
+				continue
+			var v := PackedVector3Array()
+			var ind := PackedInt32Array()
+			for a: AABB in scatole:
+				var base := v.size()
+				for k in 8:
+					v.append(a.get_endpoint(k))
+				# le sei facce (gli angoli di get_endpoint: bit 0 = x, bit 1 = y, bit 2 = z)
+				for f in [[0, 1, 3, 2], [4, 6, 7, 5], [0, 4, 5, 1], [2, 3, 7, 6], [0, 2, 6, 4], [1, 5, 7, 3]]:
+					ind.append_array(PackedInt32Array([base + f[0], base + f[1], base + f[2], base + f[0], base + f[2], base + f[3]]))
+			var occ := ArrayOccluder3D.new()
+			occ.set_arrays(v, ind)
+			var oi := OccluderInstance3D.new()
+			oi.name = coppia[0]
+			oi.occluder = occ
+			(nodi_piano[piano] as Node3D).add_child(oi)
 
 
 ## Fonde le mesh di tutti i piani e applica lo stile. Restituisce il numero di MeshInstance3D create.

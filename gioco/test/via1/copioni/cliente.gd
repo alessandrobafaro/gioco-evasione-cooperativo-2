@@ -63,9 +63,6 @@ func esegui(attore: Object) -> void:
 	var t: Dictionary = Sim.persona_id(Sim.persona_da_codice("T1"))
 	var gb: Giocatore = Gioco.giocatore("B")
 	gb.rotation.y = Mondo.rot_y(rad_to_deg(atan2(float(t["y"]) - gb.pianta().y, float(t["x"]) - gb.pianta().x)))
-	var rig := TelecameraGiocatore.di(gb)
-	if rig:
-		rig.imbardata = gb.rotation.y
 	await a.aspetta(func() -> bool: return a.a_tiro().begins_with("via1:colpisci@"), 2.0, "il tecnico è a tiro")
 	await a.premi("interagisci")
 	await a.aspetta(func() -> bool: return String(via.stato("tecnico", "")) == "steso", 5.0, "E: B stende il tecnico (dallo stato)")

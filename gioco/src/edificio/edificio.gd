@@ -91,6 +91,11 @@ func _ready() -> void:
 	Stile.unisci_superfici(self)
 	Rete.respira()
 	statistiche["unione_ms"] = (Time.get_ticks_usec() - t_unione) / 1000.0
+	# la vista isometrica taglia i muri: quello che il taglio attraversa ha la testa chiusa (Stile.prepara_sezioni);
+	# nelle trombe delle scale e nel montacarichi il taglio segue i piedi (la mappa: Scale.maschera_taglio)
+	Stile.prepara_sezioni(self)
+	RenderingServer.global_shader_parameter_set("taglio_mappa", Scale.maschera_taglio())
+	Rete.respira()
 	_porte = ctx.porte
 	_punti = ctx.punti
 	_pioli = ctx.scale_pioli
@@ -266,7 +271,7 @@ func _etichetta_piani() -> void:
 			match String(g.name):
 				"Struttura", "Struttura_cunicolo", "Scale":
 					Visibilita.etichetta(g, Visibilita.STRUTTURA[piano])
-				"Luci", "Collisioni", "Occlusori":
+				"Luci", "Collisioni", "Occlusori", "Occlusori_solai":
 					pass
 				_:
 					Visibilita.etichetta(g, Visibilita.CONTENUTO[piano])

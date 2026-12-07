@@ -5,7 +5,8 @@ extends Control
 ## Ogni computer li disegna dai nodi del gruppo «scena_fumetti», che Gioco.scena attacca ai corpi di Popolazione (con
 ## la frase nella meta «testo»). Chi è rimproverato non ha il fumetto: legge la frase nel riquadro del HUD.
 ## Un fumetto si vede se la telecamera disegna il corpo di chi parla (il suo strato del piano), se gli sta davanti
-## ed entro DISTANZA_MAX; sbiadito se fra la telecamera e la testa c'è un muro, come i nomi.
+## ed entro DISTANZA_MAX; sbiadito se fra la telecamera e la testa c'è un muro, come i nomi (con la vista isometrica:
+## TelecameraGiocatore.inquadra, occhio_verso, vicinanza).
 
 const Pezzi := preload("res://src/ui/hud/pezzi_hud.gd")
 const GRUPPO := "scena_fumetti"
@@ -64,7 +65,7 @@ func _controlla() -> void:
 			if (gi as GeometryInstance3D).is_visible_in_tree() and ((gi as GeometryInstance3D).layers & cam.cull_mask) != 0:
 				disegnato = true
 				break
-		var q := PhysicsRayQueryParameters3D.create(cam.global_position, _punto(corpo), Mondo.STRATO_VISTA)
+		var q := PhysicsRayQueryParameters3D.create(TelecameraGiocatore.occhio_verso(cam, _punto(corpo)), _punto(corpo), Mondo.STRATO_VISTA)
 		_vista[n] = [disegnato, not spazio.intersect_ray(q).is_empty()]
 
 
@@ -104,9 +105,9 @@ func _disponi(n: Node, cam: Camera3D, occupati: Array[Rect2]) -> Dictionary:
 		return {}
 	var punto := _punto(corpo)
 	var d := cam.global_position.distance_to(punto)
-	if cam.is_position_behind(punto) or d > DISTANZA_MAX:
+	if not TelecameraGiocatore.inquadra(cam, punto) or d > DISTANZA_MAX:
 		return {}
-	var vicino := clampf(1.0 - (d - 4.0) / (DISTANZA_MAX - 4.0), 0.0, 1.0)
+	var vicino := TelecameraGiocatore.vicinanza(cam, punto, DISTANZA_MAX)
 	var misura := int(lerpf(14.0, 17.0, vicino))
 	# righe della stessa lunghezza, non una lunga e l'ultima con una parola
 	var una_riga := _font.get_string_size(testo, HORIZONTAL_ALIGNMENT_LEFT, -1, misura).x

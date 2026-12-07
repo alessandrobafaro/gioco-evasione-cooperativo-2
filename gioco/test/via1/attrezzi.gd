@@ -1,14 +1,17 @@
 extends Node
 ## Attrezzi per le prove della via 1 in un processo solo (prova_via1, prova_fallimenti, …): la partita vera, le
 ## richieste che manda l'interfaccia (tasti simulati con Input.action_press, Gioco.interfaccia.rispondi per le scelte),
-## un pilota automatico che cammina (o spinge un carrello) da un punto all'altro con i tasti W/A/D e la telecamera, il
-## tempo accelerato e le fotografie.
+## un pilota automatico che cammina da un punto all'altro con i tasti di movimento (rispetto allo schermo, per come è
+## girata la vista isometrica: test/isometrica/tasti_vista.gd) o spinge un carrello (A/D girano, W avanza), il tempo
+## accelerato e le fotografie.
 ##
 ## IL TEMPO. Un minuto di gioco dura 3 s veri (Regole). Per non aspettare 25 minuti la prova accelera tutto il motore:
 ## veloce(k) mette Engine.time_scale = k e porta i passi di fisica a 60·k al secondo, così ogni passo resta di 1/60 s
 ## (i giocatori camminano e urtano come sempre) e la simulazione, che conta i passi di fisica, va k volte più svelta.
 ## Restano in secondi veri solo le cose misurate con l'orologio di sistema (le azioni tenute premute, la richiusura
 ## delle porte): per questo le azioni si fanno a velocità 1 e si accelera solo mentre si aspetta.
+
+const TastiVista := preload("res://test/isometrica/tasti_vista.gd")
 
 var errori: PackedStringArray = []
 var registro := Registro.new()
@@ -144,7 +147,8 @@ func g(p: String) -> Giocatore:
 	return Gioco.giocatore(p)
 
 
-## Mette il personaggio in un punto di pianta, girato verso `dir` (gradi di pianta), con la telecamera dietro.
+## Mette il personaggio in un punto di pianta, girato verso `dir` (gradi di pianta). (La vista isometrica non gira:
+## lo segue e basta.)
 func metti(p: String, piano: String, x: float, y: float, dir: float, quota: float = NAN) -> void:
 	if Gioco.interfaccia.modale_aperto():
 		Gioco.interfaccia.chiudi_riquadri()
@@ -153,24 +157,23 @@ func metti(p: String, piano: String, x: float, y: float, dir: float, quota: floa
 	if not is_nan(quota):
 		pos.y = quota
 	gg.teletrasporta(pos, Mondo.rot_y(dir))
-	_gira_telecamera(gg, Mondo.rot_y(dir))
 	await reale(0.4)
 
 
-func _gira_telecamera(gg: Giocatore, rot: float) -> void:
-	var rig := TelecameraGiocatore.di(gg)
-	if rig and rig.bersaglio == gg:
-		rig.imbardata = rot
-
-
-## Gira il personaggio che controllo verso un punto di pianta.
+## Gira il personaggio che controllo verso un punto di pianta (quello che è a tiro dipende da dove è girato il corpo).
 func guarda(p: String, x: float, y: float) -> void:
 	var gg := g(p)
 	var q := gg.pianta()
-	var rot := Mondo.rot_y(rad_to_deg(atan2(y - q.y, x - q.x)))
-	gg.rotation.y = rot
-	_gira_telecamera(gg, rot)
+	gg.rotation.y = Mondo.rot_y(rad_to_deg(atan2(y - q.y, x - q.x)))
 	await reale(0.25)
+
+
+## Un passo verso dove è girato il personaggio che controllo (i tasti di movimento tenuti `secondi` veri).
+func passo_avanti(p: String, secondi: float) -> void:
+	var gg := g(p)
+	TastiVista.premi_verso(gg, gg.rotation.y)
+	await reale(secondi)
+	TastiVista.lascia()
 
 
 func inv(p: String) -> Dictionary:
@@ -292,9 +295,7 @@ func cammina(p: String, punti: Array, corsa: bool = false, tolleranza: float = 0
 			var d := meta - qui
 			if d.length() < tolleranza or (arrivato.is_valid() and arrivato.call()):
 				break
-			var rot := Mondo.rot_y(rad_to_deg(atan2(d.y, d.x)))
-			_gira_telecamera(gg, rot)
-			Input.action_press("muovi_avanti")
+			TastiVista.premi_verso(gg, Mondo.rot_y(rad_to_deg(atan2(d.y, d.x))))
 			await get_tree().physics_frame
 			fermo_da += get_physics_process_delta_time()
 			if d.length() < vicino_prima - 0.05:
@@ -306,7 +307,7 @@ func cammina(p: String, punti: Array, corsa: bool = false, tolleranza: float = 0
 				var t := a_tiro()
 				if porte_aperte < 2 and t.begins_with("porta:") and not Gioco.porte.aperta(t.trim_prefix("porta:")):
 					porte_aperte += 1
-					Input.action_release("muovi_avanti")
+					TastiVista.lascia()
 					nota("%s riapre la porta %s che si è richiusa" % [p, t.trim_prefix("porta:")])
 					await usa(t, "Apri")
 					fermo_da = 0.0
@@ -316,7 +317,7 @@ func cammina(p: String, punti: Array, corsa: bool = false, tolleranza: float = 0
 				break
 		if not riuscito:
 			break
-	Input.action_release("muovi_avanti")
+	TastiVista.lascia()
 	Input.action_release("corri")
 	await reale(0.2)
 	return riuscito

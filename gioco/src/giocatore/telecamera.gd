@@ -1,90 +1,79 @@
 class_name TelecameraGiocatore
 extends Node3D
-## La telecamera in terza persona: una sola, segue il Giocatore che controllo e passa a un altro quando cambio
-## personaggio. Gira con il mouse (catturato), la rotella avvicina e allontana, Esc (pausa) libera il mouse e un clic
-## lo riprende.
+## La telecamera della vista isometrica: una sola, segue il Giocatore che controllo e passa a un altro quando cambio
+## personaggio (Tab). Ortografica, dall'alto e di sbieco, sulle diagonali della pianta: si gira a scatti di 90° (Z e
+## X, i dorsali del gamepad), la rotella (o la levetta destra) avvicina e allontana. Il mouse non la muove ed è sempre
+## libero.
 ##
-## Pensata per gli spazi stretti del carcere (celle 3,5 × 3,8 m, corridoi da 2,4 m, soffitti a 3,2 m):
-## - una sfera (SONDA) sta lontana dai muri: se un muro la spinge, la telecamera si avvicina in fretta ma morbida;
-##   una più piccola (SONDA_MINIMA, ci sta il piano vicino della camera) non ci entra mai, e lì si avvicina di colpo;
-## - la stessa sfera guarda anche dove sarà il braccio fra un attimo (mouse che gira, personaggio che cammina): così
-##   l'avvicinamento comincia prima ed è quasi sempre morbido; si torna indietro solo dopo una pausa e piano, così
-##   passando accanto a uno stipite non fa su e giù;
-## - sotto un soffitto basso la telecamera scende invece di avvicinarsi (guarda più orizzontale); lo stesso quando il
-##   braccio passa per una porta (l'architrave è alto come quello vero, Mondo.SCALA_ALTEZZE): scende quanto basta per
-##   passarci sotto invece di farsi spingere addosso al personaggio (_sopra_architravi);
-## - la spalla (la telecamera sta un po' a destra) si stringe contro un muro;
-## - quando è addosso al personaggio lo sfuma, e sfuma anche gli arredi che stanno fra lei e il personaggio; in
-##   compatibility (niente trasparenza per istanza) il personaggio sparisce, già a un passo dalla testa (NASCONDI_SOTTO);
-## - le sonde vedono anche quello che pende dai soffitti (condotti, ventole, controsoffitti, plafoniere, bocchette …:
-##   Mondo.STRATO_TELECAMERA, scatole che nient'altro vede): sotto un condotto la telecamera scende come sotto un
-##   solaio basso, e niente del soffitto resta fra lei e il personaggio. Una plafoniera attaccata al soffitto (pende
-##   meno di SOTTO_SOFFITTO − SONDA) non conta come soffitto più basso: la sfera, tenuta sotto il soffitto, non la
-##   tocca comunque, e passandoci sotto la telecamera non fa su e giù.
+## Come è fatta:
+## - la Camera3D sta NEL fuoco (i piedi del personaggio, un po' alzati), con il piano vicino negativo: con una
+##   proiezione ortografica si vede lo stesso tutto quello che c'è fra −PROFONDITA e +PROFONDITA lungo la vista. Così
+##   tutto quello che Godot misura dalla posizione della telecamera resta misurato dal personaggio: le distanze di
+##   disegno degli arredi (visibility_range), le lampade accese (le più vicine, Edificio._aggiorna_luci), le ombre di
+##   contatto e i nomi sopra le teste che spariscono da lontano;
+## - il piano guardato è quello dei piedi del personaggio (con un po' di isteresi sulle scale, ISTERESI: niente
+##   avanti e indietro sul gradino di confine), e c'è anche il fondo del cunicolo (PAVIMENTI). La telecamera lo scrive
+##   nel suo meta "piano_vista" (lo legge Visibilita, che decide quali piani disegnare) e mette i parametri globali
+##   del taglio (src/stile/taglio.gdshaderinc): taglio_quota = pavimento + Mondo.TAGLIO_ISOMETRICA, sopra si taglia
+##   tutto ciò che è edificio o arredo; taglio_tetto è la stessa cosa nelle trombe delle scale e nel montacarichi
+##   (taglio_mappa, Scale.maschera_taglio, che mette Edificio), ma contata dai piedi del personaggio se sta più in alto
+##   del pavimento: le rampe che sale si vedono fin sopra i suoi piedi, e non di più;
+## - le persone non si tagliano (Stile.intero) e i giocatori del piano guardato si vedono anche dietro un muro, come
+##   sagoma del loro colore (Stile.sagoma, accesa qui fotogramma per fotogramma: spenta per chi sta su un altro piano).
 
 const GRUPPO := "telecamera_giocatore"
-# Le misure legate al corpo (distanze, spalla, sfumatura) vanno con la statura di gioco (Mondo.STATURA_GIOCO); il
-# perno guarda gli occhi della figura che si vede (Giocatore.altezza_sguardo(), aspetto per aspetto). Sonde e soffitti
-# sono misure dell'edificio e restano quelle.
-const STATURA := Giocatore.STATURA
-const DISTANZA_MIN := 0.9 * STATURA
-const DISTANZA_MAX := 4.5 * STATURA
-const DISTANZA_INIZIALE := 2.6 * STATURA
-const PASSO_ROTELLA := 0.3 * STATURA
-const BECCHEGGIO_MIN := -1.2           # rad: guardare in giù (≈ −69°)
-const BECCHEGGIO_MAX := 0.5            # rad: guardare in su (≈ +29°)
-const SPALLA := 0.35 * STATURA         # m a destra del personaggio
-const SPAZIO_SPALLA := 0.5             # m liberi che la spalla lascia a destra del braccio (vedi aggiorna)
-const SONDA := 0.16                    # raggio della sfera che la telecamera tiene lontana dai muri
-const SONDA_MINIMA := 0.09             # e quella che non entra mai nei muri (il piano vicino della camera ci sta)
-const SOTTO_SOFFITTO := 0.32           # distanza dal soffitto (con la SONDA passa sotto i neon, che pendono 14,5 cm)
-const SENSIBILITA := 0.0025            # rad per pixel di mouse (per la sensibilità scelta nelle opzioni)
-const SENSIBILITA_LEVETTA := 2.6       # rad/s con la levetta destra del gamepad tutta piegata
-const SFUMA_DA := 0.85 * STATURA      # m fra telecamera e corpo: da qui il personaggio comincia a sfumare
-const SFUMA_A := 0.4 * STATURA         # m: qui è quasi invisibile
-## In compatibility la figura non sfuma (niente trasparenza per istanza: Giocatore._applica_sfumatura) e la testa
-## grande delle figurine, con la telecamera a un passo, copre mezza scena (in cella, contro un muro): la figura sparisce
-## quando la telecamera è più vicina di tanto agli occhi, e torna oltre RIAPPARE_OLTRE (così al limite non lampeggia).
-const NASCONDI_SOTTO := 1.2 * STATURA
-const RIAPPARE_OLTRE := 1.4 * STATURA
-const PIEDI_CORPO := 0.3 * STATURA     # l'asse del corpo per la sfumatura: da qui sopra i piedi…
-const SOPRA_OCCHI := 0.15 * STATURA    # …fino a tanto sopra gli occhi
-const PETTO := 1.5 * STATURA           # all'altezza delle spalle: due giocatori si vedono? (passaggio morbido)
-const VITA := 0.9 * STATURA            # e della vita: gli arredi che coprono il corpo si sfumano
-const ANTICIPO := 0.25                 # s: la sonda guarda anche dove sarà il braccio girato dal mouse fra questo tempo
-const ANTICIPO_MOTO := 0.45            # s: ... e dove sarà portato dal personaggio che cammina
-const OSTACOLI := 1 | 64               # quello che le sonde evitano: Mondo.STRATO_MONDO | Mondo.STRATO_TELECAMERA
+## Gradi sopra l'orizzonte da cui si guarda.
+const ELEVAZIONE := 50.0
+## L'imbardata della prima delle quattro viste (radianti; 0 vuol dire che si guarda verso −Z, il nord): −45° guarda
+## verso nord-est, cioè dalla parte da cui viene il sole, e si vedono le facce illuminate.
+const IMBARDATA_INIZIALE := -PI / 4.0
+## Quanti metri di mondo ci stanno dall'alto in basso dello schermo (Camera3D.size): da poco più della stanza dove si
+## sta a buona parte del piano. Quello iniziale si sceglie nelle opzioni («zoom»).
+const ZOOM_MIN := 6.0
+const ZOOM_MAX := 30.0
+const ZOOM_INIZIALE := 12.0
+const PASSO_ZOOM := 1.15              # uno scatto della rotella
+const ZOOM_LEVETTA := 1.6             # quante volte al secondo, con la levetta destra tutta piegata
+const PROFONDITA := 60.0              # m davanti e dietro il fuoco che si disegnano
+const ALZA_FUOCO := 0.9               # m sopra i piedi: il centro dello schermo
+const RAPIDITA := 9.0                 # 1/s: quanto in fretta il fuoco raggiunge il personaggio
+const RAPIDITA_GIRO := 9.0            # 1/s: lo scatto di 90° dura circa un terzo di secondo
+const RAPIDITA_ZOOM := 10.0
+const PASSAGGIO := 0.6                # s: il passaggio morbido a un altro personaggio non lontano (Tab)
+const LONTANO := 25.0                 # m: più lontano di così il passaggio è uno stacco
+## I pavimenti che si possono guardare (il fondo del cunicolo e i quattro piani: Stile.PAVIMENTI_TAGLIO) e il piano di
+## Visibilita di ciascuno.
+const PAVIMENTI: Array[float] = [-5.8, -3.5, 0.0, 3.5, 7.0]
+const PIANI_VISTA: Array[String] = ["s", "s", "pt", "p1", "t"]
+const SOGLIA := 0.6                   # si guarda il piano di sopra quando i piedi arrivano a tanto sotto il suo pavimento
+const ISTERESI := 0.3                 # e si torna a quello di sotto solo tanto più giù
+## Guardando il sotterraneo (o il cunicolo) il terreno di fuori sta sopra il taglio e non si disegna: attorno alle
+## stanze si vedrebbe il cielo. Lì sotto c'è invece una distesa del colore della terra, a questa quota (sotto il fondo
+## del cunicolo: con la vista ortografica la quota non cambia come si vede).
+const QUOTA_TERRA := -7.0
+const COLORE_TERRA := Color(0.2, 0.18, 0.16)
+const _Mondo := preload("res://src/nucleo/mondo.gd")
 
 static var _unica: TelecameraGiocatore
 
 var bersaglio: Giocatore
 var camera: Camera3D
-var imbardata := 0.0                   # rad, attorno a Y (0: la telecamera guarda verso −Z)
-var beccheggio := -0.35                # rad, negativo guarda in giù
-var distanza := DISTANZA_INIZIALE      # quella voluta (rotella)
-## Se false non legge mouse e gamepad (menu aperti). La cattura del mouse la gestisce cattura_mouse().
+## L'imbardata di adesso (radianti, 0: la telecamera guarda verso −Z): quella del movimento (W è l'alto dello schermo).
+var imbardata := IMBARDATA_INIZIALE
+## Quale delle quattro viste (0–3): l'imbardata voluta è IMBARDATA_INIZIALE + quarto · 90°.
+var quarto := 0
+## Lo zoom voluto (m di mondo in altezza sullo schermo, fra ZOOM_MIN e ZOOM_MAX).
+var zoom := ZOOM_INIZIALE
+## Se false non legge tastiera, rotella e gamepad (menu e pagine aperte).
 var comandi_attivi := true
 
-var _dist := DISTANZA_INIZIALE         # quella attuale
-var _perno := Vector3.ZERO
-var _spalla := SPALLA
-var _libero_da := 0.0                  # da quanto la distanza voluta non è più accorciata da un ostacolo
-var _passaggio := 0.0                  # s di passaggio morbido a un altro personaggio
+var _zoom := ZOOM_INIZIALE            # quello di adesso
+var _fuoco := Vector3.ZERO
 var _salta := true
-var _sonda := SphereShape3D.new()
-var _sonda_minima := SphereShape3D.new()
-var _sfumati: Dictionary = {}          # GeometryInstance3D → true
-var _conta_ostacoli := 0.0
-var _imbardata_prima := 0.0
-var _beccheggio_prima := 0.0
-var _vel_imbardata := 0.0
-var _vel_beccheggio := 0.0
-var _vel_perno := Vector3.ZERO
-var _vel_dist := 0.0
-var _sopra := -1.0                     # spazio libero sopra il braccio (smussato)
-var _vani: Array = []                  # le porte: [centro a terra, asse del muro, mezza luce, quota dell'architrave]
-var _perno_prima := Vector3.ZERO
-var _nascosta := false                 # compatibility: la figura è nascosta perché la telecamera le sta addosso
+var _livello := 2                     # indice in PAVIMENTI del piano guardato
+var _passaggio := 0.0                 # s che restano del passaggio a un altro personaggio
+var _da := Vector3.ZERO               # da dove è partito il passaggio
+var _terra: MeshInstance3D
 
 
 ## La telecamera che segue `g`, se c'è (null altrimenti).
@@ -107,95 +96,147 @@ static func per(g: Giocatore) -> TelecameraGiocatore:
 	return t
 
 
+## Lo zoom iniziale scelto nelle opzioni (Stile.opzioni(), «zoom»; ZOOM_INIZIALE se non ci sono).
+static func zoom_scelto() -> float:
+	var albero := Engine.get_main_loop() as SceneTree
+	var stile: Node = albero.root.get_node_or_null(^"Stile") if albero else null
+	var o: Node = stile.call("opzioni") if stile and stile.has_method("opzioni") else null
+	return clampf(float(o.call("valore", "zoom")), ZOOM_MIN, ZOOM_MAX) if o else ZOOM_INIZIALE
+
+
+## L'imbardata della vista `q` (0–3).
+static func imbardata_di(q: int) -> float:
+	return wrapf(IMBARDATA_INIZIALE + posmod(q, 4) * PI * 0.5, -PI, PI)
+
+
+## La base della telecamera con quell'imbardata: guarda giù di ELEVAZIONE gradi.
+static func base_di(imb: float) -> Basis:
+	return Basis.from_euler(Vector3(-deg_to_rad(ELEVAZIONE), imb, 0.0))
+
+
 func _init() -> void:
 	top_level = true
 	process_priority = 100             # dopo i giocatori: la figura è già al suo posto
 	add_to_group(GRUPPO)
-	_sonda.radius = SONDA
-	_sonda_minima.radius = SONDA_MINIMA
 	camera = Camera3D.new()
 	camera.name = "Camera"
-	camera.fov = 70.0
-	camera.near = 0.05
-	camera.far = 300.0
+	camera.projection = Camera3D.PROJECTION_ORTHOGONAL
+	camera.size = ZOOM_INIZIALE
+	camera.near = -PROFONDITA
+	camera.far = PROFONDITA
 	add_child(camera)
+	_terra = MeshInstance3D.new()
+	_terra.name = "Terra"
+	var piano := PlaneMesh.new()
+	piano.size = Vector2.ONE * 4.0 * PROFONDITA
+	_terra.mesh = piano
+	var m := StandardMaterial3D.new()
+	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	m.albedo_color = COLORE_TERRA
+	_terra.material_override = m
+	_terra.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_terra.top_level = true
+	_terra.visible = false
+	add_child(_terra)
+	zoom = zoom_scelto()
+	_zoom = zoom
 
 
 func _ready() -> void:
+	var o := _opzioni()
+	if o and o.has_signal("cambiate"):
+		o.cambiate.connect(_opzione_cambiata)
 	if bersaglio:
 		camera.make_current()
 
 
 func _exit_tree() -> void:
-	_ripristina_ostacoli({})
 	if _unica == self:
 		_unica = null
+		# niente più taglio: una scena senza la vista isometrica (le prove, le foto) si vede intera
+		RenderingServer.global_shader_parameter_set("taglio_quota", 10000.0)
+		RenderingServer.global_shader_parameter_set("taglio_tetto", 10000.0)
 
 
-## Comincia a seguire un altro giocatore: passaggio morbido se è vicino e si vede, altrimenti stacco.
+## Comincia a seguire un altro giocatore: passaggio morbido se è vicino, altrimenti stacco.
 func segui(g: Giocatore) -> void:
 	var prima := bersaglio
-	if prima and is_instance_valid(prima) and prima != g:
-		prima.imposta_sfumatura(0.0)
 	bersaglio = g
 	if g == null:
 		return
-	if prima == null or not is_instance_valid(prima) or prima == g:
-		imbardata = g.rotation.y
-		salta_al_bersaglio()
-	elif prima.global_position.distance_to(g.global_position) > 8.0 or not _si_vedono(prima, g):
-		imbardata = g.rotation.y
+	if prima == null or not is_instance_valid(prima) or prima == g \
+			or prima.global_position.distance_to(g.global_position) > LONTANO:
 		salta_al_bersaglio()
 	else:
-		_passaggio = 0.7
+		_passaggio = PASSAGGIO
+		_da = _fuoco
 	if is_inside_tree():
 		camera.make_current()
-	cattura_mouse(true)
 
 
-## Il moltiplicatore della sensibilità scelto nelle opzioni (Stile.opzioni(), «sensibilita»; 1 se non ci sono).
-static func sensibilita() -> float:
-	var albero := Engine.get_main_loop() as SceneTree
-	var stile: Node = albero.root.get_node_or_null(^"Stile") if albero else null
-	var o: Node = stile.call("opzioni") if stile and stile.has_method("opzioni") else null
-	return float(o.call("valore", "sensibilita")) if o else 1.0
-
-
-## Mette subito la telecamera al suo posto dietro il bersaglio, senza movimenti morbidi.
+## Mette subito la telecamera al suo posto sul bersaglio, senza movimenti morbidi (anche il giro e lo zoom).
 func salta_al_bersaglio() -> void:
 	_salta = true
 
 
-## Gira la telecamera (radianti): positivo a sinistra e in su.
-func ruota(d_imbardata: float, d_beccheggio: float) -> void:
-	imbardata = wrapf(imbardata + d_imbardata, -PI, PI)
-	beccheggio = clampf(beccheggio + d_beccheggio, BECCHEGGIO_MIN, BECCHEGGIO_MAX)
+## Gira la vista di 90°: con verso +1 la telecamera gira attorno al personaggio verso la sua destra (visto da sopra,
+## in senso antiorario: guardando a nord passa da sud a est), −1 il contrario. Lo scatto è morbido (RAPIDITA_GIRO) e
+## il movimento lo segue subito: W va sempre verso l'alto dello schermo.
+func ruota_vista(verso: int) -> void:
+	quarto = posmod(quarto + signi(verso), 4)
 
 
-## Cattura (gioco) o libera (menu, pausa) il mouse.
-func cattura_mouse(si: bool) -> void:
-	if DisplayServer.get_name() == "headless":
-		return
-	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED if si else Input.MOUSE_MODE_VISIBLE
+## L'imbardata voluta (dove arriva lo scatto in corso).
+func imbardata_voluta() -> float:
+	return imbardata_di(quarto)
+
+
+## Avvicina (fattore < 1) o allontana (> 1) lo zoom voluto, fra ZOOM_MIN e ZOOM_MAX.
+func cambia_zoom(fattore: float) -> void:
+	zoom = clampf(zoom * fattore, ZOOM_MIN, ZOOM_MAX)
+
+
+## Lo zoom di adesso (m di mondo in altezza sullo schermo).
+func zoom_attuale() -> float:
+	return _zoom
+
+
+## Il piano che si guarda ("s" anche dal cunicolo, "pt", "p1", "t").
+func piano_vista() -> String:
+	return PIANI_VISTA[_livello]
+
+
+## La quota del pavimento che si guarda (anche il fondo del cunicolo).
+func quota_vista() -> float:
+	return PAVIMENTI[_livello]
+
+
+## La quota del taglio di adesso (Mondo.TAGLIO_ISOMETRICA sopra il pavimento guardato).
+func quota_taglio() -> float:
+	return PAVIMENTI[_livello] + _Mondo.TAGLIO_ISOMETRICA
 
 
 func _unhandled_input(e: InputEvent) -> void:
-	if bersaglio == null or not comandi_attivi:
+	if not _comandi():
 		return
-	if e is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
-		var m := e as InputEventMouseMotion
-		var k := SENSIBILITA * sensibilita()
-		ruota(-m.relative.x * k, -m.relative.y * k)
-	elif e is InputEventMouseButton and e.pressed:
+	if e is InputEventMouseButton and e.pressed:
 		var b := e as InputEventMouseButton
 		if b.button_index == MOUSE_BUTTON_WHEEL_UP:
-			distanza = maxf(DISTANZA_MIN, distanza - 0.3)
+			cambia_zoom(1.0 / PASSO_ZOOM)
 		elif b.button_index == MOUSE_BUTTON_WHEEL_DOWN:
-			distanza = minf(DISTANZA_MAX, distanza + 0.3)
-		elif b.button_index == MOUSE_BUTTON_LEFT and Input.mouse_mode != Input.MOUSE_MODE_CAPTURED:
-			cattura_mouse(true)
-	elif e.is_action_pressed("pausa"):
-		cattura_mouse(false)
+			cambia_zoom(PASSO_ZOOM)
+	elif e.is_action_pressed("ruota_vista_destra", false, true):
+		ruota_vista(1)
+	elif e.is_action_pressed("ruota_vista_sinistra", false, true):
+		ruota_vista(-1)
+	elif e.is_action_pressed("avvicina", true, true):
+		cambia_zoom(1.0 / PASSO_ZOOM)
+	elif e.is_action_pressed("allontana", true, true):
+		cambia_zoom(PASSO_ZOOM)
+
+
+func _comandi() -> bool:
+	return comandi_attivi and bersaglio != null and is_instance_valid(bersaglio) and bersaglio.comandi_attivi
 
 
 func _process(dt: float) -> void:
@@ -203,298 +244,124 @@ func _process(dt: float) -> void:
 		return
 	if not camera.current:
 		camera.make_current()
-	if comandi_attivi:
-		var lx := Input.get_joy_axis(0, JOY_AXIS_RIGHT_X)
+	if _comandi():
 		var ly := Input.get_joy_axis(0, JOY_AXIS_RIGHT_Y)
-		if absf(lx) > 0.15 or absf(ly) > 0.15:
-			var k := SENSIBILITA_LEVETTA * sensibilita() * dt
-			ruota(-lx * k, -ly * k * 0.6)
+		if absf(ly) > 0.2:
+			cambia_zoom(pow(ZOOM_LEVETTA, ly * dt))
 	aggiorna(dt)
 
 
 ## Un passo della telecamera (lo chiama _process; le prove lo chiamano a mano).
 func aggiorna(dt: float) -> void:
 	var g := bersaglio
-	var su := Vector3.UP
-	var occhi := g.altezza_sguardo()                           # gli occhi della figura che si vede
-	var testa_vera := g.global_position + su * occhi           # sempre dentro la capsula: è nello spazio libero
-	var testa := g.figura().global_position + su * occhi       # quella disegnata (interpolata, gradini morbidi)
+	var piedi := g.figura().global_position if g.figura() else g.global_position
+	var voluto := piedi + Vector3.UP * ALZA_FUOCO
+	var imb_voluta := imbardata_voluta()
 	if _salta:
-		_perno = testa
+		_fuoco = voluto
+		imbardata = imb_voluta
+		_zoom = zoom
+		_passaggio = 0.0
 	else:
-		var k_o := 1.0 - exp(-dt * (5.0 if _passaggio > 0.0 else 20.0))
-		var k_v := 1.0 - exp(-dt * (5.0 if _passaggio > 0.0 else 10.0))
-		_perno = Vector3(lerpf(_perno.x, testa.x, k_o), lerpf(_perno.y, testa.y, k_v), lerpf(_perno.z, testa.z, k_o))
-	_passaggio = maxf(0.0, _passaggio - dt)
-	if _salta:
-		_vel_perno = Vector3.ZERO
-	elif dt > 0.0:
-		_vel_perno = _vel_perno.lerp((_perno - _perno_prima) / dt, 1.0 - exp(-dt * 8.0))
-	_perno_prima = _perno
-	# il perno deve stare nello spazio libero: lo si raggiunge dalla testa vera
-	var base := testa_vera.lerp(_perno, maxf(0.0, _frazione_libera(testa_vera, _perno, _sonda)))
-	# quanto in fretta gira (per prevedere dove sarà fra ANTICIPO secondi)
-	if _salta:
-		_vel_imbardata = 0.0
-		_vel_beccheggio = 0.0
-	elif dt > 0.0:
-		_vel_imbardata = lerpf(_vel_imbardata, wrapf(imbardata - _imbardata_prima, -PI, PI) / dt, 1.0 - exp(-dt * 12.0))
-		_vel_beccheggio = lerpf(_vel_beccheggio, (beccheggio - _beccheggio_prima) / dt, 1.0 - exp(-dt * 12.0))
-	_imbardata_prima = imbardata
-	_beccheggio_prima = beccheggio
-	var orbita := Basis.from_euler(Vector3(beccheggio, imbardata, 0.0))
-	var destra := orbita.x.slide(su).normalized()
-	# spalla: a destra, ma solo se a destra c'è spazio. Si tiene sempre SPAZIO_SPALLA fra il braccio e il muro di
-	# destra: in un corridoio largo la telecamera sta sopra la spalla, su una scala stretta o rasente un muro sta dietro
-	# la testa, così girandola il braccio non sbatte di continuo contro il muro
-	var libero := 1.0 * maxf(0.0, _frazione_libera(base, base + destra * 1.0, _sonda))
-	var spalla_ok := clampf(libero - SPAZIO_SPALLA, 0.0, SPALLA)
-	_spalla = spalla_ok if spalla_ok < _spalla or _salta else lerpf(_spalla, spalla_ok, 1.0 - exp(-dt * 4.0))
-	var occhio := base + destra * _spalla
-	# l'altezza libera sopra la testa, smussata: passando sotto un solaio la telecamera scende piano, non di colpo
-	var sopra := minf(minf(_soffitto(occhio) - occhio.y, 6.0), _sopra_architravi(occhio, occhio + orbita.z * distanza))
-	if _salta or _sopra < 0.0:
-		_sopra = sopra
-	else:
-		_sopra = lerpf(_sopra, sopra, 1.0 - exp(-dt * (12.0 if sopra < _sopra else 3.0)))
-	var voluta := _sotto_il_soffitto(occhio, occhio + orbita.z * distanza, _sopra)
-	var verso := voluta - occhio
-	var lung := verso.length()
-	var dir := verso / lung if lung > 0.001 else orbita.z
-	var limite := lung * maxf(0.0, _frazione_libera(occhio, voluta, _sonda))
-	# il limite vero è una sfera più piccola (ci sta ancora il piano vicino della camera): fra le due la telecamera
-	# si può muovere morbida anche quando un ostacolo arriva di colpo
-	var limite_duro := maxf(limite, lung * maxf(0.0, _frazione_libera(occhio, voluta, _sonda_minima)))
-	# dove sarà il braccio fra ANTICIPO s (il mouse che gira, il personaggio che cammina): se lì sbatte, la telecamera
-	# comincia ad avvicinarsi adesso, piano, invece di farsi spingere di colpo quando ci arriva
-	var obiettivo := limite
-	var orbita_poi := Basis.from_euler(Vector3(clampf(beccheggio + _vel_beccheggio * ANTICIPO, BECCHEGGIO_MIN, BECCHEGGIO_MAX),
-			imbardata + _vel_imbardata * ANTICIPO, 0.0))
-	var occhio_poi := occhio + _vel_perno * ANTICIPO_MOTO
-	if _frazione_libera(occhio, occhio_poi, _sonda) < 1.0:
-		occhio_poi = occhio
-	var voluta_poi := _sotto_il_soffitto(occhio_poi, occhio_poi + orbita_poi.z * distanza,
-			minf(_sopra, _soffitto(occhio_poi) - occhio_poi.y))
-	var f_poi := _frazione_libera(occhio_poi, voluta_poi, _sonda)
-	if f_poi >= 0.0:
-		obiettivo = minf(obiettivo, occhio_poi.distance_to(voluta_poi) * f_poi)
-	# la distanza è una molla smorzata (niente partenze di colpo): verso dentro in fretta, verso fuori solo dopo una
-	# pausa e piano
-	if _salta:
-		_dist = obiettivo
-		_vel_dist = 0.0
-	elif obiettivo < _dist - 0.02:
-		_libero_da = 0.0
-		_dist = _molla(_dist, obiettivo, 0.12, dt)
-	else:
-		_libero_da += dt
-		if _libero_da > 0.4:
-			_dist = _molla(_dist, obiettivo, 0.45, dt)
+		if _passaggio > 0.0:
+			# il passaggio a un altro personaggio: dal punto di prima a lui, piano all'inizio e alla fine
+			_passaggio = maxf(0.0, _passaggio - dt)
+			_fuoco = _da.lerp(voluto, smoothstep(0.0, 1.0, 1.0 - _passaggio / PASSAGGIO))
 		else:
-			_vel_dist = 0.0
-	if _dist > limite_duro:
-		_dist = limite_duro
-		_vel_dist = minf(_vel_dist, 0.0)
-	_dist = maxf(_dist, 0.0)
-	# la sfera piccola non sta mai dentro niente: di rado il motore fisico lascia passare la sonda (sotto la scatola di
-	# un solaio più basso di quello che c'è sopra il personaggio, con il braccio che sale ripido); allora si torna
-	# indietro fin dove la sfera piccola arriva davvero
-	if _dist > 0.0 and _tocca(occhio + dir * _dist, _sonda_minima):
-		_dist *= maxf(0.0, _frazione_libera(occhio, occhio + dir * _dist, _sonda_minima))
-		_vel_dist = minf(_vel_dist, 0.0)
-	# il personaggio si deve vedere dalla telecamera: niente spigoli fra lei e la testa
-	var pos := occhio + dir * _dist
-	for i in 8:
-		var q := PhysicsRayQueryParameters3D.create(testa_vera, pos, OSTACOLI)
-		if get_world_3d().direct_space_state.intersect_ray(q).is_empty():
-			break
-		_dist = 0.0 if i == 7 else _dist * 0.6
-		_vel_dist = 0.0
-		pos = occhio + dir * _dist
+			_fuoco = _fuoco.lerp(voluto, 1.0 - exp(-dt * RAPIDITA))
+		imbardata = lerp_angle(imbardata, imb_voluta, 1.0 - exp(-dt * RAPIDITA_GIRO))
+		if absf(angle_difference(imbardata, imb_voluta)) < 0.002:
+			imbardata = imb_voluta
+		_zoom = lerpf(_zoom, zoom, 1.0 - exp(-dt * RAPIDITA_ZOOM))
 	_salta = false
-	global_position = pos
+	imbardata = wrapf(imbardata, -PI, PI)
+	global_position = _fuoco
+	global_basis = Basis.IDENTITY
 	camera.position = Vector3.ZERO
-	camera.global_basis = Basis.looking_at(-dir, su)
-	# sfuma il personaggio quando la telecamera gli è addosso
-	var d := _distanza_dal_corpo(global_position, g)
-	var sf := clampf((SFUMA_DA - d) / (SFUMA_DA - SFUMA_A), 0.0, 1.0)
-	if Stile.compatibility():
-		var dt_occhi := global_position.distance_to(testa)
-		_nascosta = dt_occhi < (RIAPPARE_OLTRE if _nascosta else NASCONDI_SOTTO) or sf >= 0.65
-		g.imposta_sfumatura(1.0 if _nascosta else 0.0)
-	else:
-		# poco sfumato non serve
-		g.imposta_sfumatura(0.0 if sf < 0.25 else sf * 0.92)
-	# arredi fra telecamera e personaggio
-	_conta_ostacoli -= dt
-	if _conta_ostacoli <= 0.0:
-		_conta_ostacoli = 0.1
-		_sfuma_ostacoli(g, testa_vera)
+	camera.basis = base_di(imbardata)
+	camera.size = _zoom
+	_aggiorna_livello(g.global_position.y)
+	_metti_taglio(g.global_position.y)
+	_aggiorna_sagome()
+	_terra.visible = PIANI_VISTA[_livello] == "s"
+	_terra.global_position = Vector3(_fuoco.x, QUOTA_TERRA, _fuoco.z)
 
 
-## Molla smorzata criticamente (come SmoothDamp): porta `da` verso `a` in circa `tempo` s, con velocità continua.
-func _molla(da: float, a: float, tempo: float, dt: float) -> float:
-	var w := 2.0 / tempo
-	var x := w * dt
-	var e := 1.0 / (1.0 + x + 0.48 * x * x + 0.235 * x * x * x)
-	var scarto := da - a
-	var t := (_vel_dist + w * scarto) * dt
-	_vel_dist = (_vel_dist - w * t) * e
-	return a + (scarto + t) * e
+## Il piano guardato, dai piedi del corpo (non della figura: è quello delle regole), con l'isteresi.
+func _aggiorna_livello(y: float) -> void:
+	var i := clampi(_livello, 0, PAVIMENTI.size() - 1)
+	while i + 1 < PAVIMENTI.size() and y >= PAVIMENTI[i + 1] - SOGLIA:
+		i += 1
+	while i > 0 and y < PAVIMENTI[i] - SOGLIA - ISTERESI:
+		i -= 1
+	_livello = i
+	camera.set_meta("piano_vista", PIANI_VISTA[i])
+	camera.set_meta("quota_vista", PAVIMENTI[i])
 
 
-## Sotto un soffitto basso la telecamera scende (resta lontana) invece di farsi spingere addosso al personaggio.
-func _sotto_il_soffitto(occhio: Vector3, voluta: Vector3, sopra: float) -> Vector3:
-	var sotto := occhio.y + sopra - SOTTO_SOFFITTO
-	if sotto > occhio.y + 0.05 and voluta.y > sotto:
-		voluta.y = sotto
-	return voluta
+func _metti_taglio(piedi: float) -> void:
+	var q := PAVIMENTI[_livello]
+	RenderingServer.global_shader_parameter_set("taglio_quota", q + _Mondo.TAGLIO_ISOMETRICA)
+	RenderingServer.global_shader_parameter_set("taglio_tetto", maxf(q, piedi) + _Mondo.TAGLIO_ISOMETRICA)
 
 
-## La distanza fra la telecamera e l'asse del corpo (dai piedi alla testa).
-func _distanza_dal_corpo(p: Vector3, g: Giocatore) -> float:
-	var a := g.global_position + Vector3.UP * PIEDI_CORPO
-	var b := g.global_position + Vector3.UP * (g.altezza_sguardo() + SOPRA_OCCHI)
-	return p.distance_to(Geometry3D.get_closest_point_to_segment(p, a, b))
-
-
-## Quanto si può andare da `da` verso `a` con la sfera senza toccare il mondo (0–1); −1 se la sfera è già dentro
-## qualcosa alla partenza.
-func _frazione_libera(da: Vector3, a: Vector3, forma: Shape3D) -> float:
-	var moto := a - da
-	if moto.length_squared() < 1e-6:
-		return 1.0
-	var q := PhysicsShapeQueryParameters3D.new()
-	q.shape = forma
-	q.transform = Transform3D(Basis.IDENTITY, da)
-	q.motion = moto
-	q.collision_mask = OSTACOLI
-	var spazio := get_world_3d().direct_space_state
-	var r := spazio.cast_motion(q)
-	if r.is_empty():
-		return 1.0
-	if r[0] <= 0.0:
-		q.motion = Vector3.ZERO
-		if not spazio.intersect_shape(q, 1).is_empty():
-			return -1.0
-	return clampf(r[0], 0.0, 1.0)
-
-
-## La forma messa in `p` tocca qualcosa di quello che le sonde evitano?
-func _tocca(p: Vector3, forma: Shape3D) -> bool:
-	var q := PhysicsShapeQueryParameters3D.new()
-	q.shape = forma
-	q.transform = Transform3D(Basis.IDENTITY, p)
-	q.collision_mask = OSTACOLI
-	return not get_world_3d().direct_space_state.intersect_shape(q, 1).is_empty()
-
-
-## La quota del soffitto sopra `da` (INF se non c'è entro 4 m): anche il fondo di un condotto o di un controsoffitto,
-## ma non una plafoniera attaccata al soffitto (vedi in testa): se sopra una scatola della telecamera c'è un'altra
-## superficie a meno di SOTTO_SOFFITTO − SONDA, conta quella.
-## Lo spazio sopra il perno che lascia passare il braccio sotto l'architrave di una porta che attraversa: se il braccio
-## da `occhio` a `voluta` passa per il vano di una porta, la telecamera deve stare abbastanza in basso perché il braccio
-## ci passi sotto con la sua sonda. Restituisce quel valore come «spazio sopra» per _sotto_il_soffitto (INF: nessuna).
-func _sopra_architravi(occhio: Vector3, voluta: Vector3) -> float:
-	if _vani.is_empty():
-		for p in get_tree().get_nodes_in_group("porte"):
-			var porta := p as Node3D
-			var corpo := porta.get_node_or_null("Battente")
-			var battente: CollisionShape3D = null
-			for f in corpo.get_children() if corpo else []:
-				if f is CollisionShape3D:
-					battente = f
-			if battente == null or not (battente.shape is BoxShape3D) or String(porta.get("tipo")) in ["botola", "sportello"]:
-				continue
-			var b := (battente.shape as BoxShape3D).size
-			var asse := Vector3(1, 0, 0) if b.x >= b.z else Vector3(0, 0, 1)
-			_vani.append([porta.global_position, asse, maxf(b.x, b.z) * 0.5, porta.global_position.y + float(porta.get_meta("cima", 2.0))])
-		if _vani.is_empty():
-			_vani.append([Vector3.INF, Vector3.ZERO, 0.0, 0.0])
-	var migliore := INF
-	for v in _vani:
-		var c: Vector3 = v[0]
-		if absf(c.x - occhio.x) > 4.0 or absf(c.z - occhio.z) > 4.0 or absf(c.y - occhio.y) > 2.5:
-			continue
-		var asse: Vector3 = v[1]
-		var normale := Vector3(asse.z, 0.0, -asse.x)
-		var d_o := (occhio - c).dot(normale)
-		var d_v := (voluta - c).dot(normale)
-		if d_o * d_v >= 0.0:
-			continue
-		var t := d_o / (d_o - d_v)
-		var punto := occhio.lerp(voluta, t)
-		if absf((punto - c).dot(asse)) > float(v[2]) + SONDA:
-			continue
-		var libero := float(v[3]) - SONDA - 0.03 - occhio.y
-		if libero < 0.05:
-			continue                       # più basso degli occhi: ci pensa la sonda (si avvicina)
-		migliore = minf(migliore, libero / maxf(t, 0.05) + SOTTO_SOFFITTO)
-	return migliore
-
-
-func _soffitto(da: Vector3) -> float:
-	var spazio := get_world_3d().direct_space_state
-	var cima := da + Vector3.UP * 4.0
-	var q := PhysicsRayQueryParameters3D.create(da, cima, OSTACOLI)
-	var hit := spazio.intersect_ray(q)
-	if hit.is_empty():
-		return INF
-	var h := float(hit.position.y)
-	for i in 3:
-		var corpo := hit.collider as CollisionObject3D
-		if corpo == null or corpo.collision_layer & Mondo.STRATO_MONDO:
-			break
-		# il raggio riparte da dentro la scatola, che così non si vede più (hit_from_inside è spento)
-		q.from = Vector3(da.x, h + 0.005, da.z)
-		var sopra := spazio.intersect_ray(q)
-		if sopra.is_empty() or float(sopra.position.y) - h >= SOTTO_SOFFITTO - SONDA:
-			break
-		hit = sopra
-		h = float(sopra.position.y)
-	return h
-
-
-func _si_vedono(a: Node3D, b: Node3D) -> bool:
-	var q := PhysicsRayQueryParameters3D.create(a.global_position + Vector3.UP * PETTO, b.global_position + Vector3.UP * PETTO,
-			Mondo.STRATO_MONDO)
-	return get_world_3d().direct_space_state.intersect_ray(q).is_empty()
-
-
-## Sfuma gli arredi (nodi del gruppo "arredi") che coprono il personaggio. Solo dove c'è la trasparenza per istanza.
-func _sfuma_ostacoli(g: Giocatore, testa: Vector3) -> void:
-	if Stile.compatibility():
+## La sagoma dei giocatori dietro i muri: accesa per chi sta sul piano guardato.
+func _aggiorna_sagome() -> void:
+	var stile := get_node_or_null(^"/root/Stile")
+	if stile == null or not stile.has_method("sagoma"):
 		return
-	var trovati: Dictionary = {}
-	var spazio := get_world_3d().direct_space_state
-	for verso in [testa, g.global_position + Vector3.UP * VITA]:
-		var escludi: Array[RID] = []
-		for i in 3:
-			var q := PhysicsRayQueryParameters3D.create(global_position, verso, Mondo.STRATO_MONDO, escludi)
-			var hit := spazio.intersect_ray(q)
-			if hit.is_empty():
-				break
-			escludi.append(hit.rid)
-			var arredo := _arredo_di(hit.collider)
-			if arredo:
-				for gi in arredo.find_children("*", "GeometryInstance3D", true, false):
-					trovati[gi] = true
-	_ripristina_ostacoli(trovati)
-	for gi in trovati:
-		(gi as GeometryInstance3D).transparency = 0.65
-	_sfumati = trovati
+	for n in get_tree().get_nodes_in_group(Giocatore.GRUPPO):
+		var g := n as Giocatore
+		if g == null or not g.is_inside_tree():
+			continue
+		var s: ShaderMaterial = stile.sagoma(g.colore())
+		var su := livello_di(g.global_position.y) == _livello
+		if s.get_shader_parameter("attiva") != su:
+			s.set_shader_parameter("attiva", su)
 
 
-func _ripristina_ostacoli(restano: Dictionary) -> void:
-	for gi in _sfumati:
-		if is_instance_valid(gi) and not restano.has(gi):
-			(gi as GeometryInstance3D).transparency = 0.0
+## Per chi disegna sopra la scena (nomi, fumetti): il punto `p` è nell'inquadratura di `cam`? Per la telecamera
+## ortografica della vista isometrica, che ha il fuoco in mezzo alla scena, is_position_behind non dice niente.
+static func inquadra(cam: Camera3D, p: Vector3) -> bool:
+	if cam.projection == Camera3D.PROJECTION_ORTHOGONAL:
+		return cam.is_position_in_frustum(p)
+	return not cam.is_position_behind(p)
 
 
-func _arredo_di(n: Object) -> Node3D:
-	var x := n as Node
-	while x != null:
-		if x.is_in_group("arredi"):
-			return x as Node3D
-		x = x.get_parent()
-	return null
+## Da dove tirare il raggio «c'è qualcosa in mezzo?» verso il punto `p` visto da `cam`: per la vista isometrica il
+## punto della retta di vista che arriva a `p` alla quota del taglio (sopra non si disegna niente che lo possa coprire:
+## da lì in giù il raggio incontra solo quello che si vede); per le altre telecamere la telecamera.
+static func occhio_verso(cam: Camera3D, p: Vector3) -> Vector3:
+	if cam.projection != Camera3D.PROJECTION_ORTHOGONAL or not cam.has_meta("quota_vista"):
+		return cam.global_position
+	var dir := -cam.global_basis.z
+	var taglio := float(cam.get_meta("quota_vista")) + _Mondo.TAGLIO_ISOMETRICA
+	if dir.y > -0.05 or p.y >= taglio:
+		return p
+	return p - dir * ((taglio - p.y) / -dir.y)
+
+
+## Quanto «vicino» si vede il punto `p` (1 vicino, 0 lontano), per la grandezza dei nomi e dei fumetti: con la vista
+## isometrica conta lo zoom (tutto è della stessa misura), con le altre telecamere la distanza (da 4 m a `lontano`).
+static func vicinanza(cam: Camera3D, p: Vector3, lontano: float) -> float:
+	if cam.projection == Camera3D.PROJECTION_ORTHOGONAL:
+		return clampf(1.0 - (cam.size - ZOOM_INIZIALE) / (ZOOM_MAX - ZOOM_INIZIALE), 0.0, 1.0)
+	return clampf(1.0 - (cam.global_position.distance_to(p) - 4.0) / (lontano - 4.0), 0.0, 1.0)
+
+
+## L'indice in PAVIMENTI del pavimento su cui sta chi ha i piedi a quota `y` (senza isteresi).
+static func livello_di(y: float) -> int:
+	var i := 0
+	while i + 1 < PAVIMENTI.size() and y >= PAVIMENTI[i + 1] - SOGLIA:
+		i += 1
+	return i
+
+
+func _opzioni() -> Node:
+	var stile := get_node_or_null(^"/root/Stile")
+	return stile.call("opzioni") if stile and stile.has_method("opzioni") else null
+
+
+func _opzione_cambiata(chiave: String) -> void:
+	if chiave == "zoom":
+		zoom = zoom_scelto()

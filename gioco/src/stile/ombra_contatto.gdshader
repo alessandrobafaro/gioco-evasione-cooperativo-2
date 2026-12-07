@@ -17,11 +17,19 @@
 // near = 0,05 m, e sempre meno dei 10 cm del muro più sottile (oltre i LONTANO metri la fascia non si disegna più, quindi
 // non può bucare un muro e farsi vedere dall'altra parte).
 //
+// Con la telecamera ortografica della vista isometrica (PROJECTION_MATRIX[3][3] = 1) tirare verso l'occhio non si può
+// (l'«occhio» è il fuoco, in mezzo alla scena: vedi src/giocatore/telecamera.gd): si sposta il vertice di TIRA_ORTO
+// verso chi guarda lungo l'asse della vista; la profondità è lineare e a 120 m di profondità un passo è di 7 µm.
+// Le fasce e le macchie sopra il taglio della vista isometrica non si disegnano, come i muri su cui stanno
+// (taglio.gdshaderinc).
+//
 // Renderer: in Compatibility i colori restano in sRGB fino allo schermo, e il prodotto si fa sui valori sRGB; in
 // Forward+ (e Mobile) si fa sui valori lineari. Elevare il fattore alla 2,2 lì dà lo stesso scurimento a schermo
 // (sRGB(c · f^2,2) ≈ sRGB(c) · f): così l'aspetto è lo stesso nei due renderer.
 shader_type spatial;
 render_mode unshaded, blend_mul, depth_draw_never, cull_disabled, shadows_disabled, fog_disabled, skip_vertex_transform;
+
+#include "res://src/stile/taglio.gdshaderinc"
 
 // 1 di giorno, meno al buio (Stile.imposta_buio): le ombre restano, ma non diventano macchie nere
 uniform float intensita = 1.0;
@@ -32,15 +40,23 @@ uniform float vicino = 24.0;
 uniform float lontano = 38.0;
 
 const float TIRA = 0.0012;
+const float TIRA_ORTO = 0.01;
 
 varying vec2 misura;      // L, W del quadrato in metri
 varying vec4 dati;        // INSTANCE_CUSTOM
+varying vec3 mondo;       // il punto nel mondo (per il taglio)
 
 void vertex() {
 	misura = vec2(length(MODEL_MATRIX[0].xyz), length(MODEL_MATRIX[2].xyz));
 	dati = INSTANCE_CUSTOM;
-	vec3 v = (VIEW_MATRIX * (MODEL_MATRIX * vec4(VERTEX, 1.0))).xyz;
-	VERTEX = v * (1.0 - TIRA);
+	mondo = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+	vec3 v = (VIEW_MATRIX * vec4(mondo, 1.0)).xyz;
+	if (PROJECTION_MATRIX[3][3] > 0.5) {
+		v.z += TIRA_ORTO;
+	} else {
+		v *= 1.0 - TIRA;
+	}
+	VERTEX = v;
 }
 
 float liscia(float x) {
@@ -49,6 +65,9 @@ float liscia(float x) {
 }
 
 void fragment() {
+	if (mondo.y > taglio_soglia(mondo)) {
+		discard;
+	}
 	float a;
 	if (dati.w < 0.5) {
 		// fascia: buio pieno sullo spigolo (UV.y = 0), che cala come (1 - t)²; capi sfumati in metri

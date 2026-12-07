@@ -30,6 +30,22 @@ extends Node3D
 ## rifà quando la telecamera si sposta di 25 cm, e comunque due volte al secondo (porte che si aprono); costa da
 ## 140 a 240 raggi, 1–2 ms su questa macchina di prova (vedi test/rifinitura/prova_visibilita). Con più giocatori ognuno ha la sua telecamera e il suo conto: è tutto locale.
 ##
+## LA VISTA ISOMETRICA. La telecamera del gioco (TelecameraGiocatore) dice nel suo meta "piano_vista" quale piano si
+## guarda (quello dei piedi del personaggio), e allora la regola è un'altra, senza raggi: si disegna tutto il piano
+## guardato (il taglio dei muri, src/stile/taglio.gdshaderinc, toglie quello che coprirebbe le stanze) e i piani sotto
+## che si possono vedere, mai quelli sopra:
+##   s (anche dal cunicolo)  il sotterraneo;
+##   pt                      il piano terra, più il sotterraneo se un buco del solaio (scale S1 e S4, montacarichi,
+##                           scivolo, pozzo della botola) è nell'inquadratura: dal buco si vede giù;
+##   p1                      il primo piano e il piano terra (dal vuoto della sala comune, dai ballatoi, dal cortile;
+##                           sotto i solai il piano terra non si vede: lo nasconde l'occlusione);
+##   t                       i tetti, il primo piano e il piano terra (il cortile, le finestre).
+## Gli occlusori (Edificio, Piano_<piano>/Occlusori e Occlusori_solai) seguono: accesi solo i muri dei piani sotto
+## quello guardato e i solai fino al suo pavimento (un muro intero del piano guardato nasconderebbe quello che il
+## taglio lascia vedere; i piani di sopra non si disegnano). Spegnerli (visible) non cambia niente per le regole.
+## Il sole (Forward+) fa ancora ombra con la struttura dei piani di sopra: le stanze restano in ombra come prima.
+## Le telecamere senza quel meta (le prove, le foto, il menu) usano la regola dei portali qui sopra.
+##
 ## Per le prove: attiva (false = si disegna tutto, come prima), aggiorna_subito(), piani_struttura, piani_contenuto,
 ## raggi e tempo_us dell'ultimo conto, segnale cambiata. Arredi e Popolazione mettono gli strati da sé (etichetta()).
 
@@ -64,10 +80,13 @@ var piani_contenuto: Dictionary = {"s": true, "pt": true, "p1": true, "t": true}
 var raggi := 0
 var tempo_us := 0
 
-var _portali: Array = []          # { q, r: Rect2, sopra, sotto: PackedVector3Array, ultimo, stanze }
+var _portali: Array = []          # { q, r: Rect2, sopra, sotto: PackedVector3Array, ultimo, stanze, buco }
 var _ultima := Vector3.INF
+var _firma_vista := ""            # vista isometrica: piano, imbardata e zoom dell'ultimo conto
+var _occlusori_per := "?"         # per quale piano guardato sono accesi gli occlusori ("" tutti)
 var _attesa := 0.0
 var _maschera := -1
+var _ombre_in_piu := 0            # strati che fanno ombra al sole anche se non si disegnano (vista isometrica)
 var _edificio: Node3D
 var _arredi_mobili: Array = []    # [nodo, piano, y]
 var _conta_arredi := 0.0
@@ -100,11 +119,13 @@ static func piano_di(y: float) -> String:
 func prepara(edificio: Node3D, buchi: Array, altri: Array) -> void:
 	_edificio = edificio
 	_portali.clear()
-	for r: Rect2 in buchi + altri:
-		_aggiungi(float(QUOTA["pt"]), r)
+	for r: Rect2 in buchi:
+		_aggiungi(float(QUOTA["pt"]), r, true)
+	for r: Rect2 in altri:
+		_aggiungi(float(QUOTA["pt"]), r, false)
 
 
-func _aggiungi(q: float, r: Rect2) -> void:
+func _aggiungi(q: float, r: Rect2, buco: bool) -> void:
 	# punti del buco: una griglia, stretta di 8 cm dai bordi, sulla faccia di sopra del solaio (per chi guarda da
 	# sopra) e su quella di sotto (per chi guarda da sotto): così lo spessore del solaio non nasconde l'orlo vicino
 	var dentro := r.grow(-0.08)
@@ -132,7 +153,8 @@ func _aggiungi(q: float, r: Rect2) -> void:
 			var rr: Array = st["r"]
 			if (float(rr[2]) - float(rr[0])) * (float(rr[3]) - float(rr[1])) <= STANZA_PICCOLA:
 				stanze[piano] = String(st["id"])
-	_portali.append({"q": q, "r": r, "sopra": sopra, "sotto": sotto, "ultimo": 0, "stanze": stanze})
+	# buco: un foro nel solaio del piano terra (il tombino no: il suo pozzo è anche fra la struttura del piano terra)
+	_portali.append({"q": q, "r": r, "sopra": sopra, "sotto": sotto, "ultimo": 0, "stanze": stanze, "buco": buco})
 
 
 func portali() -> Array:
@@ -150,7 +172,8 @@ func _process(dt: float) -> void:
 	if cam == null:
 		return
 	var p := cam.global_position
-	if _attesa <= 0.0 or p.distance_squared_to(_ultima) > SPOSTAMENTO * SPOSTAMENTO:
+	if _attesa <= 0.0 or p.distance_squared_to(_ultima) > SPOSTAMENTO * SPOSTAMENTO \
+			or (cam.has_meta("piano_vista") and _firma(cam) != _firma_vista):
 		_aggiorna(cam)
 	elif _maschera >= 0 and cam.cull_mask & TUTTI != _maschera:
 		cam.cull_mask = (cam.cull_mask & ~TUTTI) | _maschera      # un'altra telecamera è diventata quella corrente
@@ -174,7 +197,12 @@ func _aggiorna(cam: Camera3D) -> void:
 	_ultima = cam.global_position
 	if not attiva:
 		_applica(cam, PIANI, PIANI)
+		_occlusori("")
 		return
+	if cam.has_meta("piano_vista"):
+		_aggiorna_isometrica(cam)
+		return
+	_occlusori("")
 	var t0 := Time.get_ticks_usec()
 	raggi = 0
 	var p := cam.global_position
@@ -193,7 +221,72 @@ func _aggiorna(cam: Camera3D) -> void:
 		_applica(cam, SOPRA, SOPRA)
 
 
-func _applica(cam: Camera3D, struttura: Array, contenuto: Array) -> void:
+# ---------------------------------------------------------------- la vista isometrica
+
+## Che cosa cambia il conto della vista isometrica: il piano, e (per i buchi nell'inquadratura) dove si guarda.
+func _firma(cam: Camera3D) -> String:
+	var p := cam.global_position
+	return "%s|%d|%d|%d|%d" % [cam.get_meta("piano_vista"), roundi(p.x), roundi(p.z), roundi(cam.global_rotation.y * 10.0), roundi(cam.size)]
+
+
+func _aggiorna_isometrica(cam: Camera3D) -> void:
+	_firma_vista = _firma(cam)
+	var t0 := Time.get_ticks_usec()
+	raggi = 0
+	var piano := String(cam.get_meta("piano_vista"))
+	var struttura: Array = []
+	match piano:
+		"s":
+			struttura = ["s"]
+		"pt", "p1":
+			struttura = ["pt"] if piano == "pt" else ["pt", "p1"]
+			if piano == "pt" and _buco_inquadrato(cam):
+				struttura.append("s")
+		_:
+			struttura = ["pt", "p1", "t"]
+	tempo_us = Time.get_ticks_usec() - t0
+	# i piani di sopra non si disegnano, ma fanno ombra al sole (Forward+): le stanze restano all'ombra come prima
+	var sopra := 0
+	for q in PIANI:
+		if float(QUOTA[q]) > float(QUOTA.get(piano, 0.0)):
+			sopra |= STRUTTURA[q]
+	_applica(cam, struttura, struttura, sopra)
+	_occlusori(piano)
+
+
+## C'è un buco del solaio del piano terra nell'inquadratura?
+func _buco_inquadrato(cam: Camera3D) -> bool:
+	for po in _portali:
+		if not po["buco"]:
+			continue
+		var r: Rect2 = po["r"]
+		var q: float = po["q"]
+		for v in [r.position, r.end, Vector2(r.position.x, r.end.y), Vector2(r.end.x, r.position.y), r.get_center()]:
+			if cam.is_position_in_frustum(Vector3(v.x, q, v.y)):
+				return true
+	return false
+
+
+## Gli occlusori per la vista isometrica sul piano `piano` ("" tutti accesi, come per le altre telecamere): i muri dei
+## piani sotto quello guardato e i solai fino al suo pavimento.
+func _occlusori(piano: String) -> void:
+	if piano == _occlusori_per or _edificio == null:
+		return
+	_occlusori_per = piano
+	var guardato := PIANI.find(piano)
+	for i in PIANI.size():
+		var n := _edificio.get_node_or_null("Piano_" + PIANI[i])
+		if n == null:
+			continue
+		var muri := n.get_node_or_null("Occlusori") as OccluderInstance3D
+		var solai := n.get_node_or_null("Occlusori_solai") as OccluderInstance3D
+		if muri:
+			muri.visible = guardato < 0 or i < guardato
+		if solai:
+			solai.visible = guardato < 0 or i <= guardato
+
+
+func _applica(cam: Camera3D, struttura: Array, contenuto: Array, ombre_in_piu: int = 0) -> void:
 	var m := 0
 	var ps := {}
 	var pc := {}
@@ -206,14 +299,15 @@ func _applica(cam: Camera3D, struttura: Array, contenuto: Array) -> void:
 			m |= CONTENUTO[q]
 	if cam:
 		cam.cull_mask = (cam.cull_mask & ~TUTTI) | m
-	var cambiata_ora := m != _maschera
+	var cambiata_ora := m != _maschera or ombre_in_piu != _ombre_in_piu
 	_maschera = m
+	_ombre_in_piu = ombre_in_piu
 	piani_struttura = ps
 	piani_contenuto = pc
 	if cambiata_ora:
 		var stile := get_node_or_null(^"/root/Stile")
 		if stile:
-			stile.imposta_maschera_ombre((~TUTTI | m) & 0xFFFFFFFF)
+			stile.imposta_maschera_ombre((~TUTTI | m | ombre_in_piu) & 0xFFFFFFFF)
 		cambiata.emit()
 
 

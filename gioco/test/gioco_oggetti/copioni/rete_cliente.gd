@@ -5,6 +5,7 @@ extends RefCounted
 ## spenta dal server.
 
 const C := preload("res://test/gioco_oggetti/copioni/rete_comune.gd")
+const TastiVista := preload("res://test/isometrica/tasti_vista.gd")
 
 
 func esegui(a: Object) -> void:
@@ -40,7 +41,11 @@ func esegui(a: Object) -> void:
 	# --- la pila dei vassoi ---------------------------------------------------------------------------------------------
 	await a.metti("B", "pt", C.DAVANTI_PILA.x, C.DAVANTI_PILA.y, 270.0)
 	await a.pausa(0.5)
-	await a.premi("muovi_avanti", 2.0)
+	# (i tasti di movimento verso dove è girato: sono rispetto allo schermo)
+	var gb: Giocatore = a.giocatore("B")
+	TastiVista.premi_verso(gb, gb.rotation.y)
+	await a.pausa(2.0)
+	TastiVista.lascia()
 	await a.aspetta(func() -> bool: return C.pila_giu(), 10.0, "B va addosso alla pila a passo: qui è per terra")
 	await a.aspetta(func() -> bool: return a.messaggio_arrivato("pila dei vassoi"), 5.0, "e arriva il messaggio «Hai urtato la pila dei vassoi…»")
 	await a.barriera("caduta", 2)
