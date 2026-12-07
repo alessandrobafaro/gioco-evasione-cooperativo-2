@@ -1,16 +1,17 @@
 extends Node
-## I nomi sopra la testa dei compagni (src/ui/schermate/nomi.gd) non si vedono attraverso i solai: un compagno su un
-## altro piano ha il nome solo se lo si vede davvero (dal vuoto della sala comune sì, dal sotterraneo no); sullo stesso
-## piano dietro un muro il nome resta, sbiadito, come prima. Poi il fumetto del rimprovero sopra un agente
-## (src/ui/schermate/fumetti.gd): non per il rimproverato, piccolo, a capo, e non copre i nomi. Nella partita vera, con
-## la telecamera del giocatore.
+## I nomi sopra la testa dei compagni (src/ui/schermate/nomi.gd) con la vista isometrica: un compagno su un piano
+## sopra quello guardato non ha il nome (quel piano non si disegna); su un piano sotto lo ha solo se lo si vede davvero
+## (dal vuoto della sala comune sì, sotto un solaio no); sullo stesso piano dietro un muro il nome resta, sbiadito.
+## Poi il fumetto del rimprovero sopra un agente (src/ui/schermate/fumetti.gd): non per il rimproverato, piccolo, a
+## capo, e non copre i nomi. Nella partita vera, con la telecamera del giocatore (la prima delle quattro viste).
 ## Uso: strumenti/prova.sh res://test/rifinitura/prova_nomi.tscn
 
 const SCENE := [
-	# nome, A [piano, x, y, verso (gradi di pianta), beccheggio], C [piano, x, y], D [piano, x, y], C si vede, D si vede
-	["dal sotterraneo: C al piano terra sopra, D nel corridoio davanti", ["s", 11.8, 30.0, 270.0, -0.2], ["pt", 11.8, 22.0], ["s", 11.8, 24.0], false, true],
-	["dalla sala comune: C sul ballatoio, D nella sala", ["pt", 18.0, 6.6, 0.0, 0.15], ["p1", 27.0, 4.4], ["pt", 30.0, 6.0], true, true],
-	["dal corridoio dell'Ala B: C in mensa dietro il muro, D al primo piano sopra", ["pt", 11.8, 26.0, 270.0, -0.2], ["pt", 7.0, 18.0], ["p1", 11.8, 18.0], true, false],
+	# nome, A [piano, x, y, verso (gradi di pianta)], C [piano, x, y], D [piano, x, y], C si vede, D si vede
+	["dal sotterraneo: C al piano terra sopra, D nel corridoio davanti", ["s", 11.8, 30.0, 270.0], ["pt", 11.8, 22.0], ["s", 11.8, 24.0], false, true],
+	["dalla sala comune: C sul ballatoio sopra, D nella sala", ["pt", 18.0, 6.6, 0.0], ["p1", 27.0, 4.4], ["pt", 24.0, 6.0], false, true],
+	["dal corridoio dell'Ala B: C in mensa dietro il muro, D al primo piano sopra", ["pt", 11.8, 26.0, 270.0], ["pt", 8.0, 22.0], ["p1", 11.8, 18.0], true, false],
+	["dal ballatoio: C in sala comune sotto il vuoto, D in una cella sotto il ballatoio", ["p1", 27.0, 4.4, 0.0], ["pt", 30.0, 5.2], ["pt", 25.2, 2.0], true, false],
 ]
 
 const Fumetti := preload("res://src/ui/schermate/fumetti.gd")
@@ -40,8 +41,7 @@ func _ready() -> void:
 		var a: Array = sc[1]
 		var g: Giocatore = partita.get_node("Giocatori/A")
 		g.teletrasporta(Mondo.a_mondo(a[0], a[1], a[2]), Mondo.rot_y(a[3]))
-		rig.imbardata = Mondo.rot_y(a[3])
-		rig.beccheggio = a[4]
+		rig.quarto = 0
 		rig.salta_al_bersaglio()
 		for i in 2:
 			var d: Array = sc[2 + i]
@@ -76,8 +76,6 @@ func _fumetti(partita: Node, nomi: Node, rig: TelecameraGiocatore) -> void:
 		await get_tree().process_frame
 	var g: Giocatore = partita.get_node("Giocatori/A")
 	g.teletrasporta(Mondo.a_mondo("pt", 19.5, 6.6), Mondo.rot_y(0.0))
-	rig.imbardata = Mondo.rot_y(0.0)
-	rig.beccheggio = -0.1
 	rig.salta_al_bersaglio()
 	(partita.get_node("Giocatori/C") as Giocatore).teletrasporta(Mondo.a_mondo("pt", 24.4, 6.75), Mondo.rot_y(180.0))
 	(partita.get_node("Giocatori/D") as Giocatore).teletrasporta(Mondo.a_mondo("pt", 25.5, 6.2), Mondo.rot_y(180.0))

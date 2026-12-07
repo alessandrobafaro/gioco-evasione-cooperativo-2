@@ -65,7 +65,7 @@ float liscia(float x) {
 }
 
 void fragment() {
-	if (mondo.y > taglio_soglia(mondo)) {
+	if (taglio_vista(PROJECTION_MATRIX) && mondo.y > taglio_soglia(mondo)) {
 		discard;
 	}
 	float a;

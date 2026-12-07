@@ -28,7 +28,7 @@ void vertex() {
 }
 
 void fragment() {
-	if (!intero && mondo.y > taglio_soglia(mondo)) {
+	if (!intero && taglio_vista(PROJECTION_MATRIX) && mondo.y > taglio_soglia(mondo)) {
 		discard;
 	}
 	ALBEDO = colore.rgb;

@@ -16,7 +16,7 @@ func _ready() -> void:
 	var ia: Node = Gioco.interazioni
 
 	# 1. a tiro: il piede di porco sul pannello dell'officina, con un messaggio e un avviso nel registro
-	await _metti("A", "pt", 25.85, 43.0, 90.0, -0.25)
+	await _metti("A", "pt", 25.85, 43.0, 90.0)
 	Gioco.messaggio("Alle 12:00 il capo d'arte controlla gli attrezzi.", "", "info")
 	Gioco.messaggio("Chiusa a chiave.", "A", "avviso")
 	await _foto("a_tiro")
@@ -27,11 +27,11 @@ func _ready() -> void:
 	o.sposta("chiavi_tecnico", {"a": "tasca", "chi": "A"})
 	o.sposta("lassativo", {"a": "tasca", "chi": "A"})
 	Gioco.porte.apri("s:7", 0.0)
-	await _metti("A", "s", 9.5, 35.0, 200.0, -0.3)
+	await _metti("A", "s", 9.5, 35.0, 200.0)
 	await _foto("inventario")
 
 	# 3. un cartello letto
-	await _metti("A", "pt", 29.4, 4.9, 270.0, -0.1)
+	await _metti("A", "pt", 29.4, 4.9, 270.0)
 	ia.mostra_testo("A", "Regolamento della sezione", "Art. 7 — Il detenuto che si fa male viene accompagnato in " +
 		"infermeria dagli agenti. Il medico decide se trattenerlo in osservazione.\n\nArt. 12 — Gli attrezzi dell'officina " +
 		"si restituiscono a fine turno. Il capo d'arte li controlla alle 12:00.")
@@ -40,7 +40,7 @@ func _ready() -> void:
 
 	# 4. una scelta: in quale pranzo mettere la dose (frigorifero aperto, pranzi in vista)
 	o.apri_contenitore("ristoro_frigo", true)
-	await _metti("A", "p1", 53.05, 25.35, 270.0, -0.35)
+	await _metti("A", "p1", 53.05, 25.35, 270.0)
 	await _foto("frigo")
 	var nomi := []
 	for id in o.contenuto("ristoro_frigo"):
@@ -50,7 +50,7 @@ func _ready() -> void:
 	Gioco.interfaccia.chiudi_riquadri()
 
 	# 5. una frase: il portiere all'inferriata
-	await _metti("A", "pt", 44.7, 35.2, 0.0, -0.15)
+	await _metti("A", "pt", 44.7, 35.2, 0.0)
 	ia.dici("A", "Il portiere", "«Io sono vegano, lo sai? Da sei anni. Mai stato meglio.»")
 	await _foto("frase")
 
@@ -62,13 +62,11 @@ func _attesa(secondi: float) -> void:
 	await get_tree().create_timer(secondi).timeout
 
 
-func _metti(p: String, piano: String, x: float, y: float, dir: float, beccheggio: float) -> void:
+func _metti(p: String, piano: String, x: float, y: float, dir: float) -> void:
 	var g := Gioco.giocatore(p)
 	g.teletrasporta(Mondo.a_mondo(piano, x, y, 0.02), Mondo.rot_y(dir))
 	var rig := TelecameraGiocatore.di(g)
 	if rig:
-		rig.imbardata = g.rotation.y
-		rig.beccheggio = beccheggio
 		rig.salta_al_bersaglio()
 	await _attesa(1.2)
 

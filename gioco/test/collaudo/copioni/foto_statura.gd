@@ -1,5 +1,5 @@
 extends RefCounted
-## Fotografie della statura delle persone nella partita vera, dalla telecamera del giocatore (con lo schermo finto):
+## Fotografie della statura delle persone nella partita vera, dalla vista isometrica (con lo schermo finto):
 ## i quattro all'inizio, nella cella, nel corridoio dell'Ala B, accovacciati, sui pioli sotto la botola della
 ## portineria e appena usciti, D che spinge il carrello della biancheria, in mensa accanto ai tavoli, A accanto a un
 ## agente. Sempre le stesse inquadrature: si confrontano prima e dopo un ritocco di Mondo.SCALA_PERSONE. Le foto vanno
@@ -7,7 +7,7 @@ extends RefCounted
 ## Uso (dalla cartella gioco/):
 ##   strumenti/foto.sh -s res://test/gioco_base/attore_gioco.gd -- --copione res://test/collaudo/copioni/foto_statura.gd \
 ##       --nome Foto --dir /tmp/foto_statura --porta 24810 --limite 900 [--prefisso dopo_] [--solo cella]
-## (--solo cella: solo i quattro all'inizio e la cella, girandosi in quattro direzioni)
+## (--solo cella: solo i quattro all'inizio e la cella, con le quattro viste)
 
 const Aiuto := preload("res://test/collaudo/copioni/aiuto.gd")
 
@@ -37,28 +37,29 @@ func esegui(attore: Object) -> void:
 	var g: Giocatore = Gioco.giocatore(a.mio())
 	var rig := TelecameraGiocatore.di(g)
 	await foto("inizio")
-	rig.imbardata += PI
+	rig.quarto = posmod(rig.quarto + 2, 4)          # la vista dalla parte opposta
 	await a.pausa(0.8)
 	await foto("inizio_girato")
-	rig.imbardata -= PI
+	rig.quarto = posmod(rig.quarto - 2, 4)
 	# nella cella dei giocatori, verso il letto a castello e lo scrittoio
 	await h.metti("A", "pt", 26.3, 3.1, 24.2, 1.2)
 	await a.pausa(1.0)
 	await foto("cella")
 	if String(a.arg.get("solo", "")) == "cella":
-		# anche girandosi nella cella, verso la porta e verso il lavandino
-		for giro in [PI * 0.5, PI * 0.5, PI * 0.5]:
-			rig.imbardata += giro
+		# anche con le altre tre viste della cella
+		for giro in 3:
+			rig.ruota_vista(1)
 			await a.pausa(1.0)
-			await foto("cella_%d" % roundi(wrapf(rig.imbardata, 0.0, TAU) * 180.0 / PI))
+			await foto("cella_vista_%d" % rig.quarto)
 		a.nota("foto della cella fatte")
 		return
 	# davanti alla porta della cella, dalla sala comune, con B accanto
 	await h.metti("B", "pt", 24.0, 4.35, 24.0, 7.0)
 	await h.metti("A", "pt", 24.9, 4.4, 24.9, 2.0)
-	rig.imbardata += PI
+	rig.quarto = posmod(rig.quarto + 2, 4)
 	await a.pausa(1.0)
 	await foto("porta_cella")
+	rig.quarto = posmod(rig.quarto - 2, 4)
 	# nel corridoio dell'Ala B, verso sud
 	await h.metti("A", "pt", 11.8, 14.0, 11.8, 30.0)
 	await a.pausa(1.2)
@@ -77,10 +78,10 @@ func esegui(attore: Object) -> void:
 	var ag := _agente_fermo()
 	if not ag.is_empty():
 		await h.metti("A", "pt", float(ag.x) + 0.9, float(ag.y), float(ag.x), float(ag.y))
-		rig.imbardata += PI * 0.45
+		rig.ruota_vista(1)
 		await a.pausa(0.8)
 		await foto("agente")
-		rig.imbardata -= PI * 0.45
+		rig.ruota_vista(-1)
 	# B sui pioli del pozzo della portineria, sotto la botola chiusa, poi aperta e fuori
 	await h.prendi("B")
 	await h.metti("B", "s", 48.1, 35.0, 48.7, 35.0, -5.78)
@@ -100,8 +101,7 @@ func esegui(attore: Object) -> void:
 	await h.metti("D", "pt", 5.87, 9.75, 5.87, 11.0)
 	await h.usa("carrello:biancheria_carrello_1", "Spingi")
 	await a.pausa(0.8)
-	var rig_d := TelecameraGiocatore.di(Gioco.giocatore("D"))
-	rig_d.imbardata += PI * 0.6
+	TelecameraGiocatore.di().ruota_vista(1)
 	await a.pausa(1.0)
 	await foto("carrello")
 	a.nota("foto della statura fatte")
@@ -125,9 +125,8 @@ func foto(nome: String) -> void:
 	img.save_png("res://foto/statura_gioco_%s%s.png" % [prefisso, nome])
 	var g: Giocatore = Gioco.giocatore(a.mio())
 	var rig := TelecameraGiocatore.di(g)
-	var cam := rig.global_position if rig else Vector3.INF
-	a.nota("foto statura_gioco_%s%s (%s, %s; telecamera a %.2f m dagli occhi, figura %s)" % [prefisso, nome,
-		Sim.ora() if Sim.has_method("ora") else "", a.mio(), cam.distance_to(g.global_position + Vector3.UP * g.altezza_sguardo()),
+	a.nota("foto statura_gioco_%s%s (%s, %s; vista %d, zoom %.1f m, figura %s)" % [prefisso, nome,
+		Sim.ora() if Sim.has_method("ora") else "", a.mio(), rig.quarto if rig else -1, rig.zoom_attuale() if rig else 0.0,
 		"nascosta" if g.figura() and not _si_vede(g.figura()) else "visibile"])
 
 

@@ -180,13 +180,16 @@ func _ready() -> void:
 	var giocatori: Node = partita.get_node("Giocatori")
 	var a: Giocatore = giocatori.get_node("A")
 	var b: Giocatore = giocatori.get_node("B")
-	a.teletrasporta(Mondo.a_mondo("pt", 18.0, 6.0), 0.0)
+	# (la vista isometrica: dal piano terra il sotterraneo si disegna solo con un buco del solaio nell'inquadratura,
+	# e qui non ce ne sono; le regole della vista isometrica le prova test/isometrica/prova_isometrica)
+	a.teletrasporta(Mondo.a_mondo("pt", 30.0, 6.0), 0.0)
 	b.teletrasporta(Mondo.a_mondo("s", 11.8, 20.0), 0.0)
 	await aspetta(0.6)
 	var pcam: Camera3D = a.telecamera()
 	ok(pcam != null and pcam.current, "la telecamera del giocatore segue A")
 	vis.aggiorna_subito()
-	ok(not vis.piani_contenuto["s"] and vis.piani_contenuto["pt"], "con A in sala comune il sotterraneo non si disegna")
+	ok(not vis.piani_contenuto["s"] and vis.piani_contenuto["pt"] and not vis.piani_contenuto["p1"],
+		"con A in sala comune si disegna il piano terra e non il sotterraneo né il primo piano (%s)" % piani(vis.piani_struttura))
 	ok(pcam.cull_mask & V.CONTENUTO["s"] == 0 and pcam.cull_mask & V.CONTENUTO["pt"] != 0, "maschera della telecamera del giocatore")
 	Rete.chiedi_personaggio("B")
 	await aspetta(0.8)

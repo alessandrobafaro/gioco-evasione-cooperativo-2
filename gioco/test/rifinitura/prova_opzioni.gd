@@ -75,8 +75,17 @@ func _ready() -> void:
 	ok(is_equal_approx(float(o.valore("scala_3d")), 1.0), "valori fuori misura si tagliano (scala 7 → 1)")
 	o.imposta("occlusione", false, false)
 	ok(not vp.use_occlusion_culling, "occlusione spenta")
-	o.imposta("sensibilita", 2.0, false)
-	ok(is_equal_approx(TelecameraGiocatore.sensibilita(), 2.0), "la telecamera legge la sensibilità del mouse (2×)")
+	ok(is_equal_approx(float(o.valore("zoom")), TelecameraGiocatore.ZOOM_INIZIALE), "lo zoom della vista predefinito è %.0f m" % TelecameraGiocatore.ZOOM_INIZIALE)
+	o.imposta("zoom", 20.0, false)
+	ok(is_equal_approx(TelecameraGiocatore.zoom_scelto(), 20.0), "la vista legge lo zoom iniziale scelto (20 m)")
+	var rig := TelecameraGiocatore.new()
+	add_child(rig)
+	o.imposta("zoom", 16.0, false)
+	ok(is_equal_approx(rig.zoom, 16.0), "una vista che c'è già prende lo zoom nuovo quando cambia l'opzione (%.1f)" % rig.zoom)
+	rig.free()
+	o.imposta("zoom", 99.0, false)
+	ok(is_equal_approx(float(o.valore("zoom")), TelecameraGiocatore.ZOOM_MAX), "zoom fuori misura si taglia (99 → %.0f)" % TelecameraGiocatore.ZOOM_MAX)
+	o.imposta("zoom", 20.0, false)
 
 	# ---- contatore dei fotogrammi, anche con F2
 	ok(InputMap.has_action("contatore_fps"), "c'è l'azione contatore_fps")
@@ -116,7 +125,7 @@ func _ready() -> void:
 	vp.scaling_3d_scale = 1.0
 	add_child(nuove)        # _ready: carica e applica, come all'avvio del gioco
 	ok(nuove.valore("qualita") == "media" and nuove.valore("schermo_intero") == true and nuove.valore("vsync") == false
-		and is_equal_approx(float(nuove.valore("sensibilita")), 2.0) and nuove.valore("occlusione") == false and nuove.valore("contatore_fps") == true,
+		and is_equal_approx(float(nuove.valore("zoom")), 20.0) and nuove.valore("occlusione") == false and nuove.valore("contatore_fps") == true,
 		"un avvio nuovo rilegge tutto (%s)" % str(nuove.valori))
 	ok(is_equal_approx(vp.scaling_3d_scale, 1.0), "e applica: la scala 3D scelta a mano (1) e non quella della qualità media")
 	nuove.queue_free()
@@ -132,8 +141,9 @@ func _ready() -> void:
 	p._qualita.select(2)
 	p._qualita.item_selected.emit(2)
 	ok(o.valore("qualita") == "bassa" and Stile.livello_ombre() == 0, "scegliere «Bassa» nel pannello cambia la qualità")
-	p._sensibilita.value = 0.5
-	ok(is_equal_approx(float(o.valore("sensibilita")), 0.5), "il cursore cambia la sensibilità")
+	ok(is_equal_approx(p._zoom.value, 20.0) and p._valore_zoom.text == "20 m", "il cursore dello zoom mostra lo zoom di adesso («%s»)" % p._valore_zoom.text)
+	p._zoom.value = 9.0
+	ok(is_equal_approx(float(o.valore("zoom")), 9.0) and p._valore_zoom.text == "9 m", "il cursore cambia lo zoom della vista")
 	p._contatore.button_pressed = false
 	ok(not bool(o.valore("contatore_fps")), "l'interruttore spegne il contatore")
 	var c := ConfigFile.new()

@@ -14,7 +14,7 @@ uniform bool intero = false;
 
 void fragment() {
 	vec3 mondo = (INV_VIEW_MATRIX * vec4(VERTEX, 1.0)).xyz;
-	if (!intero && mondo.y > taglio_soglia(mondo)) {
+	if (!intero && taglio_vista(PROJECTION_MATRIX) && mondo.y > taglio_soglia(mondo)) {
 		discard;
 	}
 	float bordo = 1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0);

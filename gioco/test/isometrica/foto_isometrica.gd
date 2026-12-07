@@ -1,9 +1,10 @@
 extends Node
 ## Fotografie della vista isometrica nella partita vera (con la simulazione: persone, porte, luci dell'ora scelta):
 ## il mio personaggio (A) messo in un posto, la telecamera del gioco con una delle quattro viste e uno zoom.
-## Uso: strumenti/foto.sh res://test/isometrica/foto_isometrica.tscn [-- --prefisso prima_] [--solo nome]
+## Uso: strumenti/foto.sh res://test/isometrica/foto_isometrica.tscn [-- --prefisso prima_] [--solo nome,nome…]
 ##        [--ora 12:20] [--ferma] [--forward]
-## Salva foto/<prefisso>iso_<vista>.png e stampa per ogni foto chiamate di disegno, primitive e oggetti.
+## Salva foto/<prefisso>iso_<vista>.png e stampa per ogni foto chiamate di disegno, primitive e oggetti. --solo prende
+## le viste il cui nome comincia con uno dei nomi dati.
 ## --ferma: niente simulazione (niente persone). Le viste sono in VISTE: il posto, la vista (0–3) e lo zoom, e dove
 ## mettere B (per la sagoma dietro un muro) se serve.
 
@@ -63,7 +64,7 @@ func _ready() -> void:
 	var b: Giocatore = partita.get_node("Giocatori/B")
 	var b_casa := b.global_position
 	for v in VISTE:
-		if solo != "" and not String(v[0]).begins_with(solo):
+		if solo != "" and not Array(solo.split(",")).any(func(s: String) -> bool: return String(v[0]).begins_with(s)):
 			continue
 		var bv: Array = v[7]
 		if bv.is_empty():

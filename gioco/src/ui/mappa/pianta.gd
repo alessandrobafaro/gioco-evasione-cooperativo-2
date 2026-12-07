@@ -255,13 +255,9 @@ static func scrivi_lettera(ci: CanvasItem, c: Vector2, raggio: float, lettera: S
 
 
 ## Dove guarda un personaggio, come direzione di pianta (x verso est, y verso sud: a schermo, col nord in alto, è la
-## stessa): per quello che controllo la direzione della telecamera (Giocatore.direzione_sguardo), cioè quello che si
-## vede sullo schermo; per gli altri il davanti del corpo.
+## stessa): il davanti del corpo (Giocatore.direzione_sguardo; con la vista isometrica è anche da dove si prende
+## quello che è a tiro).
 static func verso(g: Giocatore) -> Vector2:
-	var cam := g.telecamera()
-	var d := g.direzione_sguardo() if cam == null or cam.is_inside_tree() else g.davanti()
+	var d := g.direzione_sguardo()
 	var v := Vector2(d.x, d.z)
-	if v.length() < 0.05:              # la telecamera guarda dritto in giù
-		var f := g.davanti()
-		v = Vector2(f.x, f.z)
 	return v.normalized() if v.length() > 0.0001 else Vector2.UP

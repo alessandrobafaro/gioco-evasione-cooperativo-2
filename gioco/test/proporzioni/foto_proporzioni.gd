@@ -36,6 +36,8 @@ const VISTE := [
 	["cancello_corridoio", "pt", 11.9, 19.8, 1.4, 10.6, 15.9, 1.0, [["B", 11.25, 16.75, 11.9, 19.8, "M1_Giallo_Agente"]]],
 ]
 
+const TastiVista := preload("res://test/isometrica/tasti_vista.gd")
+
 var prefisso := ""
 var solo := ""
 var cam: Camera3D
@@ -74,23 +76,25 @@ func _ready() -> void:
 	# niente HUD, nomi e minimappa: si guardano le proporzioni
 	for c in get_tree().root.find_children("*", "CanvasLayer", true, false):
 		(c as CanvasLayer).visible = false
-	# --- con la telecamera del giocatore: in terza persona attraverso la porta della cella, poi con la leva in mano
-	if _vuole("porta_terza_persona"):
+	# --- con la vista isometrica del gioco: attraverso la porta della cella, poi con la leva in mano
+	if _vuole("porta_isometrica"):
 		await _metti("A", "pt", 24.35, 5.0, 24.35, 1.0)
-		rig.imbardata = _gira(Vector2(24.35, 5.0), Vector2(24.35, 1.0))
-		rig.beccheggio = -0.3
+		rig.quarto = 0
+		rig.salta_al_bersaglio()
 		Gioco.porte.apri("pt:48", 0.0)
 		await _cammina("A", Vector2(0, -1), 1.15)
-		await _foto("porta_terza_persona")
+		await _foto("porta_isometrica")
 		await _cammina("A", Vector2(0, -1), 0.6)
-		await _foto("porta_terza_persona_2")
+		await _foto("porta_isometrica_2")
 	if _vuole("in_mano"):
 		Gioco.oggetti.sposta("piede_di_porco", {"a": "mano", "chi": "A"})
 		await _metti("A", "pt", 30.0, 6.0, 33.0, 6.0)
-		rig.imbardata = _gira(Vector2(30.0, 6.0), Vector2(33.0, 6.0)) + 0.9
-		rig.beccheggio = -0.25
+		rig.quarto = 1
+		rig.zoom = 8.0
+		rig.salta_al_bersaglio()
 		await _pausa(0.8)
-		await _foto("in_mano_terza_persona")
+		await _foto("in_mano_isometrica")
+		rig.zoom = TelecameraGiocatore.zoom_scelto()
 	rig.set_process(false)
 	rig.set_physics_process(false)
 	cam.make_current()
@@ -141,11 +145,12 @@ func _metti(chi: String, piano: String, x: float, y: float, gx: float, gy: float
 	await _pausa(0.3)
 
 
-## Fa camminare il personaggio che controllo nella direzione di pianta data per `secondi`, con i tasti veri.
-func _cammina(_chi: String, _dir: Vector2, secondi: float) -> void:
-	Input.action_press("muovi_avanti")
+## Fa camminare il personaggio che controllo nella direzione di pianta data per `secondi`, con i tasti veri (quelli
+## che nella vista di adesso vanno da quella parte).
+func _cammina(chi: String, dir: Vector2, secondi: float) -> void:
+	TastiVista.premi_vettore(Vector3(dir.x, 0.0, dir.y), TastiVista.imbardata_per(Gioco.giocatore(chi)))
 	await _pausa(secondi)
-	Input.action_release("muovi_avanti")
+	TastiVista.lascia()
 	await _pausa(0.15)
 
 

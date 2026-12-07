@@ -288,9 +288,9 @@ func _pose() -> void:
 	await _attendi(0.3)
 
 
-## Il rimprovero, con la telecamera del giocatore. A con l'estintore in mano davanti all'agente: A, il rimproverato,
+## Il rimprovero, con la vista isometrica del giocatore. A con l'estintore in mano davanti all'agente: A, il rimproverato,
 ## legge la frase nel riquadro e il fumetto non ce l'ha (rimprovero_rimproverato). Poi B con l'estintore, C poco
-## dietro l'agente, e A che guarda di lato: il fumetto sopra l'agente, senza coprire i nomi (rimprovero_visto).
+## dietro l'agente, e A poco più in là: il fumetto sopra l'agente, senza coprire i nomi (rimprovero_visto).
 func _rimprovero() -> void:
 	var O: Node = Gioco.oggetti
 	_altri_via()
@@ -303,8 +303,8 @@ func _rimprovero() -> void:
 	rig.set_process(true)
 	rig.set_physics_process(true)
 	rig.camera.make_current()
-	rig.imbardata = Mondo.rot_y(0.0) + 0.5
-	rig.beccheggio = -0.12
+	rig.quarto = 0
+	rig.zoom = 9.0
 	rig.salta_al_bersaglio()
 	Gioco.sguardo.filtro_osservatori = func(o: Dictionary) -> bool: return o["tipo"] != "telecamera" and int(o["id"]) == ag
 	O.prendi_da("A", "staffa_estintore_mensa")
@@ -330,7 +330,6 @@ func _rimprovero() -> void:
 	O.prendi_da("B", "staffa_estintore_mensa")
 	await _attendi(0.5)
 	Gioco.scena.rimprovera("B", ag, Gioco.scena.infrazione("B"))
-	rig.imbardata = Mondo.rot_y(0.0) + 0.45
 	rig.salta_al_bersaglio()
 	await _attendi(0.8)
 	if get_tree().get_nodes_in_group("scena_fumetti").is_empty():
@@ -339,12 +338,13 @@ func _rimprovero() -> void:
 	t0 = Time.get_ticks_msec()
 	while Gioco.sguardo.indicatore("B")["fase"] != "" and Time.get_ticks_msec() - t0 < 12000:
 		await get_tree().process_frame
+	rig.zoom = TelecameraGiocatore.zoom_scelto()
 	rig.set_process(false)
 	rig.set_physics_process(false)
 	_cam.make_current()
 
 
-## Una foto dalla telecamera del giocatore, così com'è.
+## Una foto dalla vista del giocatore, così com'è.
 func _foto_gioco(nome: String) -> void:
 	for k in 4:
 		await get_tree().process_frame

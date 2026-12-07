@@ -4,7 +4,7 @@ extends Node
 ## - ogni aspetto è alto nel mondo quanto la misura del suo modello per il fattore; il modello (non il nodo) ha la
 ##   scala; mano() ha nel mondo la scala delle altezze (Mondo.SCALA_ALTEZZE: un oggetto in mano è grande come quelli
 ##   posati), punto_portato() ha scala 1; il più alto, cappello compreso, passa sotto l'architrave più basso;
-## - capsula, occhi, mani del giocatore e telecamera sono quelli di una persona di 1,75 m per la statura di gioco
+## - capsula, occhi e mani del giocatore sono quelli di una persona di 1,75 m per la statura di gioco
 ##   (Mondo.STATURA_GIOCO, come prima delle figurine); la capsula è alta come le figure dei quattro giocatori, la
 ##   telecamera guarda gli occhi della figura (fra il collo e la cima) e i nomi stanno poco sopra la sua cima;
 ## - in piedi il giocatore non sta sotto un passaggio alto 1,1 m (il condotto del livello di prova del giocatore),
@@ -126,8 +126,9 @@ func _giocatore(f: float) -> void:
 		Giocatore.MANI, Giocatore.PETTO])
 	_verifica(Giocatore.ALTEZZA_ACCOVACCIATO < 1.1 - 0.05 and Giocatore.ALTEZZA > 1.1 + 0.05,
 		"accovacciato sotto 1,1 m, in piedi sopra (per regola)")
-	_verifica(is_equal_approx(TelecameraGiocatore.DISTANZA_INIZIALE, 2.6 * f) and is_equal_approx(TelecameraGiocatore.SPALLA, 0.35 * f),
-		"telecamera a %.2f m, spalla %.2f m" % [TelecameraGiocatore.DISTANZA_INIZIALE, TelecameraGiocatore.SPALLA])
+	# la vista isometrica non va con la statura (è ortografica): il centro dello schermo sta sul corpo
+	_verifica(TelecameraGiocatore.ALZA_FUOCO > Giocatore.MANI * 0.5 and TelecameraGiocatore.ALZA_FUOCO < Giocatore.OCCHI,
+		"il centro della vista a %.2f m dai piedi, sul corpo (fra il bacino e gli occhi)" % TelecameraGiocatore.ALZA_FUOCO)
 	_verifica(is_equal_approx(_sotto_botola(), 1.85 * f), "in cima ai pioli sotto la botola chiusa: %.2f m" % _sotto_botola())
 	var Nomi: GDScript = load("res://src/ui/schermate/nomi.gd")
 	var nomi: Control = Nomi.new()

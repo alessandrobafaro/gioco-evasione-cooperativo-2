@@ -14,7 +14,8 @@
 //              (TAGLIO_TESTA): il muro tagliato sembra pieno, non cavo;
 //   INTERO     le persone e quello che hanno in mano: non si tagliano (e scrivono nello stencil per la sagoma).
 // Nella mappa delle ombre (IN_SHADOW_PASS) non si taglia niente: in Forward+ le stanze restano all'ombra di muri e
-// solai come prima.
+// solai come prima. Con una telecamera prospettica (foto e prove con una telecamera loro) nemmeno: si vede tutto, e la
+// SEZIONE scarta le facce di dietro come faceva cull_back.
 
 #include "res://src/stile/taglio.gdshaderinc"
 
@@ -42,11 +43,14 @@ vec3 cartone_testa() {
 #endif
 }
 
-// In testa a fragment(): toglie quello che sta sopra il taglio (non nella mappa delle ombre).
+// In testa a fragment(): toglie quello che sta sopra il taglio (non nella mappa delle ombre, solo per la vista
+// isometrica).
 #ifdef INTERO
 #define CARTONE_TAGLIA
+#elif defined(SEZIONE)
+#define CARTONE_TAGLIA if (!IN_SHADOW_PASS) { if (!taglio_vista(PROJECTION_MATRIX)) { if (!FRONT_FACING) { discard; } } else if ((INV_VIEW_MATRIX * vec4(VERTEX, 1.0)).y > taglio_soglia((INV_VIEW_MATRIX * vec4(VERTEX, 1.0)).xyz)) { discard; } }
 #else
-#define CARTONE_TAGLIA if (!IN_SHADOW_PASS && (INV_VIEW_MATRIX * vec4(VERTEX, 1.0)).y > taglio_soglia((INV_VIEW_MATRIX * vec4(VERTEX, 1.0)).xyz)) { discard; }
+#define CARTONE_TAGLIA if (!IN_SHADOW_PASS && taglio_vista(PROJECTION_MATRIX) && (INV_VIEW_MATRIX * vec4(VERTEX, 1.0)).y > taglio_soglia((INV_VIEW_MATRIX * vec4(VERTEX, 1.0)).xyz)) { discard; }
 #endif
 // In fondo a fragment(), dopo ALBEDO ed EMISSION: con SEZIONE, le facce di dietro sono la testa del taglio.
 #ifdef SEZIONE

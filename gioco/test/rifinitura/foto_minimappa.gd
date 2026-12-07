@@ -1,7 +1,7 @@
 extends Node
 ## Fotografie della minimappa (src/ui/hud/minimappa.gd) nella partita vera, da guardare a occhio: il personaggio A in
-## vari punti dei quattro livelli, girato in una direzione nota (la freccia deve puntare dove guarda la telecamera, col
-## nord in alto), gli altri tre attorno (sullo stesso piano, su un altro piano, fuori dal riquadro), e una foto con
+## vari punti dei quattro livelli, girato in una direzione nota (la freccia deve puntare dove è girato il corpo, col
+## nord in alto, qualunque sia la vista), gli altri tre attorno (sullo stesso piano, su un altro piano, fuori dal riquadro), e una foto con
 ## tutto il HUD pieno (azioni a tiro, messaggi, una frase) per vedere che la minimappa non copra niente.
 ## Uso: strumenti/foto.sh res://test/rifinitura/foto_minimappa.tscn [-- --prefisso prima_]
 ## (per un'altra risoluzione: xvfb-run -a -s "-screen 0 1280x720x24" godot --rendering-driver opengl3
@@ -43,8 +43,6 @@ func _ready() -> void:
 		var pa: Array = v[1]
 		var g: Giocatore = partita.get_node("Giocatori/A")
 		g.teletrasporta(Mondo.a_mondo(pa[0], pa[1], pa[2], 0.02), Mondo.rot_y(pa[3]))
-		rig.imbardata = Mondo.rot_y(pa[3])
-		rig.beccheggio = -0.3
 		rig.salta_al_bersaglio()
 		for j in 3:
 			var q: Array = v[2 + j]
@@ -55,8 +53,6 @@ func _ready() -> void:
 	# il HUD pieno: la bacheca a tiro, due messaggi, una frase
 	var g: Giocatore = partita.get_node("Giocatori/A")
 	g.teletrasporta(Mondo.a_mondo("pt", 29.4, 4.9, 0.02), Mondo.rot_y(270.0))
-	rig.imbardata = Mondo.rot_y(270.0)
-	rig.beccheggio = -0.3
 	rig.salta_al_bersaglio()
 	await get_tree().create_timer(1.0).timeout
 	Gioco.interfaccia.mostra_messaggio("Il turno in lavanderia comincia alle 8:00.", "info")
