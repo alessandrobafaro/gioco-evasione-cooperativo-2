@@ -339,9 +339,15 @@ func _porta_piena() -> void:
 ## Le trombe delle scale sono una stanza sola per tutti i piani.
 func _scale() -> void:
 	print("\n— le scale")
+	# la vista isometrica non disegna mai i piani sopra il mio: chi è più su nella stessa tromba non si vede finché
+	# non salgo; dall'alto invece si vede chi è più giù
 	await _io("pt", 1.5, 11.0)
 	await _metti("p1", 2.0, 10.5)
-	ok(velo.stanza_mia() == "tromba:s1" and _disegnato(_corpo_ag()), "io sulla S1 al piano terra, l'agente sulla S1 al primo piano: si vede")
+	ok(velo.stanza_mia() == "tromba:s1" and velo.si_vede_corpo(ag, _corpo_ag().global_position) and not _disegnato(_corpo_ag()),
+		"io sulla S1 al piano terra, l'agente sulla S1 al primo piano: il velo non lo nasconde, ma il piano di sopra non si disegna")
+	await _io("p1", 1.5, 11.0)
+	await _metti("pt", 2.0, 10.5)
+	ok(velo.stanza_mia() == "tromba:s1" and _disegnato(_corpo_ag()), "io sulla S1 al primo piano, l'agente sulla S1 al piano terra: si vede")
 	await _metti("p1", 7.0, 7.0)
 	ok(not _disegnato(_corpo_ag()), "l'agente nel disimpegno ovest del primo piano: non si vede")
 

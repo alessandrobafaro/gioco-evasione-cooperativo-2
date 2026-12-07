@@ -52,6 +52,7 @@ const ATTESI := {
 	"controllo_vaschette": "controllo",
 	"atrio_portaombrelli": "atrio", "atrio_pianta": "atrio",
 	"box_attaccapanni": "box", "box_caricatore_radio": "box", "box_tazza": "box", "box_pronto_soccorso": "box",
+	"box_lavagna_turni": "box",
 	"isolamento_posto_attaccapanni": "isolamento", "isolamento_posto_tazza": "isolamento",
 	"comandante_attaccapanni": "comandante", "comandante_faldoni": "comandante",
 	"sala_controllo_attaccapanni": "sala_controllo", "sala_controllo_ventilatore": "sala_controllo",
