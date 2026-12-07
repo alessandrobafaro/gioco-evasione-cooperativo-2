@@ -11,6 +11,8 @@ extends Node3D
 ## Ogni corpo ha lo strato di resa del piano dove sta (Visibilita.CONTENUTO), con quello che ha in mano: la telecamera
 ## di questo computer non disegna chi sta su un piano che da lì non si vede. Il corpo resta visibile per tutto il resto
 ## (visible, posizione, animazione): la simulazione e le regole non cambiano.
+## [velo] Chi sta in una stanza in cui il mio personaggio non è (src/edificio/velo_stanze.gd, var velo) ha lo strato 0:
+## nessuna telecamera lo disegna, e con lui quello che ha in mano, l'ombra e il fumetto.
 ## Chi siede o è sdraiato sta sul suo appoggio: la simulazione dà solo il punto a terra, qui si alza il corpo fino
 ## al sedile o al materasso che c'è lì (Arredi.quota_appoggio; Personaggio.alzata_per tiene conto della statura,
 ## Mondo.SCALA_PERSONE). Dei due letti di una cella (routine.json, «letti», due punti nello stesso letto a castello)
@@ -61,6 +63,10 @@ var _quote := {}              # "posa|piano|x|y" → quota dell'appoggio (o NAN)
 var _letti := {}              # "piano|x|y" (cm) → { sopra: bool, punto: Vector2 dove sdraiarsi } (letti delle celle)
 var in_mano: VistaInMano       # quello che hanno in mano (vista_in_mano.gd)
 var scorte: Node3D             # le scorte che si vedono (vista_scorte.gd)
+## [velo] Le stanze in cui non si è (src/edificio/velo_stanze.gd, si aggancia da sé): se c'è, velo.si_vede_corpo(id,
+## posizione) dice se il corpo si disegna su questo computer; chi non si vede va sullo strato di resa 0 (nessuna
+## telecamera lo disegna) con quello che ha in mano. visible non cambia.
+var velo: Object = null
 
 
 func _ready() -> void:
@@ -193,7 +199,7 @@ func _disegna(t: float, dt: float) -> void:
 		if not vis:
 			continue
 		c.position = _posizione(a, b, u)
-		_strato(c, false)
+		_strato(c, false, id)
 		var dir: float = lerp_angle(deg_to_rad(a[4]), deg_to_rad(b[4]), u)
 		c.rotation.y = _mondo.rot_y(rad_to_deg(dir))
 		var posa: String = a[6] if u < 0.5 else b[6]
@@ -328,10 +334,13 @@ func _su_scala(id: String, da: String, a: String, prog: float) -> Vector3:
 
 ## Lo strato di resa del piano dove sta il corpo (dai piedi). Se il piano non cambia non fa niente, tranne una volta
 ## al secondo per corpo (`sempre`), per prendere anche quello che gli è stato messo in mano nel frattempo.
-func _strato(c: Node3D, sempre: bool) -> void:
+## [velo] Chi su questo computer non si vede (velo.si_vede_corpo) ha lo strato 0.
+func _strato(c: Node3D, sempre: bool, id: int = -1) -> void:
 	var piano := Visibilita.piano_di(c.position.y + 0.35)
 	var strato: int = Visibilita.CONTENUTO[piano]
-	if sempre or int(c.get_meta("strato", 0)) != strato:
+	if velo != null and not velo.call("si_vede_corpo", id, c.position):
+		strato = 0
+	if sempre or not c.has_meta("strato") or int(c.get_meta("strato")) != strato:
 		Visibilita.etichetta(c, strato)
 
 
@@ -343,7 +352,15 @@ func _process_strati(delta: float) -> void:
 	for id in _corpi:
 		var c: Node3D = _corpi[id]
 		if c.visible:
-			_strato(c, true)
+			_strato(c, true, id)
+
+
+## [velo] Rimette subito lo strato giusto a ogni corpo visibile (il velo è cambiato: acceso, spento, rifatto).
+func rifai_strati() -> void:
+	for id in _corpi:
+		var c: Node3D = _corpi[id]
+		if c.visible:
+			_strato(c, false, id)
 
 
 ## Il corpo di una persona (o null), per chi vuole attaccarci qualcosa.
