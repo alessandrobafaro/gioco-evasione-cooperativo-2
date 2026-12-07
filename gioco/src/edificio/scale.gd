@@ -55,16 +55,22 @@ static func maschera_taglio() -> ImageTexture:
 	var w := ceili(54.0 / PASSO_MASCHERA)
 	var h := ceili(44.0 / PASSO_MASCHERA)
 	var img := Image.create(w, h, false, Image.FORMAT_R8)
-	var rett: Array[Rect2] = [RAMPE_SC, VANO_MC]
-	for s in SCALE:
-		rett.append(_rett(s, 0.0, s["L"] + s["P1"], -_mezza(s), _mezza(s)))
-	for r in rett:
+	for r in rettangoli_taglio():
 		var dentro := r.grow(-0.05)
 		for i in range(maxi(0, floori(dentro.position.x / PASSO_MASCHERA)), mini(w, ceili(dentro.end.x / PASSO_MASCHERA))):
 			for k in range(maxi(0, floori(dentro.position.y / PASSO_MASCHERA)), mini(h, ceili(dentro.end.y / PASSO_MASCHERA))):
 				if dentro.has_point(Vector2((i + 0.5) * PASSO_MASCHERA, (k + 0.5) * PASSO_MASCHERA)):
 					img.set_pixel(i, k, Color(1, 1, 1))
 	return ImageTexture.create_from_image(img)
+
+
+## I rettangoli (pianta) della mappa del taglio: le rampe di ogni scala, quelle della scala delle celle, il vano del
+## montacarichi.
+static func rettangoli_taglio() -> Array[Rect2]:
+	var rett: Array[Rect2] = [RAMPE_SC, VANO_MC]
+	for s in SCALE:
+		rett.append(_rett(s, 0.0, s["L"] + s["P1"], -_mezza(s), _mezza(s)))
+	return rett
 
 
 static func costruisci(ctx: C) -> void:

@@ -1,6 +1,6 @@
 # Gioco evasione cooperativo 2
 
-Gioco di evasione dal carcere in terza persona, cooperativo, per 4 giocatori.
+Gioco di evasione dal carcere con la vista isometrica, cooperativo, per 4 giocatori.
 Qui dentro ci sono il **progetto del carcere** (planimetrie, vie di fuga, routine di detenuti e agenti con il loro
 simulatore), i **modelli 3D** di oggetti e personaggi e, in `gioco/`, il **gioco** in Godot.
 
@@ -30,7 +30,9 @@ Per una partita sempre accesa c'è anche il server senza schermo:
 
 | Tasto | Che cosa fa |
 |---|---|
-| `W A S D`, mouse | camminare, guardare |
+| `W A S D` | camminare (`W` è sempre verso l'alto dello schermo) |
+| `Z` / `X` | girare la vista di 90° (sul gamepad i dorsali) |
+| rotella, `=` / `−` | avvicinare e allontanare la vista (sul gamepad la levetta destra) |
 | `Maiusc` / `Ctrl` | correre / accovacciarsi |
 | `E` / `F` | azione sull'oggetto evidenziato / seconda azione |
 | `G` / `Q` | posare quello che si ha in mano / scorrere fra mano e tasche |
@@ -49,8 +51,8 @@ si vede è vero: si prende dal pannello a sagome, dai banchi, dalla rastrelliera
 si dà e si rimette al suo posto; sul pannello, preso un attrezzo, resta la sua sagoma vuota.
 
 Se il gioco va a scatti, nel menu **Opzioni** (dal menu iniziale o dalla pausa) si sceglie la qualità grafica
-**Alta / Media / Bassa**, la risoluzione della scena, schermo intero, sincronia verticale, sensibilità del mouse e
-se mostrare la minimappa, e nella pagina **Suoni** i volumi (generale, effetti, interfaccia, ambiente) e se
+**Alta / Media / Bassa**, la risoluzione della scena, schermo intero, sincronia verticale, lo zoom con cui comincia la
+vista e se mostrare la minimappa, e nella pagina **Suoni** i volumi (generale, effetti, interfaccia, ambiente) e se
 tacere quando la finestra non è in primo piano; le scelte restano salvate. Le persone non hanno voce: quello che
 dicono si legge. La grafica usa OpenGL (il
 renderer «Compatibility» di Godot), che va anche sulle schede integrate e sui portatili non recenti.
@@ -72,7 +74,7 @@ Sono pagine normali: si scaricano e si aprono con un doppio clic.
 | `4-vie-di-fuga.html` | Le quattro vie di fuga (cunicolo, tetti, furgone, finestra dell'officina) raccontate a tavole, una per passo, sulle piante del file 1: dove sta ogni giocatore, che cosa prende, dove lo porta. |
 | `5-routine-detenuti-agenti.html` | Le routine: orario della giornata, mansioni in loop, tempo libero, mensa, ora d'aria, ronde e posti degli agenti, visite, reazioni al rumore. In cima c'è il simulatore: 44 detenuti e 13 agenti che si muovono sulle piante dei quattro livelli; un clic lancia un oggetto rumoroso, un pulsante fa arrivare un visitatore. |
 
-Le misure sono quelle vere di un carcere. Con la telecamera in terza persona e quattro personaggi conviene
+Le misure sono quelle vere di un carcere. Per un gioco con quattro personaggi conviene
 ingrandire tutto di 1,3–1,5 volte, o almeno portare i corridoi a 2,5 m e le porte a 1,2 m.
 
 ### `suoni/` — i suoni del gioco

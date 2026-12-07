@@ -154,8 +154,10 @@ func costruisci() -> void:
 			if Visibilita.CONTENUTO.has(p) and (piani[p] as Node3D).has_node(nome):
 				Visibilita.etichetta((piani[p] as Node3D).get_node(nome), Visibilita.CONTENUTO[p])
 	decori["ms"] = (Time.get_ticks_usec() - t_decori) / 1000.0
-	# la vista isometrica taglia gli arredi alti: quelli che il taglio attraversa hanno la testa chiusa
+	# la vista isometrica taglia gli arredi alti: quelli che il taglio attraversa hanno la testa chiusa, quelli tutti
+	# sopra non si disegnano nemmeno quando si guarda il loro piano (Visibilita.ALTI)
 	Stile.prepara_sezioni(self)
+	var alti := Visibilita.segna_alti(self)
 	for k in _scene:
 		(_scene[k] as Node).free()
 	for k in _specchiati:
@@ -169,6 +171,7 @@ func costruisci() -> void:
 	statistiche = _conta(Time.get_ticks_usec() - t0, fatti, voci.size())
 	statistiche["ombre"] = ombre
 	statistiche["decori"] = decori
+	statistiche["alti"] = alti
 
 
 ## L'arredo (o il punto) con quell'id, o null.

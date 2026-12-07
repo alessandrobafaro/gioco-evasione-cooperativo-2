@@ -1,6 +1,7 @@
 # Evasione — architettura del gioco
 
-Gioco cooperativo per 4 giocatori (anche via internet), in terza persona, fatto con **Godot 4.7** e GDScript.
+Gioco cooperativo per 4 giocatori (anche via internet), con la vista isometrica (vedi «La vista isometrica»), fatto
+con **Godot 4.7** e GDScript.
 Questo file è il contratto fra i moduli: chi scrive un modulo rispetta i nomi e le firme scritti qui, e gli altri
 moduli possono contarci. Se un contratto va cambiato, lo si scrive qui.
 
@@ -150,8 +151,9 @@ attrezzati, finestre, porte, scale a rampa percorribili, montacarichi, scivolo, 
 - Collisioni: muri e pavimenti su `STRATO_MONDO | STRATO_VISTA`; vetri, finestre e sbarre solo su `STRATO_MONDO`.
   Quello che pende dai soffitti (controsoffitti, dorsali dei condotti, ventole, estrattori, plafoniere, rilevatori,
   bocchette con il loro tronco di condotto, lampade d'emergenza, telecamere a muro) ha una scatola solo su
-  `STRATO_TELECAMERA` (64, corpo «soffitto» fra le `Collisioni` del piano): la guarda **solo** la telecamera del
-  giocatore. Le scatole si fanno dove si mette il pezzo (`soffitti.gd`, `telecamere.gd`), prima che le mesh si fondano.
+  `STRATO_TELECAMERA` (64, corpo «soffitto» fra le `Collisioni` del piano), fatta dove si mette il pezzo
+  (`soffitti.gd`, `telecamere.gd`), prima che le mesh si fondano. La guardava solo la telecamera in terza persona; la
+  vista isometrica sta sopra il taglio e non la guarda: oggi non la legge nessuno.
 - **Inferriate sui corridoi** (le aperture `w` con `f: "inferriata"`): sbarre senza vetro fra le stanze e i corridoi,
   fuse nella mesh del piano; non ci si passa, ma lo sguardo sì. Vedi «Le inferriate sui corridoi».
 - **Porte**: 127 nodi `Porta` (`src/edificio/porta.gd`, gruppo `"porte"`), chiusi alla partenza: `id`
@@ -424,9 +426,9 @@ lo stesso per lo stesso codice) lo prendono fra quelli di `aspetti.gd`, `AGENTI`
 ### `giocatore` e `stile` — `scene/giocatore.tscn`, `src/giocatore/`, `src/stile/`
 
 `class_name Giocatore` (CharacterBody3D, strato `STRATO_GIOCATORI`): cammina, corre, si accovaccia, sale gradini e
-rampe. La telecamera (`TelecameraGiocatore`, una sola, gruppo `"telecamera_giocatore"`) segue il personaggio che controllo;
-le sue sonde guardano `STRATO_MONDO | STRATO_TELECAMERA` (`TelecameraGiocatore.OSTACOLI`), il corpo del giocatore solo
-`STRATO_MONDO`.
+rampe; si muove rispetto allo schermo e il corpo si gira verso dove va. La telecamera (`TelecameraGiocatore`, una
+sola, gruppo `"telecamera_giocatore"`) è la vista isometrica e segue il personaggio che controllo: vedi «La vista
+isometrica». Il corpo del giocatore urta solo `STRATO_MONDO`.
 
 ```gdscript
 var personaggio, comandi_attivi, aspetto, accovacciato, bloccato, animazione
@@ -563,7 +565,10 @@ Regole in `REGOLE.md` («Le cose di tutti i giorni», «Il rimprovero»); l'inte
   un altro entra a metà e trova tutto com'è).
 - Le inferriate sui corridoi: `test/edificio/prova_inferriate.tscn` (vedi la sezione); le foto con il copione
   `test/collaudo/copioni/foto_inferriate.gd` (`foto/inferriate_*.png`).
-- La statura delle persone: `test/personaggi/prova_statura.tscn` (altezze, capsula, occhi, telecamera, passaggio
+- La vista isometrica: `test/isometrica/prova_isometrica.tscn` (otto parti, `-- --solo 6,7`) e le foto
+  `strumenti/foto.sh res://test/isometrica/foto_isometrica.tscn [-- --solo mensa,scala --ferma]` (vedi «La vista
+  isometrica»).
+- La statura delle persone: `test/personaggi/prova_statura.tscn` (altezze, capsula, occhi, fuoco della vista, passaggio
   sotto 1,1 m, seduti, sdraiati, al banco), foto `test/personaggi/foto_statura.tscn` e il copione
   `test/collaudo/copioni/foto_statura.gd`. Le proporzioni dell'ambiente: `test/proporzioni/prova_proporzioni.tscn`, la
   tabella `test/proporzioni/misura_proporzioni.tscn`, le foto `test/proporzioni/foto_proporzioni.tscn` (vedi «La
@@ -579,9 +584,10 @@ Regole in `REGOLE.md` («Le cose di tutti i giorni», «Il rimprovero»); l'inte
   in partita (chiuse alle 06:50, aperte di giorno, sala comune, ballatoi, isolamento, numero): lo stesso con
   `--copione res://test/collaudo/copioni/foto_celle.gd` (foto `foto/celle_*.png`).
 - Quanto si disegna: `strumenti/foto.sh res://test/rifinitura/misura_viste.tscn -- --ferma [--celle-aperte]
-  --etichetta <nome>` (chiamate di disegno, primitive, oggetti e ms per fotogramma da 28 punti di vista, fra cui le
-  file di celle della sala comune e del ballatoio e sette corridoi su cui danno le inferriate; tabella in
-  `foto/viste_<nome>.txt`).
+  [--isometrica [--zoom 12] [--quarto 0]] --etichetta <nome>` (chiamate di disegno, primitive, oggetti e ms per
+  fotogramma da 28 punti di vista, fra cui le file di celle della sala comune e del ballatoio e sette corridoi su cui
+  danno le inferriate; tabella in `foto/viste_<nome>.txt`). Senza `--isometrica` una telecamera prospettica all'occhio
+  di ogni vista (com'era la terza persona); con `--isometrica` la vista del gioco con A in quel punto.
 - Parlare con le guardie: `test/sim/prova_trattieni.gd` (le soste del motore, senza partita) e
   `test/via1/prova_chiacchiere.tscn` (la partita vera: ronda fermata e ripresa, limite, in due, occupato, personale;
   con `foto.sh` le foto `foto/chiacchiere_*.png`, con il riquadro della frase); in rete, `test/gioco_base/prova_rete.sh`
@@ -848,8 +854,6 @@ botole, la serranda della baia (per i furgoni). I controsoffitti degli uffici e 
   il punto delle scale a pioli. Distanze, tempi e coni non cambiano.
 - **Esterno** (`esterno.gd`): lampioni e cartelli della strada, porte del campetto, fontanella e sbarra uniformi × K, la
   tettoia solo in altezza, il parapetto del tetto basso × K.
-- **Telecamera**: con le porte più basse il braccio della telecamera, attraversando un vano, scende sotto l'architrave
-  invece di farsi spingere addosso al personaggio (`TelecameraGiocatore._sopra_architravi`).
 
 Le persone ne hanno a loro volta (l'aspetto `SCALA_PERSONE`, il corpo di gioco `STATURA_GIOCO`):
 
@@ -863,13 +867,9 @@ Le persone ne hanno a loro volta (l'aspetto `SCALA_PERSONE`, il corpo di gioco `
   cose), `PETTO` (dove lo si tocca) sono quelli di una persona di 1,75 m per la statura di gioco (`Giocatore.STATURA`
   = `Mondo.STATURA_GIOCO`, 0,82); il controllo «posso rialzarmi?» e il posto dove si esce dai pioli usano l'altezza
   della capsula. Velocità e gradino non cambiano. `altezza_sguardo()`: gli occhi della figura che si vede (aspetto per
-  aspetto, mai sopra `OCCHI`), per la telecamera.
-- **Telecamera** (`TelecameraGiocatore`): distanze (iniziale, minima, massima, passo della rotella), spalla e
-  sfumatura del corpo per la statura di gioco; il perno guarda gli occhi della figura (`altezza_sguardo()`), così la
-  figurina è inquadrata come prima a qualunque statura. Le sonde e la distanza dai soffitti sono misure dell'edificio e
-  restano quelle. Con il renderer Compatibility (niente trasparenza per istanza) la propria figura sparisce del tutto
-  quando la telecamera, spinta dai muri negli spazi stretti come la cella, arriva a meno di `NASCONDI_SOTTO` (1,2 ×
-  STATURA) dagli occhi, e ricompare oltre `RIAPPARE_OLTRE` (1,4 × STATURA): l'isteresi evita che lampeggi.
+  aspetto, mai sopra `OCCHI`).
+- **Vista** (`TelecameraGiocatore`): è ortografica e non va con la statura; il centro dello schermo sta
+  `ALZA_FUOCO` (0,9 m) sopra i piedi, sul corpo (vedi «La vista isometrica»).
 - **Interazioni**: le mani del giocatore (`altezza_mani()`) e il petto di giocatori e persone (`Giocatore.PETTO`). La
   distanza delle interazioni (`Regole.DISTANZA_INTERAZIONE`) non cambia. «Buttati nello scivolo» (`via1:scivolo`) ha
   priorità −0,5 invece di −1: lo sportello dello scivolo, che ha il punto a terra, gli passava avanti (una cosa posata
@@ -886,15 +886,117 @@ Le persone ne hanno a loro volta (l'aspetto `SCALA_PERSONE`, il corpo di gioco `
 **Misure e prove**: `strumenti/prova.sh res://test/proporzioni/misura_proporzioni.tscn [-- --uscita tabella.md]` misura
 tutto com'è in gioco (persone, porte e pezzi dell'edificio, ogni arredo, gli oggetti in mano) e scrive la tabella con
 la misura vera, il rapporto con la statura media e lo scostamento (fuori tolleranza oltre ±12%);
-`test/proporzioni/prova_proporzioni.tscn` controlla i rapporti principali, che il cuoco, la capsula e la telecamera
-passino sotto ogni porta, che le cose appoggiate restino appoggiate, che nessun arredo sia diventato scavalcabile o
+`test/proporzioni/prova_proporzioni.tscn` controlla i rapporti principali, che il cuoco e la capsula passino sotto ogni
+porta, che le cose appoggiate restino appoggiate, che nessun arredo sia diventato scavalcabile o
 abbia cambiato che cosa ci passa sotto, e che le mesh non siano cresciute; `test/personaggi/prova_statura.tscn` le
 persone (altezze, capsula, occhi, seduti, sdraiati, al banco). Foto con le stesse inquadrature, per confrontare prima e
 dopo un ritocco: `strumenti/foto.sh res://test/proporzioni/foto_proporzioni.tscn [-- --prefisso dopo_ --solo mensa]`,
-`res://test/personaggi/foto_statura.tscn` e il copione `test/collaudo/copioni/foto_statura.gd` (con la telecamera del
-giocatore: cella, corridoio, mensa, accovacciato, accanto a un agente, pioli, carrello); tutti gli aspetti in fila fra una
-porta di cella e un tavolo della mensa con gli sgabelli, alla misura del gioco: `strumenti/foto.sh -s
+`res://test/personaggi/foto_statura.tscn` e il copione `test/collaudo/copioni/foto_statura.gd` (con la vista
+isometrica del gioco: cella, corridoio, mensa, accovacciato, accanto a un agente, pioli, carrello); tutti gli
+aspetti in fila fra una porta di cella e un tavolo della mensa con gli sgabelli, alla misura del gioco: `strumenti/foto.sh -s
 res://test/personaggi/foto_fila.gd`.
+
+## La vista isometrica
+
+Il gioco si guarda dall'alto e di sbieco, con una telecamera ortografica (`src/giocatore/telecamera.gd`, `class_name
+TelecameraGiocatore`, una sola, gruppo `"telecamera_giocatore"`) che segue il personaggio che controllo. Al posto della
+terza persona di prima: il mouse non gira più niente ed è sempre libero.
+
+- **Angoli.** `ELEVAZIONE` 50° sopra l'orizzonte e quattro viste sulle diagonali della pianta
+  (`IMBARDATA_INIZIALE` −45°, poi a scatti di 90°: `quarto` 0–3). Sulle diagonali di ogni muro si vedono due facce e i
+  corridoi non corrono paralleli ai bordi dello schermo; la prima vista guarda verso nord-est, dalla parte del sole,
+  e si vedono le facce illuminate. A 50° un muro tagliato a 1,25 m nasconde dietro di sé 1,05 m di pavimento (a 45°
+  sarebbe 1,25 m), e la figura resta riconoscibile di fianco.
+- **Dove sta.** La `Camera3D` sta nel fuoco (i piedi più `ALZA_FUOCO`, 0,9 m: il centro dello schermo è il corpo) con
+  near −60 e far +60 (`PROFONDITA`): con la proiezione ortografica si vede lo stesso tutto quello che c'è davanti e
+  dietro. Così tutto ciò che Godot misura dalla telecamera (le distanze di disegno degli arredi, le lampade accese più
+  vicine di `Edificio._aggiorna_luci`, le ombre di contatto, i nomi) resta misurato dal personaggio. Il fuoco segue con
+  `RAPIDITA` (9/s); con Tab il passaggio a un altro personaggio è morbido (`PASSAGGIO`, 0,6 s, a S), uno stacco oltre
+  `LONTANO` (25 m).
+- **Zoom.** `Camera3D.size` = metri di mondo dall'alto in basso dello schermo, da `ZOOM_MIN` 6 a `ZOOM_MAX` 30; quello
+  iniziale è l'opzione «zoom» (predefinito 12, al posto della sensibilità del mouse). Ogni scatto della rotella o di
+  `=`/`−` vale `PASSO_ZOOM` (1,15).
+- **Comandi** (`src/nucleo/comandi.gd`): `Z` e `X` girano la vista di 90° (`ruota_vista_sinistra`/`_destra`; sul
+  gamepad i dorsali LB e RB), `=` e `−` (anche del tastierino) avvicinano e allontanano (`avvicina`, `allontana`), la
+  rotella e la levetta destra pure. `W` va sempre verso l'alto dello schermo, in qualunque delle quattro viste (il
+  movimento si calcola con l'imbardata voluta, anche durante lo scatto); il corpo si gira verso dove va, in otto
+  direzioni con la tastiera (le direzioni lungo i muri sono due tasti insieme, perché i muri stanno sulle diagonali
+  dello schermo). Sotto i ritratti del HUD c'è il promemoria «Z X: gira la vista   rotella: zoom». Sui pioli e quando
+  si cambia personaggio la vista non gira da sé.
+- **Il piano guardato** è quello dei piedi del corpo, con `PAVIMENTI` −5,8 (fondo del cunicolo), −3,5, 0, 3,5, 7: si
+  passa a quello di sopra quando i piedi arrivano a `SOGLIA` (0,6 m) sotto il suo pavimento, e si torna giù solo
+  `ISTERESI` (0,3 m) più in basso; sulle scale un cambio per verso, niente avanti e indietro sul gradino di confine. La
+  telecamera lo scrive nei meta `piano_vista` (s, pt, p1, t; s anche dal cunicolo) e `quota_vista`.
+- **Che piani si disegnano** (`Visibilita._aggiorna_isometrica`, senza raggi): s → il sotterraneo; pt → il piano
+  terra, più il sotterraneo se un buco del solaio (scale S1 e S4, montacarichi, scivolo, pozzo della botola) è
+  nell'inquadratura; p1 → primo piano e piano terra (dal vuoto della sala comune, dai ballatoi e sul cortile si vede
+  giù, con i muri del piano terra interi perché stanno sotto il taglio; sotto i solai il piano terra lo nasconde
+  l'occlusione); t → tetti, primo piano e piano terra. I piani di sopra non si disegnano mai (ma in Forward+ fanno
+  ancora ombra al sole). Gli occlusori: accesi solo i muri dei piani sotto quello guardato e i solai fino al suo
+  pavimento. Le persone e i giocatori hanno lo strato del loro piano: chi sta di sopra non galleggia sulle stanze.
+  Quello che del contenuto di un piano comincia almeno `MARGINE_ALTI` (1 cm) sopra il suo taglio (lampade, condotti,
+  ventole, telecamere, pensili, televisori, bacheche, quadri e orologi appesi: circa un quinto delle istanze di arredi
+  ed edificio) ha lo strato
+  `Visibilita.ALTI` del piano (strati 2–5 dell'editor; `Visibilita.segna_alti`, lo chiamano Edificio e Arredi a
+  costruzione finita; non sopra le rampe delle scale e nel vano del montacarichi, dove il taglio segue i piedi):
+  guardando quel piano non si disegna nemmeno, perché il taglio lo toglierebbe tutto; con le altre telecamere e
+  guardando un piano di sopra va con il contenuto del suo piano, e fa ombra al sole come prima.
+  Guardando il sotterraneo, sotto tutto c'è una distesa del colore della terra (`Terra`, a `QUOTA_TERRA` −7 m): il
+  terreno di fuori sta sopra il taglio e si vedrebbe il cielo.
+- **Il taglio** (`src/stile/taglio.gdshaderinc`, parametri globali in `project.godot`, `[shader_globals]`): sopra
+  `taglio_quota` = pavimento guardato + `Mondo.TAGLIO_ISOMETRICA` (1,25 m) edificio e arredi non si disegnano
+  (discard), così i muri davanti non coprono le stanze e non ci sono soffitti. Nelle trombe delle scale e nel vano del
+  montacarichi (`taglio_mappa`, una texture di 25 cm per texel da `Scale.maschera_taglio()`) la soglia è
+  `taglio_tetto`, la stessa contata dai piedi di chi gioca quando è più in alto del pavimento: le rampe che sale si
+  vedono fin sopra i suoi piedi. Predefiniti a 10000: senza la vista isometrica non si taglia niente. Si taglia solo
+  per le telecamere ortografiche (`taglio_vista(PROJECTION_MATRIX)`): le foto e le prove con una loro telecamera
+  prospettica vedono tutto intero. Nella mappa delle ombre (`IN_SHADOW_PASS`) non si taglia mai. Tagliano anche le
+  ombre di contatto e l'evidenziatura (che, se il bersaglio è tutto sopra il taglio, mostra il rombo).
+- **Tre varianti per materiale** (`Stile.variante`, `variante_di`, `base_di`; i `.gdshader` `*_sezione`/`*_intero`
+  includono gli stessi `.gdshaderinc` con un `#define`): BASE si taglia e scarta le facce di dietro; SEZIONE si taglia,
+  disegna le facce di dietro (`cull_disabled`) di un grigio scuro pieno (`TAGLIO_TESTA`): un muro, una porta, un
+  armadietto tagliati hanno la testa chiusa, non sono gusci vuoti; INTERO non si taglia e scrive 1 nello stencil.
+  `Stile.prepara_sezioni(radice)` dà la SEZIONE alle mesh (fuse, per superficie) che attraversano uno dei piani di
+  taglio (`Stile.PAVIMENTI_TAGLIO` + 1,25), BASE alle altre; lo chiamano Edificio, Arredi e chi aggiunge arredi dopo
+  (`VistaScorte`). `Stile.intero(radice, sagoma)` fa INTERO le persone (`Personaggio`) e quello che hanno in mano
+  (`VistaInMano`, oggetti delle regole); `Stile.ripristina` rimette BASE a un oggetto posato. Le lampade (`Luce_*`,
+  materiali loro di `costruttore.luminoso`) si tagliano ma non hanno la testa: viste di taglio sono aperte.
+- **Le sagome** (`src/stile/sagoma.gdshader`, `Stile.sagoma(colore)`): il passo dopo dei materiali di un giocatore,
+  nel suo colore (`Giocatore.COLORI`), si disegna senza profondità solo dove lo stencil non vale 1, cioè dove il corpo è
+  coperto (un muro sotto il taglio, un mobile, un'altra persona). La telecamera la accende fotogramma per fotogramma
+  solo per i giocatori del piano guardato: attraverso un solaio non si vede nessuno.
+- **«A tiro»** (`Giocatore.punto_davanti`, `direzione_sguardo` = `davanti()`): conta solo il davanti del corpo, non la
+  telecamera, che guarda dall'alto. Per scegliere fra due cose vicine ci si gira verso quella (basta un tocco del
+  tasto di quella direzione). Lo usano l'evidenziatura, le interazioni e il cono della minimappa.
+- **Nomi e fumetti**: «nell'inquadratura» è `TelecameraGiocatore.inquadra` (con il fuoco in mezzo alla scena
+  `is_position_behind` non dice niente), il raggio per i muri parte da `occhio_verso` (sulla retta di vista, alla quota
+  del taglio) e la grandezza va con lo zoom (`vicinanza`). La minimappa non cambia (nord in alto).
+- **Quanto costa** (`misura_viste --ferma`, 28 punti di vista, 1600 × 900, llvmpipe: i ms del disegno via software
+  servono solo a confrontare): la terza persona di prima faceva in media 357 chiamate di disegno (al massimo 815),
+  826 000 primitive, 271 ms per fotogramma; la vista isometrica a zoom 12 ne fa 415 (al massimo 880), 619 000, 394
+  ms; a zoom 30 1078 (al massimo 1856), 1 100 000, 496 ms. Dall'alto si vede tutto quello che c'è nell'inquadratura
+  (in terza persona i muri ne nascondevano gran parte all'occlusione): più chiamate, meno primitive. Le cose alte
+  (`ALTI`) tolgono il 9 % delle chiamate (da 454 a 415 a zoom 12, da 1178 a 1078 a zoom 30) senza cambiare un
+  pixel. Gli arredi piccoli spariscono oltre le loro distanze di disegno dal personaggio (14 m sotto i 30 cm, 24 m
+  sotto i 70 cm: `Arredi.DISTANZE`), che a zoom 12 stanno appena fuori dallo schermo e a zoom 30 dentro.
+- **Che cosa non c'è più**: la terza persona (braccio, sonde, sfumatura della propria figura vicino alla telecamera,
+  `Giocatore.imposta_sfumatura`), la sensibilità del mouse, la prova della telecamera contro i soffitti e le sue foto,
+  `foto_telecamera`. Le scatole di `STRATO_TELECAMERA` sotto quello che pende dai soffitti restano, ma non le legge più
+  nessuno.
+
+Prove: `test/isometrica/prova_isometrica.tscn` (la partita vera, simulazione senza sguardo; `-- --solo 6,7`): 1 la
+telecamera (ortografica, angoli delle quattro viste, fuoco, near e far); 2 segue senza scatti e Tab ci arriva
+morbido; 3 Z/X e i dorsali girano di 90° (lo scatto finisce in 0,6 s), il mouse no, rotella e `=`/`−` fra i limiti;
+4 il movimento rispetto allo schermo nelle quattro viste; 5 i piani disegnati in s, pt (con e senza la tromba di S1),
+p1, t, e sulla scala S1 un cambio di piano per verso, al più tre cambi dell'insieme disegnato e niente sfarfallio
+avanti e indietro sul confine; 6 niente soffitti (in cinque posti ogni mesh disegnata che sale sopra il taglio si
+taglia; le lampade accese ci sono); 7 chi si taglia (edificio, arredi e scorte sì e con la testa dove li attraversa il
+taglio; persone, giocatori e oggetti no) e le sagome accese solo sul piano guardato; 8 «a tiro» con i tasti in tutte
+le viste e a zoom 6 e 30, per tre attrezzi vicini del pannello dell'officina, l'armadietto della cella C4 e la sua
+porta. Foto: `strumenti/foto.sh res://test/isometrica/foto_isometrica.tscn [-- --solo mensa,scala --ferma --ora
+12:20 --prefisso dopo_]` (`foto/iso_*.png`: celle, sala comune con la sagoma di B dietro il muro, mensa nelle quattro
+viste e a zoom 6 e 30, cucina, officina, cortile, lavanderia e corridoio del sotterraneo, ballatoi, uffici, tetti,
+scala S1 a più punti della salita).
 
 ## Prestazioni, visibilità e opzioni (rifinitura)
 
@@ -904,12 +1006,14 @@ res://test/personaggi/foto_fila.gd`.
   cambiano. Per colorare una parte si usa `material_overlay` (come l'evidenziatura), non il materiale di una
   superficie. Con `-- --senza-unione` non si fa (per confrontare).
 - **Strati di resa per piano** (`src/edificio/visibilita.gd`, nodo `Edificio/Visibilita`): 11–14 struttura e 15–18
-  contenuto di s, pt, p1, t. La telecamera di ogni computer (`Camera3D.cull_mask`) e le ombre del sole
-  (`Stile.imposta_maschera_ombre`) prendono solo i piani che da lì si possono vedere: il sotterraneo da sotto terra o
-  quando se ne vede un buco (scale S1 e S4, montacarichi, scivolo, botole, tombino), i piani di sopra da sopra (da
-  sotto terra c'è anche la struttura del piano terra, la cui lastra è il soffitto del sotterraneo). Arredi e
-  persone di Popolazione hanno lo strato del loro piano. Quello che non ha uno di questi strati (giocatori, oggetti
-  delle regole, montacarichi, strada) si disegna sempre. `visible` non si tocca: le regole possono continuare a usarlo.
+  contenuto di s, pt, p1, t; 2–5 il contenuto tutto sopra il taglio della vista isometrica (`ALTI`). La telecamera
+  di ogni computer (`Camera3D.cull_mask`) e le ombre del sole (`Stile.imposta_maschera_ombre`) prendono solo i
+  piani che da lì si possono vedere: il sotterraneo da sotto terra o quando se ne vede un buco (scale S1 e S4, montacarichi, scivolo, botole, tombino), i piani di sopra da sopra (da
+  sotto terra c'è anche la struttura del piano terra, la cui lastra è il soffitto del sotterraneo). Con la vista
+  isometrica la regola è un'altra, senza raggi (vedi «La vista isometrica»). Arredi, persone di Popolazione e
+  giocatori (`Giocatore._aggiorna_strato`, con quello che hanno in mano) hanno lo strato del loro piano, gli oggetti
+  delle regole quello del piano dove sono posati (`VistaOggetti._strato`). Quello che non ha uno di questi strati
+  (montacarichi, strada) si disegna sempre. `visible` non si tocca: le regole possono continuare a usarlo.
 - **Occlusione**: muri e solai sono occlusori (`Piano_*/Occlusori`), con `rendering/occlusion_culling` acceso nel
   progetto; si spegne dalle opzioni.
 - **Occlusione ambientale ferma** (`Stile.ombre_contatto()`, `src/stile/ombre.gd`): niente passaggio a schermo intero
@@ -953,30 +1057,28 @@ res://test/personaggi/foto_fila.gd`.
   le persone e le pose, l'opzione, nessun orfano), `test/stile/prova_stile.tscn`, `test/rifinitura/prova_opzioni.tscn`.
 - **Opzioni** (`Stile.opzioni()`, `src/stile/opzioni.gd`, salvate in `user://opzioni.cfg`, applicate all'avvio):
   qualità Alta/Media/Bassa, scala 3D, occlusione ambientale sì/no (`occlusione_ambientale`, predefinita sì: le ombre
-  di contatto qui sotto, uguali in ogni qualità), occlusione, schermo intero, sincronia verticale, sensibilità del mouse,
-  minimappa sì/no (`minimappa`, predefinita sì), contatore dei fotogrammi (F2, azione `contatore_fps`). Il pannello
-  è `src/ui/menu/pannello_opzioni.gd`, nei due menu.
+  di contatto qui sotto, uguali in ogni qualità), occlusione, schermo intero, sincronia verticale, zoom iniziale
+  della vista isometrica (`zoom`, 6–30 m, predefinito 12; prende il posto della sensibilità del mouse), minimappa
+  sì/no (`minimappa`, predefinita sì), contatore dei fotogrammi (F2, azione `contatore_fps`). Il pannello è
+  `src/ui/menu/pannello_opzioni.gd`, nei due menu.
   Il gioco usa il renderer **Compatibility** (OpenGL; `rendering/renderer/rendering_method` in `project.godot`): è
   quello con cui sono fatte tutte le foto, e in Forward+ su Vulkan il driver di una Radeon integrata (Vulkan 1.2.196,
   Windows) rifiuta di creare altri buffer mentre si caricano gli arredi (`VK_ERROR_TOO_MANY_OBJECTS`: troppe mesh
   distinte, ognuna con i suoi buffer) e il gioco va in crash. Per provare Forward+: `--rendering-method forward_plus`.
   Nel renderer Compatibility l'FXAA non c'è: la qualità Media lì prende l'MSAA 2× (`MSAA_INVECE_DI_FXAA`), negli altri
   renderer resta l'FXAA.
-- **Telecamera e soffitti**: la telecamera del giocatore non deve mai avere davanti qualcosa del soffitto. Le cose che
-  pendono hanno le scatole di `STRATO_TELECAMERA` (vedi `edificio`), dal fondo del pezzo fino al solaio per dorsali e
-  controsoffitti: sotto un condotto la telecamera scende come sotto un solaio basso, contro una ventola si avvicina.
-  Una plafoniera attaccata al soffitto (pende meno di `SOTTO_SOFFITTO − SONDA`, 16 cm) non conta come soffitto più
-  basso, così passandoci sotto la telecamera non fa su e giù. Dove il soffitto sopra il personaggio è più alto di
-  quello dove va la telecamera (nella baia di carico: 3,5 m sopra di lui, 3,2 m a due metri) di rado il motore fisico lascia
-  passare la sonda grande dentro la scatola del solaio più basso, con il braccio che sale ripido: alla fine di ogni
-  passo, se la sfera piccola (`SONDA_MINIMA`) tocca qualcosa, la telecamera torna indietro fin dove la sfera piccola
-  arriva davvero. Prova: `test/rifinitura/prova_telecamera_soffitti.tscn`
-  (il giudice sono i triangoli disegnati, non le scatole); foto: `strumenti/foto.sh
-  res://test/rifinitura/foto_soffitti.tscn [-- --prefisso prima_]`.
+- **Soffitti**: nella vista isometrica non ci sono più (il taglio toglie tutto quello che sta sopra
+  `Mondo.TAGLIO_ISOMETRICA`: solai, controsoffitti, condotti, ventole, plafoniere; le lampade accese restano luci). La
+  prova `test/isometrica/prova_isometrica.tscn` (sezione 6) guarda in cinque posti che ogni mesh disegnata che sale
+  sopra il taglio abbia materiali che si tagliano. La vecchia prova della telecamera contro i soffitti
+  (`prova_telecamera_soffitti`, `foto_soffitti`) non c'è più.
 - **Nomi dei compagni** (`src/ui/schermate/nomi.gd`, disegnati sopra la scena, quindi fuori dagli strati dei piani):
-  un compagno su un altro piano ha il nome solo se fra la telecamera e lui non c'è niente sullo strato della vista
-  (dal vuoto della sala comune sì, attraverso un solaio no); sullo stesso piano dietro un muro il nome resta, sbiadito.
-  La regola è `si_vede(g, cam)`; prova: `test/rifinitura/prova_nomi.tscn`.
+  un compagno su un piano sopra quello guardato non ha il nome (quel piano non si disegna); su un piano sotto ce l'ha
+  solo se fra la vista e lui non c'è niente sullo strato della vista (dal vuoto della sala comune sì, attraverso un
+  solaio no); sullo stesso piano dietro un muro il nome resta, sbiadito. Il raggio parte da
+  `TelecameraGiocatore.occhio_verso` (il punto della retta di vista alla quota del taglio: sopra non c'è niente che si
+  veda), «davanti alla telecamera» è `inquadra` e la grandezza va con lo zoom (`vicinanza`). La regola è
+  `si_vede(g, cam)`; prova: `test/rifinitura/prova_nomi.tscn`.
 - **Fumetti** sopra la testa delle persone (`src/ui/schermate/fumetti.gd`, accanto ai nomi): i nodi del gruppo
   «scena_fumetti» che `Gioco.scena` attacca ai corpi di Popolazione (la frase nella meta «testo») diventano un riquadro
   di carta con la punta verso la testa, di misura fissa sullo schermo (14–17 px, righe di 250 px al massimo, a capo
@@ -993,8 +1095,8 @@ res://test/personaggi/foto_fila.gd`.
   di nuovo per Tab, per `Gioco.zone.classi_cambiate` o se cambia la finestra; poi la texture si sposta soltanto sotto
   un riquadro che la ritaglia (una chiamata di disegno). Sopra, 30 volte al secondo e solo se è cambiato qualcosa, i
   segnalini (`pianta.gd` → `segnalino()`, `verso()`, gli stessi della mappa): io al centro con la freccia e il cono di
-  dove guarda la telecamera; gli altri giocatori col loro colore, attenuati e con una freccetta su/giù se sono su un
-  altro piano, sul bordo nella loro direzione se sono lontani. Come la mappa: niente agenti, detenuti,
+  dove guardo (il davanti del corpo, `Giocatore.direzione_sguardo`); gli altri giocatori col loro colore, attenuati
+  e con una freccetta su/giù se sono su un altro piano, sul bordo nella loro direzione se sono lontani. Come la mappa: niente agenti, detenuti,
   telecamere, né chi è già fuori sulla strada. È uno strato suo (51: sopra nomi e indicatore, sotto le pagine) creato
   dal HUD; si nasconde con mappa, taccuino, riquadri di lettura e scelta, menu di pausa, schermate della giornata e
   con l'opzione spenta, e sale quando c'è il contatore dei fotogrammi. Prove: `test/rifinitura/prova_minimappa.tscn`,
@@ -1014,11 +1116,13 @@ cambiano a ogni movimento della telecamera (z-fighting). Il caso segnalato (Wind
 Compatibility) era la fascia alta e stretta a righe accanto all'anta aperta di una cella: la faccia della mazzetta del
 muro e quella dello stipite del telaio A3 stavano sullo stesso piano, tutte e due verso il vano.
 
-- **Quanto vicine.** Depth buffer a 24 bit, near 0,05 m, far 300 m: a distanza d il passo è d² / (0,05 · 2²⁴) ≈
-  1,2 µm · d². Due superfici a s l'una dall'altra, guardate di fronte, restano pulite fin dove quattro passi arrivano a
-  s: 14,5 m per 1 mm, 20,5 m per 2 mm, 32 m per 5 mm (di sbieco peggio, sui piani orizzontali visti da altezza d'occhi
-  meglio). Il near non si alza: la telecamera si avvicina ai muri fino alla sfera `SONDA_MINIMA` (9 cm), e il piano
-  vicino deve starci dentro. Il rimedio è geometrico: due facce di colore diverso con la stessa normale non stanno mai
+- **Quanto vicine.** Con la telecamera prospettica di prima (terza persona: depth buffer a 24 bit, near 0,05 m, far
+  300 m) a distanza d il passo era d² / (0,05 · 2²⁴) ≈ 1,2 µm · d², e due superfici a s l'una dall'altra, guardate di
+  fronte, restavano pulite fin dove quattro passi arrivano a s: 14,5 m per 1 mm, 20,5 m per 2 mm, 32 m per 5 mm. La
+  vista isometrica è ortografica, da −60 a +60 m attorno al fuoco: la profondità è lineare e il passo è lo stesso
+  dappertutto, 120 m / 2²⁴ ≈ 7 µm, quindi bastano pochi centesimi di millimetro (di sbieco un po' di più). Le prove e
+  le foto con le telecamere prospettiche (`complanari.gd`, `misura_viste` senza `--isometrica`) restano. Il rimedio è
+  geometrico: due facce di colore diverso con la stessa normale non stanno mai
   a meno di qualche millimetro, oppure una finisce dentro un solido e non si vede.
 - **Le regole nell'edificio.**
   - Porte con modello (`Muri.RISVOLTO`, 5 mm): il telaio si stringe di 2 × RISVOLTO, così gli stipiti stanno davanti
@@ -1427,9 +1531,9 @@ applicano senza segnali; i cicli seguono lo stato da sé. Per il resto c'è il s
 lunghi del caricamento non lo consumano. Le porte messe subito com'erano (`imposta_subito`) non suonano. Nella sala, gli
 «entrati» che arrivano con il benvenuto non suonano (la quiete parte da `Rete.entrato`).
 
-**Ascoltatore**: alla testa del personaggio controllato, girato come la telecamera. In terza persona la telecamera
-sta 3–4 m dietro: lì i passi e le porte davanti al personaggio sarebbero lontani e quello che gli sta dietro troppo
-vicino. Alla testa le distanze (e l'occlusione) sono quelle del personaggio, destra e sinistra quelle dello schermo.
+**Ascoltatore**: alla testa del personaggio controllato, girato come la telecamera. La vista isometrica guarda
+dall'alto un pezzo di piano largo da 6 a 30 m: il posto giusto per sentire è il personaggio. Alla testa le distanze (e
+l'occlusione) sono quelle del personaggio, destra e sinistra quelle dello schermo.
 Senza personaggio, alla telecamera; senza partita, nessuno (suonano solo i suoni 2D).
 
 **Voci**: al massimo 24 suoni del mondo e 8 dell'interfaccia insieme (16 cicli a parte). Ogni evento ha una priorità e

@@ -8,8 +8,10 @@ extends Node3D
 ## disegna solo gli strati dei piani che si possono vedere (Camera3D.cull_mask); il sole fa ombra solo con quelli
 ## (Stile.imposta_maschera_ombre). Due strati per piano:
 ##   STRUTTURA  muri, pavimenti, soffitti, scale, finestre (le mesh fuse di Edificio);
-##   CONTENUTO  porte, telecamere, ventole, arredi (Arredi), persone (Popolazione).
-## Quello che non ha uno di questi strati (giocatori, oggetti delle regole, strada, montacarichi) si disegna sempre.
+##   CONTENUTO  porte, telecamere, ventole, arredi (Arredi), persone (Popolazione), giocatori, oggetti posati;
+##              quello che ne sta tutto sopra il taglio della vista isometrica ha invece lo strato ALTI del piano, che
+##              si disegna insieme al contenuto (vedi «LA VISTA ISOMETRICA»).
+## Quello che non ha uno di questi strati (strada, montacarichi) si disegna sempre.
 ## Le lampade non c'entrano: Edificio accende le più vicine come prima, così la luce non cambia.
 ##
 ## Quali piani. Il taglio è fra il sotterraneo (con il cunicolo) e i piani di sopra, dove c'è tanto da guadagnare e
@@ -44,12 +46,19 @@ extends Node3D
 ## quello guardato e i solai fino al suo pavimento (un muro intero del piano guardato nasconderebbe quello che il
 ## taglio lascia vedere; i piani di sopra non si disegnano). Spegnerli (visible) non cambia niente per le regole.
 ## Il sole (Forward+) fa ancora ombra con la struttura dei piani di sopra: le stanze restano in ombra come prima.
+## Quello che del contenuto di un piano sta tutto sopra il suo taglio (lampade, condotti, ventole, telecamere, quadri e
+## orologi appesi in alto) ha uno strato suo, ALTI (segna_alti, lo chiamano Edificio e Arredi): guardando quel piano
+## il taglio lo toglierebbe tutto, e allora non si disegna nemmeno (chiamate di disegno in meno); per il resto va con
+## il contenuto del suo piano.
 ## Le telecamere senza quel meta (le prove, le foto, il menu) usano la regola dei portali qui sopra.
 ##
 ## Per le prove: attiva (false = si disegna tutto, come prima), aggiorna_subito(), piani_struttura, piani_contenuto,
 ## raggi e tempo_us dell'ultimo conto, segnale cambiata. Arredi e Popolazione mettono gli strati da sé (etichetta()).
 
 signal cambiata
+
+const _Scale := preload("res://src/edificio/scale.gd")
+const _Mondo := preload("res://src/nucleo/mondo.gd")
 
 const PIANI := ["s", "pt", "p1", "t"]
 const SOPRA := ["pt", "p1", "t"]
@@ -58,6 +67,13 @@ const QUOTA := {"s": -3.5, "pt": 0.0, "p1": 3.5, "t": 7.0}
 const STRUTTURA := {"s": 1 << 10, "pt": 1 << 11, "p1": 1 << 12, "t": 1 << 13}
 const CONTENUTO := {"s": 1 << 14, "pt": 1 << 15, "p1": 1 << 16, "t": 1 << 17}
 const TUTTI := 0xFF << 10
+## Il contenuto di un piano tutto sopra il taglio della vista isometrica (segna_alti): strati 2–5 dell'editor.
+const ALTI := {"s": 1 << 1, "pt": 1 << 2, "p1": 1 << 3, "t": 1 << 4}
+## Tutti gli strati di cui decide questa regia (TUTTI e ALTI).
+const PIANI_TUTTI := TUTTI | (0xF << 1)
+## m: una cosa è «alta» se comincia almeno tanto sopra il taglio. Niente di quello che può diventare alto si muove in
+## giù (ante e cassetti girano e scorrono di lato; botole e serrande stanno sul pavimento o restano in alto).
+const MARGINE_ALTI := 0.01
 const STRATO_VISTA := 32                  # Mondo.STRATO_VISTA (qui si usa anche quando Mondo non c'è)
 const SPOSTAMENTO := 0.25                 # m di telecamera che fanno rifare il conto
 const ATTESA := 0.5                       # s: il conto si rifà comunque (porte che si aprono)
@@ -103,6 +119,36 @@ static func etichetta(radice: Node, strato: int) -> void:
 	for g in radice.find_children("*", "GeometryInstance3D", true, false):
 		(g as GeometryInstance3D).layers = strato
 	radice.set_meta("strato", strato)
+
+
+## Quello che sotto `radice` ha lo strato del contenuto di un piano e comincia più di MARGINE_ALTI sopra il taglio
+## della vista isometrica di quel piano (Mondo.TAGLIO_ISOMETRICA sopra il pavimento) passa allo strato ALTI del piano.
+## Non quello sopra le rampe delle scale e il vano del montacarichi (Scale.rettangoli_taglio): lì il taglio segue i
+## piedi di chi sale. Da chiamare una volta, con il mondo costruito e al suo posto (Edificio, Arredi). Torna quanti.
+static func segna_alti(radice: Node) -> int:
+	if radice == null:
+		return 0
+	var scale_mc: Array[Rect2] = []
+	for r in _Scale.rettangoli_taglio():
+		scale_mc.append(r.grow(0.3))
+	var n := 0
+	for g in radice.find_children("*", "GeometryInstance3D", true, false):
+		var gi := g as GeometryInstance3D
+		var piano := ""
+		for p in PIANI:
+			if gi.layers == CONTENUTO[p]:
+				piano = p
+		if piano == "" or not gi.is_inside_tree():
+			continue
+		var box := gi.global_transform * gi.get_aabb()
+		if box.position.y < float(QUOTA[piano]) + _Mondo.TAGLIO_ISOMETRICA + MARGINE_ALTI:
+			continue
+		var pianta := Rect2(box.position.x, box.position.z, maxf(box.size.x, 0.01), maxf(box.size.z, 0.01))
+		if scale_mc.any(func(r: Rect2) -> bool: return r.intersects(pianta)):
+			continue
+		gi.layers = ALTI[piano]
+		n += 1
+	return n
 
 
 ## Il piano dove sta un punto (la telecamera): il più alto la cui lastra comincia sotto di lui.
@@ -175,8 +221,8 @@ func _process(dt: float) -> void:
 	if _attesa <= 0.0 or p.distance_squared_to(_ultima) > SPOSTAMENTO * SPOSTAMENTO \
 			or (cam.has_meta("piano_vista") and _firma(cam) != _firma_vista):
 		_aggiorna(cam)
-	elif _maschera >= 0 and cam.cull_mask & TUTTI != _maschera:
-		cam.cull_mask = (cam.cull_mask & ~TUTTI) | _maschera      # un'altra telecamera è diventata quella corrente
+	elif _maschera >= 0 and cam.cull_mask & PIANI_TUTTI != _maschera:
+		cam.cull_mask = (cam.cull_mask & ~PIANI_TUTTI) | _maschera    # un'altra telecamera è diventata quella corrente
 	_conta_arredi -= dt
 	if _conta_arredi <= 0.0:
 		_conta_arredi = 1.0
@@ -250,7 +296,8 @@ func _aggiorna_isometrica(cam: Camera3D) -> void:
 	for q in PIANI:
 		if float(QUOTA[q]) > float(QUOTA.get(piano, 0.0)):
 			sopra |= STRUTTURA[q]
-	_applica(cam, struttura, struttura, sopra)
+	# del piano guardato non si disegna quello che il taglio toglierebbe tutto (ALTI)
+	_applica(cam, struttura, struttura, sopra, piano)
 	_occlusori(piano)
 
 
@@ -286,8 +333,11 @@ func _occlusori(piano: String) -> void:
 			solai.visible = guardato < 0 or i <= guardato
 
 
-func _applica(cam: Camera3D, struttura: Array, contenuto: Array, ombre_in_piu: int = 0) -> void:
+## Disegna la struttura dei piani `struttura` e il contenuto dei piani `contenuto` (con le sue cose alte, ALTI, tranne
+## quelle del piano `senza_alti`); al sole fanno ombra quelli, tutte le cose alte del contenuto e `ombre_in_piu`.
+func _applica(cam: Camera3D, struttura: Array, contenuto: Array, ombre_in_piu: int = 0, senza_alti := "") -> void:
 	var m := 0
+	var alti := 0
 	var ps := {}
 	var pc := {}
 	for q in PIANI:
@@ -297,17 +347,19 @@ func _applica(cam: Camera3D, struttura: Array, contenuto: Array, ombre_in_piu: i
 			m |= STRUTTURA[q]
 		if pc[q]:
 			m |= CONTENUTO[q]
+			alti |= ALTI[q]
+	var vista := m | (alti & ~int(ALTI.get(senza_alti, 0)))
 	if cam:
-		cam.cull_mask = (cam.cull_mask & ~TUTTI) | m
-	var cambiata_ora := m != _maschera or ombre_in_piu != _ombre_in_piu
-	_maschera = m
+		cam.cull_mask = (cam.cull_mask & ~PIANI_TUTTI) | vista
+	var cambiata_ora := vista != _maschera or ombre_in_piu != _ombre_in_piu
+	_maschera = vista
 	_ombre_in_piu = ombre_in_piu
 	piani_struttura = ps
 	piani_contenuto = pc
 	if cambiata_ora:
 		var stile := get_node_or_null(^"/root/Stile")
 		if stile:
-			stile.imposta_maschera_ombre((~TUTTI | m | ombre_in_piu) & 0xFFFFFFFF)
+			stile.imposta_maschera_ombre((~PIANI_TUTTI | m | alti | ombre_in_piu) & 0xFFFFFFFF)
 		cambiata.emit()
 
 

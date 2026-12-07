@@ -56,6 +56,9 @@ func _ready() -> void:
 	if not args.has("--ferma"):
 		Sim.avvia(3, {"ora": _arg(args, "--ora", "12:20")})
 	await _fotogrammi(30)
+	# le foto mettono A di colpo anche dove è vietato: nessuno lo vede (se no un agente lo riporta in cella)
+	if Gioco.sguardo:
+		Gioco.sguardo.filtro_osservatori = func(_o: Dictionary) -> bool: return false
 	rig = TelecameraGiocatore.di()
 	if rig == null:
 		push_error("manca la telecamera del giocatore")

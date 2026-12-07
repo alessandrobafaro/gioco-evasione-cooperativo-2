@@ -545,6 +545,23 @@ func _soffitti() -> void:
 		att.ok(male.is_empty() and lampade > 0,
 			"%s (taglio a %.2f m): %d cose disegnate, %d salgono sopra il taglio (%d tutte sopra: soffitti e appesi), tutte si tagliano %s; %d lampade accese sopra il taglio" % [
 			v[3], taglio, disegnate, sopra, tutte_sopra, male.slice(0, 5), lampade])
+		# quello che il taglio toglierebbe tutto (Visibilita.ALTI del piano guardato) non si disegna nemmeno; quello dei
+		# piani sotto sì (dal primo piano, le lampade della sala comune)
+		var alti := 0
+		var alti_basso := 0
+		for gi: GeometryInstance3D in _geometrie():
+			if gi.layers == int(Visibilita.ALTI[v[0]]):
+				alti += 1
+				var box := gi.global_transform * gi.get_aabb()
+				if box.position.y <= taglio:
+					alti_basso += 1
+		var sotto_ok := true
+		for q in Visibilita.PIANI:
+			if float(Visibilita.QUOTA[q]) < float(Visibilita.QUOTA[v[0]]) and cam.cull_mask & int(Visibilita.CONTENUTO[q]):
+				sotto_ok = sotto_ok and cam.cull_mask & int(Visibilita.ALTI[q]) != 0
+		att.ok(alti > 20 and alti_basso == 0 and cam.cull_mask & int(Visibilita.ALTI[v[0]]) == 0 and sotto_ok,
+			"%s: %d cose del piano tutte sopra il taglio (%d che non lo sono) non si disegnano; quelle dei piani sotto disegnati sì: %s" % [
+			v[3], alti, alti_basso, sotto_ok])
 
 
 # ------------------------------------------------------------------------------------------------ 7. chi si taglia

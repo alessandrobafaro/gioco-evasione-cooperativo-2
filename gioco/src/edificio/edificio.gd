@@ -105,6 +105,8 @@ func _ready() -> void:
 	_materiali_luce = ctx.materiali_luce
 	_montacarichi = get_node_or_null("Piano_s/Scale/Montacarichi")
 	_etichetta_piani()
+	# quello che sta tutto sopra il taglio della vista isometrica (lampade, condotti, ventole, telecamere)
+	statistiche["alti"] = Visibilita.segna_alti(self)
 	# le ombre degli spigoli delle stanze, con lo strato della struttura del loro piano; e il calpestio che si vede
 	# (gradini veri delle scale, finiture dei pavimenti), dove vanno le ombre delle persone
 	var t_ombre := Time.get_ticks_usec()
