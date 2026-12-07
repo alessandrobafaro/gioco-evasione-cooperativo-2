@@ -65,8 +65,9 @@ extends Node
 ##                                   dal_cursore: true se l'ha scelto il cursore }
 ##   func tenuta() -> Dictionary     (client) { id, indice, testo, progresso: 0..1, aspetta: bool (serve un compagno) }
 ##   func sotto_cursore() -> Dictionary   (client) la cosa sotto il cursore del mouse ({} se niente): { id, nome, azioni
-##                                   (come a_tiro), a_portata: bool (è a tiro adesso: E agisce su di lei), motivo
-##                                   ("Avvicinati" se non lo è), schermo: Vector2 (la punta del cursore) }
+##                                   (come a_tiro), a_portata: bool (è a tiro adesso: E agisce su di lei), motivo (se non
+##                                   lo è: "Avvicinati", "Non ci arrivi da qui", "Girati da quella parte"), schermo:
+##                                   Vector2 (la punta del cursore) }
 ##   func voci() -> Array            (client) le cose che il cursore può indicare e gli aloni illuminare (puntatore.gd)
 ##   signal a_tiro_cambiato()        (client)
 ##   signal negata(id, motivo)       (client) ho premuto un'azione che adesso non si può (la porta chiusa a chiave: i suoni)
@@ -648,8 +649,29 @@ func e_a_tiro(v: Dictionary) -> bool:
 	return p is Vector3 and (p as Vector3).distance_to(v["punto"]) < 0.05
 
 
+## Perché la voce `v` sotto il cursore non è a tiro (per il cartellino): «Avvicinati» se è lontana, «Non ci arrivi da
+## qui» se c'è un muro in mezzo, «Girati da quella parte» per un posto di un interagibile con «tutti» vicino ma che il
+## server non sceglierebbe (sceglie il più vicino davanti al corpo: lo sgabello alle spalle no).
+func _motivo(v: Dictionary, g: Giocatore, chi: String) -> String:
+	var ia: Dictionary = _registro.get(String(v.get("base", "")), {})
+	if ia.is_empty() or g == null:
+		return "Avvicinati"
+	var pid := int(v["persona"])
+	var origine := g.global_position + Vector3.UP * g.altezza_mani()
+	var raggio := float(ia.get("raggio", Regole.DISTANZA_INTERAZIONE))
+	var t: Vector3 = v["punto"] if v.get("posto", false) else _punto(ia, pid, origine)
+	if t == Vector3.INF or origine.distance_to(t) > raggio or absf(t.y - origine.y) > 2.0:
+		return "Avvicinati"
+	var occhi := g.global_position + Vector3.UP * g.altezza_occhi()
+	if ia.get("vista", true) and not _si_vede(occhi, t, _bersaglio_vista(ia, pid), String(ia.get("porta", ""))):
+		return "Non ci arrivi da qui"
+	if v.get("posto", false):
+		return "Girati da quella parte"
+	return "Avvicinati"
+
+
 ## Che cosa scrive il HUD accanto al cursore, e la sovrimpressione del cursore (se non è la cosa a tiro).
-func _aggiorna_sotto(_g: Giocatore, chi: String) -> void:
+func _aggiorna_sotto(g: Giocatore, chi: String) -> void:
 	var v: Dictionary = _puntatore.voce() if _puntatore.mostra() else {}
 	if v.is_empty():
 		_sotto = {}
@@ -658,7 +680,7 @@ func _aggiorna_sotto(_g: Giocatore, chi: String) -> void:
 	var a_portata := e_a_tiro(v)
 	_sotto = {"id": v["id"], "nome": nome_voce(v, chi), "a_portata": a_portata,
 		"azioni": _a_tiro.get("azioni", []) if a_portata else azioni_voce(v, chi),
-		"motivo": "" if a_portata else "Avvicinati", "schermo": _puntatore.schermo()}
+		"motivo": "" if a_portata else _motivo(v, g, chi), "schermo": _puntatore.schermo()}
 	# la cosa a tiro ha già la sua (arancio); le altre quella del cursore, più chiara, che si vede anche sotto il velo
 	var n: Node3D = null
 	var punto := Vector3.INF

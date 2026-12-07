@@ -341,7 +341,7 @@ func _aggiorna_personaggi() -> void:
 		_personaggi.add_child(t)
 	if mio != "":
 		# la vista isometrica (TelecameraGiocatore): scatti di 90° (anche con la rotella premuta) e zoom
-		var v := Pezzi.etichetta("Z X o rotella premuta: gira la vista   rotella: zoom", "Piccolo")
+		var v := Pezzi.etichetta("Z X o rotella premuta: gira la vista\nrotella: zoom", "Piccolo")
 		v.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		_personaggi.add_child(v)
 	_aggiorna_inventario()

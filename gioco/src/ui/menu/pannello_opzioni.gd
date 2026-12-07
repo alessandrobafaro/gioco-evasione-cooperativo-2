@@ -91,7 +91,8 @@ func _ready() -> void:
 	_vsync = _interruttore("Aspetta lo schermo (niente strappi, al più i suoi Hz)", "vsync")
 	_riga(griglia, "Sincronia verticale", _vsync)
 
-	# lo zoom con cui comincia la vista (in partita lo cambia la rotella): metri di mondo in altezza sullo schermo
+	# lo zoom con cui comincia la vista (in partita lo cambia la rotella girata; premuta gira la vista): metri di mondo
+	# in altezza sullo schermo
 	var riga_zoom := HBoxContainer.new()
 	riga_zoom.add_theme_constant_override("separation", 12)
 	_zoom = HSlider.new()

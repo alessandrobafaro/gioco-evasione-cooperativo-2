@@ -293,7 +293,16 @@ func _taglio() -> void:
 	await _punta(base + Vector3.UP * 0.15)
 	var ok: bool = await att.finche(func() -> bool: return _sotto() == "prova:libera", 1.0)
 	att.ok(prima == "" and ok, "per terra in mezzo alla sala comune: prima niente («%s»), con la scatola si prende lei («%s»)" % [prima, _sotto()])
-	_via(libera)
+	# tolta dalla scena ma ancora registrata (come un oggetto preso in mano): non c'è più, e niente errori
+	att.partita.remove_child(libera)
+	await _punta(base + Vector3.UP * 0.15)
+	await att.reale(0.2)
+	al.aggiorna_subito()
+	var alone_fuori: bool = al.aloni().any(func(a: Dictionary) -> bool: return a["id"] == "prova:libera")
+	att.ok(_sotto() != "prova:libera" and not alone_fuori and pu.punto_voce({"nodo": libera}) == Vector3.INF,
+		"tolta dalla scena (ancora registrata): non si prende («%s») e non ha l'alone" % _sotto())
+	ia.togli("prova:libera")
+	libera.free()
 	# alta: la parte sopra il taglio non c'è
 	var alta := _scatola("alta", Vector3(0.3, 2.4, 0.3), base)
 	await _fotogrammi(2)

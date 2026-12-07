@@ -10,7 +10,13 @@ extends Node
 ## le viste il cui nome comincia con uno dei nomi dati.
 ## --velo: con lo sbiadimento delle stanze in cui non si è (Gioco.velo, che fuori dalla partita vera è spento).
 ## --ferma: niente simulazione (niente persone). Le viste sono in VISTE: il posto, la vista (0–3) e lo zoom, e dove
-## mettere B (per la sagoma dietro un muro) se serve.
+## mettere B (per la sagoma dietro un muro) se serve; in fondo, se c'è, dove puntare il cursore del mouse (un id di
+## Gioco.interazioni o l'inizio di uno, «persona»: la persona più vicina in piedi, sullo schermo e non sotto il HUD, con
+## cui si può fare qualcosa): un movimento del mouse finto lì, e una freccia disegnata sopra la foto al posto del cursore
+## (xvfb non lo disegna).
+## --punta <id>: punta il cursore lì in tutte le viste scelte. --senza-aloni: gli aloni spenti (per confrontare).
+## --confronta: dopo ogni foto spegne gli aloni (e poi anche il cursore) e stampa di nuovo le chiamate, due fotogrammi
+## dopo: quanto costano nello stesso momento (le persone che si muovono fra una corsa e l'altra non contano).
 
 const VISTE := [
 	# nome, piano, x, y (pianta), verso del corpo (gradi di pianta), vista (0–3), zoom (m), [piano, x, y di B] o []
@@ -43,11 +49,20 @@ const VISTE := [
 	["scala_s1_su_55", "scala:S1:pt:p1", 0.55, 0.0, 0.0, 0, 12.0, []],
 	["scala_s1_su_80", "scala:S1:pt:p1", 0.8, 0.0, 0.0, 0, 12.0, []],
 	["scala_s1_giu_50", "scala:S1:s:pt", 0.5, 0.0, 0.0, 0, 12.0, []],
+	# il cursore (interazioni/puntatore.gd): a tiro, lontano (anche in una stanza velata), una porta, una persona
+	["cursore_vicino", "pt", 24.45, 2.764, 180.0, 0, 9.0, [], "cont:cella_C4_armadietto_2"],
+	["cursore_lontano", "pt", 24.45, 2.764, 180.0, 0, 9.0, [], "cont:cella_C5_armadietto_1"],
+	["cursore_porta", "pt", 24.0, 6.0, 0.0, 0, 12.0, [], "porta:pt:49"],
+	["cursore_officina", "pt", 21.0, 41.5, 90.0, 0, 9.0, [], "cont:officina_pannello_martello"],
+	["cursore_persona", "pt", 24.0, 6.0, 0.0, 0, 12.0, [], "persona"],
+	["cursore_mensa", "pt", 5.3, 17.0, 90.0, 0, 12.0, [], "scena:sedili"],
 ]
 
 var prefisso := ""
 var partita: Node
 var rig: TelecameraGiocatore
+var punta_sempre := ""
+var _freccia: Node2D
 
 
 func _ready() -> void:
@@ -65,6 +80,13 @@ func _ready() -> void:
 		Gioco.sguardo.filtro_osservatori = func(_o: Dictionary) -> bool: return false
 	if args.has("--velo") and Gioco.velo:
 		Gioco.velo.attivo = true
+	punta_sempre = _arg(args, "--punta", "")
+	if args.has("--senza-aloni") and Gioco.interazioni:
+		var al: Node = Gioco.interazioni.get_node_or_null("Aloni")
+		if al:
+			al.process_mode = Node.PROCESS_MODE_DISABLED
+			al.set("visible", false)
+	_fai_freccia()
 	rig = TelecameraGiocatore.di()
 	if rig == null:
 		push_error("manca la telecamera del giocatore")
@@ -81,6 +103,15 @@ func _ready() -> void:
 		else:
 			b.teletrasporta(Mondo.a_mondo(bv[0], bv[1], bv[2]), Mondo.rot_y(90.0))
 		await _metti(v[1], v[2], v[3], v[4], v[5], v[6])
+		var cosa: String = v[8] if v.size() > 8 else punta_sempre
+		if cosa != "":
+			await _punta(cosa)
+		else:
+			_freccia.visible = false
+			var pu: Node = Gioco.interazioni.get_node_or_null("Puntatore") if Gioco.interazioni else null
+			if pu and pu.has_method("dimentica"):
+				pu.dimentica()
+			await _fotogrammi(4)
 		await _foto(v[0])
 	get_tree().quit()
 
@@ -128,6 +159,92 @@ func _fotogrammi(n: int) -> void:
 		await get_tree().process_frame
 
 
+## La freccia del cursore, disegnata sopra tutto (xvfb non disegna il cursore del sistema).
+func _fai_freccia() -> void:
+	var strato := CanvasLayer.new()
+	strato.layer = 128
+	add_child(strato)
+	_freccia = Node2D.new()
+	strato.add_child(_freccia)
+	var punti := PackedVector2Array([Vector2(0, 0), Vector2(0, 21), Vector2(5, 16), Vector2(9, 25), Vector2(12, 23.5),
+		Vector2(8, 15), Vector2(15, 15)])
+	var p := Polygon2D.new()
+	p.polygon = punti
+	p.color = Color.WHITE
+	_freccia.add_child(p)
+	var l := Line2D.new()
+	punti.append(punti[0])
+	l.points = punti
+	l.width = 1.5
+	l.default_color = Color.BLACK
+	_freccia.add_child(l)
+	_freccia.visible = false
+
+
+## Il cursore sopra la cosa `cosa` (vedi in cima): un movimento del mouse finto e la freccia.
+func _punta(cosa: String) -> void:
+	var ia: Node = Gioco.interazioni
+	var pu: Node = ia.get_node_or_null("Puntatore") if ia else null
+	if pu == null:
+		return
+	var g: Giocatore = partita.get_node("Giocatori/A")
+	var dove := Vector3.INF
+	var d_min := INF
+	var segui: Node3D = null          # una persona che cammina: il cursore le va dietro fino alla foto
+	if cosa == "persona":
+		var pop: Node = partita.get_node_or_null("Popolazione")
+		for pe: Dictionary in Sim.persone:
+			var c: Node3D = pop.call("corpo", int(pe["id"])) as Node3D if pop else null
+			if c == null or not pe.get("visibile", false) or ia.voce_persona(pe, "A").is_empty():
+				continue
+			if Gioco.velo and Gioco.velo.attivo and not Gioco.velo.si_vede(pe):
+				continue
+			var posa := String(pe.get("posa", ""))
+			if "sedut" in posa or posa in ["sdraiato", "dorme", "a_terra", "portato"]:
+				continue                     # seduti e stesi: il sedile o il letto davanti prende il cursore
+			var su := c.global_position + Vector3.UP * 1.0
+			var s := rig.camera.unproject_position(su)
+			if not get_viewport().get_visible_rect().grow(-40.0).has_point(s) or Gioco.interfaccia.copre(s):
+				continue
+			var d := c.global_position.distance_to(g.global_position)
+			if d < d_min:
+				d_min = d
+				dove = su
+				segui = c
+				print("persona da puntare: %d (%s, posa «%s»)" % [int(pe["id"]), String(pe.get("ruolo", "")), posa])
+	else:
+		for v: Dictionary in ia.voci():
+			if not String(v.get("chiave", v["id"])).begins_with(cosa):
+				continue
+			var c: Vector3 = pu.punto_voce(v)
+			var d := c.distance_to(g.global_position)
+			if c != Vector3.INF and d < d_min:
+				d_min = d
+				dove = c
+	if dove == Vector3.INF:
+		push_warning("niente da puntare per «%s»" % cosa)
+		_freccia.visible = false
+		return
+	_muovi_mouse(rig.camera.unproject_position(dove))
+	_freccia.visible = true
+	for k in 20:
+		await get_tree().process_frame
+		if is_instance_valid(segui):
+			_muovi_mouse(rig.camera.unproject_position(segui.global_position + Vector3.UP * 1.0))
+	var sotto: Dictionary = ia.sotto_cursore()
+	print("cursore su «%s»: sotto «%s» (%s), a tiro «%s»" % [cosa, sotto.get("id", ""), "a portata" if sotto.get("a_portata", false) else sotto.get("motivo", ""),
+		ia.a_tiro().get("id", "")])
+
+
+func _muovi_mouse(s: Vector2) -> void:
+	var m := InputEventMouseMotion.new()
+	m.position = get_viewport().get_final_transform() * s
+	m.global_position = m.position
+	m.relative = Vector2(2, 1)
+	Input.parse_input_event(m)
+	_freccia.position = s
+
+
 func _foto(nome: String) -> void:
 	await RenderingServer.frame_post_draw
 	await RenderingServer.frame_post_draw
@@ -138,6 +255,35 @@ func _foto(nome: String) -> void:
 	var g: Giocatore = partita.get_node("Giocatori/A")
 	print("foto %siso_%s  chiamate %d  primitive %d  oggetti %d  piano %s  A a %s %s" % [prefisso, nome, chiamate, primitive,
 		oggetti, rig.piano_vista(), g.piano(), g.pianta().snapped(Vector2.ONE * 0.01)])
+	if OS.get_cmdline_user_args().has("--confronta"):
+		await _confronta(chiamate, primitive)
+
+
+## (--confronta) Le chiamate di nuovo senza gli aloni, e poi anche senza il cursore, due fotogrammi dopo la foto.
+func _confronta(chiamate: int, primitive: int) -> void:
+	var ia: Node = Gioco.interazioni
+	var al: Node3D = ia.get_node_or_null("Aloni") as Node3D if ia else null
+	if al == null or not al.visible:
+		return
+	var n := int(al.call("quanti"))
+	al.process_mode = Node.PROCESS_MODE_DISABLED      # (se no al prossimo giro si riaccendono)
+	al.visible = false
+	await RenderingServer.frame_post_draw
+	await RenderingServer.frame_post_draw
+	var c1 := RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME)
+	var p1 := RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME)
+	var riga := "    confronto: con %d aloni %d chiamate e %d primitive; senza aloni %d e %d" % [n, chiamate, primitive, c1, p1]
+	var pu: Node = ia.get_node_or_null("Puntatore")
+	if pu and pu.call("mostra"):
+		pu.call("dimentica")
+		await RenderingServer.frame_post_draw
+		await RenderingServer.frame_post_draw
+		riga += "; senza aloni né cursore %d e %d" % [
+			RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME),
+			RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME)]
+	al.process_mode = Node.PROCESS_MODE_INHERIT
+	al.call("aggiorna_subito")
+	print(riga)
 
 
 func _arg(a: PackedStringArray, nome: String, predefinito: String) -> String:

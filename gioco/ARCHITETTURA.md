@@ -470,7 +470,7 @@ all'autoload `Gioco` (`src/gioco/gioco.gd`), che è il perno: segnali comuni (`g
 | `sguardo` | `sguardo.gd` | coni di agenti, personale e telecamere; indicatore, richiami, perquisizioni; `segna`, `aggiungi_luogo`, `nascondi` | `sguardo/*` |
 | `taccuino` | `taccuino.gd`, `dati/indizi.json` | indizi scoperti (`scopri(id)`), restano di giorno in giorno | `taccuino` |
 | `oggetti` | `oggetti.gd`, `dati/oggetti.json` | catalogo, inventari, contenitori, posti degli oggetti, sequestro, ripristino | `ogg/<id>`, `inv/<A-D>`, `cont/<id>` |
-| `interazioni` | `interazioni.gd` | registro degli interagibili (E/F, tenere premuto, in due), leggere, frasi, scelte | `int/*` |
+| `interazioni` | `interazioni.gd` (e `interazioni/`: evidenziatura, cursore, aloni) | registro degli interagibili (E/F, tenere premuto, in due), leggere, frasi, scelte; sul computer di chi gioca la cosa a tiro, quella sotto il cursore e gli aloni (vedi «Il cursore e gli aloni») | `int/*` |
 | `porte` | `porte.gd`, `dati/porte.json` | permessi delle 127 porte (libera, chiusa, elettrica, con chiave, bloccata, fissa), fermaporta, corrente | `porta/<id>`, `porte` |
 | `movimenti` | `movimenti.gd` | scale a pioli, spostamenti guidati, agganci (portato, nel carrello), carrelli spinti | `mov/*` |
 | `via1` | `via1/via1.gd` | la via di fuga 1: i passi, i copioni dei PNG, gli indizi | `via1/*` |
@@ -481,7 +481,7 @@ all'autoload `Gioco` (`src/gioco/gioco.gd`), che è il perno: segnali comuni (`g
 | `distrazioni` | `distrazioni.gd` | la radio della sala comune e i televisori: accesi da un giocatore fuori orario richiamano la pattuglia più vicina (`Sim.ordina`), che li spegne e torna al giro | `distrazioni/radio` (e `scena/tv`) |
 | `suoni` | `src/suoni/suoni_partita.gd` (e `passi.gd`, `porte_suoni.gd`, `ambiente.gd`), `dati/suoni.json` | che cosa suona e quando, su ogni computer; il motore è l'autoload `Suoni` (vedi «I suoni») | — (legge soltanto) |
 | `velo` | `src/edificio/velo_stanze.gd`, `velo_stanze.gdshader` | le stanze in cui non si è: veli sulle altre stanze del mio piano, persone della simulazione fuori dalla mia stanza non disegnate; solo disegno, su ogni computer con uno schermo (vedi «Le stanze in cui non si è») | — (locale) |
-| interfaccia | `src/ui/hud.tscn`, `schermate.tscn`, `mappa.tscn`, `taccuino.tscn` | orologio e personaggi, inventario, azioni a tiro, minimappa, indicatore dello sguardo, schermate di fine giornata, mappa (`M`), taccuino (`J`) | — |
+| interfaccia | `src/ui/hud.tscn`, `schermate.tscn`, `mappa.tscn`, `taccuino.tscn` | orologio e personaggi, inventario, azioni a tiro, il cartellino accanto al cursore, minimappa, indicatore dello sguardo, schermate di fine giornata, mappa (`M`), taccuino (`J`) | — |
 
 Una chiave che manca dallo stato vale il suo valore della mattina (`giorno` assente = 1, `allarme` assente = "").
 Le persone della simulazione aprono da sole le porte davanti a cui camminano (solo a vista, su ogni computer).
@@ -568,7 +568,8 @@ Regole in `REGOLE.md` («Le cose di tutti i giorni», «Il rimprovero»); l'inte
   `test/collaudo/copioni/foto_inferriate.gd` (`foto/inferriate_*.png`).
 - La vista isometrica: `test/isometrica/prova_isometrica.tscn` (otto parti, `-- --solo 6,7`) e le foto
   `strumenti/foto.sh res://test/isometrica/foto_isometrica.tscn [-- --solo mensa,scala --ferma]` (vedi «La vista
-  isometrica»).
+  isometrica»). Il cursore e gli aloni: `test/isometrica/prova_cursore.tscn` (sette parti, `-- --solo 4,5`; vedi «Il
+  cursore e gli aloni»).
 - La statura delle persone: `test/personaggi/prova_statura.tscn` (altezze, capsula, occhi, fuoco della vista, passaggio
   sotto 1,1 m, seduti, sdraiati, al banco), foto `test/personaggi/foto_statura.tscn` e il copione
   `test/collaudo/copioni/foto_statura.gd`. Le proporzioni dell'ambiente: `test/proporzioni/prova_proporzioni.tscn`, la
@@ -908,7 +909,8 @@ res://test/personaggi/foto_fila.gd`.
 
 Il gioco si guarda dall'alto e di sbieco, con una telecamera ortografica (`src/giocatore/telecamera.gd`, `class_name
 TelecameraGiocatore`, una sola, gruppo `"telecamera_giocatore"`) che segue il personaggio che controllo. Al posto della
-terza persona di prima: il mouse non gira più niente ed è sempre libero.
+terza persona di prima: il mouse gira la vista solo con la rotella premuta (vedi «Comandi») ed è sempre libero; il
+cursore indica le cose (vedi «Il cursore e gli aloni»).
 
 - **Angoli.** `ELEVAZIONE` 50° sopra l'orizzonte e quattro viste sulle diagonali della pianta
   (`IMBARDATA_INIZIALE` −45°, poi a scatti di 90°: `quarto` 0–3). Sulle diagonali di ogni muro si vedono due facce e i
@@ -926,11 +928,18 @@ terza persona di prima: il mouse non gira più niente ed è sempre libero.
   `=`/`−` vale `PASSO_ZOOM` (1,15).
 - **Comandi** (`src/nucleo/comandi.gd`): `Z` e `X` girano la vista di 90° (`ruota_vista_sinistra`/`_destra`; sul
   gamepad i dorsali LB e RB), `=` e `−` (anche del tastierino) avvicinano e allontanano (`avvicina`, `allontana`), la
-  rotella e la levetta destra pure. `W` va sempre verso l'alto dello schermo, in qualunque delle quattro viste (il
+  rotella e la levetta destra pure. La **rotella premuta** (`MOUSE_BUTTON_MIDDLE`, letta in
+  `TelecameraGiocatore._rotella_premuta`, non è un'azione della mappa dei tasti): premuta e lasciata muovendosi meno di
+  `SOGLIA_CLIC` (6 px) in tutto gira di uno scatto come `X`; tenuta premuta, trascinando di lato si gira di uno scatto
+  ogni `PIXEL_SCATTO` (80 px, coordinate del HUD) contati da dove la si è premuta, troncando verso lo zero: tornando al
+  punto di partenza si torna alla vista di partenza, e lasciandola dopo aver girato non c'è lo scatto del clic. Il
+  verso è `VERSO_TRASCINA` (−1: a destra come `Z`, «si prende il mondo e lo si gira»; +1 lo rovescia). Il movimento in
+  su e in giù non conta. Conta solo se la pressione è arrivata con i comandi attivi (un menu aperto a metà la
+  annulla); gli altri pulsanti del mouse non girano niente. `W` va sempre verso l'alto dello schermo, in qualunque delle quattro viste (il
   movimento si calcola con l'imbardata voluta, anche durante lo scatto); il corpo si gira verso dove va, in otto
   direzioni con la tastiera (le direzioni lungo i muri sono due tasti insieme, perché i muri stanno sulle diagonali
-  dello schermo). Sotto i ritratti del HUD c'è il promemoria «Z X: gira la vista   rotella: zoom». Sui pioli e quando
-  si cambia personaggio la vista non gira da sé.
+  dello schermo). Accanto ai ritratti del HUD c'è il promemoria, su due righe, «Z X o rotella premuta: gira la vista» e
+  «rotella: zoom». Sui pioli e quando si cambia personaggio la vista non gira da sé.
 - **Il piano guardato** è quello dei piedi del corpo, con `PAVIMENTI` −5,8 (fondo del cunicolo), −3,5, 0, 3,5, 7: si
   passa a quello di sopra quando i piedi arrivano a `SOGLIA` (0,6 m) sotto il suo pavimento, e si torna giù solo
   `ISTERESI` (0,3 m) più in basso; sulle scale un cambio per verso, niente avanti e indietro sul gradino di confine. La
@@ -975,7 +984,8 @@ terza persona di prima: il mouse non gira più niente ed è sempre libero.
   solo per i giocatori del piano guardato: attraverso un solaio non si vede nessuno.
 - **«A tiro»** (`Giocatore.punto_davanti`, `direzione_sguardo` = `davanti()`): conta solo il davanti del corpo, non la
   telecamera, che guarda dall'alto. Per scegliere fra due cose vicine ci si gira verso quella (basta un tocco del
-  tasto di quella direzione). Lo usano l'evidenziatura, le interazioni e il cono della minimappa.
+  tasto di quella direzione), o ci si passa sopra con il cursore (vedi «Il cursore e gli aloni»). Lo usano
+  l'evidenziatura, le interazioni e il cono della minimappa.
 - **Nomi e fumetti**: «nell'inquadratura» è `TelecameraGiocatore.inquadra` (con il fuoco in mezzo alla scena
   `is_position_behind` non dice niente), il raggio per i muri parte da `occhio_verso` (sulla retta di vista, alla quota
   del taglio) e la grandezza va con lo zoom (`vicinanza`). La minimappa non cambia (nord in alto).
@@ -994,7 +1004,10 @@ terza persona di prima: il mouse non gira più niente ed è sempre libero.
 
 Prove: `test/isometrica/prova_isometrica.tscn` (la partita vera, simulazione senza sguardo; `-- --solo 6,7`): 1 la
 telecamera (ortografica, angoli delle quattro viste, fuoco, near e far); 2 segue senza scatti e Tab ci arriva
-morbido; 3 Z/X e i dorsali girano di 90° (lo scatto finisce in 0,6 s), il mouse no, rotella e `=`/`−` fra i limiti;
+morbido; 3 Z/X e i dorsali girano di 90° (lo scatto finisce in 0,6 s), il mouse che si muove no (nemmeno con il
+pulsante destro o sinistro premuto), la rotella premuta sì (il clic come X; trascinando a destra di 0,6, 1,2 e 2,5
+scatti, poi indietro fino al punto di partenza e lasciata: viste 0, 3, 2, 0, 0; a sinistra il verso contrario; su e giù
+niente e nessun clic; senza la pressione o con i comandi spenti niente), rotella girata e `=`/`−` fra i limiti;
 4 il movimento rispetto allo schermo nelle quattro viste; 5 i piani disegnati in s, pt (con e senza la tromba di S1),
 p1, t, e sulla scala S1 un cambio di piano per verso, al più tre cambi dell'insieme disegnato e niente sfarfallio
 avanti e indietro sul confine; 6 niente soffitti (in cinque posti ogni mesh disegnata che sale sopra il taglio si
@@ -1004,7 +1017,7 @@ le viste e a zoom 6 e 30, per tre attrezzi vicini del pannello dell'officina, l'
 porta. Foto: `strumenti/foto.sh res://test/isometrica/foto_isometrica.tscn [-- --solo mensa,scala --ferma --ora
 12:20 --prefisso dopo_]` (`foto/iso_*.png`: celle, sala comune con la sagoma di B dietro il muro, mensa nelle quattro
 viste e a zoom 6 e 30, cucina, officina, cortile, lavanderia e corridoio del sotterraneo, ballatoi, uffici, tetti,
-scala S1 a più punti della salita).
+scala S1 a più punti della salita; `cursore_*` con il cursore puntato: vedi «Il cursore e gli aloni»).
 
 ## Prestazioni, visibilità e opzioni (rifinitura)
 
@@ -1803,3 +1816,121 @@ sistemi). È **solo disegno, tutto locale**: niente rete, niente stato condiviso
   dissolvenza a metà dopo la mensa): ogni vista senza velo e con il velo, e per ogni foto chi si disegna e in che
   stanza, con un controllo delle soglie fatto da capo sulle piante; i muri li taglia lo strumento stesso, con copie
   dei materiali di Edificio e Arredi a cui aggiunge un `discard` sopra il taglio (solo nelle foto).
+
+## Il cursore e gli aloni
+
+Le regole sono in `REGOLE.md` («Che cosa si può usare», sotto «La vista»). È **solo del computer di chi gioca**:
+niente rete, niente stato condiviso; il server non cambia (`Interazioni._valida` è la stessa) e il server senza schermo
+non ha né cursore né aloni. `Gioco.interazioni` (`src/gioco/interazioni.gd`) ha quattro figli di disegno, in
+`src/gioco/interazioni/`:
+
+- `Evidenzia` (`evidenzia.gd`): la cosa a tiro, arancio, che pulsa (come prima). `EvidenziaCursore`: la cosa sotto il
+  cursore quando non è quella a tiro, giallo chiaro (`COLORE_CURSORE` ffe9a8), ferma, un po' più piena e con il
+  contorno più largo; `render_priority` `SOPRA_VELO` (110, dopo il velo delle stanze, 100) e il contorno trasparente
+  (`evidenzia_bordo_sopra.gdshader`, lo stesso corpo `evidenzia_bordo.gdshaderinc`): su una cosa di una stanza velata
+  resta nitida. Le due non stanno mai sulle stesse mesh (`Interazioni._parenti`: se la cosa a tiro tocca quella del
+  cursore, quella del cursore si spegne prima) e ognuna, spegnendosi, rimette il `material_overlay` di prima solo se
+  c'è ancora il suo.
+- `Puntatore` (`puntatore.gd`): che cosa c'è sotto la punta. `Aloni` (`aloni.gd`, `alone.gdshader`): gli aloni.
+
+**Le voci** (`Interazioni.voci()`): una per interagibile del registro (non quelli con `persone`) e una per posto di
+quelli con `tutti` (la chiave nuova della definizione: `Callable() -> [[nodo, punto]]`; ce l'hanno i tipi di
+`Gioco.scena`, `_aggiungi_tipo`: sedili, letti, lavandini, wc, tv, distributori, le fonti), con il nodo che si illumina
+(da cui vengono le scatole), il punto, la priorità, `debole` (priorità ≤ `Puntatore.PRIORITA_DEBOLE`, −2,9: gli arredi
+d'uso di `Gioco.scena`; e le porte) e `chiave` (i posti di un interagibile hanno lo stesso id). Si rifanno quando il
+registro cambia (al più due volte al secondo) e comunque ogni 3 s; le condizioni (`visibile`, azioni) si guardano
+dopo, solo per le poche che servono (`azioni_voce`). Le persone della simulazione si cercano fra `Sim.persone`:
+`voce_persona(pe, chi)` dà l'interagibile con `persone` che vale per lei (il primo per priorità con azioni).
+
+**Quando il cursore conta**: da quando il mouse si muove (`InputEventMouseMotion`, in `_input`) a quando si preme
+un'azione di movimento (`muovi_*`, tastiera o levetta); non con un riquadro, una pagina o il menu aperti (i comandi
+spenti, `Interazioni._modale`), sopra i pannelli del HUD (`Gioco.interfaccia.copre(punto)`: ore e personaggi, mano e
+tasche, azioni, frase, messaggi, minimappa) o sopra un controllo che si prende il mouse, fuori dalla finestra, senza
+fuoco. Chi gioca con la tastiera o il gamepad non vede niente di diverso (gli aloni sì).
+
+**La scelta** (`Puntatore._scegli`, 30 volte al secondo mentre la vista si muove, 10 con vista e cursore fermi, subito
+quando il cursore si muove). La telecamera è ortografica: il raggio (`project_ray_origin`/`normal`) è parallelo alla
+vista. Senza fisica per le cose (niente collisioni da tenere al passo con i modelli):
+
+1. le voci del piano guardato (da 0,7 m sotto a 3,3 m sopra il pavimento) a meno di `VICINO` (2,6 m) dalla retta;
+2. per ognuna le scatole locali delle sue `MeshInstance3D` (`get_aabb`, in memoria per nodo: `mesh_di`) che la
+   telecamera disegna davvero (visibili, con uno strato nella sua `cull_mask`: chi il velo nasconde ha lo strato 0, le
+   cose tutte sopra il taglio hanno `ALTI`); il raggio portato nel riferimento della mesh e le tre lastre. **Il
+   taglio**: per le mesh di Stile che si tagliano (edificio, arredi: non `INTERO`) conta solo il tratto del raggio sotto
+   `quota_taglio()` (`t ≥ t_taglio`): la cima tagliata di un armadietto non c'è e non prende il cursore, che passa e
+   prende quello che c'è dietro e sotto. Persone e oggetti delle regole non si tagliano e contano interi. Una voce
+   senza modello è un cubetto di 60 cm attorno al punto;
+3. le persone (`Sim.persone` visibili, con un interagibile) e i giocatori: una scatola fissa, in piedi (60 × 155 cm) o
+   stesa (2 × 0,7 × 2 m: `sdraiato`, `dorme`, `a_terra`, `portato`; le pose animate non cambiano le scatole delle
+   mesh). **Chi il velo nasconde (`not velo.si_vede(pe)`) non c'è**: niente luce, niente nome, niente alone;
+4. vince la più vicina alla telecamera; entro 3 cm la priorità più alta, poi (i quattro sgabelli di un tavolo sono un
+   nodo solo) il posto più vicino alla retta. Dalla più vicina, al più 8: le condizioni, e **il muro**: un raggio della
+   fisica sullo strato «vista» (muri pieni e porte chiuse) dalla quota del taglio alla cosa, `hit_from_inside` (se parte
+   dentro un muro il cursore è sulla sua testa e dietro non si vede); non contano le collisioni degli arredi (più
+   grosse di quello che si vede, e l'attrezzo sta dentro quella del pannello), la porta o il nodo della voce stessa e
+   gli urti a meno di 15 cm dalla cosa.
+
+**E sulla cosa sotto il cursore** (`Interazioni._dal_cursore`, `scelta_voce`): se il cursore conta e la cosa è a tiro
+con le regole di `_valida` (visibile, con azioni, entro il raggio, dislivello ≤ 2 m, linea di vista dagli occhi; senza
+la `TOLLERANZA` del server), diventa lei «a tiro» (`a_tiro()["dal_cursore"]`) al posto di quella scelta dal verso del
+corpo, e `E`/`F` mandano la stessa richiesta di sempre, che il server ricontrolla com'è (non guarda il verso del corpo:
+la cosa alle spalle va bene). Per i posti di un interagibile con `tutti` solo se il server sceglierebbe proprio quel
+posto (`posizione(da)` dà il più vicino davanti al corpo): se no il cartellino dice «Girati da quella parte». Mentre
+si tiene premuta un'azione il bersaglio non cambia.
+
+**Il cartellino** (`hud.gd`, `_aggiorna_cursore`; `contenuto()["cursore"]` per le prove): accanto alla punta (20 px a
+destra e 22 sotto, dall'altra parte vicino ai bordi), il nome; se è a tiro bordo arancio e le azioni con i tasti piccoli
+(in grigio con il motivo se adesso non si può); se no le azioni in grigio e, in giallo, il motivo: «Avvicinati»,
+«Non ci arrivi da qui» (un muro in mezzo), «Girati da quella parte». Le cose delle stanze velate si illuminano e hanno
+il cartellino (sono arredi: non dicono chi c'è).
+
+**Gli aloni** (`aloni.gd`): un `MultiMeshInstance3D` (strato 1, senza ombre), un'istanza per alone (la quadra 1 × 1
+scalata; in `INSTANCE_CUSTOM` forza, a tiro, larghezza, profondità). Si rifanno ogni 0,25 s e quando cambia la cosa a
+tiro: le voci del mio piano nella **mia stanza** (`velo.stanza_mia()`, o la stanza sotto i piedi se il velo è spento;
+i rettangoli dei veli di quella stanza, `pezzi_velo`, che arrivano alla faccia dei muri: il centro della scatola della
+cosa entro 8 cm, le porte entro 45 cm; senza stanza, entro 6 m) che adesso hanno azioni; un alone per nodo; le persone
+con cui si può fare qualcosa che il velo lascia vedere (un quadrato arrotondato di 75 cm sotto i piedi, che segue il corpo a ogni
+fotogramma); non gli altri giocatori. Il rettangolo arrotondato (`alone.gdshader`) sta alla quota più bassa delle mesh
+della cosa (l'attrezzo sul banco ha l'alone sul banco), largo quanto la cosa più 14 cm per parte (almeno 45 cm): una
+linea chiara di 5 cm con un filo scuro ai lati (si legge sui pavimenti chiari e su quelli scuri) e un velo appena
+accennato dentro. Opacità `FORZA` 0,75, `DEBOLE` 0,4 (arredi d'uso e porte), `A_TIRO` 1 arancio che pulsa piano.
+Unshaded, `blend_mix`, senza scrivere la profondità, `render_priority` 5 (sotto il velo), tagliato come l'edificio: una
+cosa tutta sopra il taglio non ha alone. Le condizioni (`azioni_voce`, la parte cara: nell'officina gli attrezzi del
+pannello) restano in memoria: dopo 1 s se ne ricontrollano al più 10 per giro, dopo 5 s (o mai viste: entrando in una
+stanza) tutte; se la cosa a tiro cambia azioni (l'ho appena usata) si ricontrolla tutto, se cambia la cosa a tiro quella
+di prima e quella nuova. Quello che cambiano gli altri si vede negli aloni al più dopo un paio di secondi (nel
+cartellino e nella luce subito).
+
+**Quanto costa.** *Disegno* (llvmpipe, 1600 × 900, `foto_isometrica --velo --confronta`: le chiamate con e senza,
+nello stesso momento): gli aloni sono **una chiamata** in più e 2 triangoli per alone (cella C3: 411 contro 410 senza,
+8 aloni; vista lontana 1131/1130; officina 394/393, 23 aloni; sala comune 34 aloni, la differenza si perde fra le
+persone che si muovono). La luce del cursore è quella della cosa a tiro, una sovrimpressione con un secondo passo per
+superficie: l'armadietto della C5 +18 chiamate, una persona +5, e c'è solo mentre il cursore è su una cosa che non è a
+tiro. Niente passate a tutto schermo. *Conti* (senza schermo, su una macchina carica: contano i rapporti; come metro,
+`Interazioni._cerca`, la scelta di sempre della cosa a tiro, misurata insieme: 7–11 ms a chiamata, 12,5 volte al
+secondo): la scelta del puntatore 0,75–0,9 ms in media (su 625 punti dello schermo, nei casi peggiori 5–10 ms), 30
+volte al secondo solo mentre la vista si muove e il cursore conta, 10 a vista ferma, mai senza mouse; gli aloni
+1,4–2,2 ms per giro con le condizioni in memoria (3–9 ms senza: nell'officina le condizioni degli attrezzi del pannello
+sono i due terzi), 4 giri al secondo; il cartellino 0,01–0,02 ms; le voci (653) si rifanno in circa 10 ms al più due
+volte al secondo se il registro cambia, se no ogni 3 s (solo se le chiede qualcuno). Misurato con una sonda temporanea
+(non nel repository) nella cella C4, nella sala comune, in mensa, in officina e nel corridoio degli uffici.
+
+**Renderer**: tutto in Compatibility (i dati per istanza dei MultiMesh ci sono; niente uniform per istanza, niente
+effetti a tutto schermo). In Forward+ lo stesso.
+
+**Prove**: `test/isometrica/prova_cursore.tscn` (la partita vera, mosse del mouse finte con `Input.parse_input_event`
+in coordinate della finestra: senza schermo è piccola e lo stiramento le ingrandisce; `-- --solo 4,5`): 1 prima di
+muovere il mouse niente; 2 il cursore sull'armadietto 2 della C4 alle spalle del corpo: cartellino con il tasto, a tiro
+dal cursore, luce arancio su di lui, E fatta dal server; 3 l'armadietto della C5 oltre il muro tagliato: luce del
+cursore, «Avvicinati», a tiro resta l'altro, il cartellino accanto alla punta; 4 una scatola di prova per terra dietro
+un muro (il raggio la attraversa) non si prende, una in mezzo alla sala comune sì (tolta dalla scena ma ancora
+registrata, come un oggetto preso in mano, no, e senza alone), una alta presa in cima (tagliata) no
+e in basso sì, una tutta sopra il taglio no e senza alone; 5 con il velo il detenuto steso nella C13 dalla sala comune
+non si prende né ha l'alone, dalla sua cella sì; 6 gli aloni della C4: tutti della cella, non gli armadietti della C5
+dall'altra parte del muro, quello a tiro segnato, un MultiMesh; 7 un passo con i tasti e il cursore non conta più (gli
+aloni restano), sopra il HUD niente. La rotella premuta è nella parte 3 di `prova_isometrica`. Foto:
+`strumenti/foto.sh res://test/isometrica/foto_isometrica.tscn -- --velo --solo cursore` (`cursore_vicino`,
+`cursore_lontano`, `cursore_porta`, `cursore_officina`, `cursore_persona`, `cursore_mensa`: un movimento del mouse finto
+e una freccia disegnata sopra la foto, perché xvfb non disegna il cursore); `--punta <id>` punta in tutte le viste,
+`--senza-aloni` le spegne per confrontare, `--confronta` dopo ogni foto stampa le chiamate anche senza aloni e senza
+cursore, due fotogrammi dopo.

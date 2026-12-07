@@ -7,7 +7,7 @@ extends Node
 ## QUANDO CONTA. Il cursore si vede sempre in partita (nessuno lo cattura). Conta da quando lo si muove sopra la scena
 ## a quando si cammina con i tasti o con la levetta (le azioni muovi_*): chi gioca con la tastiera o il gamepad non
 ## vede niente di diverso. Non conta con un menu, una pagina o un riquadro aperti, fuori dalla finestra, sopra i
-## pannelli del HUD (Gioco.interfaccia.copre).
+## pannelli del HUD (Gioco.interfaccia.copre) e sopra un controllo che si prende il mouse (gui_get_hovered_control).
 ##
 ## CHE COSA C'È SOTTO. La telecamera della vista è ortografica: il raggio del cursore (project_ray_origin/normal) è
 ## parallelo alla vista. Si guarda solo quello che si vede davvero:
@@ -29,8 +29,9 @@ extends Node
 ##     parte già dentro un muro, il cursore è sulla testa del muro e quello che c'è dietro non si vede. Gli arredi
 ##     inerti non coprono (le loro scatole di collisione sono più grandi di quello che si vede, e a volte contengono
 ##     la cosa: l'attrezzo sul pannello).
-## Le voci, le scatole e le condizioni costano poco: OGNI secondi (e subito quando il cursore si muove), solo le voci
-## vicine alla retta e, di quelle, le condizioni (visibile, azioni) dalla più vicina finché una va bene.
+## Le voci, le scatole e le condizioni costano poco: ogni OGNI secondi mentre la vista si muove, OGNI_FERMO a vista
+## ferma, e subito quando il cursore si muove; solo le voci vicine alla retta e, di quelle, le condizioni (visibile,
+## azioni) dalla più vicina finché una va bene.
 ##
 ## INTERFACCIA
 ##   conta() -> bool              il cursore conta (vedi sopra)
@@ -41,8 +42,10 @@ extends Node
 ##   punto_voce(v) -> Vector3     dove sta la voce (il centro della sua scatola)
 ##   mesh_di(nodo) -> Array       [[MeshInstance3D, AABB locale, intero]] del nodo (in memoria: lo usano anche gli aloni)
 ##   aggiorna(schermo)            (prove) mette la punta lì e rifà subito la scelta, come un movimento del mouse
+##   dimentica()                  (prove, foto) il cursore non conta finché non si muove, come dopo un passo con i tasti
 
-const OGNI := 1.0 / 30.0          # s fra una scelta e l'altra a cursore fermo (la vista si muove col personaggio)
+const OGNI := 1.0 / 30.0          # s fra una scelta e l'altra mentre la vista si muove (cammina, gira, zoom)
+const OGNI_FERMO := 0.1           # e con il cursore e la vista fermi (si muovono solo le persone e le porte)
 const VICINO := 2.6               # m: le voci più lontane di così dalla retta del cursore non si guardano
 const INGOMBRO_PUNTO := 0.3       # m: mezzo lato del cubetto di una voce senza modello (un punto)
 const PERSONA := Vector3(0.3, 1.55, 0.3)   # la scatola di una persona: mezza larghezza, altezza, mezza profondità
@@ -66,6 +69,8 @@ var _chiave := ""
 var _cambiata := false
 var _attesa := 0.0
 var _mesh: Dictionary = {}        # instance id del nodo → [[MeshInstance3D, AABB, intero]]
+var _vista_prima := Transform3D()  # la telecamera all'ultima scelta (ferma: si sceglie più di rado)
+var _zoom_prima := 0.0
 
 
 func _ready() -> void:
@@ -107,7 +112,13 @@ func aggiorna(p: Vector2) -> void:
 	_imposta(_scegli() if _attivo() else {})
 
 
-func _unhandled_input(e: InputEvent) -> void:
+func dimentica() -> void:
+	_conta = false
+	_imposta({})
+
+
+## (in _input: la punta si segue anche sopra i controlli che si prendono il mouse, la minimappa, la chat)
+func _input(e: InputEvent) -> void:
 	if e is InputEventMouseMotion:
 		_schermo = (e as InputEventMouseMotion).position
 		_dentro = true
@@ -127,7 +138,11 @@ func _process(dt: float) -> void:
 	_attesa -= dt
 	if _attesa > 0.0:
 		return
-	_attesa = OGNI
+	var cam: Camera3D = TelecameraGiocatore.di().camera
+	var ferma := cam.global_transform.is_equal_approx(_vista_prima) and is_equal_approx(cam.size, _zoom_prima)
+	_vista_prima = cam.global_transform
+	_zoom_prima = cam.size
+	_attesa = OGNI_FERMO if ferma else OGNI
 	_imposta(_scegli())
 
 
@@ -152,7 +167,10 @@ func _attivo() -> bool:
 	if ia and ia.has_method("_modale") and ia.call("_modale"):
 		return false
 	var ui: Node = Gioco.interfaccia
-	return not (ui and ui.has_method("copre") and ui.copre(_schermo))
+	if ui and ui.has_method("copre") and ui.copre(_schermo):
+		return false
+	var sopra := get_viewport().gui_get_hovered_control()      # un controllo che si prende il mouse (non quelli del HUD)
+	return sopra == null or not sopra.is_visible_in_tree()
 
 
 # =====================================================================================================================
@@ -173,7 +191,7 @@ func _scegli() -> Dictionary:
 	var pavimento := rig.quota_vista()
 	var t_taglio := (o.y - rig.quota_taglio()) / -d.y
 	var maschera := cam.cull_mask
-	var candidati := []            # [t, priorita, voce | null, persona | {}]
+	var candidati := []            # [t, priorita, voce | {}, persona | {}, scarto del posto dal raggio]
 	for v: Dictionary in ia.voci():
 		var gid := String(v["giocatore"])
 		var rif: Vector3
@@ -186,16 +204,29 @@ func _scegli() -> Dictionary:
 			rif = gg.global_position + Vector3.UP * 0.8
 		else:
 			var n: Variant = v["nodo"]
-			rif = (n as Node3D).global_position if is_instance_valid(n) and n is Node3D else v["punto"]
+			if is_instance_valid(n) and n is Node3D:
+				if not (n as Node3D).is_inside_tree():
+					continue             # (un oggetto tolto dalla scena: in mano o in tasca a qualcuno)
+				rif = (n as Node3D).global_position
+			else:
+				rif = v["punto"]
 		if rif.y < pavimento - SOTTO or rif.y > pavimento + SOPRA or not _vicina(rif, o, d):
 			continue
 		var t := _colpo(v, o, d, t_taglio, maschera)
 		if t < INF:
-			candidati.append([t, float(v["priorita"]), v, {}])
+			# i posti di un interagibile con «tutti» con lo stesso nodo (gli sgabelli di un tavolo): vince il più vicino
+			# al punto indicato
+			var scarto := 0.0
+			if v.get("posto", false):
+				var w: Vector3 = v["punto"] - o
+				scarto = (w - d * w.dot(d)).length()
+			candidati.append([t, float(v["priorita"]), v, {}, scarto])
 	_persone(candidati, o, d, pavimento)
 	candidati.sort_custom(func(x: Array, y: Array) -> bool:
 		if absf(float(x[0]) - float(y[0])) < PARI:
-			return float(x[1]) > float(y[1])
+			if float(x[1]) != float(y[1]):
+				return float(x[1]) > float(y[1])
+			return float(x[4]) < float(y[4])
 		return float(x[0]) < float(y[0]))
 	var provati := 0
 	for c: Array in candidati:
@@ -244,7 +275,7 @@ func _persone(candidati: Array, o: Vector3, d: Vector3, pavimento: float) -> voi
 			continue
 		var t := _scatola(o, d, scatola_persona(p, String(pe.get("posa", ""))))
 		if t.x <= t.y:
-			candidati.append([t.x, 0.0, {}, pe])
+			candidati.append([t.x, 0.0, {}, pe, 0.0])
 
 
 ## La scatola di una persona (o di un giocatore) con i piedi in `p`: in piedi o stesa (le pose animate non cambiano le
@@ -373,6 +404,8 @@ func mesh_di(n: Node3D) -> Array:
 func punto_voce(v: Dictionary) -> Vector3:
 	var n: Variant = v.get("nodo")
 	if is_instance_valid(n) and n is Node3D:
+		if not (n as Node3D).is_inside_tree():
+			return Vector3.INF
 		var tot := AABB()
 		var prima := true
 		for m: Array in mesh_di(n as Node3D):

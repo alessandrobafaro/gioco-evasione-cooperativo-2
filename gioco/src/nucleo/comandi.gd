@@ -18,7 +18,8 @@ const AZIONI := {
 	"taccuino": [KEY_J],               # indizi raccolti
 	"chat": [KEY_ENTER],
 	"pausa": [KEY_ESCAPE],
-	# la vista isometrica (TelecameraGiocatore): scatti di 90° e zoom (anche con la rotella del mouse)
+	# la vista isometrica (TelecameraGiocatore): scatti di 90° e zoom (anche con la rotella del mouse: girata è lo zoom,
+	# premuta gira la vista; la legge la telecamera, non è un'azione)
 	"ruota_vista_sinistra": [KEY_Z],
 	"ruota_vista_destra": [KEY_X],
 	"avvicina": [KEY_EQUAL, KEY_KP_ADD],

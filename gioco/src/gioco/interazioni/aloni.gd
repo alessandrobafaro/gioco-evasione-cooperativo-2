@@ -6,17 +6,23 @@ extends MultiMeshInstance3D
 ## mesh (l'attrezzo sul banco ha l'alone sul banco), largo quanto lei più MARGINE. Fermo e tenue; più tenue ancora
 ## (DEBOLE) per gli arredi d'uso e le porte, che sono tanti (le priorità basse di Gioco.scena: Puntatore.PRIORITA_DEBOLE);
 ## quello della cosa a tiro (E agisce su di lei) è arancio, più forte, e pulsa piano. Le persone della simulazione con
-## cui si può parlare hanno un alone tondo sotto i piedi, se il velo le lascia vedere (chi è nascosto non ha niente).
+## cui si può parlare hanno un alone sotto i piedi (un quadrato arrotondato di PERSONA metri), se il velo le lascia
+## vedere (chi è nascosto non ha niente).
 ##
 ## QUALI. Le voci di Gioco.interazioni.voci() della MIA stanza (velo.stanza_mia, o la stanza sotto i piedi se il velo è
 ## spento) e del mio piano, che adesso hanno azioni (azioni_voce); senza velo e senza stanza, quelle entro RAGGIO metri.
 ## I rettangoli sono quelli dei veli di quella stanza, che arrivano alla faccia dei muri: conta il centro della cosa
 ## (della scatola delle sue mesh), con MARGINE_STANZA di tolleranza (l'armadietto dall'altra parte del muro ne resta
-## fuori); le porte, che stanno nel muro, con MARGINE_PORTE. Mai quelle delle stanze velate. Niente aloni per gli altri giocatori (si vedono sempre, con
-## il nome). Si rifà ogni OGNI secondi (e subito se cambia la cosa a tiro); le persone si spostano a ogni fotogramma.
+## fuori); le porte, che stanno nel muro, con MARGINE_PORTE. Mai quelle delle stanze velate. Niente aloni per gli altri
+## giocatori (si vedono sempre, con il nome). Si rifà ogni OGNI secondi (e subito se cambia la cosa a tiro); le persone
+## si spostano a ogni fotogramma.
 ##
 ## COSTO. Un MultiMesh solo (una chiamata di disegno), trasparente, non illuminato, senza ombre; il buffer si riscrive
-## quando cambia qualcosa.
+## quando cambia qualcosa. Le condizioni (azioni_voce) sono la parte cara del conto (nell'officina gli attrezzi del
+## pannello): restano in memoria (_ha); una più vecchia di FRESCA si ricontrolla, al più CONTROLLI per giro, una più
+## vecchia di SCADUTA (o mai vista: entrando in una stanza) sempre. Se la cosa a tiro cambia azioni (l'ho appena usata)
+## si ricontrolla tutto; se cambia la cosa a tiro, quella di prima e quella nuova. Quello che fanno gli altri si vede al
+## più dopo un secondo o due.
 ##
 ## INTERFACCIA
 ##   quanti() -> int              (prove) quanti aloni ci sono adesso
@@ -39,11 +45,16 @@ const RAGGIO := 6.0               # m: senza stanza (niente velo, fuori da ogni 
 const SOTTO := 0.7                # m sotto il pavimento del mio piano e…
 const SOPRA := 3.0                # …sopra: le voci del mio piano
 const FLOAT_ISTANZA := 16         # 12 della trasformazione + 4 di INSTANCE_CUSTOM
+const FRESCA := 1000              # ms: una condizione in memoria da meno di così vale
+const SCADUTA := 5000             # ms: da più di così non vale più
+const CONTROLLI := 10             # condizioni fra FRESCA e SCADUTA ricontrollate per giro
 
 var _attesa := 0.0
 var _fissi: Array = []            # [{ id, a_tiro, debole, centro, misura }] le cose (si rifanno ogni OGNI)
 var _persone: Array = []          # [[Node3D corpo, a_tiro, id]]
 var _a_tiro_prima := ""
+var _azioni_prima := 0            # (hash delle azioni della cosa a tiro)
+var _ha: Dictionary = {}          # id della voce (la base per i posti) → [ha azioni, Time.get_ticks_msec()]
 var _sporco := false              # il buffer va riscritto
 var _capienza := 0
 var _materiale: ShaderMaterial
@@ -78,13 +89,14 @@ func aloni() -> Array:
 		return []
 	var out := _fissi.duplicate()
 	for p: Array in _persone:
-		if is_instance_valid(p[0]):
+		if is_instance_valid(p[0]) and (p[0] as Node3D).is_inside_tree():
 			out.append({"id": p[2], "a_tiro": p[1], "debole": false, "centro": (p[0] as Node3D).global_position,
 				"misura": Vector2(PERSONA, PERSONA)})
 	return out
 
 
 func aggiorna_subito() -> void:
+	_ha.clear()
 	_attesa = 0.0
 	_process(0.0)
 
@@ -99,11 +111,19 @@ func _process(dt: float) -> void:
 			_fissi.clear()
 			_persone.clear()
 		return
-	var a_tiro := String((ia.a_tiro() as Dictionary).get("id", ""))
+	var at: Dictionary = ia.a_tiro()
+	var a_tiro := String(at.get("id", ""))
+	var azioni := (at.get("azioni", []) as Array).hash()
 	_attesa -= dt
-	if _attesa <= 0.0 or a_tiro != _a_tiro_prima:
+	if _attesa <= 0.0 or a_tiro != _a_tiro_prima or azioni != _azioni_prima:
+		if a_tiro != _a_tiro_prima:
+			_ha.erase(_a_tiro_prima)
+			_ha.erase(a_tiro)
+		elif azioni != _azioni_prima:
+			_ha.clear()                      # la cosa a tiro ha cambiato azioni: è cambiato qualcosa, si guarda tutto
 		_attesa = OGNI
 		_a_tiro_prima = a_tiro
+		_azioni_prima = azioni
 		_rifai(ia, g, chi)
 		_sporco = true
 	if _sporco or not _persone.is_empty():
@@ -122,22 +142,44 @@ func _rifai(ia: Node, g: Giocatore, chi: String) -> void:
 	var rig := TelecameraGiocatore.di()
 	var taglio := rig.quota_taglio() if rig and rig.bersaglio == g else INF
 	var puntatore: Node = ia.get_node_or_null("Puntatore")
-	var azioni_base: Dictionary = {}       # per i posti di un interagibile con «tutti»: le condizioni sono le stesse
+	var visti: Dictionary = {}             # le condizioni già guardate in questo giro (i posti di un «tutti»: le stesse)
+	var ora := Time.get_ticks_msec()
+	var controlli := 0
+	if _ha.size() > 512:                   # (le voci che non ci sono più: via quelle scadute)
+		for k: String in _ha.keys():
+			if ora - int(_ha[k][1]) >= SCADUTA:
+				_ha.erase(k)
+	var per_nodo: Dictionary = {}          # instance id del nodo → indice in _fissi (i quattro sgabelli di un tavolo
+										   # sono un nodo solo: un alone solo)
 	for v: Dictionary in ia.voci():
 		if String(v["giocatore"]) != "":
 			continue
 		var n: Variant = v["nodo"]
 		var nodo: Node3D = n as Node3D if is_instance_valid(n) and n is Node3D else null
+		if nodo and not nodo.is_inside_tree():
+			continue                         # (un oggetto tolto dalla scena: in mano o in tasca a qualcuno)
+		if nodo and per_nodo.has(nodo.get_instance_id()):
+			if ia.e_a_tiro(v):
+				_fissi[per_nodo[nodo.get_instance_id()]]["a_tiro"] = true
+			continue
 		var rif: Vector3 = nodo.global_position if nodo else v["punto"]
 		if rif.y < pavimento - SOTTO or rif.y > pavimento + SOPRA or not _dentro(stanza, rif, pos, MARGINE_PORTE):
 			continue                         # (prima una prova larga, che costa poco; quella giusta dopo, con la scatola)
+		var k := String(v["base"]) if v.get("posto", false) else String(v["id"])
 		var ha: bool
-		if v.get("posto", false) and azioni_base.has(v["base"]):
-			ha = azioni_base[v["base"]]
+		if visti.has(k):
+			ha = visti[k]
 		else:
-			ha = not (ia.azioni_voce(v, chi) as Array).is_empty()
-			if v.get("posto", false):
-				azioni_base[v["base"]] = ha
+			var c: Array = _ha.get(k, [])
+			var eta := ora - int(c[1]) if not c.is_empty() else SCADUTA
+			if eta >= SCADUTA or (eta >= FRESCA and controlli < CONTROLLI):
+				if eta < SCADUTA:
+					controlli += 1
+				ha = not (ia.azioni_voce(v, chi) as Array).is_empty()
+				_ha[k] = [ha, ora]
+			else:
+				ha = bool(c[0])
+			visti[k] = ha
 		if not ha:
 			continue
 		var b := _scatola(nodo, puntatore) if nodo else AABB()
@@ -157,6 +199,8 @@ func _rifai(ia: Node, g: Giocatore, chi: String) -> void:
 			misura = Vector2(maxf(b.size.x + MARGINE * 2.0, MISURA_MIN), maxf(b.size.z + MARGINE * 2.0, MISURA_MIN))
 		if centro.y > taglio:
 			continue                         # tutta sopra il taglio: non si vede
+		if nodo:
+			per_nodo[nodo.get_instance_id()] = _fissi.size()
 		_fissi.append({"id": String(v.get("chiave", v["id"])), "a_tiro": ia.e_a_tiro(v), "debole": bool(v["debole"]),
 			"centro": centro + Vector3.UP * SOLLEVA, "misura": misura})
 	_rifai_persone(ia, chi, piano, pavimento, stanza, pos)
@@ -248,7 +292,7 @@ func _scrivi() -> void:
 		_metti(buf, i, f["centro"], f["misura"], forza, f["a_tiro"])
 		i += 1
 	for p: Array in _persone:
-		if not is_instance_valid(p[0]):
+		if not is_instance_valid(p[0]) or not (p[0] as Node3D).is_inside_tree():
 			continue
 		_metti(buf, i, (p[0] as Node3D).global_position + Vector3.UP * SOLLEVA, Vector2(PERSONA, PERSONA),
 			A_TIRO if p[1] else FORZA, p[1])

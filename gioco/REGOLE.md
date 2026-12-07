@@ -37,11 +37,27 @@ biblioteca, spaccio, posta, sala visite, corridoi del piano terra fino ai cancel
 Con meno di quattro giocatori i personaggi liberi restano fermi dove sono; `Tab` passa a un personaggio libero.
 
 **La vista** è isometrica: dall'alto e di sbieco, sul piano dove sta il proprio personaggio. Si gira di 90° con `Z` e
-`X` e si avvicina e allontana con la rotella (o `=` e `−`); `W` va sempre verso l'alto dello schermo. I muri e gli
+`X` (sul gamepad i dorsali) o con la rotella del mouse premuta: un clic gira come `X`, e tenendola premuta e
+trascinando di lato si gira di uno scatto ogni 80 pixel nel verso del trascinamento (a destra come `Z`: si «prende» il
+mondo e lo si gira; tornando dove la si è premuta si torna alla vista di prima). Si avvicina e allontana girando la
+rotella (o con `=` e `−`); `W` va sempre verso l'alto dello schermo. I muri e gli
 arredi alti sono tagliati a 1,25 m sopra il pavimento, così si vede dentro le stanze; le persone non si tagliano mai, e
 un compagno coperto da un muro si vede come sagoma del suo colore. I piani di sopra non si vedono; quelli di sotto
 solo dove c'è un buco (il vuoto della sala comune, le scale, il cortile). Per prendere o usare qualcosa conta dove è
-girato il corpo, non la vista: per scegliere fra due cose vicine ci si gira verso quella.
+girato il corpo, non la vista: per scegliere fra due cose vicine ci si gira verso quella, oppure ci si passa sopra con
+il cursore.
+
+**Che cosa si può usare.** La cosa su cui agisce `E` (quella «a tiro») è illuminata in arancio, con le sue azioni in
+basso. Nella stanza in cui si è, le cose con cui adesso si può fare qualcosa hanno un alone tenue per terra (più tenue
+per sedili, letti, lavandini e porte, che sono tanti; arancio e che pulsa piano per quella a tiro), e anche le persone
+con cui si può parlare; nelle stanze velate niente aloni. Il cursore del mouse si vede sempre: passandolo su una cosa
+con cui si può fare qualcosa, anche lontana, la si illumina di giallo chiaro e accanto al cursore compaiono il nome e
+le azioni; se non è a tiro c'è scritto perché: «Avvicinati», «Non ci arrivi da qui» (un muro in mezzo), «Girati da
+quella parte» (uno dei posti di un tavolo, alle spalle: `E` sceglie quello davanti). Si agisce sempre e solo con `E` (o `F`), mai con un clic, e solo da
+vicino: se la cosa sotto il cursore è a tiro secondo le regole di sempre (distanza, niente muri in mezzo), `E` agisce
+su di lei al posto di quella scelta dal corpo. Il cursore conta da quando lo si muove a quando si cammina con i tasti:
+chi gioca con la tastiera o il gamepad vede tutto come prima, aloni compresi. Le persone che il velo nasconde non si
+illuminano e non hanno nome nemmeno sotto il cursore; le cose delle stanze velate sì, ma senza dire chi c'è.
 
 ## Le stanze in cui non si è
 
