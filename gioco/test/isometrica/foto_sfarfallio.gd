@@ -26,6 +26,7 @@ extends Node
 ## Uso (da gioco/): strumenti/foto.sh res://test/isometrica/foto_sfarfallio.tscn -- [opzioni]
 ##   --prefisso prima_       i nomi dei file (foto/sfarf_<prefisso><zona>_q<quarto>_z<zoom>_<velo>_<serie>_mappa.png)
 ##   --solo cella,mensa      solo le zone il cui nome comincia così
+##   --punti b7:pt:42.2:0.6  al posto delle zone, A in quei punti (nome:piano:x:y di pianta, separati da virgole)
 ##   --viste 0@12,1@12       quarto (0–3) @ zoom (m) per ogni zona (predefinite: VISTE)
 ##   --velo si|no|entrambi   il velo delle stanze in cui non si è (predefinito: si, come nella partita vera)
 ##   --qualita alta|media|bassa    la qualità grafica delle opzioni (non si salva)
@@ -155,7 +156,14 @@ func _ready() -> void:
 		RenderingServer.get_current_rendering_method(), Stile.opzioni().valore("qualita"), vp.msaa_3d,
 		vp.scaling_3d_scale, vp.mesh_lod_threshold, vp.use_occlusion_culling, passi, viste, velo])
 	var porte := _arg(a, "--porte", "")
-	for z: Array in ZONE:
+	# --punti nome:piano:x:y,…: al posto delle zone, A messo in quei punti della pianta (per guardare un caso da vicino)
+	var zone: Array = ZONE
+	if a.has("--punti"):
+		zone = []
+		for s: String in _arg(a, "--punti", "").split(",", false):
+			var p := s.split(":")
+			zone.append([p[0], p[1], float(p[2]), float(p[3]), 0.0])
+	for z: Array in zone:
 		if solo != "" and not Array(solo.split(",")).any(func(s: String) -> bool: return String(z[0]).begins_with(s)):
 			continue
 		await _metti(z[1], z[2], z[3], z[4])

@@ -33,8 +33,29 @@ extends Node
 ## scarto lungo il raggio cresce come d / (altezza dell'occhio sopra il piano), più in fretta del passo.
 ## Le coppie dello stesso colore non si vedono: le conta e basta. La prova fallisce se c'è un caso di un tipo che non
 ## sta fra gli ammessi (FILE_AMMESSI).
+##
+## La vista isometrica aggiunge due cose (vedi ARCHITETTURA.md, «Nella vista isometrica»).
+## 1. La TESTA dei pezzi tagliati (la variante SEZIONE di Stile: le facce di dietro, che si vedono dentro un pezzo
+##    aperto dal taglio, dipinte di grigio scuro). Dove il pezzo ne tocca un altro (un muro che continua nel muro
+##    accanto, un manifesto appeso, i vestiti dentro l'armadietto) la sua faccia di dietro sta sullo stesso piano della
+##    faccia davanti dell'altro, girata verso di lei: dentro il muro tagliato le due si contendevano i pixel (le strisce
+##    che cambiano muovendo la vista). Ora la testa si sposta di TESTA_AVANTI verso la telecamera (cartone.gdshaderinc,
+##    la prova lo legge da lì) e vince. Le coppie testa/faccia (Complanari: `testa`) si guardano come le guarda la vista
+##    isometrica: proiezione ortografica, i quattro quarti di TelecameraGiocatore, profondità a 24 bit su 120 m (passo
+##    uniforme di 7 µm). Lungo il raggio di un quarto da cui la testa si vede la faccia sta scarto / coseno davanti
+##    alla testa (scarto lungo la normale); dopo lo spostamento la differenza è quella meno TESTA_AVANTI, e se per una
+##    fascia della zona in comune larga almeno 3 mm resta entro 0,02 mm da zero la testa è CONTESA (Complanari._contesa):
+##    torna il retino. Non contano le coppie tutte sopra la quota del taglio del loro piano (il taglio le toglie; nelle
+##    trombe delle scale il taglio segue i piedi e si guardano sempre) e quelle del colore della testa. Il riassunto
+##    conta le teste per fascia di scarto: con lo spostamento di 0,1 mm la testa vince fino a 0,045 mm (una faccia
+##    verticale; 0,077 una orizzontale), e quelle che toccano davvero stanno entro 0,03.
+## 2. Quello che il taglio SCOPRE: un caso sepolto (dentro un solido) ma più vicino di quanto la profondità della
+##    vista isometrica separa (Complanari.soglia_iso), da cui un raggio verso una delle telecamere isometriche arriva
+##    alla quota del taglio senza trovare una faccia che si disegna (Complanari.segna_sepolti, `scoperto`), si vede.
+## E le facce orizzontali a filo della quota di un taglio (entro FILO_TAGLIO): il discard le taglierebbe a macchie.
 
 const Complanari = preload("res://test/rifinitura/complanari.gd")
+const Scale = preload("res://src/edificio/scale.gd")
 
 const DIFFERENZA := 12             # su 255, sul canale più diverso: sotto, i due colori si confondono
 const AREA_CASO := 4e-5            # m²: un caso più piccolo di 6 × 6 mm non conta
@@ -48,6 +69,16 @@ const TOLLERANZA := 0.00002        # m: il rumore dei float nelle coordinate del
 ## resta, «regole» le ragioni comuni. Un tipo nuovo, anche di un modello già nell'elenco, fa fallire la prova; alla fine
 ## la prova elenca i tipi ammessi che non ha più trovato (corretti: da togliere dal file).
 const FILE_AMMESSI := "res://test/rifinitura/complanari_ammessi.json"
+## La testa dei pezzi tagliati nella vista isometrica (vedi in cima; margine e fascia sono in Complanari).
+const TOCCO_TESTA := 0.00003       # m lungo la normale: fin qui la faccia «tocca» la testa (compressione dei vertici)
+const COLORE_TESTA := 0x454A54     # TAGLIO_TESTA di cartone.gdshaderinc in sRGB (0,27 0,29 0,33)
+const SHADER_TESTA := "res://src/stile/cartone.gdshaderinc"
+## m: una faccia orizzontale così vicina alla quota del taglio si taglia a caso (la quota ricostruita nel fragment ha
+## qualche µm di rumore); fino a VICINO_TAGLIO la prova la elenca e basta
+const FILO_TAGLIO := 0.00001
+const VICINO_TAGLIO := 0.00005
+var _testa_avanti := -1.0          # TESTA_AVANTI letto dallo shader
+var _teste := {}                   # fascia della differenza lungo il raggio → casi (il riassunto)
 
 var fallite: PackedStringArray = []
 var _args: PackedStringArray
@@ -65,6 +96,7 @@ func _ready() -> void:
 		get_tree().quit(1))
 	_args = OS.get_cmdline_user_args()
 	_tutti = _args.has("--tutti")
+	_testa_avanti = _leggi_testa_avanti()
 	_carica_ammessi()
 	var i := _args.find("--soglia")
 	if i >= 0 and i + 1 < _args.size():
@@ -90,6 +122,7 @@ func _ready() -> void:
 func _nuovo() -> Complanari:
 	var c := Complanari.new()
 	c.soglia = _soglia
+	c.testa_avanti = _testa_avanti
 	return c
 
 
@@ -222,6 +255,7 @@ func _mondo() -> void:
 	var casi := c.casi(coppie)
 	await c.segna_sepolti(casi, coppie, self)
 	_elenca(c, casi, "fermo")
+	_orizzontali_al_taglio(c)
 	c = null
 
 	# --- 2. porte a metà e aperte ----------------------------------------------------------------------------------
@@ -254,6 +288,11 @@ func _mondo() -> void:
 	tipi.sort_custom(func(a: String, b: String) -> bool: return int(_per_tipo[a][0]) > int(_per_tipo[b][0]))
 	for t: String in tipi:
 		print("  %4d  %8.1f cm²  %s" % [_per_tipo[t][0], float(_per_tipo[t][1]) * 1e4, t])
+	print("\nTeste dei pezzi tagliati contro la faccia che toccano (sotto il taglio, di colore diverso), con la testa spostata di %.3f mm:" % (_testa_avanti * 1000.0))
+	var fasce := _teste.keys()
+	fasce.sort()
+	for f: String in fasce:
+		print("  %6d  %s" % [_teste[f], f])
 	print("\ncasi visibili: %d; ammessi: %d (%d tipi su %d nell'elenco); altri (stesso colore, abbastanza lontane, sepolti; con --tutti l'elenco): %d" % [_n_visibili, _n_ammessi, _ammessi_visti.size(), _ammessi.size(), _n_uguali])
 	if _dove == null:
 		var spariti: Array = []
@@ -299,6 +338,7 @@ func _vicino() -> void:
 		if perche == "" and _ammesso(_tipo(c, caso)) != "":
 			perche = "ammesso"
 		print("  [%s] %s, normale %s" % [perche if perche != "" else "SI VEDE", _descrivi(c, caso), (caso["normale"] as Vector3).snapped(Vector3.ONE * 0.001)])
+	_orizzontali_al_taglio(c)
 
 
 ## Una passata sulle parti che si muovono (gruppo 1) contro quello che hanno vicino (gruppo 0).
@@ -385,7 +425,11 @@ func _elenca(c: Complanari, casi: Array, passata: String) -> void:
 	var nuovi := 0
 	for caso: Dictionary in casi:
 		var p: Vector3 = caso["centro"]
-		var breve := "%s|%s|%d|%d|%s" % [c.sorgenti[caso["a"]], c.sorgenti[caso["b"]], caso["ca"], caso["cb"], Vector3i((p / 0.3).round())]
+		# con il piano (normale e distanza), non solo il posto: due casi delle stesse due sorgenti su due facce dello
+		# stesso pezzo (il fondo e il dietro della piastra dell'isola C3) sono due casi, e se il primo è sepolto l'altro si vede
+		var n: Vector3 = caso.get("normale", Vector3.ZERO)
+		var breve := "%s|%s|%d|%d|%s|%s|%d%s" % [c.sorgenti[caso["a"]], c.sorgenti[caso["b"]], caso["ca"], caso["cb"],
+			Vector3i((p / 0.3).round()), Vector3i((n * 20.0).round()), roundi(n.dot(p) / 0.005), "|testa" if caso.get("testa", false) else ""]
 		if _visti.has(breve):
 			continue
 		_visti[breve] = true
@@ -394,6 +438,8 @@ func _elenca(c: Complanari, casi: Array, passata: String) -> void:
 			continue
 		var testo := "%s — %s, %s" % [_descrivi(c, caso), piano, _luogo(piano, p)]
 		var visibile := _visibile(caso)
+		if caso.get("testa", false):
+			_conta_testa(caso)
 		var tipo := _tipo(c, caso)
 		var ammesso := ""
 		if visibile:
@@ -460,7 +506,8 @@ func _carica_ammessi() -> void:
 
 ## «sorgente a [colore] / sorgente b [colore]», come nel riassunto per tipo.
 static func _tipo(c: Complanari, caso: Dictionary) -> String:
-	return "%s [%s] / %s [%s]" % [c.sorgenti[caso["a"]], Complanari.nome_colore(caso["ca"]), c.sorgenti[caso["b"]], Complanari.nome_colore(caso["cb"])]
+	return "%s [%s] / %s [%s]" % [c.sorgenti[caso["a"]], "testa" if caso.get("testa", false) else Complanari.nome_colore(caso["ca"]),
+		c.sorgenti[caso["b"]], Complanari.nome_colore(caso["cb"])]
 
 
 ## Il motivo per cui un tipo è ammesso (nei due versi), o "".
@@ -493,6 +540,8 @@ func _visibile(caso: Dictionary) -> bool:
 
 ## "" se il caso si vede, altrimenti perché no.
 func _perche_no(caso: Dictionary) -> String:
+	if caso.get("testa", false):
+		return _perche_no_testa(caso)
 	if Complanari.differenza(caso["ca"], caso["cb"]) < DIFFERENZA:
 		return "stesso colore"
 	if float(caso["area"]) < AREA_CASO:
@@ -501,16 +550,123 @@ func _perche_no(caso: Dictionary) -> String:
 	var orizzontale := absf((caso.get("normale", Vector3.ZERO) as Vector3).y) >= ORIZZONTALE
 	if minima >= SOGLIA_SEMPRE and (minima >= SOGLIA_GRANDI or float(caso["area"]) < AREA_GRANDE or orizzontale):
 		return "abbastanza lontane"
-	if caso.get("sepolto", false):
+	if caso.get("sepolto", false) and not caso.get("scoperto", false):
 		return "sepolto"
 	return ""
 
 
+## La testa di un pezzo tagliato contro la faccia che tocca (vedi in cima): "" se nella vista isometrica si contendono
+## i pixel, altrimenti perché no.
+func _perche_no_testa(caso: Dictionary) -> String:
+	if Complanari.differenza(COLORE_TESTA, caso["cb"]) < DIFFERENZA:
+		return "del colore della testa"
+	if float(caso["area"]) < AREA_CASO:
+		return "troppo piccolo"
+	if not _sotto_taglio(caso):
+		return "sopra il taglio"
+	if not caso.get("contesa", false):
+		return "la testa vince" if float(caso["scarto_max"]) < 0.0001 else "la faccia sta davanti"
+	return ""
+
+
+## Conta una coppia testa/faccia nel riassunto, per fascia: di quanto la faccia sta davanti alla testa (lo scarto più
+## grande lungo la normale, se le due facce sono parallele: quelle che si incrociano nella zona in comune a parte).
+func _conta_testa(caso: Dictionary) -> void:
+	var perche := _perche_no_testa(caso)
+	if perche in ["del colore della testa", "troppo piccolo", "sopra il taglio"]:
+		return
+	var smin := float(caso["scarto_min"])
+	var smax := float(caso["scarto_max"])
+	var fascia := "testa contesa" if perche == "" else (
+		"facce che si incrociano (scarti da meno di -0,005 a più di 0,005 mm)" if smin < -0.000005 and smax > 0.000005 else
+		"faccia a filo o dietro la testa (fino a 0,005 mm davanti)" if smax <= 0.000005 else
+		"faccia da 0,005 a %.3f mm davanti" % (TOCCO_TESTA * 1000.0) if smax <= TOCCO_TESTA else
+		"faccia da %.3f a 0,1 mm davanti" % (TOCCO_TESTA * 1000.0) if smax <= 0.0001 else
+		"faccia da 0,1 a 1 mm davanti" if smax <= 0.001 else "faccia più di 1 mm davanti")
+	_teste[fascia] = int(_teste.get(fascia, 0)) + 1
+
+
+## La zona in comune scende sotto la quota del taglio del suo piano (o sta nelle trombe delle scale, dove il taglio
+## segue i piedi di chi sale).
+func _sotto_taglio(caso: Dictionary) -> bool:
+	var p: Vector3 = caso["centro"]
+	for r: Rect2 in Scale.rettangoli_taglio():
+		if r.has_point(Vector2(p.x, p.z)):
+			return true
+	var y := float(caso["y_min"])
+	var pav := -INF
+	for q: float in Stile.PAVIMENTI_TAGLIO:
+		if q <= y + 0.05:
+			pav = maxf(pav, q)
+	return y < pav + Mondo.TAGLIO_ISOMETRICA
+
+
+## Le facce orizzontali a filo della quota di un taglio della vista isometrica (un pavimento + 1,25 m): lo shader
+## scarta quello che sta sopra la quota, e la quota di un punto, ricostruita nel fragment dalla posizione nella vista,
+## ha il rumore dei float: una faccia lì sopra si taglierebbe a macchie, diverse a ogni spostamento della telecamera.
+func _orizzontali_al_taglio(c: Complanari) -> void:
+	var quote: Array[float] = []
+	for q: float in Stile.PAVIMENTI_TAGLIO:
+		quote.append(q + Mondo.TAGLIO_ISOMETRICA)
+	# sorgente e verso (in su, o in giù vista da dietro come testa: quelle che dall'alto si vedono) →
+	# [area, scatola, scarto più piccolo, più grande, area a filo]
+	var per_sorgente := {}
+	for t in c.triangoli():
+		if absf(c.nrm[t].y) < 0.9999:
+			continue
+		var su := c.nrm[t].y > 0.0
+		if not su and c.testa[t] == 0:
+			continue                       # rivolta in giù e senza testa: dall'alto non si disegna
+		var a := c.v[t * 3]
+		var b := c.v[t * 3 + 1]
+		var d := c.v[t * 3 + 2]
+		for h in quote:
+			var lo := minf(a.y, minf(b.y, d.y)) - h
+			var hi := maxf(a.y, maxf(b.y, d.y)) - h
+			if lo > -VICINO_TAGLIO and hi < VICINO_TAGLIO:
+				var nome := "%s [%s] (%s)" % [c.sorgenti[c.src[t]], Complanari.nome_colore(c.col[t]), "in su" if su else "testa, in giù"]
+				var area := (b - a).cross(d - a).length() * 0.5
+				var prima: Array = per_sorgente.get(nome, [0.0, AABB(a, Vector3.ZERO), INF, -INF, 0.0])
+				prima[0] = float(prima[0]) + area
+				prima[1] = (prima[1] as AABB).expand(a).expand(b).expand(d)
+				prima[2] = minf(prima[2], lo)
+				prima[3] = maxf(prima[3], hi)
+				if lo > -FILO_TAGLIO and hi < FILO_TAGLIO:
+					prima[4] = float(prima[4]) + area
+				per_sorgente[nome] = prima
+	print("\nFacce orizzontali vicine alla quota del taglio (entro %.3f mm; a filo, entro %.3f mm, si tagliano a caso):" % [VICINO_TAGLIO * 1000.0, FILO_TAGLIO * 1000.0])
+	var a_filo := 0
+	for nome: String in per_sorgente:
+		var r: Array = per_sorgente[nome]
+		var s: AABB = r[1]
+		print("  %s: %.1f cm², da %+.1f a %+.1f µm dalla quota%s, x %.2f–%.2f, z %.2f–%.2f, a %.3f m" % [nome,
+			float(r[0]) * 1e4, float(r[2]) * 1e6, float(r[3]) * 1e6,
+			", a filo %.1f cm²" % (float(r[4]) * 1e4) if float(r[4]) > 0.0 else "",
+			s.position.x, s.end.x, s.position.z, s.end.z, s.position.y])
+		if float(r[4]) >= AREA_CASO:
+			a_filo += 1
+	if per_sorgente.is_empty():
+		print("  nessuna")
+	_controlla(a_filo == 0, "nessuna faccia orizzontale a filo della quota del taglio della vista isometrica (%d sorgenti)" % a_filo)
+
+
+## TESTA_AVANTI di cartone.gdshaderinc, in metri (0 se non c'è: la testa non si sposta).
+static func _leggi_testa_avanti() -> float:
+	var re := RegEx.create_from_string("const\\s+float\\s+TESTA_AVANTI\\s*=\\s*([0-9.eE+-]+)")
+	var m := re.search(FileAccess.get_file_as_string(SHADER_TESTA))
+	return float(m.get_string(1)) if m else 0.0
+
+
 func _descrivi(c: Complanari, caso: Dictionary) -> String:
 	var p: Vector3 = caso["centro"]
-	return "%s [%s] / %s [%s]: %.1f cm² a %.2f mm%s, in (%.2f, %.2f, %.2f)" % [c.sorgenti[caso["a"]], Complanari.nome_colore(caso["ca"]),
+	if caso.get("testa", false):
+		return "%s [testa] / %s [%s]: %.1f cm², la faccia da %.4f a %.4f mm davanti alla testa, in (%.2f, %.2f, %.2f)" % [
+			c.sorgenti[caso["a"]], c.sorgenti[caso["b"]], Complanari.nome_colore(caso["cb"]), float(caso["area"]) * 1e4,
+			float(caso["scarto_min"]) * 1000.0, float(caso["scarto_max"]) * 1000.0, p.x, p.y, p.z]
+	return "%s [%s] / %s [%s]: %.1f cm² a %.2f mm%s%s, in (%.2f, %.2f, %.2f)" % [c.sorgenti[caso["a"]], Complanari.nome_colore(caso["ca"]),
 		c.sorgenti[caso["b"]], Complanari.nome_colore(caso["cb"]), float(caso["area"]) * 1e4, float(caso.get("minima", caso["distanza"])) * 1000.0,
-		" (facce opposte)" if caso["opposte"] else "", p.x, p.y, p.z]
+		" (facce opposte)" if caso["opposte"] else "",
+		" (dentro un solido, ma il taglio della vista isometrica lo scopre)" if caso.get("scoperto", false) else "", p.x, p.y, p.z]
 
 
 func _controlla(cond: bool, testo: String) -> bool:
