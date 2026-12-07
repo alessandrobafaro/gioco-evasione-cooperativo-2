@@ -468,6 +468,7 @@ func casi(coppie: Array) -> Array:
 ## `nodo`, tolti alla fine). Mette `sepolto` (bool) in ogni caso. Vuole le coppie da cui vengono i casi.
 const STRATO_PROVA := 1 << 20
 const CELLA_RAGGI := 0.5
+const BLOCCO_RAGGI := 4            # celle per lato di un corpo di prova (2 m)
 const ACCOSTATO := 0.01
 
 func segna_sepolti(casi: Array, coppie: Array, nodo: Node) -> void:
@@ -523,6 +524,20 @@ func segna_sepolti(casi: Array, coppie: Array, nodo: Node) -> void:
 					var k := Vector3i(x, y, z)
 					if servono.has(k):
 						_in_cella_raggi(facce, indici, k, a, b, c, t)
+	# un corpo per blocco di BLOCCO_RAGGI celle di lato, non uno per cella: con decine di migliaia di corpi (più di
+	# 65 mila) la fisica ne perde qualcuno, i raggi passano dove c'è un muro e un caso sepolto risulta in vista
+	var facce_blocco := {}             # blocco → PackedVector3Array
+	var indici_blocco := {}            # blocco → PackedInt32Array
+	for k: Vector3i in facce:
+		var bl := Vector3i(floori(k.x / float(BLOCCO_RAGGI)), floori(k.y / float(BLOCCO_RAGGI)), floori(k.z / float(BLOCCO_RAGGI)))
+		var fb: PackedVector3Array = facce_blocco.get(bl, PackedVector3Array())
+		fb.append_array(facce[k])
+		facce_blocco[bl] = fb
+		var ib: PackedInt32Array = indici_blocco.get(bl, PackedInt32Array())
+		ib.append_array(indici[k])
+		indici_blocco[bl] = ib
+	facce = facce_blocco
+	indici = indici_blocco
 	var corpi: Array[Node] = []
 	var tri_di := {}                   # RID del corpo → PackedInt32Array
 	for k in facce:
