@@ -118,6 +118,34 @@ void cartone_punto(vec3 vertice, vec3 normale, mat4 inv_vista, mat4 proiezione, 
 #endif
 }
 
+// La testa dei pezzi tagliati nel fumetto (lineare): come le sezioni nei disegni d'architettura, un coperchio scuro
+// tratteggiato fitto a inchiostro. Dentro un pezzo tagliato si vedono le facce di dietro (in piedi e storte): il
+// tratteggio non sta su di loro ma sul coperchio che il pezzo avrebbe alla quota del taglio, dove il raggio della
+// vista lo attraverserebbe. Così le righe sono le stesse su tutti i muri e gli arredi tagliati, dritte e ferme nel
+// mondo come quelle dei materiali, e a densità costante sullo schermo (metà del passo del tratteggio). Il fondo è il
+// colore del pezzo in ombra, scurito: una testa si riconosce ancora (il muro verde, il materasso). Con una telecamera
+// prospettica la testa non si vede (CARTONE_TAGLIA scarta le facce di dietro): lì solo l'inchiostro.
+const float TESTA_PASSO = 0.5;       // il passo del tratteggio della testa rispetto a quello dei materiali
+const float TESTA_FONDO = 0.5;       // quanto si scurisce ancora il colore in ombra sotto le righe
+
+vec3 cartone_testa_fumetto(vec3 A, vec3 vertice, mat4 inv_vista, mat4 proiezione, vec2 schermo) {
+	vec3 ink = fumetto_lineare(fumetto_inchiostro.rgb);
+	if (!taglio_vista(proiezione)) {
+		return ink;
+	}
+	vec3 p = (inv_vista * vec4(vertice, 1.0)).xyz;
+	vec3 avanti = -inv_vista[2].xyz;
+	vec3 coperchio = p + avanti * ((taglio_soglia(p) - p.y) / min(avanti.y, -0.05));
+	vec3 nv = transpose(mat3(inv_vista)) * vec3(0.0, 1.0, 0.0);
+	vec3 dpx;
+	vec3 dpy;
+	fumetto_passi_orto(nv, 2.0 / (abs(proiezione[1][1]) * max(schermo.y, 1.0)), inv_vista, dpx, dpy);
+	float h1;
+	float h2;
+	fumetto_tratteggio(coperchio, vec3(0.0, 1.0, 0.0), dpx, dpy, schermo.y / 1000.0 * TESTA_PASSO, 1.0, h1, h2);
+	return mix(A * fumetto_ombra.rgb * TESTA_FONDO, ink, 1.0 - (1.0 - h1) * (1.0 - h2));
+}
+
 // Il colore di un materiale opaco nel fumetto. A_srgb il colore della palette (sRGB), `propria` per le superfici con
 // luce propria (schermi, lampade, LED: colore acceso e piatto, senza tratteggio), `dietro` per la testa del taglio
 // (nera d'inchiostro). In albedo ed emissione quello che va in ALBEDO ed EMISSION, in forte, debole e soglia quello
@@ -128,12 +156,12 @@ void cartone_fumetto(vec3 A_srgb, bool propria, bool dietro, vec3 vertice, vec3 
 	forte = vec3(0.0);
 	debole = vec3(0.0);
 	soglia = 2.0;
+	vec3 A = fumetto_lineare(fumetto_stampa(A_srgb));
 	if (dietro) {
 		albedo = vec3(0.0);
-		emissione = fumetto_uscita(fumetto_lineare(fumetto_inchiostro.rgb));
+		emissione = fumetto_uscita(cartone_testa_fumetto(A, vertice, inv_vista, proiezione, schermo));
 		return;
 	}
-	vec3 A = fumetto_lineare(fumetto_stampa(A_srgb));
 	if (propria) {
 		albedo = vec3(0.0);
 		emissione = fumetto_uscita(A);

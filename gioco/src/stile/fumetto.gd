@@ -47,8 +47,8 @@ const REGOLE := [
 		"esempi": ["M1_Azzurro_Agente"],
 		"come": "persone e quello che hanno in mano: variante INTERO (cartone_intero, cartone_colori_intero), tratteggio nello spazio dell'oggetto"},
 	{"nome": "scritta|tacche|Righe$", "linea": 0, "tratteggio": 1.0, "incrociato": 1.0, "mondo": true,
-		"esempi": ["D3_Scritta", "C1_Tacche", "B1_Righe"],
-		"come": "niente linea: scritte e decalcomanie stanno a pochi millimetri dalla superficie, sotto la soglia di profondità delle linee"},
+		"esempi": ["scritta_porta", "tacche_muro", "B1_Righe"],
+		"come": "niente linea: scritte e decalcomanie stanno a pochi millimetri dalla superficie, sotto la soglia di profondità delle linee; il tratteggio è quello della superficie (nel mondo: continua sopra la scritta), dove la prova di stile non ne metteva"},
 ]
 ## Le regole sui materiali della prova di stile (REGOLE_MATERIALI): qui sui colori della palette di Stile (le superfici
 ## unite non hanno più il nome del materiale). Le applica fumetto_tratteggio_colore() in fumetto.gdshaderinc, con gli

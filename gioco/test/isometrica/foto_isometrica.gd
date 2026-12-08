@@ -10,7 +10,8 @@ extends Node
 ## le viste il cui nome comincia con uno dei nomi dati.
 ## --velo: con lo sbiadimento delle stanze in cui non si è (Gioco.velo, che fuori dalla partita vera è spento).
 ## --buio: con la luce saltata in tutto il carcere (Partita.imposta_buio).
-## --stile fumetto|cartone, --senza-linee, --tremano, --qualita alta|media|bassa: le opzioni dello stile (non salvate).
+## --stile fumetto|cartone, --senza-linee, --tremano, --qualita alta|media|bassa: le opzioni dello stile (non salvate);
+## --msaa 0–3 e --scala: l'antialiasing e la scala 3D della finestra. --sequenza N [--cammina m]: vedi _sequenza.
 ## --ferma: niente simulazione (niente persone). Le viste sono in VISTE: il posto, la vista (0–3) e lo zoom, e dove
 ## mettere B (per la sagoma dietro un muro) se serve; in fondo, se c'è, dove puntare il cursore del mouse (un id di
 ## Gioco.interazioni o l'inizio di uno, «persona»: la persona più vicina in piedi, sullo schermo e non sotto il HUD, con
@@ -148,7 +149,30 @@ func _ready() -> void:
 				pu.dimentica()
 			await _fotogrammi(4)
 		await _foto(v[0])
+		var n_seq := int(_arg(args, "--sequenza", "0"))
+		if n_seq > 0:
+			await _sequenza(v[0], n_seq, float(_arg(args, "--cammina", "0")))
 	get_tree().quit()
+
+
+## --sequenza N [--cammina m]: dopo la foto della vista, N fotogrammi di fila (foto/<prefisso>iso_<vista>_sNN.png). Con
+## --cammina A va avanti di m metri a ogni fotogramma (la telecamera lo segue come in partita: il tratteggio non deve
+## scivolare sulle superfici); senza, fra un fotogramma e l'altro passa almeno un ottavo di secondo (le linee che
+## tremano, --tremano, cambiano 8 volte al secondo).
+func _sequenza(nome: String, n: int, passo: float) -> void:
+	var g: Giocatore = partita.get_node("Giocatori/A")
+	var avanti := -g.global_basis.z.slide(Vector3.UP).normalized()
+	for i in n:
+		if passo > 0.0:
+			g.global_position += avanti * passo
+			await _fotogrammi(1)
+		else:
+			var t0 := Time.get_ticks_msec()
+			while Time.get_ticks_msec() - t0 < 130:
+				await get_tree().process_frame
+		await RenderingServer.frame_post_draw
+		get_viewport().get_texture().get_image().save_png("res://foto/%siso_%s_s%02d.png" % [prefisso, nome, i])
+	print("sequenza %siso_%s: %d fotogrammi" % [prefisso, nome, n])
 
 
 func _metti(piano: String, x: float, y: float, verso: float, quarto: int, zoom: float) -> void:

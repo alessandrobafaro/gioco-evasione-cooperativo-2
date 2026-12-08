@@ -31,6 +31,8 @@ extends Node
 ##   --velo si|no|entrambi   il velo delle stanze in cui non si è (predefinito: si, come nella partita vera)
 ##   --qualita alta|media|bassa    la qualità grafica delle opzioni (non si salva)
 ##   --scala 0.85            la scala 3D (0 = quella della qualità)
+##   --stile fumetto|cartone lo stile (non si salva); --senza-linee: senza le linee d'inchiostro (le linee che tremano
+##                           sono sempre spente: ribollono apposta)
 ##   --ora 12:20             l'ora della simulazione; --ferma: niente simulazione (niente persone)
 ##   --passi 12              fotogrammi per serie
 ##   --senza-lod             mesh_lod_threshold = 0 (niente livelli di dettaglio); --senza-occlusione
@@ -137,6 +139,11 @@ func _ready() -> void:
 		Stile.opzioni().imposta("qualita", _arg(a, "--qualita", "alta"), false)
 	if a.has("--scala"):
 		Stile.opzioni().imposta("scala_3d", float(_arg(a, "--scala", "0")), false)
+	# lo stile (ARCHITETTURA.md, «Lo stile fumetto»): le linee che tremano si spengono sempre (ribollono apposta)
+	if a.has("--stile"):
+		Stile.opzioni().imposta("stile", _arg(a, "--stile", "fumetto"), false)
+	Stile.opzioni().imposta("linee", not a.has("--senza-linee"), false)
+	Stile.opzioni().imposta("linee_tremano", false, false)
 	await _fotogrammi(30)
 	if Gioco.sguardo:
 		Gioco.sguardo.filtro_osservatori = func(_o: Dictionary) -> bool: return false

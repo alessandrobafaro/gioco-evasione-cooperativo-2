@@ -137,15 +137,26 @@ func _esegui() -> void:
 	Stile.imposta_occlusione_ambientale(7)
 	_verifica(Stile.livello_occlusione_ambientale() == 1, "livelli fuori misura si tagliano (7 → 1)")
 	o_n.free()
-	_verifica(is_equal_approx(env.ambient_light_energy, Stile.AMBIENTE_GIORNO) and env.tonemap_mode == Environment.TONE_MAPPER_LINEAR,
-			"luce ambiente %.2f, tono lineare" % env.ambient_light_energy)
+	# nel fumetto (il predefinito) niente luce ambiente (il tono delle ombre lo fanno i materiali) e la carta per sfondo;
+	# nel cartone la luce ambiente di prima e il cielo (ARCHITETTURA.md, «Lo stile fumetto»)
+	_verifica(Stile.fumetto() and env.ambient_light_energy == 0.0 and env.background_mode == Environment.BG_COLOR
+			and env.tonemap_mode == Environment.TONE_MAPPER_LINEAR, "fumetto: niente luce ambiente, la carta per sfondo, tono lineare")
+	Stile.imposta_stile(false)
+	_verifica(is_equal_approx(env.ambient_light_energy, Stile.AMBIENTE_GIORNO) and env.background_mode == Environment.BG_SKY,
+			"cartone: luce ambiente %.2f e il cielo" % env.ambient_light_energy)
 	Stile.imposta_buio(true)
 	_verifica(Stile.buio() and env.ambient_light_energy < 0.3 and not sole.visible and (we.get_node("LuceDelBuio") as Light3D).visible,
 			"al buio: ambiente %.2f, sole spento, luce fioca accesa" % env.ambient_light_energy)
 	var i_buio := float(o_mat.get_shader_parameter("intensita"))
 	_verifica(i_buio > 0.3 and i_buio < 1.0, "al buio le ombre si attenuano (intensità %.2f)" % i_buio)
+	Stile.imposta_stile(true)
+	_verifica(Stile.buio() and env.ambient_light_energy == 0.0 and not sole.visible and env.background_color.get_luminance() < 0.3,
+			"al buio nel fumetto: sole spento, la carta scura")
 	Stile.imposta_buio(false)
-	_verifica(is_equal_approx(env.ambient_light_energy, Stile.AMBIENTE_GIORNO) and sole.visible, "e di nuovo giorno")
+	_verifica(env.ambient_light_energy == 0.0 and sole.visible and env.background_color.get_luminance() > 0.7, "e di nuovo giorno (la carta chiara)")
+	Stile.imposta_stile(false)
+	_verifica(is_equal_approx(env.ambient_light_energy, Stile.AMBIENTE_GIORNO) and sole.visible, "e di giorno nel cartone")
+	Stile.imposta_stile(true)
 	_verifica(is_equal_approx(float(o_mat.get_shader_parameter("intensita")), 1.0), "e le ombre tornano piene")
 	var l := Stile.lampada(5.0)
 	_verifica(not l.shadow_enabled and is_equal_approx(l.omni_range, 5.0), "lampada senza ombre")

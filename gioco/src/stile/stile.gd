@@ -513,6 +513,7 @@ func imposta_ombre(livello: int) -> void:
 	_livello_ombre = clampi(livello, 0, 2)
 	for s in _soli:
 		_imposta_ombre_sole(s)
+	_aggiorna_globali_fumetto()
 
 
 func livello_ombre() -> int:
@@ -647,10 +648,12 @@ func _aggiorna_globali_fumetto() -> void:
 	RenderingServer.global_shader_parameter_set("stile_fumetto", 1.0 if _fumetto else 0.0)
 	RenderingServer.global_shader_parameter_set("fumetto_ombra", _Fumetto.ombra(_buio))
 	RenderingServer.global_shader_parameter_set("fumetto_velo", _Fumetto.velo(_buio))
+	# il sole che accende di sicuro le facce rivolte a lui (dove i materiali non calcolano il tratteggio); con le ombre
+	# del sole (Forward+) una faccia rivolta al sole può stare all'ombra: lì niente scorciatoia (w = 0)
 	var verso := Vector4(0, 1, 0, 0)
 	for s in _soli:
 		if s.is_inside_tree() and s.visible and s.light_energy > 0.0:
-			var z := s.global_basis.z.normalized() if s.is_inside_tree() else s.basis.z.normalized()
-			verso = Vector4(z.x, z.y, z.z, 1.0)
+			var z := s.global_basis.z.normalized()
+			verso = Vector4(z.x, z.y, z.z, 0.0 if s.shadow_enabled else 1.0)
 			break
 	RenderingServer.global_shader_parameter_set("fumetto_sole", verso)

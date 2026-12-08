@@ -3,7 +3,9 @@ extends Node
 ## ne fa una fotografia. Va lanciata con lo schermo finto, perché senza schermo il disegno è finto e i contatori valgono 0:
 ##   strumenti/foto.sh res://test/rifinitura/misura_viste.tscn -- [--etichetta prima] [--senza-visibilita]
 ##        [--senza-occlusione] [--senza-unione] [--ferma] [--vista nome] [--qualita alta|media|bassa] [--ora 12:20]
-##        [--celle-aperte] [--isometrica [--zoom 12] [--quarto 0]]
+##        [--celle-aperte] [--isometrica [--zoom 12] [--quarto 0]] [--stile fumetto|cartone] [--senza-linee] [--gemella]
+## --vista prende anche più nomi separati da virgole. --stile e --senza-linee: le opzioni dello stile (non salvate);
+## --gemella: il costo di una seconda telecamera che ridisegna la scena (vedi _gemella).
 ## --senza-visibilita spegne la regia della visibilità (Visibilita.attiva = false), --senza-occlusione l'occlusione di
 ## Godot, --senza-unione l'unione delle superfici (Stile): con tutti e tre le viste sono come prima del lavoro.
 ## --ferma: niente simulazione, persone, giocatori, interfaccia e ventole, così due versioni si confrontano pixel per
@@ -63,6 +65,12 @@ func _ready() -> void:
 	var opz: Node = Stile.get_node_or_null("Opzioni") if Stile.has_method("opzioni") else null
 	if opz and qualita != "":
 		opz.imposta("qualita", qualita)
+	# lo stile (ARCHITETTURA.md, «Lo stile fumetto»), senza salvarlo
+	if opz and _arg(a, "--stile", "") != "":
+		opz.imposta("stile", _arg(a, "--stile", ""), false)
+	if opz and a.has("--senza-linee"):
+		opz.imposta("linee", false, false)
+	var gemella := a.has("--gemella")
 	var t0 := Time.get_ticks_msec()
 	var partita: Node = load("res://scene/partita.tscn").instantiate()
 	add_child(partita)
@@ -122,9 +130,11 @@ func _ready() -> void:
 			await get_tree().process_frame
 	if not iso:
 		cam.make_current()
+	if gemella:
+		_gemella(cam)
 	var pop: Node = partita.get_node_or_null("Popolazione")
 	for v in VISTE:
-		if solo != "" and v[0] != solo:
+		if solo != "" and not v[0] in solo.split(","):
 			continue
 		if iso:
 			var g: Node3D = partita.get_node("Giocatori/A")
@@ -172,6 +182,40 @@ func _ready() -> void:
 	if f:
 		f.store_string(testo)
 	get_tree().quit(0 if not _righe.is_empty() else 1)
+
+
+## --gemella: il costo della «telecamera gemella» (la tecnica B per le linee d'inchiostro, ARCHITETTURA.md, «Lo stile
+## fumetto»): un SubViewport grande come lo schermo che ridisegna lo stesso mondo da una seconda telecamera, copia di
+## quella vera a ogni fotogramma, senza luci (DEBUG_DRAW_UNSHADED: il meno che costerebbe una passata della profondità
+## o delle normali fatta così). Non si guarda: si misura solo quanto costa in più.
+var _cam_gemella: Camera3D
+var _cam_vera: Camera3D
+
+
+func _gemella(vera: Camera3D) -> void:
+	var sv := SubViewport.new()
+	sv.name = "Gemella"
+	sv.size = get_viewport().get_visible_rect().size
+	sv.world_3d = get_viewport().world_3d
+	sv.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+	sv.debug_draw = Viewport.DEBUG_DRAW_UNSHADED
+	sv.msaa_3d = Viewport.MSAA_DISABLED
+	_cam_gemella = Camera3D.new()
+	sv.add_child(_cam_gemella)
+	add_child(sv)
+	_cam_vera = vera
+	_cam_gemella.make_current()
+
+
+func _process(_dt: float) -> void:
+	if _cam_gemella and is_instance_valid(_cam_vera):
+		_cam_gemella.projection = _cam_vera.projection
+		_cam_gemella.size = _cam_vera.size
+		_cam_gemella.fov = _cam_vera.fov
+		_cam_gemella.near = _cam_vera.near
+		_cam_gemella.far = _cam_vera.far
+		_cam_gemella.cull_mask = _cam_vera.cull_mask
+		_cam_gemella.global_transform = _cam_vera.global_transform
 
 
 func _disegnato(n: Node, cam: Camera3D) -> bool:
