@@ -444,8 +444,9 @@ func in_mano(nodo);  func oggetto_in_mano();  func figura() -> Personaggio;  fun
 
 Autoload `Stile`: `applica(radice)`, `modello(nome)`, `materiale(colore, luce, opacita)`, `materiale_palette(nome)`,
 `ambiente()`, `sole()`, `lampada(portata, energia)`, `imposta_buio(si)`, `buio()`, `ombre_contatto()` (l'occlusione
-ambientale ferma, vedi «Prestazioni, visibilità e opzioni»), `PALETTA`. Chiunque aggiunga un modello al mondo chiama
-`Stile.applica` (o usa `Stile.modello`).
+ambientale ferma, vedi «Prestazioni, visibilità e opzioni»), `PALETTA`; lo stile: `imposta_stile(fumetto)`,
+`fumetto()`, `orienta_sole(imbardata)`, `signal stile_cambiato` (vedi «Lo stile fumetto»). Chiunque aggiunga un
+modello al mondo chiama `Stile.applica` (o usa `Stile.modello`).
 
 ### `rete` — autoload `Rete`, `scene/principale.tscn`, `src/rete/`, `src/ui/menu/`
 
@@ -1142,7 +1143,8 @@ scala S1 a più punti della salita, `termosifone_*`: i termosifoni da vicino nel
   qualità Alta/Media/Bassa, scala 3D, occlusione ambientale sì/no (`occlusione_ambientale`, predefinita sì: le ombre
   di contatto qui sotto, uguali in ogni qualità), occlusione, schermo intero, sincronia verticale, zoom iniziale
   della vista isometrica (`zoom`, 6–30 m, predefinito 12; prende il posto della sensibilità del mouse), minimappa
-  sì/no (`minimappa`, predefinita sì), contatore dei fotogrammi (F2, azione `contatore_fps`). Il pannello è
+  sì/no (`minimappa`, predefinita sì), contatore dei fotogrammi (F2, azione `contatore_fps`), lo stile (`stile`
+  fumetto/cartone, `linee`, `linee_tremano`: vedi «Lo stile fumetto»). Il pannello è
   `src/ui/menu/pannello_opzioni.gd`, nei due menu.
   Il gioco usa il renderer **Compatibility** (OpenGL; `rendering/renderer/rendering_method` in `project.godot`): è
   quello con cui sono fatte tutte le foto, e in Forward+ su Vulkan il driver di una Radeon integrata (Vulkan 1.2.196,

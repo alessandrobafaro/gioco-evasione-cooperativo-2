@@ -17,7 +17,7 @@ const VARIA_SPESSORE := 0.35
 const RIBOLLIO := 8.0
 ## Lo zoom (m in altezza sullo schermo) in cui le linee hanno lo spessore della prova di stile, e i limiti.
 const ZOOM_PIENO := 9.0
-const SPESSORE_MIN := 0.6
+const SPESSORE_MIN := 0.4
 const SPESSORE_MAX := 1.15
 
 var materiale: ShaderMaterial
@@ -52,9 +52,11 @@ func zoom(z: float) -> void:
 	materiale.set_shader_parameter("spessore", spessore_di(z))
 
 
-## Le linee hanno lo spessore pieno a ZOOM_PIENO; più lontano calano come la radice dello zoom (a 30 m: 0,6).
+## Le linee hanno lo spessore pieno a ZOOM_PIENO; più lontano calano come lo zoom alla 0,75 (a 12 m 0,81, a 30 m
+## 0,41: le persone, alte una trentina di pixel, restano colorate e non diventano macchie d'inchiostro), più vicino
+## crescono fino a SPESSORE_MAX.
 static func spessore_di(z: float) -> float:
-	return clampf(sqrt(ZOOM_PIENO / maxf(z, 0.1)), SPESSORE_MIN, SPESSORE_MAX)
+	return clampf(pow(ZOOM_PIENO / maxf(z, 0.1), 0.75), SPESSORE_MIN, SPESSORE_MAX)
 
 
 ## true se sul computer si possono disegnare (c'è uno schermo).

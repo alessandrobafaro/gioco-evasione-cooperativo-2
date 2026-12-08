@@ -156,8 +156,9 @@ func _esegui() -> void:
 	o.imposta("stile", "fumetto", false)
 	_verifica(Stile.fumetto() and segnali[0] == 2, "e torna al fumetto")
 	Stile.stile_cambiato.disconnect(conta)
-	_verifica(is_equal_approx(Linee.spessore_di(Linee.ZOOM_PIENO), 1.0) and is_equal_approx(Linee.spessore_di(30.0), Linee.SPESSORE_MIN)
-			and is_equal_approx(Linee.spessore_di(6.0), Linee.SPESSORE_MAX), "le linee un poco più sottili da lontano (1 a 9 m, 0,6 a 30 m)")
+	var a30 := Linee.spessore_di(30.0)
+	_verifica(is_equal_approx(Linee.spessore_di(Linee.ZOOM_PIENO), 1.0) and a30 >= Linee.SPESSORE_MIN and a30 < 0.45
+			and is_equal_approx(Linee.spessore_di(6.0), Linee.SPESSORE_MAX), "le linee più sottili da lontano (1 a 9 m, %.2f a 30 m)" % a30)
 
 	# --- la telecamera: le linee e la grana
 	var rig := TelecameraGiocatore.new()

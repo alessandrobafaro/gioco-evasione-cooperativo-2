@@ -15,7 +15,9 @@
 // otto «salti del cavallo» a 2,2 pixel), media 8 (lati e diagonali), bassa 4 (i lati): 17, 9 e 5 letture con il
 // centro. Con i lati si stima il piano tangente (per ogni asse la differenza più piccola, a destra o a sinistra: quella
 // che sta sulla stessa superficie). Poi, per ogni vicino:
-//   - sagoma: il vicino sta dietro il piano di più di `salto` metri (più un margine che cresce con la distanza):
+//   - sagoma: il vicino sta dietro il piano di più di `salto` metri, più quanti metri fa un pixel (e un terzo per
+//     ogni pixel di distanza: da lontano i piccoli salti dentro una cosa piccola, il braccio davanti al corpo di
+//     una persona a zoom 30, non fanno linea, e la persona resta colorata):
 //     il pixel è sull'oggetto davanti, e si annerisce se la linea, larga `sagoma` pixel per il 70 % dentro
 //     l'oggetto, arriva fin lì. Contro lo sfondo (la carta) più larga (`contorno_esterno`). Se due vicini opposti
 //     stanno tutti e due dietro, il pixel è su una cosa sottile (sbarre, tubi, gambe, ringhiere: le regole SOTTILE
@@ -27,11 +29,13 @@
 //     parte e dall'altra del pixel) passa `piega_da`–`piega_a` radianti: uno spigolo vivo (un mobile sul pavimento,
 //     lo spigolo di un muro). La pendenza è la profondità per metro di schermo, e l'angolo viene dall'arcotangente:
 //     le facce viste di taglio non fanno pieghe finte, e le sfaccettature delle cose tonde (22° al più) restano sotto.
+//     Le pieghe sono al 90 %, e da zoom 12 a zoom 30 calano fino al 45 % (le sfaccettature delle cose piccole sono di
+//     un pixel o due).
 // Le scritte e le decalcomanie (a pochi millimetri dalla superficie) stanno sotto `salto`: niente linea, come la regola
 // «scritta|tacche|Righe» della prova di stile.
 //
 // Lo spessore va con l'altezza dello schermo (le misure sono per uno schermo alto 1000 pixel) e con lo zoom
-// (`spessore`, lo mette linee.gd: un poco più sottili da lontano, così a zoom 30 il disegno non diventa nero). Il
+// (`spessore`, lo mette linee.gd: più sottili da lontano, così a zoom 30 il disegno non diventa nero). Il
 // tremolio (`tremolio` pixel, `varia_spessore`) sposta i vicini con un rumore attaccato al mondo (il punto dove cade
 // l'origine del mondo sullo schermo: spostando la vista il rumore va con il disegno e le linee non ci scivolano sopra);
 // con `ribollio` > 0 il rumore cambia tante volte al secondo (le linee «ribollono» come in un cartone animato a mano).
@@ -159,7 +163,7 @@ void fragment() {
 		}
 		vec2 off = vec2(VICINI[i] * passo);
 		float scarto = D[i] - (D0 + gx * off.x + gy * off.y);
-		float soglia = salto + 0.35 * s * length(off);
+		float soglia = salto + (0.35 * length(off) + 1.0) * s;
 		dietro[i] = !sfondo0 && (scarto > soglia || sf[i]);
 		davanti[i] = !sf[i] && (scarto < -soglia || sfondo0);
 		if (i % 2 == 1 && dietro[i] && dietro[i - 1]) {
@@ -206,7 +210,9 @@ void fragment() {
 		}
 	}
 
-	float a = max(inchiostro, piega * 0.9) * opacita;
+	// da lontano le pieghe calano (a metà a 30 m): le sfaccettature delle cose piccole (le persone) sono di un pixel o due
+	piega *= mix(0.9, 0.45, smoothstep(12.0, 30.0, 2.0 / abs(PROJECTION_MATRIX[1][1])));
+	float a = max(inchiostro, piega) * opacita;
 	if (a < 0.004) {
 		discard;
 	}

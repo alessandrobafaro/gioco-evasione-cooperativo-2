@@ -13,8 +13,9 @@ Regole comuni per tutti gli oggetti di `asset/`. Gli esempi da copiare sono i pr
   plastica morbida anche il 20–35 % del lato più corto, con `seg=3` o `4`. Tubi, maniglie e bulloni un po' più
   grossi del vero.
 - **Colori pieni dalla palette** di `comune.py`, niente texture. Le scritte, poche, in rilievo con `C.testo`.
-- **Il contorno nero sottile e l'ombra a bande** li fa l'anteprima: non vanno modellati. Nel gioco l'ombra a bande la
-  fa lo shader e i contorni non ci sono.
+- **Il contorno nero e l'ombra** non vanno modellati: nell'anteprima li fa il render in stile cartone, nel gioco lo
+  stile fumetto (`gioco/ARCHITETTURA.md`, «Lo stile fumetto»: linee d'inchiostro dalla profondità, ombra a due toni
+  con il tratteggio); con lo stile «Cartone» delle opzioni l'ombra a bande e niente contorni, come prima.
 - **Misure vere**, in metri, prese dalle planimetrie quando ci sono (`strumenti/gen3.js` ha le stanze in dettaglio,
   `strumenti/gen2.js` il carcere intero: cercare il nome della stanza). L'ingombro è quello vero; i particolari
   possono essere esagerati.
@@ -101,8 +102,30 @@ python asset/blender/genera.py C4             # versione finale
   poligoni: per i personaggi si toglie.
 - **Anteprime:** la terra che prende le ombre sta a z = 0 e nasconde quello che c'è sotto; gli oggetti che scendono
   sotto il pavimento (solai, botole, canaline) nell'anteprima si alzano.
-- **Pezzi in fila visti dall'alto:** nel gioco non ci sono contorni né ombre fra pezzi vicini, e la vista isometrica
-  guarda da lontano e di sbieco: elementi di termosifone, doghe, sbarre fitte dello stesso colore diventano un blocco
-  unico. Si fanno meno e più grossi del vero, con fessure larghe (almeno 3–4 cm), e le facce che guardano nelle
-  fessure di un grigio d'ombra (un secondo materiale sulla stessa mesh, non un pannello a filo): vedi `_elemento` in
-  `q1_pareti.py`.
+- **Pezzi in fila visti dall'alto:** nel gioco non ci sono ombre fra pezzi vicini (e nello stile «Cartone» nemmeno
+  contorni), e la vista isometrica guarda da lontano e di sbieco: elementi di termosifone, doghe, sbarre fitte dello
+  stesso colore diventano un blocco unico. Si fanno meno e più grossi del vero, con fessure larghe (almeno 3–4 cm), e
+  le facce che guardano nelle fessure di un grigio d'ombra (un secondo materiale sulla stessa mesh, non un pannello a
+  filo): vedi `_elemento` in `q1_pareti.py`.
+
+## Per lo stile fumetto del gioco
+
+Le linee d'inchiostro del gioco non vengono dal modello ma dalla profondità di quello che si vede (la passata delle
+linee, `gioco/src/stile/linee.gdshader`); il tratteggio e i toni dai colori della palette. Le regole sui nomi della
+prova di stile (`gioco/src/stile/fumetto.gd`, `REGOLE`) nel gioco le fanno dei meccanismi che non leggono il nome
+(l'Edificio e gli arredi si fondono e il nome si perde): vedi «come» di ogni regola. Quello che conta per un asset:
+- **Sbarre, reti, tubi e gambe** prendono da soli la linea sottile (la passata la riconosce dalla forma: una cosa
+  stretta con lo sfondo dietro da tutte e due le parti). Una rete fitta però resta una macchia: maglia larga, fili
+  grossi, come sopra.
+- **Una linea c'è dove la profondità salta di più di 3 cm** (più un pixel di mondo, da lontano di più): scritte,
+  quadri, cartelli e oggetti appoggiati a pochi millimetri da una superficie non hanno contorno e prendono il
+  tratteggio della superficie sotto. Per avere il contorno devono staccarsi di qualche centimetro (una cornice, uno
+  spessore).
+- **Spigoli vivi** fanno una linea (la piega) se le due facce sono a più di 25–35° fra loro; le forme tonde con pochi
+  lati fanno una riga per spigolo, quelle con 12–16 lati no.
+- **I vetri** (alfa sotto 1) diventano un retino a puntini del loro colore: la linea attorno la fa il telaio.
+- **La pelle** si tratteggia meno (i colori `pelle_1`–`pelle_4` della palette), occhi e lenti per niente, i colori quasi
+  neri a metà (`Fumetto.REGOLE_COLORI`): un colore nuovo per la pelle va aggiunto lì e in `fumetto.gdshaderinc`.
+- **Niente storture**: nella prova di stile il mondo era un po' storto (muri fuori piombo); nel gioco no, perché le
+  superfici che si toccano (le ombre di contatto a pochi millimetri, le teste dei pezzi tagliati) devono restare
+  esattamente dove sono.
