@@ -64,7 +64,7 @@ func _ready() -> void:
 	var qualita := _arg(a, "--qualita", "")
 	var opz: Node = Stile.get_node_or_null("Opzioni") if Stile.has_method("opzioni") else null
 	if opz and qualita != "":
-		opz.imposta("qualita", qualita)
+		opz.imposta("qualita", qualita, false)      # senza salvarla: le opzioni di chi gioca restano com'erano
 	# lo stile (ARCHITETTURA.md, «Lo stile fumetto»), senza salvarlo
 	if opz and _arg(a, "--stile", "") != "":
 		opz.imposta("stile", _arg(a, "--stile", ""), false)
@@ -107,7 +107,11 @@ func _ready() -> void:
 		# scena ferma, per confrontare i pixel fra due versioni: niente persone, giocatori, interfaccia, ventole
 		Sim.ferma()
 		partita.get_node("Popolazione").visible = false
-		partita.get_node("Giocatori").visible = false
+		# i corpi dei giocatori, non la telecamera che sta con loro (TelecameraGiocatore: le linee d'inchiostro sono
+		# figlie della sua Camera3D, e la terra sotto il piano)
+		for gi in partita.get_node("Giocatori").get_children():
+			if gi is Node3D and not gi is TelecameraGiocatore:
+				(gi as Node3D).visible = false
 		for c in partita.get_children():
 			if c is CanvasLayer:
 				c.visible = false
