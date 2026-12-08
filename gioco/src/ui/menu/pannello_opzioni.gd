@@ -11,9 +11,9 @@ const Tema := preload("res://src/ui/menu/tema_menu.gd")
 const QUALITA := ["alta", "media", "bassa"]
 const SCALE := [0.0, 1.0, 0.85, 0.7, 0.5]
 const SPIEGA_QUALITA := {
-	"alta": "Ombre del sole fino a 30 m, antialiasing MSAA 4×, risoluzione piena.",
-	"media": "Ombre del sole fino a 20 m, antialiasing FXAA, scena 3D all'85 %, oggetti lontani più semplici.",
-	"bassa": "Niente ombre del sole né antialiasing, scena 3D al 70 %, oggetti lontani molto semplici.",
+	"alta": "Ombre del sole fino a 30 m, antialiasing MSAA 4×, risoluzione piena, linee d'inchiostro piene.",
+	"media": "Ombre del sole fino a 20 m, antialiasing FXAA, scena 3D all'85 %, oggetti lontani più semplici, linee d'inchiostro più sottili.",
+	"bassa": "Niente ombre del sole né antialiasing, scena 3D al 70 %, oggetti lontani molto semplici, linee d'inchiostro fini.",
 }
 const PAGINE := ["Grafica e comandi", "Suoni", "Crediti"]
 const VOLUMI := [["volume_generale", "Volume generale"], ["volume_effetti", "Effetti"],
@@ -26,6 +26,9 @@ const CREDITI := [
 	"L'elenco completo, pacchetto per pacchetto: gioco/suoni/CREDITI.md.",
 ]
 
+var _stile: OptionButton
+var _linee: CheckButton
+var _linee_tremano: CheckButton
 var _qualita: OptionButton
 var _spiega: Label
 var _scala: OptionButton
@@ -64,6 +67,17 @@ func _ready() -> void:
 		colonna.add_child(pagina)
 		_pagine[nome] = [bottone, pagina]
 	var griglia := _griglia(_pagine[PAGINE[0]][1])
+
+	# lo stile del disegno (ARCHITETTURA.md, «Lo stile fumetto»): le linee contano solo nel fumetto
+	_stile = OptionButton.new()
+	for s in _Opz().STILI:
+		_stile.add_item(String(_Opz().NOMI_STILI[s]))
+	_stile.item_selected.connect(func(i: int) -> void: _imposta("stile", _Opz().STILI[i]))
+	_riga(griglia, "Stile", _stile)
+	_linee = _interruttore("I contorni e gli spigoli a inchiostro (nel fumetto)", "linee")
+	_riga(griglia, "Linee d'inchiostro", _linee)
+	_linee_tremano = _interruttore("Le linee ribollono come in un cartone disegnato a mano", "linee_tremano")
+	_riga(griglia, "Linee che tremano", _linee_tremano)
 
 	_qualita = OptionButton.new()
 	for q in QUALITA:
@@ -143,6 +157,12 @@ func aggiorna() -> void:
 	if o == null:
 		return
 	_aggiorno = true
+	var stile := String(o.valore("stile"))
+	_stile.select(maxi(_Opz().STILI.find(stile), 0))
+	_linee.button_pressed = bool(o.valore("linee"))
+	_linee_tremano.button_pressed = bool(o.valore("linee_tremano"))
+	_linee.disabled = stile != "fumetto"
+	_linee_tremano.disabled = stile != "fumetto" or not bool(o.valore("linee"))
 	var q := String(o.valore("qualita"))
 	_qualita.select(maxi(QUALITA.find(q), 0))
 	_spiega.text = SPIEGA_QUALITA.get(q, "")

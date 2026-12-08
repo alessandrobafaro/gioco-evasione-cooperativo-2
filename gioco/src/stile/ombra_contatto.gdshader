@@ -31,10 +31,18 @@
 // Renderer: in Compatibility i colori restano in sRGB fino allo schermo, e il prodotto si fa sui valori sRGB; in
 // Forward+ (e Mobile) si fa sui valori lineari. Elevare il fattore alla 2,2 lì dà lo stesso scurimento a schermo
 // (sRGB(c · f^2,2) ≈ sRGB(c) · f): così l'aspetto è lo stesso nei due renderer.
+//
+// Nello stile fumetto (fumetto.gdshaderinc; ARCHITETTURA.md, «Lo stile fumetto») l'ombra di contatto è una zona di
+// tratteggio, come le ombre portate della prova di stile: dove la sfumatura passa una soglia (un poco mossa, attaccata
+// al mondo) il colore va al tono delle ombre e ci passano le righe semplici "/", le stesse righe nel mondo dei
+// materiali (sul pavimento in ombra coincidono). Le righe sono a densità costante sullo schermo: quanto si sposta il
+// punto per un pixel lo dice la proiezione ortografica, come nei materiali (fumetto_passi_orto); con una telecamera
+// prospettica solo il tono. Stessi dati per istanza, stesso quadrato, stesso materiale.
 shader_type spatial;
 render_mode unshaded, blend_mul, depth_draw_never, cull_disabled, shadows_disabled, fog_disabled, skip_vertex_transform;
 
 #include "res://src/stile/taglio.gdshaderinc"
+#include "res://src/stile/fumetto.gdshaderinc"
 
 // 1 di giorno, meno al buio (Stile.imposta_buio): le ombre restano, ma non diventano macchie nere
 uniform float intensita = 1.0;
@@ -47,14 +55,20 @@ uniform float lontano = 38.0;
 const float TIRA = 0.0012;
 const float TIRA_ORTO = 0.01;
 
+// fumetto: dove comincia la zona tratteggiata (la forza dopo la sfumatura) e quanto scuriscono le righe
+const float ZONA = 0.16;
+const float RIGHE = 0.2;
+
 varying vec2 misura;      // L, W del quadrato in metri
 varying vec4 dati;        // INSTANCE_CUSTOM
 varying vec3 mondo;       // il punto nel mondo (per il taglio)
+varying vec3 normale;     // la normale del quadrato, nel mondo (per il tratteggio del fumetto)
 
 void vertex() {
 	misura = vec2(length(MODEL_MATRIX[0].xyz), length(MODEL_MATRIX[2].xyz));
 	dati = INSTANCE_CUSTOM;
 	mondo = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+	normale = normalize(mat3(MODEL_MATRIX) * vec3(0.0, 1.0, 0.0));
 	vec3 v = (VIEW_MATRIX * vec4(mondo, 1.0)).xyz;
 	float tira = dati.w > 1.5 ? 0.1 : 1.0;
 	if (PROJECTION_MATRIX[3][3] > 0.5) {
@@ -101,6 +115,26 @@ void fragment() {
 	}
 	a *= intensita * (1.0 - smoothstep(vicino, lontano, length(VERTEX)));
 	vec3 f = mix(vec3(1.0), tinta, clamp(a, 0.0, 1.0));
+	if (fumetto_acceso()) {
+		// la zona: a due toni, con il bordo un poco mosso (attaccato al mondo, fermo)
+		float zona = smoothstep(ZONA - 0.03, ZONA + 0.03, a + (fumetto_rumore3(mondo * 5.0) - 0.5) * 0.08);
+		if (zona <= 0.0) {
+			discard;
+		}
+		float h1 = 0.0;
+		if (taglio_vista(PROJECTION_MATRIX)) {
+			vec3 n = dot(normale, (INV_VIEW_MATRIX * vec4(0.0, 0.0, 1.0, 0.0)).xyz) < 0.0 ? -normale : normale;
+			vec3 nv = mat3(VIEW_MATRIX) * n;
+			vec3 dpx;
+			vec3 dpy;
+			fumetto_passi_orto(nv, 2.0 / (abs(PROJECTION_MATRIX[1][1]) * max(VIEWPORT_SIZE.y, 1.0)), INV_VIEW_MATRIX, dpx, dpy);
+			float h2;
+			fumetto_tratteggio(mondo, n, dpx, dpy, VIEWPORT_SIZE.y / 1000.0, 0.0, h1, h2);
+		}
+		// il tono delle ombre sul colore che c'è sotto (sRGB, vedi in cima), poi le righe
+		vec3 tono = pow(fumetto_ombra.rgb, vec3(1.0 / 2.2));
+		f = mix(vec3(1.0), tono, zona) * mix(1.0, RIGHE, h1 * zona);
+	}
 #if CURRENT_RENDERER == RENDERER_COMPATIBILITY
 	ALBEDO = f;
 #else

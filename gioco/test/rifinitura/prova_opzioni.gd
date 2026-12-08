@@ -29,6 +29,10 @@ func _ready() -> void:
 	o.applica_tutto()
 	ok(o.valore("qualita") == "alta" and o.valore("occlusione") == true and o.valore("contatore_fps") == false,
 		"senza file valgono le predefinite (qualità alta, occlusione, niente contatore)")
+	ok(o.valore("stile") == "fumetto" and o.valore("linee") == true and o.valore("linee_tremano") == false and Stile.fumetto(),
+		"lo stile predefinito è il fumetto, con le linee d'inchiostro ferme")
+	ok(int(Opzioni.QUALITA["alta"]["linee"]) == 2 and int(Opzioni.QUALITA["media"]["linee"]) == 1 and int(Opzioni.QUALITA["bassa"]["linee"]) == 0,
+		"le linee costano meno a ogni qualità più bassa (17, 9, 5 letture per pixel)")
 	var vp := get_viewport()
 	ok(vp.msaa_3d == Viewport.MSAA_4X and is_equal_approx(vp.scaling_3d_scale, 1.0) and Stile.livello_ombre() == 2 and Stile.livello_occlusione_ambientale() == 1,
 		"alta: MSAA 4× (come il progetto), scala 1, ombre a due fasce, occlusione ambientale accesa (msaa %d, scala %.2f, ombre %d)" % [vp.msaa_3d,
@@ -118,6 +122,7 @@ func _ready() -> void:
 	o.imposta("schermo_intero", true, false)
 	o.imposta("vsync", false, false)
 	o.imposta("contatore_fps", true, false)
+	o.imposta("linee_tremano", true, false)
 	o.salva()
 	ok(FileAccess.file_exists(FILE_PROVA), "salvate in %s" % FILE_PROVA)
 	var nuove: Node = Opzioni.new()
@@ -125,7 +130,8 @@ func _ready() -> void:
 	vp.scaling_3d_scale = 1.0
 	add_child(nuove)        # _ready: carica e applica, come all'avvio del gioco
 	ok(nuove.valore("qualita") == "media" and nuove.valore("schermo_intero") == true and nuove.valore("vsync") == false
-		and is_equal_approx(float(nuove.valore("zoom")), 20.0) and nuove.valore("occlusione") == false and nuove.valore("contatore_fps") == true,
+		and is_equal_approx(float(nuove.valore("zoom")), 20.0) and nuove.valore("occlusione") == false and nuove.valore("contatore_fps") == true
+		and nuove.valore("linee_tremano") == true and nuove.valore("stile") == "fumetto",
 		"un avvio nuovo rilegge tutto (%s)" % str(nuove.valori))
 	ok(is_equal_approx(vp.scaling_3d_scale, 1.0), "e applica: la scala 3D scelta a mano (1) e non quella della qualità media")
 	nuove.queue_free()
@@ -146,9 +152,24 @@ func _ready() -> void:
 	ok(is_equal_approx(float(o.valore("zoom")), 9.0) and p._valore_zoom.text == "9 m", "il cursore cambia lo zoom della vista")
 	p._contatore.button_pressed = false
 	ok(not bool(o.valore("contatore_fps")), "l'interruttore spegne il contatore")
+	# lo stile (ARCHITETTURA.md, «Lo stile fumetto»)
+	ok(p._stile.selected == 0 and p._linee.button_pressed and p._linee_tremano.button_pressed and not p._linee.disabled,
+		"il pannello mostra lo stile (fumetto, linee accese e che tremano)")
+	p._linee_tremano.button_pressed = false
+	ok(not bool(o.valore("linee_tremano")), "l'interruttore ferma le linee")
+	p._linee.button_pressed = false
+	ok(not bool(o.valore("linee")) and p._linee_tremano.disabled, "l'interruttore spegne le linee (e «che tremano» non si sceglie più)")
+	p._linee.button_pressed = true
+	p._stile.select(1)
+	p._stile.item_selected.emit(1)
+	ok(o.valore("stile") == "cartone" and not Stile.fumetto() and p._linee.disabled, "scegliere «Cartone» cambia lo stile (e le linee non si scelgono più)")
 	var c := ConfigFile.new()
 	c.load(FILE_PROVA)
-	ok(String(c.get_value("opzioni", "qualita", "")) == "bassa", "quello che si sceglie nel pannello si salva subito")
+	ok(String(c.get_value("opzioni", "qualita", "")) == "bassa" and String(c.get_value("opzioni", "stile", "")) == "cartone",
+		"quello che si sceglie nel pannello si salva subito")
+	p._stile.select(0)
+	p._stile.item_selected.emit(0)
+	ok(o.valore("stile") == "fumetto" and Stile.fumetto() and not p._linee.disabled, "e si torna al fumetto")
 	var chiuso := [false]
 	p.chiuso.connect(func() -> void: chiuso[0] = true)
 	(p.find_child("Chiudi", true, false) as Button).pressed.emit()

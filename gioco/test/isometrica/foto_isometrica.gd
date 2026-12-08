@@ -2,7 +2,7 @@ extends Node
 ## Fotografie della vista isometrica nella partita vera (con la simulazione: persone, porte, luci dell'ora scelta):
 ## il mio personaggio (A) messo in un posto, la telecamera del gioco con una delle quattro viste e uno zoom.
 ## Uso: strumenti/foto.sh res://test/isometrica/foto_isometrica.tscn [-- --prefisso prima_] [--solo nome,nome…]
-##        [--ora 12:20] [--ferma] [--velo]
+##        [--ora 12:20] [--ferma] [--velo] [--buio]
 ## (In Forward+, dalla cartella gioco/: xvfb-run -a -s "-screen 0 1600x900x24" godot --rendering-method forward_plus
 ## --resolution 1600x900 res://test/isometrica/foto_isometrica.tscn -- …; senza una scheda Vulkan va anche col
 ## Vulkan software, lavapipe: VK_ICD_FILENAMES=<cartella di lavapipe>/lvp_icd.json davanti.)
@@ -13,6 +13,9 @@ extends Node
 ## «prima» delle viste grata_*).
 ## --anticipa 6: prima delle foto la simulazione va 8 volte più veloce per tanti secondi (all'ora di pranzo, i vassoi
 ## posati in mensa). --senza-ombre-dettagli: senza le macchie delle cose posate (il «prima» dei confronti).
+## --buio: con la luce saltata in tutto il carcere (Partita.imposta_buio).
+## --stile fumetto|cartone, --senza-linee, --tremano, --qualita alta|media|bassa: le opzioni dello stile (non salvate);
+## --msaa 0–3 e --scala: l'antialiasing e la scala 3D della finestra. --sequenza N [--cammina m]: vedi _sequenza.
 ## --ferma: niente simulazione (niente persone). Le viste sono in VISTE: il posto, la vista (0–3) e lo zoom, e dove
 ## mettere B (per la sagoma dietro un muro) se serve; in fondo, se c'è, dove puntare il cursore del mouse (un id di
 ## Gioco.interazioni o l'inizio di uno, «persona»: la persona più vicina in piedi, sullo schermo e non sotto il HUD, con
@@ -26,7 +29,13 @@ const VISTE := [
 	# nome, piano, x, y (pianta), verso del corpo (gradi di pianta), vista (0–3), zoom (m), [piano, x, y di B] o []
 	["partenza", "", 0.0, 0.0, 0.0, 0, 12.0, []],
 	["cella_c3", "pt", 21.75, 1.9, 90.0, 0, 9.0, []],
+	# la cella da vicino, per il confronto con la prova di stile (asset/prove-stile/godot-1-cella.png del ramo dello stile)
+	["cella_vicino", "pt", 21.75, 1.9, 90.0, 0, 6.0, []],
 	["cella_c3_lontano", "pt", 21.75, 1.9, 90.0, 0, 24.0, []],
+	# sbarre: il cancello in fondo al corridoio dell'Ala B (pt:68) e l'inferriata della biancheria; le inferriate
+	# dell'officina sul corridoio dell'Ala D
+	["corridoio_cancello", "pt", 11.8, 13.5, 0.0, 0, 9.0, []],
+	["corridoio_ala_d", "pt", 23.0, 35.2, 90.0, 0, 9.0, []],
 	["sala_comune", "pt", 24.0, 6.0, 0.0, 0, 12.0, []],
 	# i termosifoni da vicino, in tutte e quattro le viste (ognuna vede i muri che guardano da due parti): quelli della
 	# sala comune sotto il muro nord (19,1 × 3,9 e 26,1 × 3,9, guardano a sud) e sotto il muro sud (33,1 × 8,1,
@@ -126,6 +135,22 @@ func _ready() -> void:
 	if args.has("--velo") and Gioco.velo:
 		Gioco.velo.attivo = true
 		Gioco.velo.rivela = not args.has("--senza-grate")
+	if args.has("--buio"):
+		partita.imposta_buio(true)
+	# lo stile e le sue opzioni, senza salvarle (ARCHITETTURA.md, «Lo stile fumetto»)
+	var o: Node = Stile.opzioni()
+	if _arg(args, "--stile", "") != "":
+		o.imposta("stile", _arg(args, "--stile", ""), false)
+	if args.has("--senza-linee"):
+		o.imposta("linee", false, false)
+	if args.has("--tremano"):
+		o.imposta("linee_tremano", true, false)
+	if _arg(args, "--qualita", "") != "":
+		o.imposta("qualita", _arg(args, "--qualita", ""), false)
+	if _arg(args, "--msaa", "") != "":
+		get_viewport().msaa_3d = int(_arg(args, "--msaa", "")) as Viewport.MSAA
+	if _arg(args, "--scala", "") != "":
+		get_viewport().scaling_3d_scale = float(_arg(args, "--scala", ""))
 	punta_sempre = _arg(args, "--punta", "")
 	if args.has("--senza-aloni") and Gioco.interazioni:
 		var al: Node = Gioco.interazioni.get_node_or_null("Aloni")
@@ -159,7 +184,30 @@ func _ready() -> void:
 				pu.dimentica()
 			await _fotogrammi(4)
 		await _foto(v[0])
+		var n_seq := int(_arg(args, "--sequenza", "0"))
+		if n_seq > 0:
+			await _sequenza(v[0], n_seq, float(_arg(args, "--cammina", "0")))
 	get_tree().quit()
+
+
+## --sequenza N [--cammina m]: dopo la foto della vista, N fotogrammi di fila (foto/<prefisso>iso_<vista>_sNN.png). Con
+## --cammina A va avanti di m metri a ogni fotogramma (la telecamera lo segue come in partita: il tratteggio non deve
+## scivolare sulle superfici); senza, fra un fotogramma e l'altro passa almeno un ottavo di secondo (le linee che
+## tremano, --tremano, cambiano 8 volte al secondo).
+func _sequenza(nome: String, n: int, passo: float) -> void:
+	var g: Giocatore = partita.get_node("Giocatori/A")
+	var avanti := -g.global_basis.z.slide(Vector3.UP).normalized()
+	for i in n:
+		if passo > 0.0:
+			g.global_position += avanti * passo
+			await _fotogrammi(1)
+		else:
+			var t0 := Time.get_ticks_msec()
+			while Time.get_ticks_msec() - t0 < 130:
+				await get_tree().process_frame
+		await RenderingServer.frame_post_draw
+		get_viewport().get_texture().get_image().save_png("res://foto/%siso_%s_s%02d.png" % [prefisso, nome, i])
+	print("sequenza %siso_%s: %d fotogrammi" % [prefisso, nome, n])
 
 
 func _metti(piano: String, x: float, y: float, verso: float, quarto: int, zoom: float) -> void:

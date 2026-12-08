@@ -10,6 +10,8 @@ Il gioco è in `gioco/`, fatto con **Godot 4.7** (gratuito, [godotengine.org](ht
 tutto il carcere, con detenuti e agenti che seguono le loro routine, e una via di fuga, «Il cunicolo». Chi lavora ha in
 mano quello che serve (il cuoco il mestolo e la pentola, il lavapiatti le pile di piatti, il falegname il listello), e
 in mensa ognuno prende il suo vassoio dal banco, lo porta al tavolo, lo svuota e lo riporta al carrello.
+Il disegno è nello stile «fumetto all'italiana» (linee d'inchiostro, ombre tratteggiate, la carta sotto); nelle
+**Opzioni** si possono spegnere le linee o tornare al «Cartone» di prima (`gioco/ARCHITETTURA.md`, «Lo stile fumetto»).
 
 1. Apri Godot, **Importa**, scegli `gioco/project.godot`. La prima apertura importa i modelli e ci mette qualche minuto.
 2. Premi **F5** (o il triangolo in alto a destra) per avviare.

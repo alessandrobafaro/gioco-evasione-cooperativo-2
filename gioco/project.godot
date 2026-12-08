@@ -78,3 +78,55 @@ taglio_mappa={
 "type": "sampler2D",
 "value": ""
 }
+stile_fumetto={
+"type": "float",
+"value": 1.0
+}
+fumetto_inchiostro={
+"type": "vec4",
+"value": Vector4(0.168627, 0.129412, 0.105882, 1)
+}
+fumetto_carta={
+"type": "vec4",
+"value": Vector4(0.94902, 0.909804, 0.815686, 1)
+}
+fumetto_ombra={
+"type": "vec4",
+"value": Vector4(0.66, 0.64, 0.6, 1)
+}
+fumetto_sole={
+"type": "vec4",
+"value": Vector4(0, 1, 0, 0)
+}
+fumetto_soglia_luce={
+"type": "float",
+"value": 0.2
+}
+fumetto_luce_piena={
+"type": "float",
+"value": 0.2
+}
+fumetto_passo={
+"type": "float",
+"value": 7.5
+}
+fumetto_spessore={
+"type": "float",
+"value": 2.0
+}
+fumetto_saturazione={
+"type": "float",
+"value": 0.86
+}
+fumetto_sbiadito={
+"type": "float",
+"value": 0.12
+}
+fumetto_caldo={
+"type": "vec4",
+"value": Vector4(1.02, 1, 0.95, 1)
+}
+fumetto_velo={
+"type": "vec4",
+"value": Vector4(0.94902, 0.909804, 0.815686, 1)
+}
