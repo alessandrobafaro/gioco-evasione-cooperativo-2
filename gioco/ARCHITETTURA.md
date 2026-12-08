@@ -698,7 +698,8 @@ Regole in `REGOLE.md` («Il turno di lavoro»); l'interfaccia in testa a `src/gi
 - Le stanze in cui non si è: `test/velo/prova_velo.tscn` (la partita vera, con il velo acceso a mano: la mia stanza
   in tredici punti e sulla soglia con l'isteresi, chi si disegna guardando gli strati di resa contro la `cull_mask`
   della telecamera, le soglie delle porte a sbarre e piene, le scale, `Tab`, le eccezioni, oggetto in mano, fumetto e
-  cono che seguono il corpo, `visible` e `Sim.persone` che non cambiano, i veli, `attivo = false`); le foto
+  cono che seguono il corpo, `visible` e `Sim.persone` che non cambiano, i veli, `attivo = false`, le grate con la
+  loro isteresi e il loro costo); le foto
   `strumenti/foto.sh res://test/velo/foto_velo.tscn [-- --solo mensa]` (una telecamera ortogonale tutta sua, muri
   tagliati con copie dei materiali solo per le foto; `foto/velo_<vista>.png` e `_senza.png`, la dissolvenza a metà;
   vedi la sezione).
@@ -1938,6 +1939,40 @@ sistemi). È **solo disegno, tutto locale**: niente rete, niente stato condiviso
   stanze; le porte piene (`d`, `r`, tranne quella a vetri `p1:72`) contano solo se `Porta.aperta` o si stanno aprendo.
   Chi sta fermo a meno di 55 cm dal vano apre la porta da sé (`src/gioco/porte.gd`, `NEL_VANO`), quindi chi sta
   proprio sulla soglia di solito si vede.
+- **Le grate** (`stanze_rivelate()`, `rivelata(chiave)`, `grata_di(chiave)`, segnale `rivelate_cambiate`; `grate(piano)`
+  per le prove; `rivela = false` le spegne): una stanza che guardo attraverso una grata è **rivelata**, come la mia per
+  il velo e per chi si disegna. `stanza_mia()` non cambia (la usano gli aloni e gli altri). *Che cosa è una grata* si
+  ricava dai dati, una volta (`_prepara_grate`): ogni apertura di `piante.json` fra due stanze diverse (le chiavi ai
+  due lati, come per le soglie) di tipo `SBARRE` (`bd`, `g`: aperte o chiuse) o `VETRI` (`w`, `gl`) con il davanzale
+  sotto `OCCHI` (1,15 m), letto come lo costruisce `muri.gd`: `Muri.quote_inferriata(alta)` per le inferriate sui
+  corridoi, `Muri.FINESTRE[Muri.tipo_finestra(piano, lati)]` per le finestre (la funzione è nuova, `_tipo_finestra` la
+  usa), `Muri.VETRO` per i vetri. Escono da sole le inferriate `alta`, le finestre della mensa (davanzale 1,77 m, e
+  danno fuori), quelle che danno fuori (`""` non è una stanza), la gabbia dell'officina e le celle dell'isolamento (stessa
+  stanza dalle due parti); porte piene (anche a vetri, `p1:72` compresa), serrande e varchi non sono mai grate. Sono
+  **108**: sotterraneo 8 (7 `w`, 1 `g`), piano terra 64 (33 `w`, 21 `bd`, 8 `g`, 2 `gl`), primo piano 36 (16 `w`, 16 `bd`,
+  3 `g`, 1 `gl`), tetti nessuna. Per ogni grata e per lato: la zona più larga (dalla mezzeria del muro a `GRATA_DISTANZA
+  + GRATA_ISTERESI` oltre il filo, larga quanto il cono lì) e i muri della pianta (stretti di 1 cm) che la toccano.
+  *Quando la guardo* (`_davanti`): la mia stanza è una delle due; dal filo del muro dalla mia parte `d ≤ GRATA_DISTANZA`
+  (3 m) e di lato oltre il bordo del vano `≤ GRATA_LATO + d` (30 cm, poi 45°); con la stanza già rivelata tutte e due
+  `+ GRATA_ISTERESI` (0,5 m); il segmento dai piedi al vano (sulla mezzeria del muro, al punto più vicino `GRATA_BORDO`
+  dentro i lati, se no al centro) non attraversa uno di quei muri (lastre). Né il verso del corpo né la telecamera.
+  *Quando si conta* (`_aggiorna_rivelate`, in `_process` dopo la stanza): solo le grate del mio piano, prima la zona
+  (`Rect2.has_point`), al più ogni `GRATA_OGNI` (0,1 s) e solo se mi sono mosso di `GRATA_MOSSA` (5 cm); subito se cambio
+  stanza; da capo, senza isteresi e senza dissolvenza dopo un salto, un cambio di piano o di personaggio e accendendo il
+  velo. Il conto scrive in un dizionario che si riusa e si scambia con quello di prima: se l'elenco non cambia non si fa
+  altro. Se cambia: `_rifai_vedo` (la mia stanza su tutti i piani come prima; delle rivelate i pezzi e le soglie del mio
+  piano), i veli ripartono (`voluto` 0 anche per le rivelate: la stessa `DISSOLVENZA`), segnale. Lo shader non cambia.
+- **Chi lo segue da sé**: Popolazione (`si_vede_corpo`), quindi in mano, ombre di contatto e fumetti; il cursore
+  (`puntatore.gd`, `velo.si_vede`): le persone delle stanze rivelate si prendono, con il nome; i coni di debug. Gli aloni
+  (`aloni.gd`) guardano `stanza_mia()` e restano della stanza in cui sono (anche le persone: devono stare nei suoi
+  pezzi). Le stanze che non si guardano da fuori sono in `REGOLE.md`.
+- **Quanto costa** (`prova_velo`, «le grate», senza schermo su una macchina carica: contano gli ordini di grandezza):
+  il conto 8–28 µs a chiamata (lo stesso conto 2000 volte in sette posti; il più caro in mezzo alla sala comune, 34
+  grate sul piano e due celle rivelate), al più 10 volte al secondo e solo camminando: meno di 0,3 ms al secondo.
+  `si_vede_corpo` per tutti i corpi a ogni fotogramma (57 nella prova): 53–87 µs con le stanze rivelate, 56 senza nello
+  stesso punto; il caso più caro è la cella con la sala comune rivelata, dove le soglie della sala (16 cancelli, 2
+  cancellate) entrano nell'elenco. Nessuna chiamata di disegno in più (il MultiMesh dei veli è lo stesso); si disegnano le
+  persone della stanza rivelata, che senza velo si disegnerebbero comunque.
 - **Le eccezioni** (`eccezione(id)`), con quello che ogni computer sa: l'evento `&"messaggio"` con `chi` (il nome,
   uguale dappertutto perché viene dall'anagrafe) → «parla» per 8 s, e finché lo stato `sguardo/<P>` del giocatore a
   cui ha parlato ha una fase (richiamo, perquisizione, rimprovero); `&"scena_fumetto"` con `per` (il rimprovero, e
@@ -1961,11 +1996,21 @@ sistemi). È **solo disegno, tutto locale**: niente rete, niente stato condiviso
 - **Renderer**: funziona in Compatibility (i dati per istanza dei MultiMesh ci sono; le uniform per istanza no). In
   Forward+ `colore` (`source_color`) si converte da sRGB come in tutti gli shader di Stile: il colore è lo stesso, la
   miscela con quello che sta sotto può venire appena diversa.
-- **Prove e foto**: `test/velo/prova_velo.tscn`; `strumenti/foto.sh res://test/velo/foto_velo.tscn [-- --solo
+- **Prove e foto**: `test/velo/prova_velo.tscn` (le grate: quali sono, dai dati; davanti all'inferriata dell'officina
+  dal corridoio, con quello che ha in mano e il fumetto dell'agente dentro e gli aloni solo del corridoio; di lato oltre
+  il cono e l'isteresi di lato; due celle insieme dalla sala comune, lontano, l'isteresi di distanza; dalla cella la
+  sala comune e le soglie delle altre celle, dalla sala comune la cella con la dissolvenza; dietro un muro pieno, nella
+  cella accanto e in una cella dell'isolamento; un piano sopra e sotto; `rivela` e `attivo` spenti; il costo; e la parte 5
+  di `test/isometrica/prova_cursore.tscn`: il cursore prende chi sta nella cella rivelata, senza alone);
+  `strumenti/foto.sh res://test/velo/foto_velo.tscn [-- --solo
   <vista>]` (viste `cella`, `sala_comune`, `sotterraneo`, `cortile` alle 10:45, `corridoio`, `mensa` alle 12:35, e la
   dissolvenza a metà dopo la mensa): ogni vista senza velo e con il velo, e per ogni foto chi si disegna e in che
-  stanza, con un controllo delle soglie fatto da capo sulle piante; i muri li taglia lo strumento stesso, con copie
-  dei materiali di Edificio e Arredi a cui aggiunge un `discard` sopra il taglio (solo nelle foto).
+  stanza, con un controllo delle soglie fatto da capo sulle piante (anche quelle delle stanze rivelate); i muri li taglia
+  lo strumento stesso, con copie dei materiali di Edificio e Arredi a cui aggiunge un `discard` sopra il taglio (solo
+  nelle foto). Le grate nella vista vera: `strumenti/foto.sh res://test/isometrica/foto_isometrica.tscn -- --velo --solo
+  grata --ora 09:20 --prefisso dopo_` e lo stesso con `--senza-grate --prefisso prima_` (`grata_officina` dal corridoio
+  dell'Ala D, `grata_cella_chiusa` dalla sala comune, `grata_dentro_cella` dalla C4, `grata_lavanderia` dal corridoio di
+  servizio, `grata_cortile` davanti alla finestra della C11); ogni foto stampa da che grate guardo.
 
 ## Il cursore e gli aloni
 
@@ -2012,7 +2057,8 @@ vista. Senza fisica per le cose (niente collisioni da tenere al passo con i mode
    senza modello è un cubetto di 60 cm attorno al punto;
 3. le persone (`Sim.persone` visibili, con un interagibile) e i giocatori: una scatola fissa, in piedi (60 × 155 cm) o
    stesa (2 × 0,7 × 2 m: `sdraiato`, `dorme`, `a_terra`, `portato`; le pose animate non cambiano le scatole delle
-   mesh). **Chi il velo nasconde (`not velo.si_vede(pe)`) non c'è**: niente luce, niente nome, niente alone;
+   mesh). **Chi il velo nasconde (`not velo.si_vede(pe)`) non c'è**: niente luce, niente nome, niente alone (chi sta
+   in una stanza che guardo da una grata c'è: vedi «Le stanze in cui non si è»);
 4. vince la più vicina alla telecamera; entro 3 cm la priorità più alta, poi (i quattro sgabelli di un tavolo sono un
    nodo solo) il posto più vicino alla retta. Dalla più vicina, al più 8: le condizioni, e **il muro**: un raggio della
    fisica sullo strato «vista» (muri pieni e porte chiuse) dalla quota del taglio alla cosa, `hit_from_inside` (se parte
@@ -2039,7 +2085,8 @@ scalata; in `INSTANCE_CUSTOM` forza, a tiro, larghezza, profondità). Si rifanno
 tiro: le voci del mio piano nella **mia stanza** (`velo.stanza_mia()`, o la stanza sotto i piedi se il velo è spento;
 i rettangoli dei veli di quella stanza, `pezzi_velo`, che arrivano alla faccia dei muri: il centro della scatola della
 cosa entro 8 cm, le porte entro 45 cm; senza stanza, entro 6 m) che adesso hanno azioni; un alone per nodo; le persone
-con cui si può fare qualcosa che il velo lascia vedere (un quadrato arrotondato di 75 cm sotto i piedi, che segue il corpo a ogni
+della mia stanza con cui si può fare qualcosa che il velo lascia vedere (non quelle delle stanze che guardo da una
+grata; un quadrato arrotondato di 75 cm sotto i piedi, che segue il corpo a ogni
 fotogramma); non gli altri giocatori. Il rettangolo arrotondato (`alone.gdshader`) sta alla quota più bassa delle mesh
 della cosa (l'attrezzo sul banco ha l'alone sul banco), largo quanto la cosa più 14 cm per parte (almeno 45 cm): una
 linea chiara di 5 cm con un filo scuro ai lati (si legge sui pavimenti chiari e su quelli scuri) e un velo appena

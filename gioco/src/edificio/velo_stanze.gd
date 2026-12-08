@@ -31,6 +31,30 @@ extends Node
 ##   Non c'è: la pattuglia mandata a spegnere la radio o la tv (ci va a passo di ronda e chi è stato mandato lo sa solo
 ##   il server: Gioco.distrazioni._mandati); senza dati nuovi in rete i client non possono saperlo.
 ## Gli altri giocatori sono Giocatori, non corpi di Popolazione: si vedono sempre, con i nomi.
+##
+## LE GRATE: una stanza in cui non sono si vede come se ci fossi dentro (niente velo, le sue persone si disegnano con
+## quello che hanno in mano, l'ombra e il fumetto) se la guardo attraverso una GRATA, cioè un'apertura di piante.json
+## fra la mia stanza e quella, sullo stesso piano, che lascia passare lo sguardo all'altezza degli occhi:
+##   - SBARRE: porte a sbarre (bd: i cancelli delle celle, le porte a sbarre) e cancelli (g: scorrevoli, cancellate,
+##     l'inferriata della portineria), aperti o chiusi;
+##   - VETRI: le finestre con l'inferriata (w: le inferriate sui corridoi, le finestre dei muri esterni che danno sul
+##     cortile o sul tetto basso, la grata del posto agente dell'isolamento) e i vetri blindati (gl), se il davanzale
+##     (Muri: quote_inferriata, FINESTRE, VETRO) sta sotto OCCHI: non le inferriate alte di docce e spogliatoio.
+## Le porte piene (d), anche a vetri e anche aperte, le serrande, le porte del montacarichi (r) e i varchi (o) no: di lì
+## si vede solo chi sta sulla soglia, come prima. Vale nei due versi (dal corridoio la stanza, dalla stanza il corridoio;
+## dalla cella la sala comune). LA GUARDO se sto nella stanza dall'altra parte della grata (la mia stanza vera, con la
+## sua isteresi), sul suo piano, entro GRATA_DISTANZA metri dal filo del muro, di lato al più GRATA_LATO metri oltre il
+## bordo del vano più quanto sono lontano dal muro (un cono di 45° per parte) e se la linea dai piedi al vano (al suo
+## punto più vicino, GRATA_BORDO dentro i lati, o al centro, sulla mezzeria del muro) non attraversa muri della pianta.
+## Non contano né il verso del corpo né la rotazione della vista. Una stanza rivelata resta tale finché non esco dalla
+## zona allargata di GRATA_ISTERESI (più lontano e più di lato); il suo velo si scioglie e torna con la DISSOLVENZA di
+## quando si cambia stanza (dopo un salto subito, e il conto riparte senza isteresi). Il conto si fa solo sulle grate del
+## mio piano (quella di un altro piano non rivela niente), al più ogni GRATA_OGNI secondi e solo se mi sono mosso di
+## GRATA_MOSSA o ho cambiato stanza: qualche rettangolo e qualche segmento, niente allocazioni.
+## «Come se ci fossi dentro» vale per il velo e per chi si disegna: si toglie il velo della stanza sul mio piano e si
+## disegna chi sta nei suoi pezzi di quel piano o sulle soglie dei suoi passaggi (con le stesse regole della mia).
+## stanza_mia() resta la stanza in cui sono davvero: gli aloni (aloni.gd) restano lì; il cursore (puntatore.gd) segue
+## si_vede() e prende anche le persone delle stanze rivelate.
 ## Non si tocca `visible` (le regole lo leggono): Popolazione (popolazione.gd, _strato) chiede si_vede_corpo() per ogni
 ## corpo a ogni fotogramma e a chi non si vede mette lo strato di resa NASCOSTO (0: nessuna telecamera lo disegna) al
 ## posto di Visibilita.CONTENUTO[piano]. Con il corpo spariscono quello che ha in mano (VistaInMano prende lo strato del
@@ -71,8 +95,18 @@ extends Node
 ##   veli(piano) -> MultiMeshInstance3D  il MultiMesh dei veli di un piano (per le prove; null se non ancora fatto)
 ##   pezzi_velo(piano) -> Array          [[chiave, Rect2, quota]] i rettangoli dei veli di un piano (per le prove)
 ##   aggiorna_subito()                   rifà tutto adesso, senza dissolvenza (prove, foto)
+## Le grate (vedi «LE GRATE»):
+##   var rivela: bool                    false: niente grate, solo la mia stanza, come prima (per le foto di confronto)
+##   signal rivelate_cambiate()
+##   stanze_rivelate() -> Array          le chiavi delle stanze che guardo attraverso una grata adesso; mai la mia, [] se
+##                                       il velo è spento
+##   rivelata(chiave) -> bool            quella stanza è fra le rivelate
+##   grata_di(chiave) -> String          l'id dell'apertura ("pt:48") attraverso cui la guardo, "" se non è rivelata
+##   grate(piano) -> Array               le grate del piano (per le prove): [{ id, k, chiavi: [la stanza dalla parte delle
+##                                       coordinate minori, quella dalla parte delle maggiori], ax, c, a, b, t }]
 
 signal stanza_cambiata(chiave: String)
+signal rivelate_cambiate()
 
 const OPACITA := 0.72                         # quanto copre il velo di una stanza velata del tutto (0–1)
 const COLORE := Color(0.82, 0.83, 0.85)       # lattiginoso, appena freddo
@@ -97,6 +131,17 @@ const CORSA_RESTA := 2.5                      # secondi in cui un agente che ha 
 const FRASE_SECONDI := 8.0                    # chi ha parlato a un giocatore resta visibile tanto (Regole.CHIACCHIERA_SECONDI + 2)
 const ECCEZIONI_OGNI := 0.1                   # secondi fra un conto delle eccezioni e l'altro
 const SALTO := 3.0                            # metri in un fotogramma: un salto, niente dissolvenza
+const SBARRE := ["bd", "g"]                   # grate: porte a sbarre e cancelli, aperti o chiusi
+const VETRI := ["w", "gl"]                    # grate se il davanzale sta sotto OCCHI: finestre con l'inferriata, vetri
+const OCCHI := 1.15                           # metri da terra: gli occhi della persona più bassa (1,25 m)
+const GRATA_DISTANZA := 3.0                   # metri dal filo del muro entro cui la guardo
+const GRATA_LATO := 0.3                       # metri oltre il bordo del vano, sul filo del muro (poi il cono, 45°)
+const GRATA_ISTERESI := 0.5                   # metri in più (di distanza e di lato) prima che una rivelata torni velata
+const GRATA_BORDO := 0.15                     # la linea di vista arriva almeno tanto dentro i lati del vano
+const GRATA_OGNI := 0.1                       # secondi: il conto delle grate al più così spesso
+const GRATA_MOSSA := 0.05                     # metri: se non mi sono mosso tanto dall'ultimo conto non si rifà
+const MURO_FILO := 0.01                       # i muri della pianta, per la linea di vista, stretti di tanto per parte
+const Muri := preload("res://src/edificio/muri.gd")
 const SHADER := preload("res://src/edificio/velo_stanze.gdshader")
 
 ## false: tutto com'era (si vede chiunque, niente veli). Vedi «ATTIVO» qui sopra per il valore di partenza.
@@ -108,6 +153,12 @@ var attivo := false:
 		attivo = v
 		if is_inside_tree():
 			_applica_attivo()
+
+## false: le grate non rivelano niente (solo la mia stanza, come prima). Per le foto di confronto.
+var rivela := true:
+	set(v):
+		rivela = v
+		_grate_salto = true
 
 var _deciso := false
 var _pronto := false              # piante lette, veli fatti
@@ -127,6 +178,14 @@ var _vedo: Dictionary = {}        # piano → [[Rect2, Porta|null]]: dove chi st
 var _vedo_box: Dictionary = {}    # piano → Rect2 che li contiene tutti
 var _velato: Dictionary = {}      # chiave (anche "vuoto:<i>") → 0..1 adesso, sul mio piano
 var _fermo := true                # nessuna dissolvenza in corso
+
+var _grate: Dictionary = {}       # piano → [{ id, k, chiavi, ax, c, a, b, t, box: [Rect2, Rect2], muri: [[Rect2], [Rect2]] }]
+var _rivelate: Dictionary = {}    # chiave → id della grata attraverso cui la guardo
+var _nuove: Dictionary = {}       # (il conto le mette qui, poi si scambiano: niente allocazioni)
+var _attesa_grate := 0.0
+var _pos_grate := Vector3.INF     # dov'ero all'ultimo conto
+var _grate_ora := false           # rifare il conto adesso (ho cambiato stanza)
+var _grate_salto := false         # rifarlo adesso, senza isteresi né dissolvenza (salto, piano, personaggio, acceso)
 
 var _eccezioni: Dictionary = {}   # id → "parla" | "fumetto" | "corsa"
 var _segni: Dictionary = {}       # id → { t, p, durata, legato, perche }
@@ -247,7 +306,24 @@ func eccezione(id: int) -> String:
 
 
 func opacita(chiave: String) -> float:
-	return OPACITA * float(_velato.get(chiave, 1.0 if chiave != _mia else 0.0))
+	return OPACITA * float(_velato.get(chiave, 0.0 if chiave == _mia or _rivelate.has(chiave) else 1.0))
+
+
+func stanze_rivelate() -> Array:
+	return _rivelate.keys() if attivo else []
+
+
+func rivelata(chiave: String) -> bool:
+	return attivo and _rivelate.has(chiave)
+
+
+func grata_di(chiave: String) -> String:
+	return String(_rivelate.get(chiave, "")) if attivo else ""
+
+
+func grate(piano: String) -> Array:
+	_prepara()
+	return _grate.get(piano, [])
 
 
 func veli(piano: String) -> MultiMeshInstance3D:
@@ -265,6 +341,7 @@ func aggiorna_subito() -> void:
 		return
 	_mio_p = ""
 	_aggiorna_stanza(true)
+	_aggiorna_rivelate(true)
 	_aggiorna_eccezioni()
 	_aggiorna_veli(0.0)
 	if _popolazione and is_instance_valid(_popolazione) and _popolazione.has_method("rifai_strati"):
@@ -279,6 +356,9 @@ func _process(dt: float) -> void:
 	if not attivo:
 		return
 	_aggiorna_stanza(false)
+	_attesa_grate -= dt
+	if _grate_salto or _grate_ora or (_attesa_grate <= 0.0 and _mia_pos.distance_squared_to(_pos_grate) > GRATA_MOSSA * GRATA_MOSSA):
+		_aggiorna_rivelate(_grate_salto)
 	_attesa_eccezioni -= dt
 	if _attesa_eccezioni <= 0.0:
 		_attesa_eccezioni = ECCEZIONI_OGNI
@@ -291,12 +371,16 @@ func _applica_attivo() -> void:
 		_prepara()
 		_mio_p = ""
 		_aggiorna_stanza(true)
+		_aggiorna_rivelate(true)
 		_aggiorna_eccezioni()
 		_aggiorna_veli(0.0)
 	else:
 		for n: MultiMeshInstance3D in _mm.values():
 			n.visible = false
 		_eccezioni.clear()
+		if not _rivelate.is_empty():
+			_rivelate.clear()
+			rivelate_cambiate.emit()
 	if _popolazione and is_instance_valid(_popolazione) and _popolazione.has_method("rifai_strati"):
 		_popolazione.call("rifai_strati")
 
@@ -310,11 +394,14 @@ func _aggiorna_stanza(subito: bool) -> void:
 			_mio_p = ""
 			_mia = ""
 			_mio_piano = ""
+			_grate_salto = true
 			_rifai_vedo()
 			stanza_cambiata.emit(_mia)
 		return
 	var pos := g.global_position
 	var salto := subito or mio != _mio_p or pos.distance_to(_mia_pos) > SALTO
+	if salto:
+		_grate_salto = true
 	_mia_pos = pos
 	var piano := g.piano()
 	var chiave := ""
@@ -336,6 +423,8 @@ func _aggiorna_stanza(subito: bool) -> void:
 	_rifai_vedo()
 	if salto or cambio_piano:
 		_velato.clear()            # i veli del piano nuovo partono già dove devono stare
+		_grate_salto = true
+	_grate_ora = true              # le grate da cui guardo dipendono dalla stanza in cui sono
 	_fermo = false
 	stanza_cambiata.emit(_mia)
 
@@ -348,18 +437,28 @@ func _dentro(chiave: String, piano: String, q: Vector2, margine: float) -> bool:
 	return false
 
 
+## Dove chi sta si vede: la mia stanza (tutti i suoi piani, per le trombe) e le sue soglie; le stanze rivelate dalle
+## grate e le loro soglie, solo sul mio piano.
 func _rifai_vedo() -> void:
 	_vedo.clear()
 	_vedo_box.clear()
-	var info: Dictionary = _chiavi.get(_mia, {})
+	_aggiungi_stanza(_mia, "")
+	for chiave: String in _rivelate:
+		_aggiungi_stanza(chiave, _mio_piano)
+
+
+func _aggiungi_stanza(chiave: String, solo_piano: String) -> void:
+	var info: Dictionary = _chiavi.get(chiave, {})
 	if info.is_empty():
 		return
 	for piano: String in info["pezzi"]:
-		for r: Rect2 in info["pezzi"][piano]:
-			_aggiungi_vedo(piano, r, null)
+		if solo_piano == "" or piano == solo_piano:
+			for r: Rect2 in info["pezzi"][piano]:
+				_aggiungi_vedo(piano, r, null)
 	for piano: String in info["soglie"]:
-		for s: Array in info["soglie"][piano]:
-			_aggiungi_vedo(piano, s[0], s[1])
+		if solo_piano == "" or piano == solo_piano:
+			for s: Array in info["soglie"][piano]:
+				_aggiungi_vedo(piano, s[0], s[1])
 
 
 func _aggiungi_vedo(piano: String, r: Rect2, porta: Porta) -> void:
@@ -368,6 +467,106 @@ func _aggiungi_vedo(piano: String, r: Rect2, porta: Porta) -> void:
 		_vedo_box[piano] = r
 	(_vedo[piano] as Array).append([r, porta])
 	_vedo_box[piano] = (_vedo_box[piano] as Rect2).merge(r)
+
+
+## Le stanze che guardo attraverso una grata (vedi «LE GRATE»). `salto`: da capo, senza isteresi, e i veli che cambiano
+## vanno subito al loro posto. Se l'elenco cambia rifà i posti da cui si vede e avvisa.
+func _aggiorna_rivelate(salto: bool) -> void:
+	_grate_ora = false
+	_grate_salto = false
+	_attesa_grate = GRATA_OGNI
+	_pos_grate = _mia_pos
+	_nuove.clear()
+	if rivela and attivo and _mio_p != "" and _mia != "" and _mia != "cunicolo":
+		var q := Vector2(_mia_pos.x, _mia_pos.z)
+		for g: Dictionary in _grate.get(_mio_piano, []):
+			var chiavi: Array = g["chiavi"]
+			var lato := 0 if chiavi[0] == _mia else (1 if chiavi[1] == _mia else -1)
+			if lato < 0:
+				continue
+			var altra: String = chiavi[1 - lato]
+			if _nuove.has(altra) or not (g["box"][lato] as Rect2).has_point(q):
+				continue
+			if _davanti(g, lato, q, not salto and _rivelate.has(altra)):
+				_nuove[altra] = g["id"]
+	if _nuove == _rivelate:
+		return
+	if salto:
+		for k: String in _rivelate:
+			_velato.erase(k)
+		for k: String in _nuove:
+			_velato.erase(k)
+	var prima := _rivelate
+	_rivelate = _nuove
+	_nuove = prima
+	_rifai_vedo()
+	_fermo = false
+	rivelate_cambiate.emit()
+
+
+## Sto davanti alla grata `g`, dalla parte `lato` (0: coordinate minori, 1: maggiori), nel punto di pianta `q`?
+## `largo`: con l'isteresi (la stanza dall'altra parte è già rivelata).
+static func _davanti(g: Dictionary, lato: int, q: Vector2, largo: bool) -> bool:
+	var orizzontale: bool = g["ax"] == "h"
+	var c: float = g["c"]
+	var a: float = g["a"]
+	var b: float = g["b"]
+	var verso := -1.0 if lato == 0 else 1.0
+	var qn := q.y if orizzontale else q.x                 # attraverso il muro
+	var qu := q.x if orizzontale else q.y                 # lungo il muro
+	var piu := GRATA_ISTERESI if largo else 0.0
+	var dal_muro := maxf(0.0, verso * (qn - c) - float(g["t"]) * 0.5)
+	if dal_muro > GRATA_DISTANZA + piu:
+		return false
+	var di_lato := maxf(0.0, maxf(a - qu, qu - b))
+	if di_lato > GRATA_LATO + dal_muro + piu:
+		return false
+	# la linea di vista: al punto del vano più vicino (GRATA_BORDO dentro i lati), se no al centro
+	var muri: Array = g["muri"][lato]
+	var e := minf(GRATA_BORDO, (b - a) * 0.25)
+	var u := clampf(qu, a + e, b - e)
+	if _libera(q, Vector2(u, c) if orizzontale else Vector2(c, u), muri):
+		return true
+	var m := (a + b) * 0.5
+	if absf(m - u) < 0.05:
+		return false
+	return _libera(q, Vector2(m, c) if orizzontale else Vector2(c, m), muri)
+
+
+## Il segmento da p a q non attraversa nessuno dei rettangoli.
+static func _libera(p: Vector2, q: Vector2, muri: Array) -> bool:
+	for r: Rect2 in muri:
+		if _tocca(p, q, r):
+			return false
+	return true
+
+
+## Il segmento da p a q attraversa il rettangolo (le lastre).
+static func _tocca(p: Vector2, q: Vector2, r: Rect2) -> bool:
+	var t0 := 0.0
+	var t1 := 1.0
+	var d := q - p
+	if absf(d.x) < 0.000001:
+		if p.x < r.position.x or p.x > r.end.x:
+			return false
+	else:
+		var a := (r.position.x - p.x) / d.x
+		var b := (r.end.x - p.x) / d.x
+		t0 = maxf(t0, minf(a, b))
+		t1 = minf(t1, maxf(a, b))
+		if t0 > t1:
+			return false
+	if absf(d.y) < 0.000001:
+		if p.y < r.position.y or p.y > r.end.y:
+			return false
+	else:
+		var a := (r.position.y - p.y) / d.y
+		var b := (r.end.y - p.y) / d.y
+		t0 = maxf(t0, minf(a, b))
+		t1 = minf(t1, maxf(a, b))
+		if t0 > t1:
+			return false
+	return true
 
 
 ## Le eccezioni: chi ha a che fare con un giocatore (vedi «LE PERSONE DELLA SIMULAZIONE»).
@@ -476,7 +675,7 @@ func _aggiorna_veli(dt: float) -> void:
 		var chiave: String = voci[i][0]
 		if not fatti.has(chiave):
 			var voluto := 1.0
-			if chiave == _mia or (chiave.begins_with("vuoto:") and (voci[i][1] as Rect2).has_point(q)):
+			if chiave == _mia or _rivelate.has(chiave) or (chiave.begins_with("vuoto:") and (voci[i][1] as Rect2).has_point(q)):
 				voluto = 0.0
 			var prima := float(_velato.get(chiave, voluto))
 			var ora := move_toward(prima, voluto, passo)
@@ -529,6 +728,7 @@ func _prepara() -> void:
 		_vuoti[piano] = vuoti
 	for piano: String in Mondo.PIANI:
 		_prepara_soglie(piano)
+		_prepara_grate(piano)
 		_prepara_veli(piano)
 		Rete.respira()
 	_fai_multimesh()
@@ -627,6 +827,74 @@ func _prepara_soglie(piano: String) -> void:
 			if not soglie.has(piano):
 				soglie[piano] = []
 			(soglie[piano] as Array).append([r, porta])
+
+
+## Le grate di un piano (vedi «LE GRATE»): le aperture SBARRE e VETRI (con il davanzale sotto OCCHI) fra due stanze
+## diverse; per ognuno dei due lati la zona più larga da cui la si può guardare (dalla mezzeria del muro fino a
+## GRATA_DISTANZA + GRATA_ISTERESI oltre il filo, larga quanto il cono lì) e i muri della pianta che la toccano.
+func _prepara_grate(piano: String) -> void:
+	var pt: Dictionary = Mondo.pianta(piano)
+	var muri: Array = []
+	for m: Array in pt.get("muri", []):
+		var r := Rect2(float(m[0]), float(m[1]), float(m[2]), float(m[3])).grow(-MURO_FILO)
+		if r.size.x > 0.0 and r.size.y > 0.0:
+			muri.append(r)
+	var elenco: Array = []
+	var aperture: Array = pt.get("aperture", [])
+	for i in aperture.size():
+		var ap: Dictionary = aperture[i]
+		var k := String(ap.get("k", ""))
+		if not (k in SBARRE or k in VETRI):
+			continue
+		var orizzontale: bool = ap["ax"] == "h"
+		var t := float(ap.get("t", 0.2))
+		var c := float(ap["c"])
+		var a := float(ap["a"])
+		var b := float(ap["b"])
+		var m := (a + b) * 0.5
+		var d := t * 0.5 + 0.15
+		var k1 := stanza_in(piano, m, c - d) if orizzontale else stanza_in(piano, c - d, m)
+		var k2 := stanza_in(piano, m, c + d) if orizzontale else stanza_in(piano, c + d, m)
+		if k1 == k2 or k1 == "" or k2 == "":
+			continue
+		if k in VETRI and _davanzale(piano, ap) >= OCCHI:
+			continue
+		var g := {"id": "%s:%d" % [piano, i], "k": k, "chiavi": [k1, k2], "ax": ap["ax"], "c": c, "a": a, "b": b, "t": t,
+			"box": [], "muri": []}
+		var lungo := t * 0.5 + GRATA_DISTANZA + GRATA_ISTERESI
+		var largo := GRATA_LATO + GRATA_DISTANZA + 2.0 * GRATA_ISTERESI
+		for verso in [-1.0, 1.0]:
+			var n0 := minf(c, c + verso * lungo)
+			var n1 := maxf(c, c + verso * lungo)
+			var box := Rect2(a - largo, n0, b - a + 2.0 * largo, n1 - n0) if orizzontale \
+					else Rect2(n0, a - largo, n1 - n0, b - a + 2.0 * largo)
+			var vicini: Array = []
+			for r: Rect2 in muri:
+				if r.intersects(box):
+					vicini.append(r)
+			(g["box"] as Array).append(box)
+			(g["muri"] as Array).append(vicini)
+		elenco.append(g)
+	_grate[piano] = elenco
+
+
+## Il davanzale (metri da terra) del vano di una finestra (w) o di un vetro blindato (gl), come lo fa muri.gd; 0 per il
+## resto.
+static func _davanzale(piano: String, ap: Dictionary) -> float:
+	match String(ap.get("k", "")):
+		"gl":
+			return float(Muri.VETRO[0])
+		"w":
+			if String(ap.get("f", "")) == "inferriata":
+				return Muri.quote_inferriata(bool(ap.get("alta", false))).x
+			var c := float(ap["c"])
+			var m := (float(ap["a"]) + float(ap["b"])) * 0.5
+			var lati: Array = []
+			for d in [0.45, -0.45]:
+				var st: Dictionary = Mondo.stanza(piano, m, c + d) if ap["ax"] == "h" else Mondo.stanza(piano, c + d, m)
+				lati.append(String(st.get("id", "")))
+			return float(Muri.FINESTRE[Muri.tipo_finestra(piano, lati)][0])
+	return 0.0
 
 
 ## I rettangoli dei veli di un piano: i pezzi di ogni stanza meno i vuoti, rientrati fino alla faccia dei muri, alla
