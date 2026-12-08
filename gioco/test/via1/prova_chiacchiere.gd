@@ -322,8 +322,18 @@ func _in_due() -> void:
 # 5. Occupato: non si ferma
 # =====================================================================================================================
 
+## La parte 5 cade a cavallo della fine della tolleranza del turno di lavoro (le 09:00): la regola del lavoro
+## (Gioco.lavoro) qui non è in prova, e un agente che richiama A «fuori posto» coprirebbe la risposta da controllare.
+## I giocatori ripartono con la tolleranza intera.
+func _tolleranza_intera() -> void:
+	if Gioco.lavoro:
+		for p in Gioco.PERSONAGGI:
+			Gioco.lavoro._ricomincia(p, Gioco.lavoro.minuto())
+
+
 func _occupato() -> void:
 	print("\n========== 5. occupato (%s) ==========" % Sim.ora())
+	_tolleranza_intera()
 	var id := await pattuglia_davanti("A")
 	if not att.ok(id >= 0, "A davanti a una pattuglia"):
 		return
