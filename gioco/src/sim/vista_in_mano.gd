@@ -14,8 +14,11 @@ extends RefCounted
 ## (Personaggio.ASPETTO_RIFERIMENTO, la figurina di 1,60 m, nelle misure del modello) e portate su ogni corpo da
 ## Personaggio.dal_riferimento(): seguono le sue spalle e la sua pancia, così niente entra nella pancia o nella testa.
 ## Quelle sul piano davanti («appoggio») sono in metri veri dell'arredo (× Mondo.SCALA_ALTEZZE, come gli arredi).
+## I pezzi posati sul piano davanti hanno la loro ombra di contatto (Ombre.aggiungi_cosa, finché non tornano fra le copie
+## messe da parte); quelli in mano, addosso o posati sopra un altro pezzo no.
 
 const Visibilita := preload("res://src/edificio/visibilita.gd")
+const Ombre := preload("res://src/stile/ombre.gd")
 const _Mondo := preload("res://src/nucleo/mondo.gd")
 const K: float = _Mondo.SCALA_ALTEZZE
 const SP: float = _Mondo.SCALA_PERSONE
@@ -267,6 +270,8 @@ func _metti(c: Node3D, v: Voce, i: int, stato: int) -> void:
 	elif dove == "appoggio":
 		n.top_level = true
 	genitore.add_child(n)
+	if dove == "appoggio" and not pz.has("su"):
+		_ombra(n, chiave)
 	if dove != "appoggio" or pz.has("su"):
 		n.transform = xf
 	v.basi[i] = xf
@@ -396,6 +401,9 @@ func _prendi(chiave: String) -> Node3D:
 
 
 func _rendi(n: Node3D, chiave: String) -> void:
+	var stile: Node = _pop.get_node_or_null("/root/Stile") if is_instance_valid(_pop) else null
+	if stile and stile.has_method("ombre_contatto"):
+		stile.ombre_contatto().togli_cosa(n)
 	if n.get_parent():
 		n.get_parent().remove_child(n)
 	n.top_level = false
@@ -444,6 +452,20 @@ func _prototipo(chiave: String) -> Node3D:
 	_proto[chiave] = p
 	_ingombri[chiave] = _aabb(p, Transform3D.IDENTITY) if p else AABB()
 	return p
+
+
+## L'ombra di contatto di un pezzo posato sul piano davanti (nel suo riferimento: la base del pezzo all'origine).
+func _ombra(n: Node3D, chiave: String) -> void:
+	var stile: Node = _pop.get_node_or_null("/root/Stile") if is_instance_valid(_pop) else null
+	if stile == null or not stile.has_method("ombre_contatto"):
+		return
+	var distanza := 0.0
+	for g in [n] + n.find_children("*", "GeometryInstance3D", true, false):
+		if g is GeometryInstance3D:
+			distanza = maxf(distanza, (g as GeometryInstance3D).visibility_range_end)
+	var voce := Ombre.dettaglio_ingombro(_ingombri.get(chiave, AABB()), K, distanza)
+	if not voce.is_empty():
+		stile.ombre_contatto().aggiungi_cosa(n, [voce])
 
 
 func _prepara(n: Node) -> void:

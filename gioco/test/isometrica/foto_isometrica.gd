@@ -11,6 +11,8 @@ extends Node
 ## --velo: con lo sbiadimento delle stanze in cui non si è (Gioco.velo, che fuori dalla partita vera è spento).
 ## --senza-grate: con il velo, ma le grate non rivelano niente (Gioco.velo.rivela = false: solo la mia stanza, il
 ## «prima» delle viste grata_*).
+## --anticipa 6: prima delle foto la simulazione va 8 volte più veloce per tanti secondi (all'ora di pranzo, i vassoi
+## posati in mensa). --senza-ombre-dettagli: senza le macchie delle cose posate (il «prima» dei confronti).
 ## --ferma: niente simulazione (niente persone). Le viste sono in VISTE: il posto, la vista (0–3) e lo zoom, e dove
 ## mettere B (per la sagoma dietro un muro) se serve; in fondo, se c'è, dove puntare il cursore del mouse (un id di
 ## Gioco.interazioni o l'inizio di uno, «persona»: la persona più vicina in piedi, sullo schermo e non sotto il HUD, con
@@ -57,6 +59,23 @@ const VISTE := [
 	["corridoio_uffici", "p1", 30.0, 35.2, 0.0, 0, 12.0, []],
 	["tetti", "t", 27.0, 6.0, 0.0, 0, 18.0, []],
 	["tetti_lontano", "t", 27.0, 20.0, 0.0, 0, 30.0, []],
+	# le ombre di contatto dei dettagli (le cose posate su tavoli, fornelli, banchi, scaffali), da vicino e a zoom 12;
+	# i vassoi sui tavoli della mensa: --ora 12:40 --anticipa 6
+	["dett_cucina", "pt", 5.4, 27.4, 90.0, 0, 7.0, []],
+	["dett_cucina_12", "pt", 5.4, 27.4, 90.0, 0, 12.0, []],
+	["dett_mensa", "pt", 5.3, 17.0, 90.0, 0, 7.0, []],
+	["dett_mensa_12", "pt", 5.3, 17.0, 90.0, 0, 12.0, []],
+	["dett_officina", "pt", 20.5, 41.8, 90.0, 0, 8.0, []],
+	["dett_officina_12", "pt", 20.5, 41.8, 90.0, 0, 12.0, []],
+	["dett_biblioteca", "pt", 48.0, 26.2, 90.0, 0, 8.0, []],
+	["dett_biblioteca_2", "pt", 48.0, 26.2, 90.0, 2, 8.0, []],
+	["dett_dispensa", "pt", 3.0, 32.0, 90.0, 0, 7.0, []],
+	["dett_lavanderia", "s", 5.3, 18.0, 90.0, 0, 8.0, []],
+	["dett_cella", "pt", 21.75, 1.9, 90.0, 0, 6.0, []],
+	["dett_cella_2", "pt", 21.75, 1.9, 90.0, 2, 6.0, []],
+	["dett_ufficio", "p1", 38.5, 41.0, 90.0, 0, 8.0, []],
+	["dett_direttore", "p1", 26.0, 40.0, 90.0, 0, 8.0, []],
+	["dett_spaccio", "pt", 46.2, 10.5, 90.0, 0, 7.0, []],
 	# sulle scale: «scala:<id>:<da>:<a>» e x è a che punto della salita (0–1)
 	["scala_s1_su_30", "scala:S1:pt:p1", 0.3, 0.0, 0.0, 0, 12.0, []],
 	["scala_s1_su_55", "scala:S1:pt:p1", 0.55, 0.0, 0.0, 0, 12.0, []],
@@ -96,6 +115,11 @@ func _ready() -> void:
 	if not args.has("--ferma"):
 		Sim.avvia(3, {"ora": _arg(args, "--ora", "12:20")})
 	await _fotogrammi(30)
+	var anticipa := float(_arg(args, "--anticipa", "0"))
+	if anticipa > 0.0 and not args.has("--ferma"):
+		Sim.velocita = 8.0
+		await get_tree().create_timer(anticipa).timeout
+		Sim.velocita = 1.0
 	# le foto mettono A di colpo anche dove è vietato: nessuno lo vede (se no un agente lo riporta in cella)
 	if Gioco.sguardo:
 		Gioco.sguardo.filtro_osservatori = func(_o: Dictionary) -> bool: return false

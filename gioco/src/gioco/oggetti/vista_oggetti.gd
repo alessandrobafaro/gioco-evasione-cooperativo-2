@@ -15,11 +15,15 @@ extends Node3D
 ## con le due mani sui fianchi (braccia), attaccati al corpo con le prese delle mani (corpo), sul tavolo davanti (appoggio).
 ## Tutto viene da cose che ogni computer sa già (il posto dell'oggetto, l'animazione e l'aspetto del giocatore): tutti
 ## vedono lo stesso. Il nodo dell'oggetto in mano al giocatore (Giocatore.in_mano) resta, vuoto: dice di chi è.
+## Ombra di contatto: un oggetto posato (a terra, su un arredo, sotto una porta, nei posti di un contenitore) ha la sua
+## macchia morbida sotto (_ombra: Ombre.aggiungi_cosa, nelle chiamate di disegno delle macchie delle persone); in mano a
+## qualcuno, appeso alle sagome del pannello o in cima a una pila no.
 
 const DURATA_APERTURA := 0.5
 const K: float = preload("res://src/nucleo/mondo.gd").SCALA_ALTEZZE
 const Visibilita := preload("res://src/edificio/visibilita.gd")
 const VistaInMano := preload("res://src/sim/vista_in_mano.gd")
+const Ombre := preload("res://src/stile/ombre.gd")
 ## Le animazioni dei giocatori in cui ci si muove (per i pezzi che oscillano, come il mocio).
 const IN_MOTO: Array[String] = ["cammina", "corri", "accovacciato_cammina", "strofina", "corri_urgente"]
 const ACCOVACCIATO: Array[String] = ["accovacciato", "accovacciato_cammina"]
@@ -214,6 +218,7 @@ func aggiorna(id: String, prima: Dictionary) -> void:
 			n.global_transform = Transform3D(Basis(Vector3.UP, float(p.get("rot", 0.0))), p.get("pos", Vector3.ZERO) as Vector3)
 			_a_misura(n)
 			_strato(n)
+			_ombra(n, true)
 		"arredo":
 			var ar: Node3D = Gioco.arredi().trova(String(p.get("arredo", ""))) if Gioco.arredi() else null
 			if ar:
@@ -227,6 +232,7 @@ func aggiorna(id: String, prima: Dictionary) -> void:
 				n.transform = Transform3D(Basis(Vector3.UP, deg_to_rad(float(p.get("rot", 0.0)))), q)
 				_a_misura(n)
 				_strato(n)
+				_ombra(n, false)
 		"porta":
 			var porta: Porta = Gioco.edificio().porta(String(p.get("porta", ""))) if Gioco.edificio() else null
 			if porta:
@@ -235,6 +241,7 @@ func aggiorna(id: String, prima: Dictionary) -> void:
 				n.transform = _sotto_porta(porta)
 				_a_misura(n)
 				_strato(n)
+				_ombra(n, true)
 		"mano":
 			var chi := String(p.get("chi", ""))
 			var g := Gioco.giocatore(chi)
@@ -328,6 +335,8 @@ func _disponi(c: String) -> void:
 			n.basis = _rotazione_posto(c, a)
 		_a_misura(n)
 		_strato(n)
+		if a.size() < 6 and i < lista.size():
+			_ombra(n, false)
 		if suoi:
 			k_tipo[tipo] = i + 1
 		else:
@@ -528,6 +537,47 @@ func _strato(n: Node3D) -> void:
 		s = int(Visibilita.CONTENUTO.get(Visibilita.piano_di(n.global_position.y), 0))
 	if s != 0:
 		Visibilita.etichetta(n, s)
+
+
+## La macchia di contatto di un oggetto posato, nel riferimento del suo nodo (dritto, con la base dell'oggetto
+## all'origine): l'impronta del suo modello (Ombre.dettaglio_ingombro), e sparisce quando non si disegna più lui
+## (visibility range). `a_terra`: sul calpestio che si vede (la finitura del pavimento sta qualche millimetro sopra la
+## lastra su cui l'oggetto è posato). Se ne va con il nodo.
+func _ombra(n: Node3D, a_terra: bool) -> void:
+	if not n.is_inside_tree() or n.global_transform.basis.y.normalized().dot(Vector3.UP) < 0.95:
+		return
+	var box := AABB()
+	var vuoto := true
+	var distanza := 0.0
+	for mi: MeshInstance3D in n.find_children("*", "MeshInstance3D", true, false):
+		if mi.mesh == null:
+			continue
+		var xf := Transform3D.IDENTITY
+		var x: Node = mi
+		while x != n and x is Node3D:
+			xf = (x as Node3D).transform * xf
+			x = x.get_parent()
+		var b := xf * mi.mesh.get_aabb()
+		box = b if vuoto else box.merge(b)
+		vuoto = false
+		# la distanza della macchia: quella del pezzo che si vede più lontano (0 = sempre)
+		if mi.visibility_range_end <= 0.0:
+			distanza = -1.0
+		elif distanza >= 0.0:
+			distanza = maxf(distanza, mi.visibility_range_end)
+	if vuoto:
+		return
+	var scala := n.global_transform.basis.get_scale().x
+	var voce := Ombre.dettaglio_ingombro(box, scala, maxf(distanza, 0.0))
+	if voce.is_empty():
+		return
+	if a_terra:
+		var q: float = Stile.ombre_contatto().calpestio(n.global_position)
+		if not is_nan(q) and q > n.global_position.y and q - n.global_position.y < 0.05:
+			var t: Transform3D = voce[0]
+			t.origin.y += (q - n.global_position.y) / maxf(scala, 0.001)
+			voce[0] = t
+	Stile.ombre_contatto().aggiungi_cosa(n, [voce])
 
 
 func _segnaposto_modello() -> Node3D:

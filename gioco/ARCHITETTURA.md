@@ -597,7 +597,8 @@ Regole in `REGOLE.md` («Il turno di lavoro»); l'interfaccia in testa a `src/gi
   intera, fotografata in diciassette inquadrature più la vista del giocatore; scrive le chiamate di disegno e le
   primitive di ogni vista. Con `--senza-ao` (l'occlusione ambientale spenta, il «prima»), `--senza-hud`, `--prefisso`,
   `--qualita`, `--passi N` (scatti in movimento), `--ombre chiave=valore,…` (prova i parametri delle ombre di contatto).
-- Le ombre di contatto: `test/stile/prova_ombre.tscn` (vedi «Prestazioni, visibilità e opzioni»).
+- Le ombre di contatto: `test/stile/prova_ombre.tscn`, e quelle dei dettagli `test/stile/prova_ombre_dettagli.tscn`
+  (vedi «Prestazioni, visibilità e opzioni»).
 - `strumenti/foto.sh res://test/<modulo>/<scena>.tscn` — con lo schermo finto, per salvare immagini in `foto/` e guardarle.
 - La via 1: `test/via1/prova_via1.tscn` (la via intera giocata in un processo solo, con il tempo accelerato; con
   `foto.sh` salva anche le fotografie dei momenti chiave, `foto/via1_*.png`), `test/via1/prova_fallimenti.tscn` (che
@@ -1104,7 +1105,7 @@ scala S1 a più punti della salita, `termosifone_*`: i termosifoni da vicino nel
   (quello di prima leggeva la profondità e su una Radeon integrata sfarfallava), ma quadrati sottili che scuriscono
   per moltiplicazione quello che hanno sotto. Tutti usano lo stesso quadrato e lo stesso materiale
   (`src/stile/ombra_contatto.gdshader`: `blend_mul`, `unshaded`, niente profondità né schermo, niente derivate, niente
-  rumore; fermi quando la telecamera si muove). Tre famiglie, ognuna con lo strato di resa del suo piano:
+  rumore; fermi quando la telecamera si muove). Quattro famiglie, ognuna con lo strato di resa del suo piano:
   - le fasce lungo gli spigoli concavi delle stanze, `Piano_*/Ombre` (un MultiMesh per piano,
     `src/edificio/ombre_ambiente.gd`): sul pavimento e sul piede del muro, sulla cima del muro e sul soffitto (alla
     quota del controsoffitto dove c'è), negli angoli verticali. Le ricava dai rettangoli della pianta: i davanzali sono
@@ -1121,6 +1122,40 @@ scala S1 a più punti della salita, `termosifone_*`: i termosifoni da vicino nel
     macchie ferme stanno 4 mm sopra la finitura più alta sotto di loro. I carrelli hanno la macchia come figlio
     (`Ombra`, 3 cm sopra la base: va su pavimenti diversi); un arredo spinto spegne la macchia ferma e ne prende una
     figlia, uno nascosto la spegne;
+  - le macchie dei **dettagli**, le cose posate sui mobili (i libri sui ripiani, le pentole sui fuochi, gli oggetti sui
+    tavoli e sulle scrivanie, le cassette e i secchi della dispensa), `Arredi/Ombre/Ombre_<piano>/Dettagli` (un
+    MultiMesh per piano, strato del contenuto del piano): un rettangolo arrotondato o un tondo sfumato grande quanto
+    l'impronta della cosa, 2 mm sopra il piano su cui poggia (`Ombre.dettaglio`, modi 2 e 3 dello shader, tirati
+    verso l'occhio un decimo delle altre: 1 mm). Forza 0,45 dai 10 cm d'altezza in su (meno per piatti e fogli, più
+    chiara e larga per una cosa staccata dal piano, come la pentola sulla griglia), sfumatura 0,3 volte la misura
+    della cosa (fra 0,6 e 4,5 cm), scura sul bordo della cosa (`DETTAGLIO_CONTATTO`) e mai oltre il bordo del piano:
+    niente alone per aria davanti a un ripiano. Dove stanno lo ricava dalla geometria
+    `src/arredi/macchie_modelli.gd`: le isole di triangoli della mesh di ogni prototipo (ogni oggetto di Blender
+    resta un'isola anche dopo l'unione) e delle sue parti figlie (le pile della lavanderia e del magazzino, i sacchi
+    del casellario, le parti che fanno le veci di un oggetto: la loro macchia c'è finché la parte si vede ed è al suo
+    posto, `Arredi._controlla_parti`; una parte non fa da piano a nessun altro, perché può andarsene), il piano su
+    cui ognuna poggia (le facce in su delle altre isole, o la base del modello), i pezzi che si toccano uniti se
+    riempiono il loro inviluppo; via le parti del mobile (strati,
+    montanti, aste, pannelli, cornici, i pezzi quasi a terra), i pezzi aperti sopra col fondo raso al piano (la
+    macchia si vedrebbe dentro) e quello che non si vede da nessuna vista dall'alto (dentro un armadietto chiuso). I
+    pezzi della base di un modello posato su un altro arredo (il PC sulla scrivania, la pentola sui fuochi, il
+    fornelletto sul tavolo della cella) vanno sul piano che i raggi trovano davvero sotto (`Arredi._sostegno`; quelli
+    appesi al muro, senza niente sotto, restano senza). Il conto (una decina di secondi) lo fa una volta lo strumento
+    `strumenti/arredi/macchie-modelli.gd` (dalla cartella `gioco/`: `godot --headless -s
+    ../strumenti/arredi/macchie-modelli.gd`), che scrive `dati/macchie-modelli.json` (generato, con la firma md5 di
+    ogni `.glb` importato): se un modello cambia e il file no, Arredi rifà il conto di quel modello al caricamento e
+    avvisa. Niente macchia ai pezzi che il taglio della vista isometrica attraversa: il taglio li apre e la macchia si
+    vedrebbe dentro la loro testa. Un arredo nascosto o spostato spegne le macchie dei suoi dettagli
+    (`_controlla_dettagli`); i carrelli le portano con sé. Le cose che si spostano, cioè gli oggetti delle regole
+    posati (`VistaOggetti`), i pezzi che gli NPC posano sul piano davanti (`VistaInMano`, «appoggio»: vassoi, piatti,
+    pentole, cassette) e i carichi dei carrelli, si iscrivono con `Ombre.aggiungi_cosa`/`togli_cosa` (macchia
+    dall'ingombro, nel riferimento della cosa) e si disegnano negli stessi MultiMesh del RenderingServer delle
+    persone: nessuna chiamata di disegno in più; in mano, addosso o impilate non hanno macchia. Con
+    `--senza-ombre-dettagli` (dopo `--`) i dettagli non si mettono: è il «prima» delle foto e delle misure. Quante:
+    1 585 macchie al piano terra, 1 740 al primo, 125 nel sotterraneo (253 delle parti; 347 pezzi tagliati restano
+    senza). Costo misurato (`foto_isometrica -- --solo dett_ --ferma`, llvmpipe, con e senza l'opzione qui sopra): da
+    +1 a +3 chiamate di disegno per vista e da +260 a +6 800 triangoli (due per macchia, tutto il MultiMesh del piano
+    visibile); alla costruzione 80–110 ms in più su circa 1,3 s di Arredi (tabella letta, niente conto sui modelli);
   - la macchia tonda sotto ogni `Personaggio` (si iscrive da sé in `_enter_tree`), disegnata da `ombre.gd` con il
     RenderingServer (un MultiMesh per strato, rifatto a ogni fotogramma: nessun nodo), 4 mm sopra il calpestio che si
     vede (`Edificio.quota_calpestio`: il gradino vero delle scale, dove il corpo scivola su una rampa liscia; la
@@ -1138,7 +1173,11 @@ scala S1 a più punti della salita, `termosifone_*`: i termosifoni da vicino nel
   `occlusione_ambientale` le nasconde tutte (`imposta_attive`); un nodo di ombre nuovo nasce con lo stato giusto se lo
   si crea con `Stile.ombre_contatto().nodo(nome, voci)` (voci da `bordo()` e `macchia()`). Prove:
   `test/stile/prova_ombre.tscn` (ci sono, sui piani giusti, nessuna fascia attraverso un vano, gli arredi spostati,
-  le persone e le pose, l'opzione, nessun orfano), `test/stile/prova_stile.tscn`, `test/rifinitura/prova_opzioni.tscn`.
+  le persone e le pose, l'opzione, nessun orfano), `test/stile/prova_ombre_dettagli.tscn` (un MultiMesh di dettagli
+  per piano con un tetto, nessuna macchia per aria né sul taglio, i libri della biblioteca, le cassette della
+  dispensa, la pentola sui fuochi, il PC e le cose sulle scrivanie, il fornelletto della cella, gli attrezzi sul banco
+  dell'officina, i vassoi posati in mensa, un oggetto preso in mano e rimesso giù, uno scaffale nascosto, l'opzione),
+  `test/stile/prova_stile.tscn`, `test/rifinitura/prova_opzioni.tscn`.
 - **Opzioni** (`Stile.opzioni()`, `src/stile/opzioni.gd`, salvate in `user://opzioni.cfg`, applicate all'avvio):
   qualità Alta/Media/Bassa, scala 3D, occlusione ambientale sì/no (`occlusione_ambientale`, predefinita sì: le ombre
   di contatto qui sotto, uguali in ogni qualità), occlusione, schermo intero, sincronia verticale, zoom iniziale
