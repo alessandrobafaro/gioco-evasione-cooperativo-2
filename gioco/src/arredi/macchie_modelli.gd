@@ -5,10 +5,13 @@ extends RefCounted
 ## che si posa su un altro arredo (la torre, la tastiera e il monitor di F10_PC sulla scrivania, il pentolone sui
 ## fuochi, le carte sul tavolo della cella).
 ##
-## Come, per ogni nodo radice di un modello (il «prototipo» di Arredi, sempre una mesh con le parti mobili come figlie):
-##   1. le isole di geometria della mesh della radice (i triangoli opachi, i vertici saldati a SALDA: ogni oggetto che
-##      in Blender era a sé resta un'isola anche dopo l'unione delle mesh); le parti mobili (figlie: ante, cassetti,
-##      coperchi, le parti che fanno le veci di un oggetto delle regole) non sono né pezzi né piani;
+## Come, per ogni nodo radice di un modello (il «prototipo» di Arredi, sempre una mesh con le parti figlie):
+##   1. le isole di geometria della mesh della radice e di ogni parte figlia (i triangoli opachi, i vertici saldati a
+##      SALDA: ogni oggetto che in Blender era a sé resta un'isola anche dopo l'unione delle mesh). Le parti (ante,
+##      cassetti, coperchi, le pile della lavanderia, le parti che fanno le veci di un oggetto delle regole) vanno e
+##      vengono: un pezzo di una parte ha la sua macchia (la voce dice quale parte), che Arredi accende solo finché la
+##      parte si vede ed è al suo posto; e una parte non fa da piano a nessun altro (quello che ci sta sopra resta
+##      senza macchia);
 ##   2. i piani: le facce delle altre isole che guardano in su (PENDENZA: anche le facce in alto di una barra tonda),
 ##      in una griglia di pianta; più la base del modello, un piano senza bordi a quota della faccia più bassa;
 ##   3. un'isola poggia sul piano più alto, fra SOTTO_MAX sotto la sua base e DENTRO_MAX sopra (un pezzo annegato di
@@ -33,8 +36,9 @@ extends RefCounted
 ##
 ## Ogni macchia è una riga di numeri nel riferimento del prototipo (VOCE): centro dell'impronta e quota del piano,
 ## l'asse lungo, le due metà dell'impronta, quanto è alto il pezzo e quanto sta sopra il piano (fino a SOTTO_MAX:
-## la griglia del fornello), se è tonda, e il rettangolo del piano sotto, oltre il quale la macchia non va: resterebbe
-## per aria davanti al bordo. Forza e sfumatura le decide chi le mette (Arredi), con le misure vere del mondo.
+## la griglia del fornello), se è tonda, il rettangolo del piano sotto, oltre il quale la macchia non va (resterebbe
+## per aria davanti al bordo), e di chi è il pezzo (-1 la radice, k la parte "parti"[k] del nodo). Forza e sfumatura
+## le decide chi le mette (Arredi), con le misure vere del mondo.
 ##
 ## Il conto costa (alcuni secondi per i prototipi del gioco): lo fa una volta per tutti lo strumento
 ## strumenti/arredi/macchie-modelli.gd (dalla cartella gioco/: godot --headless -s ../strumenti/arredi/macchie-modelli.gd),
@@ -42,10 +46,10 @@ extends RefCounted
 ## di un modello non torna (un modello rifatto e reimportato senza rifare il file), rifà il conto di quel modello al
 ## caricamento e avvisa: si rigenera da solo, e lo strumento lo rimette in pari.
 
-const VERSIONE := 2
+const VERSIONE := 3
 const FILE := "res://dati/macchie-modelli.json"
 ## I numeri di una macchia, in quest'ordine.
-const VOCE := ["cx", "y", "cz", "ux", "uz", "eu", "ev", "alto", "scarto", "tonda", "x0", "z0", "x1", "z1"]
+const VOCE := ["cx", "y", "cz", "ux", "uz", "eu", "ev", "alto", "scarto", "tonda", "x0", "z0", "x1", "z1", "parte"]
 const SALDA := 0.0002
 const PENDENZA := 0.5
 const SOTTO_MAX := 0.05
@@ -91,7 +95,7 @@ const LUNGO_RAGGI := 4.0
 const SENZA_BORDO := 1000.0
 
 
-## Le macchie dei nodi radice di un modello: { nodo: { "dentro": [voci], "base": [voci] } }.
+## Le macchie dei nodi radice di un modello: { nodo: { "dentro": [voci], "base": [voci], "parti": [percorsi] } }.
 ## `nodi`: i nomi dei nodi da guardare (vuoto: tutte le radici).
 static func analizza_modello(file: String, nodi: Array = []) -> Dictionary:
 	var percorso := "res://modelli/%s.glb" % file
@@ -116,14 +120,52 @@ static func analizza_modello(file: String, nodi: Array = []) -> Dictionary:
 	return out
 
 
-## Le macchie di un prototipo (la sua radice all'identità): { "dentro": [voci], "base": [voci] }.
+## Le macchie di un prototipo (la sua radice all'identità): { "dentro": [voci], "base": [voci], "parti": [percorsi] }.
+## L'ultimo numero di una voce («parte») dice di chi è il pezzo: -1 la mesh della radice, k la parte figlia
+## parti[k] (percorso dal prototipo), la cui macchia c'è finché la parte si vede ed è al suo posto.
 static func analizza(proto: Node3D) -> Dictionary:
 	if not proto is MeshInstance3D or (proto as MeshInstance3D).mesh == null:
-		return {"dentro": [], "base": []}
+		return {"dentro": [], "base": [], "parti": []}
 	var tri := _triangoli_opachi(proto as MeshInstance3D, Transform3D.IDENTITY)
+	var di_chi := PackedInt32Array()
+	di_chi.resize(tri.size() / 3)
+	di_chi.fill(-1)
+	var parti: Array = []
+	for mi: MeshInstance3D in proto.find_children("*", "MeshInstance3D", true, false):
+		if mi.mesh == null:
+			continue
+		var xf := Transform3D.IDENTITY
+		var x: Node = mi
+		while x != proto and x is Node3D:
+			xf = (x as Node3D).transform * xf
+			x = x.get_parent()
+		var facce := _triangoli_opachi(mi, xf)
+		if facce.size() < 9:
+			continue
+		var k := parti.size()
+		parti.append(String(proto.get_path_to(mi)))
+		tri.append_array(facce)
+		var n0 := di_chi.size()
+		di_chi.resize(n0 + facce.size() / 3)
+		for t in range(n0, di_chi.size()):
+			di_chi[t] = k
 	if tri.size() < 9:
-		return {"dentro": [], "base": []}
-	return _macchie(tri, _isole(tri), proto)
+		return {"dentro": [], "base": [], "parti": []}
+	var out := _macchie(tri, _isole(tri, di_chi), proto, di_chi)
+	# solo le parti che hanno una macchia, numerate di nuovo
+	var nuovo := {}
+	var usate: Array = []
+	for chi in ["dentro", "base"]:
+		for r: Array in out[chi]:
+			var k := int(r[-1])
+			if k < 0:
+				continue
+			if not nuovo.has(k):
+				nuovo[k] = usate.size()
+				usate.append(parti[k])
+			r[-1] = nuovo[k]
+	out["parti"] = usate
+	return out
 
 
 # ------------------------------------------------------------------------------------------------ geometria
@@ -165,16 +207,18 @@ static func _normale(tri: PackedVector3Array, t: int) -> Vector3:
 	return (tri[t * 3 + 2] - a).cross(tri[t * 3 + 1] - a)
 
 
-# Le isole: per ogni triangolo il numero della sua isola (vertici saldati a SALDA, union-find). Torna
-# { "di": PackedInt32Array (isola di ogni triangolo), "n": quante, "tri": [Array di triangoli per isola] }.
-static func _isole(tri: PackedVector3Array) -> Dictionary:
+# Le isole: per ogni triangolo il numero della sua isola (vertici saldati a SALDA, union-find; mai fra triangoli di
+# parti diverse, `di_chi`). Torna { "di": PackedInt32Array (isola di ogni triangolo), "n": quante, "tri": [Array di
+# triangoli per isola] }.
+static func _isole(tri: PackedVector3Array, di_chi: PackedInt32Array = PackedInt32Array()) -> Dictionary:
 	var nt := tri.size() / 3
 	var id_di := {}
 	var vid := PackedInt32Array()
 	vid.resize(tri.size())
 	var inv := 1.0 / SALDA
 	for k in tri.size():
-		var q := Vector3i(roundi(tri[k].x * inv), roundi(tri[k].y * inv), roundi(tri[k].z * inv))
+		var q := Vector4i(roundi(tri[k].x * inv), roundi(tri[k].y * inv), roundi(tri[k].z * inv),
+			di_chi[k / 3] if not di_chi.is_empty() else -1)
 		var i: Variant = id_di.get(q)
 		if i == null:
 			i = id_di.size()
@@ -245,10 +289,14 @@ static func _occlusori(proto: Node3D) -> Array:
 
 # ------------------------------------------------------------------------------------------------ i pezzi posati
 
-static func _macchie(tri: PackedVector3Array, isole: Dictionary, proto: Node3D) -> Dictionary:
+static func _macchie(tri: PackedVector3Array, isole: Dictionary, proto: Node3D, di_chi: PackedInt32Array) -> Dictionary:
 	var n: int = isole["n"]
 	var liste: Array = isole["tri"]
 	var di: PackedInt32Array = isole["di"]
+	var chi := PackedInt32Array()       # di chi è ogni isola (-1 la radice, k la parte k)
+	chi.resize(n)
+	for i in n:
+		chi[i] = di_chi[int((liste[i] as Array)[0])]
 	# scatole delle isole e del modello
 	var scatole: Array = []
 	var tutto := AABB()
@@ -283,7 +331,7 @@ static func _macchie(tri: PackedVector3Array, isole: Dictionary, proto: Node3D) 
 		var imp := _impronta(tri, liste[i])
 		if imp.is_empty() or float(imp["area"]) < AREA_MIN or float(imp["ev"]) < SOTTILE:
 			continue
-		var scelto := _piano_sotto(tri, di, griglia, i, sc.position.y, imp, y_base)
+		var scelto := _piano_sotto(tri, di, griglia, i, sc.position.y, imp, y_base, chi)
 		if scelto.is_empty():
 			continue
 		var isola_piano: int = scelto[1]
@@ -300,6 +348,8 @@ static func _macchie(tri: PackedVector3Array, isole: Dictionary, proto: Node3D) 
 		for b in range(a + 1, poggiate.size()):
 			if int(poggiate[a][2]) != int(poggiate[b][2]) or absf(float(poggiate[a][1]) - float(poggiate[b][1])) > LIVELLO:
 				continue
+			if chi[int(poggiate[a][0])] != chi[int(poggiate[b][0])]:
+				continue            # una parte va e viene da sé: la sua macchia resta sua
 			if (scatole[poggiate[a][0]] as AABB).grow(TOCCA).intersects(scatole[poggiate[b][0]]):
 				var ra := _radice(padre, a)
 				var rb := _radice(padre, b)
@@ -357,13 +407,13 @@ static func _macchie(tri: PackedVector3Array, isole: Dictionary, proto: Node3D) 
 				continue
 			if occlusori.is_empty():
 				occlusori = _occlusori(proto)
-			if not _si_vede(occlusori, imp, y):
+			if not _si_vede(occlusori, imp, y, regione):
 				continue
 		var c: Vector2 = imp["centro"]
 		var u: Vector2 = imp["u"]
 		(out["base" if base else "dentro"] as Array).append([_r(c.x), _r(y), _r(c.y), _r(u.x), _r(u.y), _r(imp["eu"]), _r(imp["ev"]),
 			_r(cima - y), _r(fondo - y), 1 if imp["tonda"] else 0,
-			_r(regione.position.x), _r(regione.position.y), _r(regione.end.x), _r(regione.end.y)])
+			_r(regione.position.x), _r(regione.position.y), _r(regione.end.x), _r(regione.end.y), chi[int(poggiate[membri[0]][0])]])
 	return out
 
 
@@ -564,7 +614,8 @@ static func _anello_regge(tri: PackedVector3Array, di: PackedInt32Array, griglia
 # Il piano su cui poggia l'isola `i` (base a quota y0, impronta `imp`): [quota, isola del piano (-1: la base del
 # modello), rettangolo del piano] o [].
 static func _piano_sotto(tri: PackedVector3Array, di: PackedInt32Array, griglia: Dictionary, i: int, y0: float,
-		imp: Dictionary, y_base: float) -> Array:
+		imp: Dictionary, y_base: float, chi: PackedInt32Array) -> Array:
+	var mio := chi[i]
 	var c: Vector2 = imp["centro"]
 	var u: Vector2 = imp["u"]
 	var v := Vector2(-u.y, u.x)
@@ -633,7 +684,11 @@ static func _piano_sotto(tri: PackedVector3Array, di: PackedInt32Array, griglia:
 					r = r.expand(p)
 				regge = r.size.x >= RETE * 8.0 and r.size.y >= RETE * 8.0
 			if regge and (passo == 0 or retti < COPERTURA * punti.size()):
-				return _scegli(tri, di, punti, q, imp)
+				var s := _scegli(tri, di, punti, q, imp)
+				# su un'altra parte (un'anta, un cassetto, la pila sotto): quella può andarsene, niente macchia
+				if int(s[1]) >= 0 and chi[int(s[1])] >= 0 and chi[int(s[1])] != mio:
+					return []
+				return s
 	return []
 
 
@@ -684,8 +739,9 @@ static func _scegli(tri: PackedVector3Array, di: PackedInt32Array, punti: Array,
 	return [y, isola, r if not primo else Rect2(c - raggio, raggio * 2.0)]
 
 
-# Si vede da qualche vista dall'alto il piano accanto al pezzo?
-static func _si_vede(occlusori: Array, imp: Dictionary, y: float) -> bool:
+# Si vede da qualche vista dall'alto il piano accanto al pezzo? I raggi partono dal piano (dentro `regione`: un
+# cassetto chiuso ha davanti il suo frontale, non il ripiano).
+static func _si_vede(occlusori: Array, imp: Dictionary, y: float, regione: Rect2) -> bool:
 	var c: Vector2 = imp["centro"]
 	var u: Vector2 = imp["u"]
 	var v := Vector2(-u.y, u.x)
@@ -693,6 +749,11 @@ static func _si_vede(occlusori: Array, imp: Dictionary, y: float) -> bool:
 	for s in [-1.0, 1.0]:
 		partenze.append(c + u * s * (float(imp["eu"]) + FUORI_RAGGI))
 		partenze.append(c + v * s * (float(imp["ev"]) + FUORI_RAGGI))
+	var dentro := regione.grow(-0.002)
+	if dentro.size.x > 0.0 and dentro.size.y > 0.0:
+		for k in partenze.size():
+			var p: Vector2 = partenze[k]
+			partenze[k] = Vector2(clampf(p.x, dentro.position.x, dentro.end.x), clampf(p.y, dentro.position.y, dentro.end.y))
 	var el := deg_to_rad(ELEVAZIONE)
 	for p: Vector2 in partenze:
 		var da := Vector3(p.x, y + 0.01, p.y)
@@ -729,7 +790,7 @@ static func firma(file: String) -> String:
 	return ""
 
 
-## Il file delle macchie: { "versione", "modelli": { file: { "firma", "nodi": { nodo: { "dentro", "base" } } } } }, con
+## Il file delle macchie: { "versione", "modelli": { file: { "firma", "nodi": { nodo: { "dentro", "base", "parti" } } } } }, con
 ## le voci come Array di numeri; {} se manca o è di un'altra versione.
 static func leggi() -> Dictionary:
 	var d: Variant = JSON.parse_string(FileAccess.get_file_as_string(FILE)) if FileAccess.file_exists(FILE) else null

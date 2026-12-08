@@ -53,6 +53,9 @@ const DETTAGLIO_SFUMO_MIN := 0.006
 const DETTAGLIO_SFUMO_MAX := 0.045
 const DETTAGLIO_SOPRA := 0.002
 const DETTAGLIO_STACCO := 0.15
+## La macchia arriva fino alla sfumatura oltre il bordo della cosa, ma cala in DETTAGLIO_CONTATTO volte quello spazio
+## (× 2): sul bordo della cosa, dove si vede, è ancora scura quasi tre quarti della forza (il contatto), poi sfuma.
+const DETTAGLIO_CONTATTO := 0.75
 
 var _materiale: ShaderMaterial
 var _quadrato: ArrayMesh
@@ -197,7 +200,7 @@ static func dettaglio(centro: Vector3, du: Vector3, dv: Vector3, eu: float, ev: 
 		if libero >= DETTAGLIO_SFUMO_MIN:
 			b = minf(b, libero)
 			var lato := 2.0 * (r + b)
-			return [Transform3D(Basis(du * lato, n, dv * lato), su - (du + dv) * (r + b)), Color(forza, b, distanza, 3.0)]
+			return [Transform3D(Basis(du * lato, n, dv * lato), su - (du + dv) * (r + b)), Color(forza, b * DETTAGLIO_CONTATTO, distanza, 3.0)]
 		eu = r
 		ev = r
 	# il rettangolo, tagliato dove finisce il piano: da quella parte il bordo esterno della macchia sta sul bordo della
@@ -206,7 +209,7 @@ static func dettaglio(centro: Vector3, du: Vector3, dv: Vector3, eu: float, ev: 
 	var u1 := clampf(float(s[1]), eu, eu + b)
 	var v0 := clampf(float(s[2]), ev, ev + b)
 	var v1 := clampf(float(s[3]), ev, ev + b)
-	return [Transform3D(Basis(du * (u0 + u1), n, dv * (v0 + v1)), su - du * u0 - dv * v0), Color(forza, b, distanza, 2.0)]
+	return [Transform3D(Basis(du * (u0 + u1), n, dv * (v0 + v1)), su - du * u0 - dv * v0), Color(forza, b * DETTAGLIO_CONTATTO, distanza, 2.0)]
 
 
 ## La macchia di dettaglio di una cosa dal suo ingombro (AABB nel riferimento di `n`, che ha la base a y = 0 e sta dritto),

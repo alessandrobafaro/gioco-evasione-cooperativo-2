@@ -33,15 +33,20 @@ func _initialize() -> void:
 	var righe: PackedStringArray = []
 	var dentro := 0
 	var base := 0
+	var di_parti := 0
 	for m: String in nomi:
 		var nodi: Array = usati[m].keys()
 		nodi.sort()
 		var esito := MacchieModelli.analizza_modello(m, nodi)
 		var parti: PackedStringArray = []
 		for nodo: String in nodi:
-			var d: Dictionary = esito.get(nodo, {"dentro": [], "base": []})
+			var d: Dictionary = esito.get(nodo, {"dentro": [], "base": [], "parti": []})
 			dentro += (d["dentro"] as Array).size()
 			base += (d["base"] as Array).size()
+			for chi in ["dentro", "base"]:
+				for r: Array in d[chi]:
+					if int(r[-1]) >= 0:
+						di_parti += 1
 			parti.append("    %s: %s" % [JSON.stringify(nodo), JSON.stringify(d)])
 		righe.append("  %s: {\"firma\": %s, \"nodi\": {\n%s\n  }}" % [JSON.stringify(m), JSON.stringify(MacchieModelli.firma(m)), ",\n".join(parti)])
 	var testo := "{\"versione\": %d,\n\"voce\": %s,\n\"modelli\": {\n%s\n}}\n" % [MacchieModelli.VERSIONE, JSON.stringify(MacchieModelli.VOCE), ",\n".join(righe)]
@@ -52,5 +57,6 @@ func _initialize() -> void:
 		return
 	f.store_string(testo)
 	f.close()
-	print("macchie-modelli: %d modelli, %d macchie dentro, %d sulla base, %d ms -> %s" % [nomi.size(), dentro, base, Time.get_ticks_msec() - t0, MacchieModelli.FILE])
+	print("macchie-modelli: %d modelli, %d macchie dentro, %d sulla base (%d di parti figlie), %d ms -> %s" % [nomi.size(), dentro, base,
+		di_parti, Time.get_ticks_msec() - t0, MacchieModelli.FILE])
 	quit(0)

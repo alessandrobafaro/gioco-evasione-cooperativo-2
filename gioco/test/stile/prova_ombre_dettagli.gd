@@ -5,13 +5,15 @@ extends Node
 ##   - un MultiMesh di dettagli per piano (strato del contenuto del piano, gruppo delle ombre), con un tetto; le cose
 ##     (oggetti, pezzi posati, carichi dei carrelli) nelle chiamate di disegno delle persone: nessun nodo in più;
 ##   - i casi: i libri sugli scaffali della biblioteca su più ripiani, le cassette della dispensa, la pentola sui
-##     fuochi della cucina, il PC sulla scrivania dell'ufficio, il fornelletto sul tavolo della cella, gli attrezzi sul
+##     fuochi della cucina, il PC sulla scrivania dell'ufficio, il fornelletto sul tavolo della cella, le pile di
+##     biancheria sul tavolo della lavanderia, gli attrezzi sul
 ##     banco dell'officina, i vassoi posati sui tavoli della mensa da chi mangia: macchie alla quota del piano su cui
 ##     poggiano (2 mm sopra), non per terra né per aria;
 ##   - nessuna macchia di dettaglio resta per aria: sotto il centro c'è un arredo o il pavimento, a pochi millimetri;
 ##   - nessuna sta proprio sulla quota del taglio della vista isometrica (sfarfallerebbe: sopra non si disegna);
 ##   - un oggetto preso in mano perde la macchia e la ritrova quando è rimesso giù;
-##   - un arredo nascosto spegne le macchie dei suoi dettagli e le riaccende;
+##   - un arredo nascosto spegne le macchie dei suoi dettagli e le riaccende; una parte figlia nascosta (una pila
+##     della lavanderia) solo la sua;
 ##   - l'opzione «occlusione_ambientale» le spegne e le riaccende tutte.
 ## Uso: strumenti/prova.sh res://test/stile/prova_ombre_dettagli.tscn
 
@@ -112,6 +114,7 @@ func _ready() -> void:
 	_caso(arredi, istanze, "F10_PC", 3, 1, "il PC sulla scrivania dell'ufficio", 0.5)
 	_caso(arredi, istanze, "B15_Fornelletto", 1, 1, "il fornelletto sul tavolo della cella", 0.5)
 	_caso(arredi, istanze, "F10_Scrivania", 2, 1, "le cose sulla scrivania dell'ufficio", 0.5)
+	_caso(arredi, istanze, "G3_Tavolo", 5, 1, "le pile di biancheria sul tavolo della lavanderia (parti figlie del modello)", 0.1)
 	# gli oggetti delle regole posati sul banco dell'officina, e i pezzi posati sul tavolo da chi mangia in mensa
 	var cose: Dictionary = ombre.cose()
 	var sul_banco := 0
@@ -202,6 +205,28 @@ func _ready() -> void:
 	else:
 		ok(false, "uno scaffale della biblioteca con le macchie dei dettagli")
 
+	# ---- una parte figlia (una pila della lavanderia) nascosta spegne la sua macchia sola, e la riaccende
+	var voce_p: Array = []
+	for v in arredi._dettagli_fermi:
+		if not (v[10] as Array).is_empty() and not v[6] and v[5]:
+			voce_p = v
+			break
+	if not voce_p.is_empty():
+		var parte: Array = voce_p[10][0]
+		var j: int = parte[0]
+		var pn: Node3D = parte[1]
+		var prima_forze := _forze(voce_p)
+		var sua := _forza(voce_p, j)
+		pn.visible = false
+		await aspetta(ArrediScript.CONTROLLO_OMBRE * 2.5)
+		ok(_forza(voce_p, j) == 0.0 and sua > 0.0 and absf(_forze(voce_p) - (prima_forze - sua)) < 0.001,
+			"%s nascosta: si spegne la sua macchia, le altre di %s restano" % [pn.name, (voce_p[0] as Node).name])
+		pn.visible = true
+		await aspetta(ArrediScript.CONTROLLO_OMBRE * 2.5)
+		ok(_forza(voce_p, j) > 0.0, "%s di nuovo visibile: la macchia torna" % pn.name)
+	else:
+		ok(false, "un arredo con le macchie delle parti figlie")
+
 	# ---- l'opzione le spegne e le riaccende
 	Stile.opzioni().imposta("occlusione_ambientale", false, false)
 	var spente := true
@@ -277,6 +302,10 @@ func _forze(voce: Array) -> float:
 	for j in (voce[3] as PackedFloat32Array).size():
 		t += b[(int(voce[2]) + j) * 16 + 12]
 	return t
+
+
+func _forza(voce: Array, j: int) -> float:
+	return (voce[1] as MultiMesh).buffer[(int(voce[2]) + j) * 16 + 12]
 
 
 func _fine() -> void:

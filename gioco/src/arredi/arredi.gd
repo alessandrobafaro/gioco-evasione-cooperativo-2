@@ -12,8 +12,9 @@ extends Node3D
 ##   │  └─ <id>  (Marker3D, gruppo "arredi_punti"): punti segnati per le regole (porte dell'edificio, botole, …)
 ##   └─ Ombre
 ##      └─ Ombre_<piano>  (Node3D: lo mostra e lo nasconde mostra_piano)
-##         └─ Macchie     (MultiMeshInstance3D: le macchie morbide sotto gli arredi appoggiati a terra, vedi sotto;
-##                         lo mostra e lo nasconde l'opzione «occlusione_ambientale»)
+##         ├─ Macchie     (MultiMeshInstance3D: le macchie morbide sotto gli arredi appoggiati a terra, vedi sotto;
+##         │               lo mostra e lo nasconde l'opzione «occlusione_ambientale»)
+##         └─ Dettagli    (MultiMeshInstance3D: le macchie delle cose posate sugli arredi, vedi sotto; come Macchie)
 ##
 ## quota_appoggio(piano, x, y, da, a): il piano di seduta o il materasso sotto un punto (vedi la funzione).
 ##
@@ -45,6 +46,13 @@ extends Node3D
 ## (le regole, Movimenti.spingibile), entro CONTROLLO_OMBRE secondi la sua macchia ferma si spegne (e si riaccende se
 ## torna visibile allo stesso posto); se è stato spinto sul pavimento ne prende una figlia: nessuna macchia resta
 ## indietro sul pavimento, nessuna va per aria.
+## Ombre dei dettagli (_metti_dettagli): le cose posate dentro i modelli (libri, cassette, pentole, gli oggetti sulle
+## scrivanie) hanno la loro macchia sul piano su cui poggiano, dalle righe di dati/macchie-modelli.json (ricavate dalla
+## geometria da src/arredi/macchie_modelli.gd); un arredo posato su un altro (alza > 0) ha le macchie dei pezzi della sua
+## base sul piano che i raggi trovano sotto (_sostegno). Un MultiMesh per piano (Ombre/Ombre_<piano>/Dettagli); i
+## carrelli le portano con sé (Ombre.aggiungi_cosa). Si spengono con l'arredo (e con quello sotto); quelle delle parti
+## figlie (le pile della lavanderia, le parti che fanno le veci di un oggetto) solo finché la parte si vede ed è al
+## suo posto (_controlla_parti). Niente macchia ai pezzi che il taglio della vista isometrica apre (_taglia).
 ## Gli oggetti piccoli smettono di essere disegnati da lontano (visibility range), così i 32 blocchi di celle e le
 ## decine di tavoli costano poco quando non si vedono. Le superfici di colore pieno di ogni modello sono unite in una
 ## (Stile.unisci_superfici) e ogni piano ha il suo strato di resa (Visibilita.CONTENUTO): la telecamera disegna solo
@@ -103,7 +111,8 @@ var _buffer_ombre := {}             # MultiMesh delle macchie ferme → il suo b
 var _attesa_ombre := 0.0
 var _da_dettagliare: Array = []     # [arredo, voce di arredi.json, chiave del prototipo usato, alza] (durante costruisci)
 var _dettagli_fermi: Array = []     # [arredo, MultiMesh, primo indice, forze, transform, visibile, finita, modello,
-									#  sostegno o null, transform del sostegno]
+									#  sostegno o null, transform del sostegno, parti [[indice, parte, transform a
+									#  riposo]], spente (PackedByteArray: 1 per le macchie delle parti spente)]
 var _dettagli_locali := {}          # arredo → le macchie dei suoi dettagli nel riferimento del modello (Ombre.aggiungi_cosa)
 var _sostegni := {}                 # piano → { "celle": Vector2i → [arredi], "box": arredo → AABB } (durante costruisci)
 var _forme_sostegno := {}           # arredo → [[TriangleMesh, dal piano alla mesh, dalla mesh al piano]] (durante costruisci)
@@ -776,7 +785,7 @@ func _accendi_ferma(voce: Array, si: bool) -> void:
 # MultiMesh per piano (Ombre/Ombre_<piano>/Dettagli, strato del contenuto del piano); i carrelli le portano con sé
 # (Ombre.aggiungi_cosa, nel riferimento del modello). Restituisce quante per piano.
 func _metti_dettagli(piani: Dictionary) -> Dictionary:
-	var conta := {"carrelli": 0, "posati": 0, "senza_sostegno": 0, "senza": {}, "ricalcolati": [], "tagliati": 0}
+	var conta := {"carrelli": 0, "posati": 0, "senza_sostegno": 0, "senza": {}, "ricalcolati": [], "tagliati": 0, "parti": 0}
 	_sostegni.clear()
 	_forme_sostegno.clear()
 	_tagliati = 0
@@ -804,13 +813,24 @@ func _metti_dettagli(piani: Dictionary) -> Dictionary:
 		var specchiato := _scala(v).x < 0.0
 		var soffitto: Array = _proporzione(String(v.get("modello", "")) + "|" + String(v.get("nodo", ""))).get("soffitto", [])
 		var distanza := (m as GeometryInstance3D).visibility_range_end if m is GeometryInstance3D else 0.0
+		var carrello := String(a.name).contains("carrello")
+		var nomi_parti: Array = righe.get("parti", [])
 		var macchie: Array = []
+		var parti: Array = []       # [indice in macchie, parte, il suo transform a riposo]
 		for r: Array in dentro:
+			var parte := _parte_di(m, r, nomi_parti, carrello)
+			if parte == m and r.size() > 14 and int(r[14]) >= 0:
+				continue
 			var mc := _dettaglio_riga(r, xf, specchiato, soffitto, distanza)
 			if not mc.is_empty():
+				if parte != m:
+					parti.append([macchie.size(), parte, parte.transform])
 				macchie.append(mc)
 		var sostegno: Node3D = null
 		for r: Array in base:
+			var parte := _parte_di(m, r, nomi_parti, carrello)
+			if parte == m and r.size() > 14 and int(r[14]) >= 0:
+				continue
 			var tagliati := _tagliati
 			var mc := _dettaglio_posato(piano, a, r, xf, specchiato, distanza)
 			if mc.is_empty() and _tagliati > tagliati:
@@ -821,24 +841,33 @@ func _metti_dettagli(piani: Dictionary) -> Dictionary:
 				conta["senza"][k] = int(conta["senza"].get(k, 0)) + 1
 				continue
 			conta["posati"] += 1
+			if parte != m:
+				parti.append([macchie.size(), parte, parte.transform])
 			macchie.append(mc[0])
 			if mc[1] != null:
 				sostegno = mc[1]
 		if macchie.is_empty():
 			continue
-		# nel riferimento del modello, per quando l'arredo si sposta (o è un carrello)
+		conta["parti"] += parti.size()
+		# nel riferimento del modello, per quando l'arredo si sposta (o è un carrello); senza quelle delle parti, che
+		# vanno e vengono
 		var inv := xf.affine_inverse()
 		var locali: Array = []
-		for mc: Array in macchie:
-			locali.append([inv * (mc[0] as Transform3D), mc[1]])
+		var di_parte := {}
+		for p in parti:
+			di_parte[int(p[0])] = true
+		for j in macchie.size():
+			if not di_parte.has(j):
+				locali.append([inv * (macchie[j][0] as Transform3D), macchie[j][1]])
 		_dettagli_locali[a] = locali
-		if String(a.name).contains("carrello"):
-			Stile.ombre_contatto().aggiungi_cosa(m, locali)
+		if carrello:
+			if not locali.is_empty():
+				Stile.ombre_contatto().aggiungi_cosa(m, locali)
 			conta["carrelli"] += locali.size()
 			continue
 		if not per_piano.has(piano):
 			per_piano[piano] = []
-		per_piano[piano].append([a, macchie, m, sostegno])
+		per_piano[piano].append([a, macchie, m, sostegno, parti])
 	_da_dettagliare.clear()
 	_sostegni.clear()
 	_forme_sostegno.clear()
@@ -871,11 +900,57 @@ func _metti_dettagli(piani: Dictionary) -> Dictionary:
 			for mc: Array in e[1]:
 				forze.append((mc[1] as Color).r)
 			var s: Node3D = e[3]
-			_dettagli_fermi.append([a, n.multimesh, i, forze, a.global_transform if a.is_inside_tree() else a.transform, true, false,
-				e[2], s, (s.global_transform if s.is_inside_tree() else s.transform) if s else Transform3D.IDENTITY])
+			var spente := PackedByteArray()
+			spente.resize(forze.size())
+			var voce := [a, n.multimesh, i, forze, a.global_transform if a.is_inside_tree() else a.transform, true, false,
+				e[2], s, (s.global_transform if s.is_inside_tree() else s.transform) if s else Transform3D.IDENTITY, e[4], spente]
+			_dettagli_fermi.append(voce)
+			_controlla_parti(voce)
 			i += (e[1] as Array).size()
 		conta[piano] = voci.size()
 	return conta
+
+
+# Il nodo di chi è il pezzo di una riga: il modello `m`, o la sua parte figlia (l'ultimo numero della riga, un indice
+# in `nomi`). Una parte che non c'è, o in un carrello (che porta le sue macchie con sé, tutte accese): torna `m` (e la
+# riga, che ha una parte, si salta).
+func _parte_di(m: Node3D, r: Array, nomi: Array, carrello: bool) -> Node3D:
+	var k := int(r[14]) if r.size() > 14 else -1
+	if k < 0:
+		return m
+	if carrello or k >= nomi.size():
+		return m
+	var p := m.get_node_or_null(NodePath(String(nomi[k]))) as Node3D
+	return p if p else m
+
+
+# Le macchie delle parti di un arredo (le pile della lavanderia, le parti che fanno le veci di un oggetto): accese solo
+# se la parte si vede ed è al suo posto (un'anta aperta, un cassetto tirato fuori, la parte nascosta da VistaOggetti
+# quando l'oggetto è preso).
+func _controlla_parti(voce: Array) -> void:
+	var parti: Array = voce[10]
+	if parti.is_empty():
+		return
+	var spente: PackedByteArray = voce[11]
+	var forze: PackedFloat32Array = voce[3]
+	var mm: MultiMesh = voce[1]
+	var b: PackedFloat32Array = _buffer_ombre.get(mm, PackedFloat32Array())
+	var cambiate := false
+	for p: Array in parti:
+		var j: int = p[0]
+		var n: Node3D = p[1] if is_instance_valid(p[1]) else null
+		var su := n != null and n.is_visible_in_tree() and n.transform.is_equal_approx(p[2])
+		if su == (spente[j] == 0):
+			continue
+		spente[j] = 0 if su else 1
+		var k := (int(voce[2]) + j) * 16 + 12
+		if k < b.size():
+			b[k] = forze[j] if su and bool(voce[5]) else 0.0
+			cambiate = true
+	voce[11] = spente
+	if cambiate:
+		_buffer_ombre[mm] = b
+		mm.buffer = b
 
 
 # Le righe di dati/macchie-modelli.json di un nodo di modello ({ "dentro", "base" }). Se il file non ha il modello o la
@@ -1149,10 +1224,11 @@ func _accendi_dettagli(voce: Array, si: bool) -> void:
 	var mm: MultiMesh = voce[1]
 	var b: PackedFloat32Array = _buffer_ombre.get(mm, PackedFloat32Array())
 	var forze: PackedFloat32Array = voce[3]
+	var spente: PackedByteArray = voce[11]
 	for j in forze.size():
 		var k := (int(voce[2]) + j) * 16 + 12
 		if k < b.size():
-			b[k] = forze[j] if si else 0.0
+			b[k] = forze[j] if si and spente[j] == 0 else 0.0
 	_buffer_ombre[mm] = b
 	mm.buffer = b
 
@@ -1186,8 +1262,10 @@ func _controlla_dettagli() -> void:
 			continue
 		var vis := a.is_inside_tree() and m.is_visible_in_tree() and (s == null or (s.is_inside_tree() and s.is_visible_in_tree()))
 		if vis != bool(voce[5]):
-			_accendi_dettagli(voce, vis)
 			voce[5] = vis
+			_accendi_dettagli(voce, vis)
+		if vis:
+			_controlla_parti(voce)
 
 
 # Com'è appoggiato a terra un prototipo ("modello|nodo"): "pieno" se la base tocca terra quasi dappertutto
