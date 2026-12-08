@@ -1139,7 +1139,7 @@ scala S1 a più punti della salita, `termosifone_*`: i termosifoni da vicino nel
     macchia si vedrebbe dentro) e quello che non si vede da nessuna vista dall'alto (dentro un armadietto chiuso). I
     pezzi della base di un modello posato su un altro arredo (il PC sulla scrivania, la pentola sui fuochi, il
     fornelletto sul tavolo della cella) vanno sul piano che i raggi trovano davvero sotto (`Arredi._sostegno`; quelli
-    appesi al muro, senza niente sotto, restano senza). Il conto (8 s) lo fa una volta lo strumento
+    appesi al muro, senza niente sotto, restano senza). Il conto (una decina di secondi) lo fa una volta lo strumento
     `strumenti/arredi/macchie-modelli.gd` (dalla cartella `gioco/`: `godot --headless -s
     ../strumenti/arredi/macchie-modelli.gd`), che scrive `dati/macchie-modelli.json` (generato, con la firma md5 di
     ogni `.glb` importato): se un modello cambia e il file no, Arredi rifà il conto di quel modello al caricamento e
@@ -1150,7 +1150,11 @@ scala S1 a più punti della salita, `termosifone_*`: i termosifoni da vicino nel
     pentole, cassette) e i carichi dei carrelli, si iscrivono con `Ombre.aggiungi_cosa`/`togli_cosa` (macchia
     dall'ingombro, nel riferimento della cosa) e si disegnano negli stessi MultiMesh del RenderingServer delle
     persone: nessuna chiamata di disegno in più; in mano, addosso o impilate non hanno macchia. Con
-    `--senza-ombre-dettagli` (dopo `--`) i dettagli non si mettono: è il «prima» delle foto e delle misure;
+    `--senza-ombre-dettagli` (dopo `--`) i dettagli non si mettono: è il «prima» delle foto e delle misure. Quante:
+    1 585 macchie al piano terra, 1 740 al primo, 125 nel sotterraneo (253 delle parti; 347 pezzi tagliati restano
+    senza). Costo misurato (`foto_isometrica -- --solo dett_ --ferma`, llvmpipe, con e senza l'opzione qui sopra): da
+    +1 a +3 chiamate di disegno per vista e da +260 a +6 800 triangoli (due per macchia, tutto il MultiMesh del piano
+    visibile); alla costruzione 80–110 ms in più su circa 1,3 s di Arredi (tabella letta, niente conto sui modelli);
   - la macchia tonda sotto ogni `Personaggio` (si iscrive da sé in `_enter_tree`), disegnata da `ombre.gd` con il
     RenderingServer (un MultiMesh per strato, rifatto a ogni fotogramma: nessun nodo), 4 mm sopra il calpestio che si
     vede (`Edificio.quota_calpestio`: il gradino vero delle scale, dove il corpo scivola su una rampa liscia; la

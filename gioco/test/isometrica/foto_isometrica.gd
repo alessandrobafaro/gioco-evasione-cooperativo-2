@@ -9,6 +9,8 @@ extends Node
 ## Salva foto/<prefisso>iso_<vista>.png e stampa per ogni foto chiamate di disegno, primitive e oggetti. --solo prende
 ## le viste il cui nome comincia con uno dei nomi dati.
 ## --velo: con lo sbiadimento delle stanze in cui non si è (Gioco.velo, che fuori dalla partita vera è spento).
+## --anticipa 6: prima delle foto la simulazione va 8 volte più veloce per tanti secondi (all'ora di pranzo, i vassoi
+## posati in mensa). --senza-ombre-dettagli: senza le macchie delle cose posate (il «prima» dei confronti).
 ## --ferma: niente simulazione (niente persone). Le viste sono in VISTE: il posto, la vista (0–3) e lo zoom, e dove
 ## mettere B (per la sagoma dietro un muro) se serve; in fondo, se c'è, dove puntare il cursore del mouse (un id di
 ## Gioco.interazioni o l'inizio di uno, «persona»: la persona più vicina in piedi, sullo schermo e non sotto il HUD, con
@@ -56,7 +58,7 @@ const VISTE := [
 	["tetti", "t", 27.0, 6.0, 0.0, 0, 18.0, []],
 	["tetti_lontano", "t", 27.0, 20.0, 0.0, 0, 30.0, []],
 	# le ombre di contatto dei dettagli (le cose posate su tavoli, fornelli, banchi, scaffali), da vicino e a zoom 12;
-	# la mensa e la cucina a un'ora di pasto (--ora 12:40) hanno anche i vassoi
+	# i vassoi sui tavoli della mensa: --ora 12:40 --anticipa 6
 	["dett_cucina", "pt", 5.4, 27.4, 90.0, 0, 7.0, []],
 	["dett_cucina_12", "pt", 5.4, 27.4, 90.0, 0, 12.0, []],
 	["dett_mensa", "pt", 5.3, 17.0, 90.0, 0, 7.0, []],
@@ -103,6 +105,11 @@ func _ready() -> void:
 	if not args.has("--ferma"):
 		Sim.avvia(3, {"ora": _arg(args, "--ora", "12:20")})
 	await _fotogrammi(30)
+	var anticipa := float(_arg(args, "--anticipa", "0"))
+	if anticipa > 0.0 and not args.has("--ferma"):
+		Sim.velocita = 8.0
+		await get_tree().create_timer(anticipa).timeout
+		Sim.velocita = 1.0
 	# le foto mettono A di colpo anche dove è vietato: nessuno lo vede (se no un agente lo riporta in cella)
 	if Gioco.sguardo:
 		Gioco.sguardo.filtro_osservatori = func(_o: Dictionary) -> bool: return false
