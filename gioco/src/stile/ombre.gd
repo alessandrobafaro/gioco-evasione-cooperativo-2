@@ -1,20 +1,28 @@
 extends Node
 ## Ombre — l'occlusione ambientale del gioco, fatta di geometria ferma (figlio "OmbreContatto" di Stile; Stile.ombre_contatto()).
 ##
-## Al posto del passaggio a schermo intero (che leggeva la profondità e sfarfallava su alcune schede) tre famiglie di
+## Al posto del passaggio a schermo intero (che leggeva la profondità e sfarfallava su alcune schede) quattro famiglie di
 ## quadrati sottili che scuriscono per moltiplicazione quello che c'è sotto (ombra_contatto.gdshader):
 ##   - le fasce lungo gli spigoli concavi delle stanze (pavimento contro muro, muro contro pavimento e soffitto, soffitto
 ##     contro muro, angoli verticali): le costruisce l'Edificio (src/edificio/ombre_ambiente.gd), un MultiMesh per piano;
 ##   - le macchie sotto i mobili appoggiati a terra: le mette Arredi, un MultiMesh per piano, più una macchia figlia
 ##     per ogni carrello (lo segue quando è spinto);
-##   - la macchia tonda sotto ogni persona (Personaggio si iscrive da sé): le disegna questo nodo, direttamente con il
-##     RenderingServer, un MultiMesh per strato di resa, rifatto a ogni fotogramma. Niente nodi da lasciare orfani.
+##   - le macchie dei DETTAGLI, le cose posate sui mobili (dettaglio(): un rettangolo o un tondo sfumato, grande quanto
+##     l'impronta della cosa, sul piano su cui poggia): i libri sui ripiani, le pentole sui fuochi, gli oggetti sui
+##     tavoli. Quelle dentro i modelli le ricava dalla geometria src/arredi/macchie_modelli.gd (una tabella generata,
+##     dati/macchie-modelli.json) e le mette Arredi, un MultiMesh «Dettagli» per piano; quelle delle cose che si spostano
+##     (gli oggetti delle regole posati, i pezzi che gli NPC posano sui tavoli, i carichi dei carrelli) si iscrivono qui
+##     con aggiungi_cosa() e si tolgono con togli_cosa() (in mano non hanno macchia);
+##   - la macchia tonda sotto ogni persona (Personaggio si iscrive da sé). Persone e cose le disegna questo nodo,
+##     direttamente con il RenderingServer, un MultiMesh per strato di resa per tutte e due, rifatto a ogni fotogramma:
+##     niente nodi da lasciare orfani, nessuna chiamata di disegno in più per le cose.
 ## Tutto usa lo stesso quadrato e lo stesso materiale: poche chiamate di disegno (una per MultiMesh), niente luci, niente
 ## ombre in tempo reale. L'opzione «occlusione_ambientale» le accende e le spegne tutte (imposta_attive); al buio
-## si attenuano (imposta_buio).
+## si attenuano (imposta_buio). Con l'argomento --senza-ombre-dettagli (dopo --) i dettagli non si mettono: per le foto
+## e le misure del «prima».
 ##
 ## Chi crea un MultiMeshInstance3D di ombre lo fa con nodo(): finisce nel gruppo GRUPPO, e imposta_attive lo mostra o
-## lo nasconde. Per chi costruisce le istanze: bordo() (una fascia) e macchia() danno [Transform3D, Color].
+## lo nasconde. Per chi costruisce le istanze: bordo() (una fascia), macchia() e dettaglio() danno [Transform3D, Color].
 
 const GRUPPO := "ombre_contatto"
 const _SHADER := preload("res://src/stile/ombra_contatto.gdshader")
@@ -32,12 +40,27 @@ const PERSONA_FORZA := 0.42
 const POSE_SENZA := ["sdraiato", "dorme", "portato", "sali_scala_a_pioli", "cade"]
 const POSE_SEDUTE := ["seduto", "mangia_seduto", "scrivi_seduto"]
 
+## Le macchie dei dettagli (le cose posate sui mobili: dettaglio()). Forza piena da DETTAGLIO_ALTO m d'altezza in su (le
+## cose basse, piatti e fogli, ne hanno meno, fino a DETTAGLIO_BASSA della piena); sfumatura DETTAGLIO_SFUMO volte la
+## misura della cosa (la minore fra l'altezza e la somma delle due metà dell'impronta), fra i due limiti; quanto sta sopra
+## il piano su cui poggia. Una cosa staccata dal piano (la pentola sulla griglia del fornello) fa una macchia più larga e
+## più chiara: DETTAGLIO_STACCO m di stacco la spengono quasi del tutto.
+const DETTAGLIO_FORZA := 0.45
+const DETTAGLIO_ALTO := 0.10
+const DETTAGLIO_BASSA := 0.3
+const DETTAGLIO_SFUMO := 0.3
+const DETTAGLIO_SFUMO_MIN := 0.006
+const DETTAGLIO_SFUMO_MAX := 0.045
+const DETTAGLIO_SOPRA := 0.002
+const DETTAGLIO_STACCO := 0.15
+
 var _materiale: ShaderMaterial
 var _quadrato: ArrayMesh
 var _attive := true
 var _buio := false
 var _persone: Dictionary = {}          # Node3D → GeometryInstance3D del corpo (per lo strato), o null
-var _gruppi_rid: Dictionary = {}       # "scenario|strato" → { mm, ist, posti, dati: PackedFloat32Array }
+var _cose: Dictionary = {}             # Node3D → [voci nel suo riferimento, GeometryInstance3D per lo strato o null]
+var _gruppi_rid: Dictionary = {}       # "scenario|strato" → { mm, ist, posti, n, persone, strato, dati: PackedFloat32Array }
 var _calpestio: Callable               # (Vector3) → quota del calpestio che si vede sotto il punto, o NAN (Edificio)
 
 
@@ -136,9 +159,71 @@ static func bordo(origine: Vector3, lungo: Vector3, largo: Vector3, forza: float
 
 ## Una macchia morbida a forma di rettangolo arrotondato, centrata in `centro`, con gli assi `asse_x` e `asse_z`
 ## (vettori orizzontali lunghi quanto la macchia intera) e la sfumatura `sfumo` in metri (pieno fino a 2·sfumo dal bordo).
-static func macchia(centro: Vector3, asse_x: Vector3, asse_z: Vector3, forza: float, sfumo: float) -> Array:
+## `distanza` > 0: oltre tanti metri dalla telecamera non si disegna (come gli arredi piccoli che la fanno).
+static func macchia(centro: Vector3, asse_x: Vector3, asse_z: Vector3, forza: float, sfumo: float, distanza: float = 0.0) -> Array:
 	var n := asse_z.cross(asse_x).normalized()
-	return [Transform3D(Basis(asse_x, n, asse_z), centro - asse_x * 0.5 - asse_z * 0.5), Color(forza, sfumo, 0.0, 1.0)]
+	return [Transform3D(Basis(asse_x, n, asse_z), centro - asse_x * 0.5 - asse_z * 0.5), Color(forza, sfumo, distanza, 1.0)]
+
+
+## Le ombre dei dettagli spente da riga di comando (-- --senza-ombre-dettagli): per misurare e fotografare il prima.
+static func dettagli_spenti() -> bool:
+	return "--senza-ombre-dettagli" in OS.get_cmdline_user_args()
+
+
+## La sfumatura (m) della macchia di un dettaglio alto `alto` con un'impronta di metà `eu` × `ev`.
+static func sfumo_dettaglio(alto: float, eu: float, ev: float) -> float:
+	return clampf(DETTAGLIO_SFUMO * minf(alto, eu + ev), DETTAGLIO_SFUMO_MIN, DETTAGLIO_SFUMO_MAX)
+
+
+## La macchia di un dettaglio, una cosa posata su un piano: `centro` è il centro dell'impronta alla quota del piano (la
+## macchia si alza da sé di DETTAGLIO_SOPRA), `du` e `dv` i suoi assi (orizzontali, di lunghezza 1), `eu` e `ev` le due
+## metà dell'impronta (m), `alto` quanto è alta la cosa, `tonda` se l'impronta è un cerchio (raggio la media delle due
+## metà), `stacco` quanto la cosa sta sopra il piano. `spazio` [verso -u, verso +u, verso -v, verso +v] (m dal centro):
+## fin dove c'è il piano; oltre la macchia non va (resterebbe per aria davanti al bordo di un ripiano), e se il piano
+## finisce sotto la cosa da quella parte non ha alone. `distanza` come in macchia(). [Transform3D, Color] come macchia().
+static func dettaglio(centro: Vector3, du: Vector3, dv: Vector3, eu: float, ev: float, alto: float, tonda: bool,
+		stacco: float = 0.0, spazio: Array = [], distanza: float = 0.0) -> Array:
+	var b := sfumo_dettaglio(alto, eu, ev)
+	var forza := DETTAGLIO_FORZA * clampf(alto / DETTAGLIO_ALTO, DETTAGLIO_BASSA, 1.0)
+	if stacco > 0.0:
+		b += 0.5 * stacco
+		forza *= clampf(1.0 - stacco / DETTAGLIO_STACCO, 0.1, 1.0)
+	var s: Array = spazio if spazio.size() == 4 else [INF, INF, INF, INF]
+	var su := centro + Vector3.UP * DETTAGLIO_SOPRA
+	var n := dv.cross(du).normalized()
+	if tonda:
+		var r := (eu + ev) * 0.5
+		var libero := minf(minf(float(s[0]), float(s[1])), minf(float(s[2]), float(s[3]))) - r
+		if libero >= DETTAGLIO_SFUMO_MIN:
+			b = minf(b, libero)
+			var lato := 2.0 * (r + b)
+			return [Transform3D(Basis(du * lato, n, dv * lato), su - (du + dv) * (r + b)), Color(forza, b, distanza, 3.0)]
+		eu = r
+		ev = r
+	# il rettangolo, tagliato dove finisce il piano: da quella parte il bordo esterno della macchia sta sul bordo della
+	# cosa (e l'alone resta sotto la cosa)
+	var u0 := clampf(float(s[0]), eu, eu + b)
+	var u1 := clampf(float(s[1]), eu, eu + b)
+	var v0 := clampf(float(s[2]), ev, ev + b)
+	var v1 := clampf(float(s[3]), ev, ev + b)
+	return [Transform3D(Basis(du * (u0 + u1), n, dv * (v0 + v1)), su - du * u0 - dv * v0), Color(forza, b, distanza, 2.0)]
+
+
+## La macchia di dettaglio di una cosa dal suo ingombro (AABB nel riferimento di `n`, che ha la base a y = 0 e sta dritto),
+## nel riferimento di `n`, per aggiungi_cosa(); `scala` quanti metri veri fa un'unità del riferimento di `n`. Tonda se
+## l'impronta è quasi quadrata (come una pentola, un piatto, una tazza). [] se è troppo piccola o piatta.
+static func dettaglio_ingombro(box: AABB, scala: float, distanza: float = 0.0) -> Array:
+	var eu := box.size.x * 0.5 * scala
+	var ev := box.size.z * 0.5 * scala
+	var alto := box.end.y * scala
+	if eu < 0.005 or ev < 0.005 or alto < 0.006:
+		return []
+	var c := box.get_center()
+	var tonda := maxf(eu, ev) < 1.2 * minf(eu, ev)
+	var m := dettaglio(Vector3(c.x, 0.0, c.z) * scala, Vector3.RIGHT, Vector3.BACK, eu, ev, alto, tonda, maxf(box.position.y * scala, 0.0), [], distanza)
+	# nel riferimento di n: le misure tornano in unità di n, la sfumatura resta in metri
+	var xf: Transform3D = m[0]
+	return [Transform3D(xf.basis.scaled(Vector3.ONE / scala), xf.origin / scala), m[1]]
 
 
 # ---------------------------------------------------------------- accese, spente, buio
@@ -172,8 +257,43 @@ func aggiungi_persona(p: Node3D) -> void:
 
 func togli_persona(p: Node3D) -> void:
 	_persone.erase(p)
-	if _persone.is_empty():
+	if _persone.is_empty() and _cose.is_empty():
 		_libera_rid()
+
+
+## Una cosa posata (un oggetto delle regole, un pezzo che un NPC posa sul tavolo, il carico di un carrello) con le sue
+## macchie nel riferimento del nodo ([Transform3D, Color] di dettaglio(); la sfumatura in metri veri): la seguono a ogni
+## fotogramma, nello strato di resa della cosa, e si disegnano solo quando il nodo è nell'albero e visibile (in mano a
+## qualcuno la cosa si toglie con togli_cosa, o si iscrive un altro nodo). Un nodo liberato si toglie da sé.
+## Le stesse chiamate di disegno delle persone: niente nodi in più.
+func aggiungi_cosa(n: Node3D, voci: Array) -> void:
+	if voci.is_empty() or dettagli_spenti():
+		togli_cosa(n)
+		return
+	_cose[n] = [voci, null]
+
+
+func togli_cosa(n: Node3D) -> void:
+	_cose.erase(n)
+	if _persone.is_empty() and _cose.is_empty():
+		_libera_rid()
+
+
+## Le cose iscritte (per le prove): Node3D → voci.
+func cose() -> Dictionary:
+	var out := {}
+	for k in _cose:
+		if is_instance_valid(k):
+			out[k] = _cose[k][0]
+	return out
+
+
+## Quante macchie di cose si sono disegnate nell'ultimo fotogramma (per le prove).
+func macchie_cose() -> int:
+	var t := 0
+	for g in _gruppi_rid.values():
+		t += int(g["n"]) - int(g["persone"])
+	return t
 
 
 ## Quante persone hanno l'ombra (per le prove).
@@ -185,9 +305,14 @@ func persone() -> int:
 func macchie_persone() -> Dictionary:
 	var out := {}
 	for g in _gruppi_rid.values():
-		if int(g["n"]) > 0:
-			out[int(g["strato"])] = int(out.get(int(g["strato"]), 0)) + int(g["n"])
+		if int(g["persone"]) > 0:
+			out[int(g["strato"])] = int(out.get(int(g["strato"]), 0)) + int(g["persone"])
 	return out
+
+
+## La quota del calpestio che si vede sotto il punto (Edificio.quota_calpestio), o NAN se non lo si sa o lì non è a terra.
+func calpestio(p: Vector3) -> float:
+	return float(_calpestio.call(p)) if _calpestio.is_valid() else NAN
 
 
 ## Chi sa dov'è il calpestio che si vede (Edificio.quota_calpestio): (Vector3) → la quota del gradino o della finitura
@@ -198,10 +323,11 @@ func imposta_calpestio(c: Callable) -> void:
 
 
 func _process(_dt: float) -> void:
-	if not _attive or _persone.is_empty():
+	if not _attive or (_persone.is_empty() and _cose.is_empty()):
 		return
 	for g in _gruppi_rid.values():
 		g["n"] = 0
+		g["persone"] = 0
 	for k in _persone.keys():           # non tipizzato: una persona liberata senza togliersi non fa errore qui
 		if not is_instance_valid(k):
 			_persone.erase(k)
@@ -225,9 +351,34 @@ func _process(_dt: float) -> void:
 			_allarga(g, n + 16)
 		_scrivi(g["dati"], n * 16, voce[0], voce[1])
 		g["n"] = n + 1
+		g["persone"] = int(g["persone"]) + 1
+	for k in _cose.keys():
+		if not is_instance_valid(k):
+			_cose.erase(k)
+			continue
+		var c: Node3D = k
+		if not c.is_inside_tree() or not c.is_visible_in_tree():
+			continue
+		var e: Array = _cose[c]
+		var corpo: GeometryInstance3D = e[1] if is_instance_valid(e[1]) else null
+		if corpo == null:
+			corpo = c as GeometryInstance3D if c is GeometryInstance3D else _corpo(c)
+			e[1] = corpo
+		if corpo == null:
+			continue
+		var g := _gruppo_rid(c.get_world_3d().scenario, corpo.layers)
+		var xf := c.global_transform
+		for v in e[0]:
+			var n: int = g["n"]
+			if n >= int(g["posti"]):
+				_allarga(g, n + 16)
+			_scrivi(g["dati"], n * 16, xf * (v[0] as Transform3D), v[1])
+			g["n"] = n + 1
 	for g in _gruppi_rid.values():
 		RenderingServer.multimesh_set_buffer(g["mm"], g["dati"])
 		RenderingServer.multimesh_set_visible_instances(g["mm"], int(g["n"]))
+	if _persone.is_empty() and _cose.is_empty():
+		_libera_rid()
 
 
 # La macchia sotto una persona, o [] se nella sua posa non ha senso.
@@ -282,7 +433,7 @@ func _gruppo_rid(scenario: RID, strato: int) -> Dictionary:
 	RenderingServer.instance_set_layer_mask(ist, strato)
 	RenderingServer.instance_geometry_set_material_override(ist, materiale().get_rid())
 	RenderingServer.instance_geometry_set_cast_shadows_setting(ist, RenderingServer.SHADOW_CASTING_SETTING_OFF)
-	g = {"mm": mm, "ist": ist, "posti": 0, "n": 0, "strato": strato, "dati": PackedFloat32Array()}
+	g = {"mm": mm, "ist": ist, "posti": 0, "n": 0, "persone": 0, "strato": strato, "dati": PackedFloat32Array()}
 	_allarga(g, 16)
 	_gruppi_rid[k] = g
 	return g

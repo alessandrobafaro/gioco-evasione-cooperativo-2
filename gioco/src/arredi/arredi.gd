@@ -72,6 +72,14 @@ const _Ombre := preload("res://src/stile/ombre.gd")
 const _Solai := preload("res://src/edificio/solai.gd")
 const _Decori := preload("res://src/arredi/decori.gd")
 const _Tempo := preload("res://src/arredi/tempo.gd")
+const _MacchieModelli := preload("res://src/arredi/macchie_modelli.gd")
+## Un arredo posato su un altro (alza > 0) cerca il piano sotto i pezzi della sua base fino a tanto (m) sotto: la pentola
+## sulla griglia del fornello sta 7 cm sopra il piano di cottura. Le quote dei raggi a meno di APPOGGIO_LIVELLO sono
+## lo stesso piano.
+const APPOGGIO_SOTTO := 0.1
+const APPOGGIO_LIVELLO := 0.005
+## I raggi partono tanto sopra la base: un modello può affondare un poco nel suo piano (il registratore di cassa, 2 cm).
+const APPOGGIO_DENTRO := 0.04
 
 var statistiche := {}
 
@@ -93,6 +101,13 @@ var _da_ombreggiare: Array = []     # [arredo, voce di arredi.json, chiave del p
 var _ombre_ferme: Array = []        # [arredo, MultiMesh, indice, transform, visibile, macchia locale, finita]
 var _buffer_ombre := {}             # MultiMesh delle macchie ferme → il suo buffer (per spegnerne una senza rileggerlo)
 var _attesa_ombre := 0.0
+var _da_dettagliare: Array = []     # [arredo, voce di arredi.json, chiave del prototipo usato, alza] (durante costruisci)
+var _dettagli_fermi: Array = []     # [arredo, MultiMesh, primo indice, forze, transform, visibile, finita, modello,
+									#  sostegno o null, transform del sostegno]
+var _dettagli_locali := {}          # arredo → le macchie dei suoi dettagli nel riferimento del modello (Ombre.aggiungi_cosa)
+var _sostegni := {}                 # piano → { "celle": Vector2i → [arredi], "box": arredo → AABB } (durante costruisci)
+var _forme_sostegno := {}           # arredo → [[TriangleMesh, dal piano alla mesh, dalla mesh al piano]] (durante costruisci)
+var _tagliati := 0                  # i dettagli senza macchia perché il taglio della vista li apre (durante costruisci)
 
 
 func _ready() -> void:
@@ -111,6 +126,9 @@ func costruisci() -> void:
 	_da_ombreggiare.clear()
 	_ombre_ferme.clear()
 	_buffer_ombre.clear()
+	_da_dettagliare.clear()
+	_dettagli_fermi.clear()
+	_dettagli_locali.clear()
 	var voci: Array = _leggi(FILE)
 	_leggi_proporzioni()
 	var piani := {}
@@ -141,6 +159,10 @@ func costruisci() -> void:
 	var ombre := _metti_ombre(piani)
 	Rete.respira()
 	ombre["ms"] = (Time.get_ticks_usec() - t_ombre) / 1000.0
+	var t_dettagli := Time.get_ticks_usec()
+	var dettagli := _metti_dettagli(piani)
+	dettagli["ms"] = (Time.get_ticks_usec() - t_dettagli) / 1000.0
+	Rete.respira()
 	# i decori dei muri fusi per riquadro (dopo le ombre, che si misurano sulle mesh degli arredi) e le cose che
 	# cambiano con l'ora (lancette, lavagna del menù, cartelli del pavimento bagnato): src/arredi/decori.gd e tempo.gd
 	var t_decori := Time.get_ticks_usec()
@@ -170,6 +192,7 @@ func costruisci() -> void:
 	_allungati.clear()
 	statistiche = _conta(Time.get_ticks_usec() - t0, fatti, voci.size())
 	statistiche["ombre"] = ombre
+	statistiche["dettagli"] = dettagli
 	statistiche["decori"] = decori
 	statistiche["alti"] = alti
 
@@ -292,6 +315,7 @@ func _crea(v: Dictionary) -> Node3D:
 	_indicizza(a, et)
 	if alza <= 0.0:
 		_da_ombreggiare.append([a, v, chiave])
+	_da_dettagliare.append([a, v, chiave, alza])
 	return a
 
 
@@ -704,12 +728,13 @@ func _ombra_figlia(a: Node3D, locale: Array) -> void:
 #     sollevato o rovesciato niente (una macchia figlia resterebbe per aria);
 #   - liberato: la macchia si spegne per sempre.
 func _process(dt: float) -> void:
-	if _ombre_ferme.is_empty():
+	if _ombre_ferme.is_empty() and _dettagli_fermi.is_empty():
 		return
 	_attesa_ombre -= dt
 	if _attesa_ombre > 0.0:
 		return
 	_attesa_ombre = CONTROLLO_OMBRE
+	_controlla_dettagli()
 	for voce in _ombre_ferme:
 		if voce[6]:
 			continue
@@ -741,6 +766,428 @@ func _accendi_ferma(voce: Array, si: bool) -> void:
 	b[k] = float((voce[5][1] as Color).r) if si else 0.0
 	_buffer_ombre[mm] = b
 	mm.buffer = b
+
+
+# ------------------------------------------------------------------------------------------------ ombre dei dettagli
+
+# Le macchie delle cose posate sui mobili (vedi src/arredi/macchie_modelli.gd e dati/macchie-modelli.json): per ogni
+# arredo quelle dentro il suo modello (i libri sui ripiani, le cassette, gli oggetti sulla scrivania) e, se è posato su
+# un altro arredo (alza > 0), quelle dei pezzi della sua base, sul piano che i raggi trovano sotto (_sostegno). Un
+# MultiMesh per piano (Ombre/Ombre_<piano>/Dettagli, strato del contenuto del piano); i carrelli le portano con sé
+# (Ombre.aggiungi_cosa, nel riferimento del modello). Restituisce quante per piano.
+func _metti_dettagli(piani: Dictionary) -> Dictionary:
+	var conta := {"carrelli": 0, "posati": 0, "senza_sostegno": 0, "senza": {}, "ricalcolati": [], "tagliati": 0}
+	_sostegni.clear()
+	_forme_sostegno.clear()
+	_tagliati = 0
+	if _Ombre.dettagli_spenti():
+		_da_dettagliare.clear()
+		return conta
+	var tabella: Dictionary = _MacchieModelli.leggi().get("modelli", {})
+	var buone := {}            # modello → la tabella vale (la firma torna)
+	var rifatte := {}          # "modello|nodo" → le righe ricalcolate qui
+	var per_piano := {}        # piano → [[arredo, macchie (nel piano), modello, sostegno]]
+	for d in _da_dettagliare:
+		var a: Node3D = d[0]
+		var v: Dictionary = d[1]
+		var m := a.get_child(0) as Node3D if a.get_child_count() > 0 else null
+		if m == null:
+			continue
+		var righe := _righe_dettagli(tabella, buone, rifatte, String(v.get("modello", "")), String(v.get("nodo", "")), conta)
+		var dentro: Array = righe.get("dentro", [])
+		var base: Array = righe.get("base", []) if float(d[3]) > 0.0 else []
+		if dentro.is_empty() and base.is_empty():
+			continue
+		Rete.respira()
+		var piano := String(v.get("piano", "pt"))
+		var xf: Transform3D = a.transform * m.transform
+		var specchiato := _scala(v).x < 0.0
+		var soffitto: Array = _proporzione(String(v.get("modello", "")) + "|" + String(v.get("nodo", ""))).get("soffitto", [])
+		var distanza := (m as GeometryInstance3D).visibility_range_end if m is GeometryInstance3D else 0.0
+		var macchie: Array = []
+		for r: Array in dentro:
+			var mc := _dettaglio_riga(r, xf, specchiato, soffitto, distanza)
+			if not mc.is_empty():
+				macchie.append(mc)
+		var sostegno: Node3D = null
+		for r: Array in base:
+			var tagliati := _tagliati
+			var mc := _dettaglio_posato(piano, a, r, xf, specchiato, distanza)
+			if mc.is_empty() and _tagliati > tagliati:
+				continue
+			if mc.is_empty():
+				conta["senza_sostegno"] += 1
+				var k := String(v.get("nodo", ""))
+				conta["senza"][k] = int(conta["senza"].get(k, 0)) + 1
+				continue
+			conta["posati"] += 1
+			macchie.append(mc[0])
+			if mc[1] != null:
+				sostegno = mc[1]
+		if macchie.is_empty():
+			continue
+		# nel riferimento del modello, per quando l'arredo si sposta (o è un carrello)
+		var inv := xf.affine_inverse()
+		var locali: Array = []
+		for mc: Array in macchie:
+			locali.append([inv * (mc[0] as Transform3D), mc[1]])
+		_dettagli_locali[a] = locali
+		if String(a.name).contains("carrello"):
+			Stile.ombre_contatto().aggiungi_cosa(m, locali)
+			conta["carrelli"] += locali.size()
+			continue
+		if not per_piano.has(piano):
+			per_piano[piano] = []
+		per_piano[piano].append([a, macchie, m, sostegno])
+	_da_dettagliare.clear()
+	_sostegni.clear()
+	_forme_sostegno.clear()
+	conta["tagliati"] = _tagliati
+	var cont := get_node_or_null("Ombre") as Node3D
+	if cont == null:
+		cont = Node3D.new()
+		cont.name = "Ombre"
+		add_child(cont)
+	for piano in per_piano:
+		var voci: Array = []
+		for e in per_piano[piano]:
+			voci.append_array(e[1])
+		var cp := cont.get_node_or_null("Ombre_" + piano) as Node3D
+		if cp == null:
+			cp = Node3D.new()
+			cp.name = "Ombre_" + piano
+			cont.add_child(cp)
+			if piani.has(piano) and not (piani[piano] as Node3D).visible:
+				cp.visible = false
+		var n: MultiMeshInstance3D = Stile.ombre_contatto().nodo("Dettagli", voci)
+		cp.add_child(n)
+		if Visibilita.CONTENUTO.has(piano):
+			Visibilita.etichetta(n, Visibilita.CONTENUTO[piano])
+		_buffer_ombre[n.multimesh] = _Ombre.buffer(voci)
+		var i := 0
+		for e in per_piano[piano]:
+			var a: Node3D = e[0]
+			var forze := PackedFloat32Array()
+			for mc: Array in e[1]:
+				forze.append((mc[1] as Color).r)
+			var s: Node3D = e[3]
+			_dettagli_fermi.append([a, n.multimesh, i, forze, a.global_transform if a.is_inside_tree() else a.transform, true, false,
+				e[2], s, (s.global_transform if s.is_inside_tree() else s.transform) if s else Transform3D.IDENTITY])
+			i += (e[1] as Array).size()
+		conta[piano] = voci.size()
+	return conta
+
+
+# Le righe di dati/macchie-modelli.json di un nodo di modello ({ "dentro", "base" }). Se il file non ha il modello o la
+# sua firma non è quella del .glb importato (un modello rifatto senza rifare il file) le ricalcola sul prototipo e avvisa.
+func _righe_dettagli(tabella: Dictionary, buone: Dictionary, rifatte: Dictionary, modello: String, nodo: String,
+		conta: Dictionary) -> Dictionary:
+	if not buone.has(modello):
+		var t: Dictionary = tabella.get(modello, {})
+		var f := _MacchieModelli.firma(modello)
+		buone[modello] = not t.is_empty() and (f == "" or f == String(t.get("firma", "")))
+		if not buone[modello]:
+			push_warning("Arredi: le ombre dei dettagli di %s mancano in %s o sono di un altro modello: le ricalcolo (rifare strumenti/arredi/macchie-modelli.gd)"
+				% [modello, _MacchieModelli.FILE])
+			(conta["ricalcolati"] as Array).append(modello)
+	if buone[modello]:
+		return ((tabella[modello] as Dictionary).get("nodi", {}) as Dictionary).get(nodo, {})
+	var k := modello + "|" + nodo
+	if not rifatte.has(k):
+		var proto: Node3D = _prototipi.get(k)
+		rifatte[k] = _MacchieModelli.analizza(proto) if proto else {}
+	return rifatte[k]
+
+
+# La macchia di una riga «dentro» (nel riferimento del modello) messa al suo posto: `xf` dal modello al piano,
+# `specchiato` (la X girata), `soffitto` [da, fino] se il modello è allungato verso il soffitto.
+func _dettaglio_riga(r: Array, xf: Transform3D, specchiato: bool, soffitto: Array, distanza: float) -> Array:
+	var c := Vector3(float(r[0]), float(r[1]), float(r[2]))
+	var u := Vector2(float(r[3]), float(r[4]))
+	var x0 := float(r[10])
+	var x1 := float(r[12])
+	if specchiato:
+		c.x = -c.x
+		u.x = -u.x
+		var t := x0
+		x0 = -x1
+		x1 = -t
+	var cima := c.y + float(r[7])
+	if soffitto.size() == 2:
+		cima = allunga_quota(cima, float(soffitto[0]), float(soffitto[1]))
+		c.y = allunga_quota(c.y, float(soffitto[0]), float(soffitto[1]))
+	var v := Vector2(-u.y, u.x)
+	var du := xf.basis * Vector3(u.x, 0.0, u.y)
+	var dv := xf.basis * Vector3(v.x, 0.0, v.y)
+	var su := du.length()
+	var sv := dv.length()
+	var sy := xf.basis.y.length()
+	if su < 1e-6 or sv < 1e-6:
+		return []
+	var w := xf * c
+	if _taglia(w.y, (cima - c.y) * sy):
+		return []
+	var c2 := Vector2(c.x, c.z)
+	var z0 := float(r[11])
+	var z1 := float(r[13])
+	var spazio := [_portata(c2, -u, x0, z0, x1, z1) * su, _portata(c2, u, x0, z0, x1, z1) * su,
+		_portata(c2, -v, x0, z0, x1, z1) * sv, _portata(c2, v, x0, z0, x1, z1) * sv]
+	return _Ombre.dettaglio(w, du / su, dv / sv, float(r[5]) * su, float(r[6]) * sv, (cima - c.y) * sy, int(r[9]) > 0,
+		maxf(float(r[8]), 0.0) * sy, spazio, distanza)
+
+
+# Un pezzo che va da y a y + alto attraversa il taglio della vista isometrica? Lì il pezzo si vede aperto, con la
+# testa (Stile.prepara_sezioni), e la macchia sul piano sotto si vedrebbe dentro: niente macchia.
+func _taglia(y: float, alto: float) -> bool:
+	if not Stile.attraversa_taglio(AABB(Vector3(0.0, y, 0.0), Vector3(0.0, maxf(alto, 0.0), 0.0))):
+		return false
+	_tagliati += 1
+	return true
+
+
+# Quanto si va dal punto c nel verso d prima di uscire dal rettangolo [x0, x1] × [z0, z1].
+static func _portata(c: Vector2, d: Vector2, x0: float, z0: float, x1: float, z1: float) -> float:
+	var t := INF
+	if d.x > 1e-6:
+		t = minf(t, (x1 - c.x) / d.x)
+	elif d.x < -1e-6:
+		t = minf(t, (x0 - c.x) / d.x)
+	if d.y > 1e-6:
+		t = minf(t, (z1 - c.y) / d.y)
+	elif d.y < -1e-6:
+		t = minf(t, (z0 - c.y) / d.y)
+	return maxf(t, 0.0)
+
+
+# La macchia di un pezzo della base di un arredo posato (una riga «base»), sul piano che c'è davvero sotto (_sostegno).
+# [macchia, arredo sotto o null (il pavimento)] o [].
+func _dettaglio_posato(piano: String, a: Node3D, r: Array, xf: Transform3D, specchiato: bool, distanza: float) -> Array:
+	var c := Vector3(float(r[0]), float(r[1]), float(r[2]))
+	var u := Vector2(float(r[3]), float(r[4]))
+	if specchiato:
+		c.x = -c.x
+		u.x = -u.x
+	var du := xf.basis * Vector3(u.x, 0.0, u.y)
+	var dv := xf.basis * Vector3(-u.y, 0.0, u.x)
+	var su := du.length()
+	var sv := dv.length()
+	if su < 1e-6 or sv < 1e-6:
+		return []
+	du /= su
+	dv /= sv
+	var eu := float(r[5]) * su
+	var ev := float(r[6]) * sv
+	var alto := float(r[7]) * xf.basis.y.length()
+	var w := xf * c
+	if _taglia(w.y, alto):
+		return []
+	var b := _Ombre.sfumo_dettaglio(alto, eu, ev)
+	var s := _sostegno(piano, a, w, du, dv, eu, ev, maxf(b, 0.015))
+	if s.is_empty():
+		return []
+	var stacco := maxf(w.y - float(s[0]), 0.0)
+	var mc := _Ombre.dettaglio(Vector3(w.x, float(s[0]), w.z), du, dv, eu, ev, alto, int(r[9]) > 0, stacco, s[1], distanza)
+	if s[2] == null:
+		# sul pavimento: come le macchie degli arredi, SOPRA (le finiture si toccano)
+		var t: Transform3D = mc[0]
+		t.origin.y += _Ombre.SOPRA - _Ombre.DETTAGLIO_SOPRA
+		mc[0] = t
+	return [mc, s[2]]
+
+
+# Il piano sotto un pezzo (centro della base w, assi du e dv, metà eu ed ev, alone fino a `fuori`): raggi verso il
+# basso dal centro e da quattro punti dell'impronta (almeno tre trovano qualcosa a quella quota o più su) e da due punti
+# fuori da ogni lato, oltre l'alone (da quella parte l'alone c'è solo se tutti e due trovano il piano alla stessa quota:
+# il bordo di un tavolo, una griglia). Il piano più alto che va bene. [quota, spazio [verso -u, +u, -v, +v] per
+# Ombre.dettaglio, arredo sotto o null (il pavimento)] o [].
+func _sostegno(piano: String, a: Node3D, w: Vector3, du: Vector3, dv: Vector3, eu: float, ev: float, fuori: float) -> Array:
+	var punti: Array = [w]
+	for su in [-0.6, 0.6]:
+		for sv in [-0.6, 0.6]:
+			punti.append(w + du * eu * su + dv * ev * sv)
+	for lato in 4:              # due punti per lato: -u, +u, -v, +v
+		var asse: Vector3 = du if lato < 2 else dv
+		var altro: Vector3 = dv if lato < 2 else du
+		var e: float = (eu if lato < 2 else ev) + fuori
+		var f: float = (ev if lato < 2 else eu) * 0.5
+		var segno := -1.0 if lato % 2 == 0 else 1.0
+		punti.append(w + asse * e * segno - altro * f)
+		punti.append(w + asse * e * segno + altro * f)
+	var candidati := _candidati_sostegno(piano, w, eu + ev + fuori)
+	var fin: Dictionary = _sostegni[piano]["finiture"]
+	var q0 := float(Mondo.QUOTA.get(piano, 0.0))
+	var da := w.y + APPOGGIO_DENTRO
+	var fino := w.y - APPOGGIO_SOTTO
+	var colpi: Array = []       # [quota o NAN, arredo o null] per punto
+	for p: Vector3 in punti:
+		var h := _colpo_giu(candidati, a, p, da, fino)
+		var pav := q0 + _Solai.alza_pavimento(fin, p.x, p.z)
+		if pav <= da and pav >= fino and (is_nan(float(h[0])) or pav > float(h[0])):
+			h = [pav, null]
+		colpi.append(h)
+	var quote: Array = []
+	for h in colpi:
+		if not is_nan(float(h[0])):
+			quote.append(float(h[0]))
+	quote.sort()
+	quote.reverse()
+	var prima := INF
+	for q: float in quote:
+		if prima - q <= APPOGGIO_LIVELLO:
+			continue
+		prima = q
+		var sopra := 0
+		for k in 5:
+			if not is_nan(float(colpi[k][0])) and float(colpi[k][0]) >= q - APPOGGIO_LIVELLO:
+				sopra += 1
+		if sopra < 3:
+			continue
+		var spazio: Array = []
+		var lati := 0
+		for lato in 4:
+			var regge := true
+			for j in 2:
+				var h: float = colpi[5 + lato * 2 + j][0]
+				if is_nan(h) or absf(h - q) > APPOGGIO_LIVELLO:
+					regge = false
+			spazio.append(INF if regge else (eu if lato < 2 else ev))
+			lati += 1 if regge else 0
+		if lati == 0:
+			continue
+		# chi regge: il primo punto interno colpito a quella quota
+		var chi: Node3D = null
+		for k in 5:
+			if not is_nan(float(colpi[k][0])) and absf(float(colpi[k][0]) - q) <= APPOGGIO_LIVELLO:
+				chi = colpi[k][1]
+				break
+		return [q, spazio, chi]
+	return []
+
+
+# Gli arredi del piano la cui scatola sta vicino al punto w (entro `raggio` in pianta): [{ arredo: scatola nel piano }].
+# Una griglia di celle di un metro, fatta la prima volta (con le finiture del pavimento del piano).
+func _candidati_sostegno(piano: String, w: Vector3, raggio: float) -> Array:
+	if not _sostegni.has(piano):
+		var celle := {}
+		var box := {}
+		for d in _da_dettagliare:
+			if String(d[1].get("piano", "pt")) != piano or (d[0] as Node3D).get_child_count() == 0:
+				continue
+			var a: Node3D = d[0]
+			var m := a.get_child(0) as Node3D
+			var b: AABB = a.transform * m.transform * (_ingombri.get(String(d[2]), AABB()) as AABB)
+			if b.size == Vector3.ZERO:
+				continue
+			box[a] = b
+			for cx in range(floori(b.position.x), floori(b.end.x) + 1):
+				for cz in range(floori(b.position.z), floori(b.end.z) + 1):
+					var k := Vector2i(cx, cz)
+					if not celle.has(k):
+						celle[k] = []
+					celle[k].append(a)
+		_sostegni[piano] = {"celle": celle, "box": box,
+			"finiture": _Solai.indice_finiture(Mondo.piante.get("piani", {}).get(piano, {}), piano)}
+	var g: Dictionary = _sostegni[piano]
+	var out := {}
+	for cx in range(floori(w.x - raggio), floori(w.x + raggio) + 1):
+		for cz in range(floori(w.z - raggio), floori(w.z + raggio) + 1):
+			for a in (g["celle"] as Dictionary).get(Vector2i(cx, cz), []):
+				out[a] = g["box"][a]
+	return [out]
+
+
+# Il primo triangolo di un arredo vicino (non `escluso`) lungo la verticale del punto p, scendendo da `da` a `fino`:
+# [quota, arredo] o [NAN, null].
+func _colpo_giu(candidati: Array, escluso: Node3D, p: Vector3, da: float, fino: float) -> Array:
+	var migliore := NAN
+	var chi: Node3D = null
+	var box_di: Dictionary = candidati[0]
+	for ar: Node3D in box_di:
+		if ar == escluso:
+			continue
+		var b: AABB = box_di[ar]
+		if p.x < b.position.x or p.x > b.end.x or p.z < b.position.z or p.z > b.end.z or b.end.y < fino or b.position.y > da:
+			continue
+		for f in _forme_di(ar):
+			var r := (f[0] as TriangleMesh).intersect_segment((f[1] as Transform3D) * Vector3(p.x, da, p.z), (f[1] as Transform3D) * Vector3(p.x, fino, p.z))
+			if r.is_empty():
+				continue
+			var h := ((f[2] as Transform3D) * (r["position"] as Vector3)).y
+			if is_nan(migliore) or h > migliore:
+				migliore = h
+				chi = ar
+	return [migliore, chi]
+
+
+# Le mesh di un arredo (modello e parti mobili visibili) per i raggi: [TriangleMesh, dal piano alla mesh, dalla mesh al piano].
+func _forme_di(ar: Node3D) -> Array:
+	if _forme_sostegno.has(ar):
+		return _forme_sostegno[ar]
+	var out: Array = []
+	var m := ar.get_child(0) as Node3D
+	var nodi: Array = [m] if m is MeshInstance3D else []
+	nodi.append_array(m.find_children("*", "MeshInstance3D", true, false))
+	for mi: MeshInstance3D in nodi:
+		if mi.mesh == null or not mi.visible:
+			continue
+		var xf := mi.transform
+		var n: Node = mi.get_parent()
+		while n != ar and n is Node3D:
+			xf = (n as Node3D).transform * xf
+			n = n.get_parent()
+		xf = ar.transform * xf
+		if not _triangoli_mesh.has(mi.mesh):
+			_triangoli_mesh[mi.mesh] = mi.mesh.generate_triangle_mesh()
+		if _triangoli_mesh[mi.mesh] != null:
+			out.append([_triangoli_mesh[mi.mesh], xf.affine_inverse(), xf])
+	_forme_sostegno[ar] = out
+	return out
+
+
+# Accende o spegne le macchie dei dettagli di un arredo (forza 0), come _accendi_ferma.
+func _accendi_dettagli(voce: Array, si: bool) -> void:
+	var mm: MultiMesh = voce[1]
+	var b: PackedFloat32Array = _buffer_ombre.get(mm, PackedFloat32Array())
+	var forze: PackedFloat32Array = voce[3]
+	for j in forze.size():
+		var k := (int(voce[2]) + j) * 16 + 12
+		if k < b.size():
+			b[k] = forze[j] if si else 0.0
+	_buffer_ombre[mm] = b
+	mm.buffer = b
+
+
+# Le macchie dei dettagli seguono i loro arredi (con le macchie ferme, ogni CONTROLLO_OMBRE secondi): si spengono se il
+# modello è nascosto (il portavassoi che VistaScorte sostituisce) o fuori dall'albero, o se è nascosto l'arredo sotto;
+# per sempre se l'arredo o quello sotto si sposta o è liberato. Un arredo spinto ancora dritto sul pavimento di prima
+# (non posato su un altro) se le porta dietro come cose di Ombre, nel riferimento del modello.
+func _controlla_dettagli() -> void:
+	for voce in _dettagli_fermi:
+		if voce[6]:
+			continue
+		var a: Node3D = voce[0] if is_instance_valid(voce[0]) else null
+		var m: Node3D = voce[7] if is_instance_valid(voce[7]) else null
+		var con_sostegno: bool = voce[8] != null
+		var s: Node3D = voce[8] if con_sostegno and is_instance_valid(voce[8]) else null
+		if a == null or m == null or (con_sostegno and s == null):
+			_accendi_dettagli(voce, false)
+			voce[6] = true
+			continue
+		var mosso := a.is_inside_tree() and not a.global_transform.is_equal_approx(voce[4])
+		if s and s.is_inside_tree() and not s.global_transform.is_equal_approx(voce[9]):
+			mosso = true
+		if mosso:
+			_accendi_dettagli(voce, false)
+			voce[6] = true
+			var xf := a.global_transform
+			if s == null and xf.basis.y.normalized().dot(Vector3.UP) > 0.95 and absf(xf.origin.y - (voce[4] as Transform3D).origin.y) < 0.05 \
+					and _dettagli_locali.has(a):
+				Stile.ombre_contatto().aggiungi_cosa(m, _dettagli_locali[a])
+			continue
+		var vis := a.is_inside_tree() and m.is_visible_in_tree() and (s == null or (s.is_inside_tree() and s.is_visible_in_tree()))
+		if vis != bool(voce[5]):
+			_accendi_dettagli(voce, vis)
+			voce[5] = vis
 
 
 # Com'è appoggiato a terra un prototipo ("modello|nodo"): "pieno" se la base tocca terra quasi dappertutto

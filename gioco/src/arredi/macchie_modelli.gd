@@ -20,7 +20,10 @@ extends RefCounted
 ##      (SOTTILE: fili, aste, pagine, i pannelli appesi);
 ##   4. le isole che poggiano sullo stesso piano e si toccano diventano un pezzo solo (una fila di libri, una pila di
 ##      piatti, la torre con i suoi piedini), con l'impronta del loro inviluppo convesso: il rettangolo più piccolo che
-##      lo contiene, tonda se l'inviluppo ne riempie meno di TONDA;
+##      lo contiene, tonda se l'inviluppo ne riempie meno di TONDA; se il gruppo copre dall'alto meno di PIENO_GRUPPO
+##      dell'inviluppo (una fila di libri e il leggio accanto) si torna alle isole una per una. Non conta un pezzo che
+##      copre dall'alto meno di PIENO della sua impronta (una cornice, la base a stella di una sedia), né uno aperto
+##      sopra col fondo raso al piano (CAVO, FONDO: una cassetta, un vassoio: la macchia si vedrebbe dentro);
 ##   5. «dentro» (i piani del modello): non i pezzi grandi quanto il modello (GRANDE: l'intelaiatura di uno scaffale, i
 ##      montanti), non quelli quasi a terra (BASSO: lì c'è la macchia del modello) e solo quello che si vede da fuori:
 ##      almeno uno dei raggi che partono dal piano accanto al pezzo verso le viste dall'alto (ELEVAZIONE, otto
@@ -39,7 +42,7 @@ extends RefCounted
 ## di un modello non torna (un modello rifatto e reimportato senza rifare il file), rifà il conto di quel modello al
 ## caricamento e avvisa: si rigenera da solo, e lo strumento lo rimette in pari.
 
-const VERSIONE := 1
+const VERSIONE := 2
 const FILE := "res://dati/macchie-modelli.json"
 ## I numeri di una macchia, in quest'ordine.
 const VOCE := ["cx", "y", "cz", "ux", "uz", "eu", "ev", "alto", "scarto", "tonda", "x0", "z0", "x1", "z1"]
@@ -64,6 +67,13 @@ const SNELLO_LATO := 0.05
 ## Un pezzo vuoto dentro (una cornice, un anello, la base a stella di una sedia) copre dall'alto meno di PIENO della sua
 ## impronta: la sua macchia starebbe sotto il vuoto.
 const PIENO := 0.5
+## Più pezzi che si toccano fanno una macchia sola se il loro insieme copre almeno PIENO_GRUPPO del suo inviluppo; se
+## no, una macchia per pezzo.
+const PIENO_GRUPPO := 0.8
+## Un pezzo aperto sopra (una cassetta, un vassoio) che mostra dall'alto più di CAVO della sua impronta con il fondo a
+## meno di FONDO m sopra il piano: niente macchia, si vedrebbe dentro.
+const CAVO := 0.15
+const FONDO := 0.006
 ## L'alone della macchia deve cadere sul piano: dei punti a ANELLO_FUORI m attorno al pezzo (dentro il rettangolo del
 ## piano) almeno ANELLO hanno sotto una faccia del piano a quella quota (le barre di una griglia, i binari di un telaio,
 ## il bordo di un piano stretto no: la macchia resterebbe per aria fra una barra e l'altra).
@@ -301,25 +311,41 @@ static func _macchie(tri: PackedVector3Array, isole: Dictionary, proto: Node3D) 
 		if not gruppi.has(r):
 			gruppi[r] = []
 		gruppi[r].append(k)
+	# i pezzi: i gruppi che riempiono il loro inviluppo, se no i loro membri uno per uno (una fila di libri, il leggio
+	# e una pila più in là: l'inviluppo coprirebbe il vuoto fra l'uno e l'altro) → [membri, impronta, triangoli]
+	var pezzi: Array = []
+	for r in gruppi:
+		var membri: Array = gruppi[r]
+		if membri.size() > 1:
+			var tutti: Array = []
+			for k in membri:
+				tutti.append_array(liste[poggiate[k][0]])
+			var imp := _impronta(tri, tutti)
+			if not imp.is_empty() and _pieno(tri, tutti, imp) >= PIENO_GRUPPO:
+				pezzi.append([membri, imp, tutti])
+				continue
+		for k in membri:
+			pezzi.append([[k], poggiate[k][4], liste[poggiate[k][0]]])
 	var occlusori: Array = []
 	var out := {"dentro": [], "base": []}
 	var area_modello := tutto.size.x * tutto.size.z
-	for r in gruppi:
-		var membri: Array = gruppi[r]
-		var tutti: Array = []
+	for pz in pezzi:
+		var membri: Array = pz[0]
+		var imp: Dictionary = pz[1]
+		var tutti: Array = pz[2]
 		var cima := -INF
 		var fondo := INF
 		var regione: Rect2 = poggiate[membri[0]][3]
 		for k in membri:
-			tutti.append_array(liste[poggiate[k][0]])
 			var sc: AABB = scatole[poggiate[k][0]]
 			cima = maxf(cima, sc.end.y)
 			fondo = minf(fondo, sc.position.y)
 			regione = regione.merge(poggiate[k][3])
 		var y: float = poggiate[membri[0]][1]
 		var base := int(poggiate[membri[0]][2]) < 0
-		var imp: Dictionary = poggiate[membri[0]][4] if membri.size() == 1 else _impronta(tri, tutti)
 		if imp.is_empty() or _pieno(tri, tutti, imp) < PIENO:
+			continue
+		if _scoperto(tri, tutti, imp, y) > CAVO:
 			continue
 		if cima - y > SNELLO * 2.0 * float(imp["ev"]) and 2.0 * float(imp["ev"]) < SNELLO_LATO:
 			continue
@@ -452,6 +478,54 @@ static func _pieno(tri: PackedVector3Array, lista: Array, imp: Dictionary) -> fl
 					stato[k] = 2
 					coperti += 1
 	return float(coperti) / dentro
+
+
+# Quanto dell'impronta mostra dall'alto un fondo a meno di FONDO sopra il piano (0–1): i punti della griglia 9 × 9
+# dell'impronta in cui la faccia più alta del pezzo sta lì (l'interno di una cassetta aperta, di un vassoio, di una
+# cornice col fondo sottile). La macchia, che sta appena sopra il piano, lì si vedrebbe dentro il pezzo.
+static func _scoperto(tri: PackedVector3Array, lista: Array, imp: Dictionary, y: float) -> float:
+	var c: Vector2 = imp["centro"]
+	var u: Vector2 = imp["u"]
+	var v := Vector2(-u.y, u.x)
+	var su := maxf(float(imp["eu"]) * 0.9, 1e-6) / 4.0
+	var sv := maxf(float(imp["ev"]) * 0.9, 1e-6) / 4.0
+	var scafo: PackedVector2Array = imp["scafo"]
+	var cima := PackedFloat32Array()
+	cima.resize(81)
+	var dentro := 0
+	for k in 81:
+		cima[k] = -INF
+		if Geometry2D.is_point_in_polygon(c + u * su * (k / 9 - 4) + v * sv * (k % 9 - 4), scafo):
+			cima[k] = -1e9
+			dentro += 1
+	if dentro == 0:
+		return 0.0
+	for t in lista:
+		var nn := _normale(tri, int(t))
+		if absf(nn.y) < 1e-12 or absf(nn.y) < 0.05 * nn.length():
+			continue                # di taglio: le pareti
+		var p0 := tri[int(t) * 3]
+		var q: Array = []
+		for j in 3:
+			var d := Vector2(tri[int(t) * 3 + j].x, tri[int(t) * 3 + j].z) - c
+			q.append(Vector2(d.dot(u) / su + 4.0, d.dot(v) / sv + 4.0))
+		var a0 := maxi(0, ceili(minf(q[0].x, minf(q[1].x, q[2].x))))
+		var a1 := mini(8, floori(maxf(q[0].x, maxf(q[1].x, q[2].x))))
+		var b0 := maxi(0, ceili(minf(q[0].y, minf(q[1].y, q[2].y))))
+		var b1 := mini(8, floori(maxf(q[0].y, maxf(q[1].y, q[2].y))))
+		for a in range(a0, a1 + 1):
+			for b in range(b0, b1 + 1):
+				var k := a * 9 + b
+				if cima[k] == -INF or not Geometry2D.point_is_inside_triangle(Vector2(a, b), q[0], q[1], q[2]):
+					continue
+				var p := c + u * su * (a - 4) + v * sv * (b - 4)
+				var h := p0.y - (nn.x * (p.x - p0.x) + nn.z * (p.y - p0.z)) / nn.y
+				cima[k] = maxf(cima[k], h)
+	var bassi := 0
+	for k in 81:
+		if cima[k] > -1e8 and cima[k] < y + FONDO:
+			bassi += 1
+	return float(bassi) / dentro
 
 
 # Regge l'alone? I 16 punti a ANELLO_FUORI attorno all'impronta che stanno dentro il rettangolo del piano: almeno

@@ -8,7 +8,12 @@
 //       custom = (forza, sfumatura all'inizio in m, sfumatura alla fine in m, 0); lo spigolo è il lato UV.y = 0, e
 //       il buio cala come (1 - t)² attraverso la fascia; ai capi liberi (una porta, la fine di un muro) sfuma;
 //   modo 1, macchia morbida (sotto un mobile, sotto una persona): un rettangolo arrotondato grande quanto il
-//       quadrato, pieno fino a 2·sfumatura dal bordo e poi a zero; custom = (forza, sfumatura in m, 0, 1).
+//       quadrato, pieno fino a 2·sfumatura dal bordo e poi a zero; custom = (forza, sfumatura in m, distanza, 1);
+//   modo 2 e 3, macchia di un dettaglio (una cosa posata su un mobile: libri, pentole, la tastiera): come il modo 1
+//       (il 3 è tonda: il cerchio nel quadrato), ma si tira verso la telecamera di un decimo (sta a 2 mm dal piano:
+//       un centimetro la porterebbe sopra i fogli e i piatti posati lì) e la sua `distanza` conta;
+//   se `distanza` > 0, oltre tanti metri dalla telecamera la macchia non si disegna, come la cosa che la fa (visibility
+//       range degli oggetti piccoli: niente macchie senza la loro cosa).
 // La forza dice di quanto si scurisce al massimo: il colore va verso `tinta` di quella frazione.
 //
 // Contro lo z-fighting non si conta su qualche millimetro di distacco: il vertice si tira verso la telecamera nello
@@ -51,10 +56,14 @@ void vertex() {
 	dati = INSTANCE_CUSTOM;
 	mondo = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 	vec3 v = (VIEW_MATRIX * vec4(mondo, 1.0)).xyz;
+	float tira = dati.w > 1.5 ? 0.1 : 1.0;
 	if (PROJECTION_MATRIX[3][3] > 0.5) {
-		v.z += TIRA_ORTO;
+		v.z += TIRA_ORTO * tira;
 	} else {
-		v *= 1.0 - TIRA;
+		v *= 1.0 - TIRA * tira;
+	}
+	if (dati.w > 0.5 && dati.z > 0.0 && distance((MODEL_MATRIX * vec4(0.5, 0.0, 0.5, 1.0)).xyz, CAMERA_POSITION_WORLD) > dati.z) {
+		v = vec3(0.0);
 	}
 	VERTEX = v;
 }
@@ -84,6 +93,10 @@ void fragment() {
 		vec2 h = max(meta - 2.0 * b, vec2(0.0));
 		float w = max(min(meta.x - h.x, meta.y - h.y), 0.001);
 		float d = length(max(q - h, vec2(0.0)));
+		if (dati.w > 2.5) {
+			w = max(min(meta.x, 2.0 * b), 0.001);
+			d = max(length(q) - (meta.x - w), 0.0);
+		}
 		a = dati.x * (1.0 - liscia(d / w));
 	}
 	a *= intensita * (1.0 - smoothstep(vicino, lontano, length(VERTEX)));
