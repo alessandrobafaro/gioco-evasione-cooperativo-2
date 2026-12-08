@@ -611,6 +611,9 @@ Regole in `REGOLE.md` («Il turno di lavoro»); l'interfaccia in testa a `src/gi
   isometrica»). Il cursore e gli aloni: `test/isometrica/prova_cursore.tscn` (sette parti, `-- --solo 4,5`; vedi «Il
   cursore e gli aloni»). Lo sfarfallio, a immagine: `strumenti/foto.sh res://test/isometrica/foto_sfarfallio.tscn [--
   --viste 0@12 --solo cella,mensa --superfici]` (vedi «Superfici che si contendono i pixel»).
+- Lo stile fumetto: `test/stile/prova_fumetto.tscn`, senza schermo e con `strumenti/foto.sh` (con lo schermo prova
+  anche le linee e la grana); le foto, la misura e lo sfarfallio prendono `--stile fumetto|cartone` e `--senza-linee`
+  (vedi «Lo stile fumetto»).
 - La statura delle persone: `test/personaggi/prova_statura.tscn` (altezze, capsula, occhi, fuoco della vista, passaggio
   sotto 1,1 m, seduti, sdraiati, al banco), foto `test/personaggi/foto_statura.tscn` e il copione
   `test/collaudo/copioni/foto_statura.gd`. Le proporzioni dell'ambiente: `test/proporzioni/prova_proporzioni.tscn`, la
@@ -2086,3 +2089,343 @@ aloni restano), sopra il HUD niente. La rotella premuta è nella parte 3 di `pro
 e una freccia disegnata sopra la foto, perché xvfb non disegna il cursore); `--punta <id>` punta in tutte le viste,
 `--senza-aloni` le spegne per confrontare, `--confronta` dopo ogni foto stampa le chiamate anche senza aloni e senza
 cursore, due fotogrammi dopo.
+
+## Lo stile fumetto
+
+Il gioco è disegnato nello stile «fumetto all'italiana» della prova di stile del ramo `claude/loving-edison-j8i3vm`
+(lì `stile/fumetto.gdshader`, `fumetto_retino.gdshader`, `fumetto_post.gdshader`, `fumetto.gd`; il riferimento è
+`asset/prove-stile/godot-1-cella.png` di quel ramo): colori piatti un po' sbiaditi e caldi, come stampati; due toni,
+la luce piena e l'ombra più scura con il tratteggio a inchiostro (incrociato dove non arriva nessuna luce); vetri a
+retino; linee d'inchiostro tirate a mano; la carta, con la sua grana. È lo stile predefinito; il «Cartone» di prima
+(colori pieni e ombre a bande) resta, dalle opzioni. La prova di stile era fatta per Forward+ con una telecamera
+prospettica: una passata a tutto schermo leggeva il buffer delle normali, lo schermo e la profondità (68 letture per
+pixel) e il materiale storceva i vertici. Il gioco è nel renderer Compatibility (vedi «Prestazioni, visibilità e
+opzioni»: Forward+ su Vulkan va in crash su una Radeon integrata), senza buffer delle normali, con la vista
+isometrica ortografica, il taglio, il velo, le sagome e le ombre di contatto: lo stile è riportato pezzo per pezzo,
+dove regge, così.
+
+### Come è fatto
+
+- **Due rami in ogni materiale.** Tutti gli shader di Stile (`cartone*.gdshader` attraverso `cartone.gdshaderinc`, e
+  `cartone_trasparente*`), le ombre di contatto e il velo delle stanze hanno il ramo del fumetto e quello del cartone;
+  li sceglie il parametro globale `stile_fumetto` (`Stile.imposta_stile`), pixel per pixel, senza ricompilare né
+  cambiare materiali: si cambia stile in un fotogramma, e materiali, varianti per il taglio, superfici unite e
+  MultiMesh sono quelli di prima. Le funzioni comuni stanno in `src/stile/fumetto.gdshaderinc`, i numeri e le tabelle
+  in `src/stile/fumetto.gd` (`Fumetto`).
+- **I colori da stampa** (`fumetto_stampa`): il colore della palette un poco meno saturo (`fumetto_saturazione`
+  0,86), sbiadito verso la carta (`fumetto_sbiadito` 0,12) e più caldo (`fumetto_caldo`). La prova di stile lo faceva
+  a tutto schermo leggendo lo schermo; qui materiale per materiale, senza leggere niente.
+- **Due toni.** Il colore in ombra (il colore × `fumetto_ombra`) con tutte le righe va in `EMISSION`; `light()` alza
+  `DIFFUSE_LIGHT`, canale per canale, fin dove serve per arrivare al colore illuminato senza righe (una luce forte, il
+  sole: colore × energia sopra `fumetto_luce_piena`) o al colore in ombra con le sole righe semplici (una luce debole:
+  le lampade, le luci del buio). Le luci non si sommano: vale la più forte, come nel cartone. Il bordo dell'ombra è a
+  `fumetto_soglia_luce` (N·L × attenuazione), mosso appena da un rumore attaccato al mondo. Niente `SPECULAR_LIGHT`
+  (nel Compatibility esce convertito) e niente luce ambiente: nel fumetto l'`Environment` ha la luce ambiente a 0 e la
+  carta come sfondo (`Stile._aggiorna_ambiente`). Le otto luci per mesh e la scelta delle lampade
+  (`Edificio._aggiorna_luci`) sono quelle di prima.
+- **Il sole gira con la vista** (`Stile.orienta_sole`, che `TelecameraGiocatore` chiama quando cambia l'imbardata;
+  `Fumetto.SOLE_VISTA`): nel fumetto la luce viene sempre dall'alto, alle spalle di chi guarda e un po' da sinistra,
+  come in una vignetta. I pavimenti e le due famiglie di pareti che si vedono sono in luce (N·L 0,41 e 0,53); in ombra
+  e tratteggiato è quello che sta sotto e dietro. Con il sole fermo, in una vista su quattro tutte le pareti viste
+  sarebbero tratteggiate. Nel cartone il sole resta quello di prima (`Stile.SOLE`). Le facce che il sole accende di
+  sicuro non calcolano il tratteggio (`fumetto_al_sole`; `fumetto_sole.w` è 1 solo se il sole non fa ombre: in
+  Forward+, con le ombre, una faccia rivolta al sole può stare all'ombra).
+- **Il tratteggio** (`fumetto_tratteggio`): righe "/" a 52° (il semplice) e "\" a −38° (l'incrociato), sul piano
+  dell'asse più vicino alla normale (sulle forme tonde due proiezioni sfumano l'una nell'altra), ogni 7,5 pixel e
+  spesse 2 (`fumetto_passo`, `fumetto_spessore`, per uno schermo alto 1000 pixel), con lo spessore che cambia lungo la
+  riga e qualche interruzione, come tirate a mano. **Densità costante sullo schermo, righe ferme sulla superficie**:
+  il passo nel mondo è una potenza di 2 di 1 cm, fra due ottave sfumate (cambiando zoom metà delle righe svanisce
+  piano invece di saltare); quanto si sposta il punto per un pixel lo dice la proiezione ortografica
+  (`fumetto_passi_orto`), esatto, senza derivate dello schermo (quelle servono solo con una telecamera prospettica:
+  foto e prove). Edificio e arredi hanno il tratteggio nel mondo (continua da un pezzo all'altro, e i pezzi fusi
+  dell'Edificio non hanno uno spazio loro), le persone e le cose in mano nello spazio dell'oggetto (camminano e le
+  righe vanno con loro). Quanto tratteggio: per variante (`FUMETTO_FORZA` in `cartone.gdshaderinc`) edificio e arredi
+  pieno con l'incrociato, le persone (INTERO) 0,8 senza incrociato, gli oggetti delle regole posati (POSATO) 0,35;
+  per colore (`fumetto_tratteggio_colore`, `Fumetto.REGOLE_COLORI`) la pelle 0,7, occhi e lenti niente, i quasi neri
+  metà. Le superfici con luce propria (schermi, lampade, LED) hanno il colore pieno, senza righe.
+- **Le teste dei pezzi tagliati** (`cartone_testa_fumetto`): come le sezioni nei disegni d'architettura, scure e
+  tratteggiate fitte. Dentro un pezzo tagliato si vedono le sue facce di dietro (la SEZIONE, vedi «La vista
+  isometrica»), in piedi e storte; le righe non stanno su di loro ma sul coperchio che il pezzo avrebbe alla quota del
+  taglio, dove il raggio della vista lo attraverserebbe. Così sono le stesse su tutti i muri e gli arredi tagliati,
+  dritte, ferme nel mondo, incrociate, a metà del passo dei materiali (`TESTA_PASSO` 0,5), sul colore del pezzo in
+  ombra scurito ancora a metà (`TESTA_FONDO` 0,5: il muro verde e il materasso si riconoscono). Le teste restano dove
+  sono: `TESTA_AVANTI`, `TAGLIO_FILO` e `TAGLIO_BORDO` non cambiano.
+- **I vetri** (`cartone_trasparente.gdshaderinc`, `cartone_retino`): a retino come `fumetto_retino` della prova di
+  stile, puntini in una griglia a 45° sul piano della faccia, ogni 4 pixel, attaccati alla superficie, più grossi quanto
+  più il materiale è opaco, su un velo più leggero; colore piatto, senza luce. Si disegnano dopo le linee e ci si
+  posano sopra. Le forme tonde trasparenti delle persone (bicchieri, bottiglie in mano) hanno la loro sagoma
+  d'inchiostro dove la superficie gira di taglio; le lastre piane no (la linea la fa il telaio).
+- **Le ombre di contatto** (`ombra_contatto.gdshader`: stessi dati per istanza, stesso quadrato, stesso materiale):
+  dove la sfumatura passa una soglia (mossa da un rumore nel mondo) diventano una zona a due toni con le righe "/"
+  dei materiali (sul pavimento in ombra coincidono), come le ombre portate della prova di stile. Il sole nel
+  Compatibility non fa ombre: le ombre tratteggiate sotto i mobili e al piede dei muri sono loro.
+- **Il velo delle stanze** (`velo_stanze.gdshader`): stesso stencil, stessa opacità; il colore è `fumetto_velo`, la
+  carta di giorno e la notte al buio: le stanze in cui non si è sbiadiscono come una vignetta lasciata a matita. Le
+  linee stanno sotto e sbiadiscono con la stanza; le sagome dei compagni stanno sopra, come prima.
+- **Al buio** (`Stile.imposta_buio`): la carta diventa la notte (`Fumetto.CARTA_BUIO`), il tono delle ombre più scuro
+  e freddo (`OMBRA_BUIO`), il velo scuro (`VELO_BUIO`); le luci di emergenza sono luci deboli: dove arrivano tolgono
+  l'incrociato.
+- **La grana della carta** (`src/stile/carta.gdshader`): un `CanvasLayer` di `TelecameraGiocatore` (strato
+  `STRATO_CARTA` 14: sopra la scena, sotto i nomi sulle teste, 15, e il HUD, 20, che restano nitidi) con un
+  `ColorRect` che schiarisce e scurisce appena (puntini, fibre, macchie larghe: i numeri di `fumetto_post`), senza
+  leggere lo schermo né la profondità; attaccata al mondo (`ancora`: dove cade l'origine sullo schermo), così spostando
+  la vista la carta va con il disegno invece di sembrare un vetro sporco.
+- **L'evidenziatura** (`evidenzia_bordo.gdshader`): il contorno arancio della cosa a tiro ora è trasparente e non
+  scrive la profondità (uno scafo gonfiato opaco faceva tirare alle linee un bordo nero intorno); il disegno è lo
+  stesso. In `evidenzia_bordo.gdshaderinc` l'altezza della vista prende il valore assoluto di
+  `PROJECTION_MATRIX[1][1]` (vedi «La proiezione rovesciata»).
+- **Le linee d'inchiostro** (`src/stile/linee.gd`, `linee.gdshader`): sotto.
+
+### Le linee d'inchiostro
+
+Un quadrato a tutto schermo figlio della `Camera3D` della vista isometrica (`TelecameraGiocatore.aggiorna_stile`;
+`render_priority` −100: dopo le ombre di contatto, −128, e prima di vetri, evidenziatura, aloni, velo e sagome) che
+legge **solo la profondità della scena opaca** (`hint_depth_texture`, `texelFetch`) e ci disegna sopra l'inchiostro.
+Per ogni pixel legge 16, 8 o 4 vicini fissi (qualità alta, media, bassa: 17, 9 e 5 letture con il centro; l'alta
+legge i lati, le diagonali e otto salti del cavallo a 2,2 pixel); dai lati stima il piano tangente (per ogni asse la
+differenza più piccola, cioè quella sulla stessa superficie) e per ogni vicino guarda:
+
+- **sagoma**: il vicino sta dietro il piano di più di `salto` (3 cm) più un pixel di mondo (e un terzo di pixel in più
+  per ogni pixel di distanza): il pixel è sull'oggetto davanti e si annerisce se la linea, larga `sagoma` (5 pixel)
+  per il 70 % dentro l'oggetto, arriva fin lì; contro la carta più larga (`contorno_esterno` 1,6). Se due vicini
+  opposti stanno tutti e due dietro, il pixel è su una cosa sottile (sbarre, tubi, gambe, ringhiere) e la linea è
+  `sottile` (2,2 pixel): la regola delle cose sottili della prova di stile senza bisogno del nome, anche per le
+  inferriate fuse nel pavimento;
+- **dietro una sagoma**: il vicino sta davanti, e il pixel prende al più `fuori` (1 pixel) d'inchiostro: il 30 % della
+  linea sporge dall'oggetto davanti;
+- **piega**: con due vicini opposti sulla stessa superficie, l'angolo fra le due pendenze passa 24°–37°
+  (`piega_da`–`piega_a`): uno spigolo vivo, il mobile sul pavimento, lo spigolo di un muro. Senza buffer delle normali
+  le pieghe vengono dalla profondità; l'arcotangente delle pendenze non fa pieghe finte sulle facce viste di taglio e
+  lascia sotto la soglia le sfaccettature delle cose tonde. Le pieghe sono al 90 %, e da zoom 12 a 30 calano fino al
+  45 % (le sfaccettature delle persone lontane sono di un pixel o due).
+
+Lo spessore va con l'altezza dello schermo e con lo zoom (`Linee.spessore_di`: pieno a 9 m, 0,81 a 12, 0,41 a 30, fino
+a 1,15 da vicino): a zoom 30 le persone, alte una trentina di pixel, restano colorate e non diventano macchie. Le linee
+sono «a mano» anche ferme: un tremolio di 0,8 pixel (`TREMOLIO`) e lo spessore che cambia del 35 % lungo la linea,
+con un rumore attaccato al mondo (dove cade l'origine sullo schermo: spostando la vista il rumore va con il disegno, e
+le linee non ci scivolano sopra); il registro sposta tutte le linee di un pixel rispetto ai colori, come una stampa
+fuori registro. Con «Linee che tremano» il rumore cambia 8 volte al secondo (`RIBOLLIO`): le linee ribollono come in
+un cartone animato disegnato a mano.
+
+Le scritte e le decalcomanie stanno a pochi millimetri dalla superficie, sotto `salto`: niente linea (la regola
+«scritta|tacche|Righe»). Con una telecamera prospettica (foto e prove con una telecamera loro) il quadrato non disegna
+niente; sul server senza schermo (`DisplayServer` «headless») le linee e la grana non ci sono proprio.
+
+**Perché non sfarfalla.** L'occlusione ambientale a schermo che sulla Radeon sfarfallava (ef358a6) leggeva la
+profondità prospettica di allora, non lineare, con campioni a spirale ruotati a caso, e faceva la media sui quadretti
+2 × 2 con le derivate. Qui la proiezione è ortografica: la profondità è lineare, a 24 bit su 120 m (un passo ogni
+7 µm), e uguale in tutto lo schermo; i vicini sono sempre gli stessi, a distanza intera, letti con `texelFetch` (niente
+filtri, niente derivate, niente campioni a caso, niente lettura dello schermo); le soglie sono in metri e in pixel,
+fisse. La decisione di un pixel dipende solo da quei vicini: se la telecamera si sposta di un niente una linea può
+spostarsi di un pixel con il suo spigolo, ma non comparire e sparire. Il tremolio fermo è attaccato al mondo; il
+ribollio è un movimento voluto, spento per impostazione.
+
+**La proiezione rovesciata.** Nel Compatibility, disegnando verso un render target, `PROJECTION_MATRIX[1][1]` è
+negativo (l'asse y è rovesciato). Tutto quello che ne ricava i metri per pixel prende il valore assoluto (le linee,
+`cartone_punto`, `cartone_testa_fumetto`, le ombre di contatto, `evidenzia_bordo.gdshaderinc`): senza, da zoom 9 in
+su le soglie delle linee venivano negative e lo schermo si riempiva d'inchiostro, e il contorno arancio spariva.
+
+**Perché dalla profondità (A), e non con una seconda telecamera (B) o con gli scafi rovesciati (C).**
+
+- *B, una telecamera gemella* in un `SubViewport` che ridisegna la scena (per esempio senza luci, o con il numero
+  dell'oggetto come colore, per avere le linee di contatto e il peso della linea per oggetto) e una passata che legge
+  la sua immagine: tutta la geometria due volte. Misurata (`misura_viste --gemella`: la gemella `DEBUG_DRAW_UNSHADED`,
+  senza MSAA, che copia la telecamera a ogni fotogramma, con il fumetto senza linee): a zoom 12, nelle otto viste di
+  «Quanto costa», 862 chiamate di disegno invece di 425 e 1 253 526 primitive invece di 617 017 (il doppio), +126 ms
+  via software (le linee di A: +71 ms). E la passata che
+  legge la gemella costa le stesse letture di A (più quelle del colore), con in più una seconda immagine grande come lo
+  schermo da tenere al passo: il velo, le sagome, il taglio e gli strati per piano vanno rifatti uguali anche lì.
+- *C, gli scafi rovesciati* (ogni mesh ridisegnata gonfiata, con le facce davanti scartate: il trucco dei cartoni
+  senza passate a schermo): un secondo passo (`next_pass`) su tutti i materiali di Stile, cioè di nuovo tutta la
+  geometria opaca: le chiamate e le primitive degli opachi un'altra volta, cioè per stima quasi il doppio come per la
+  gemella (a zoom 12 da 425 verso 800 chiamate e da 617 000 verso 1,2 milioni di primitive; non misurato: vorrebbe un
+  secondo materiale su tutti gli 86 materiali e varianti). E non basta: gli scafi fanno solo le sagome, non le pieghe (lo spigolo di un muro, il mobile
+  contro il muro dietro, alla stessa profondità); sulle mesh a facce piatte (tutti i `.glb` e i pezzi fusi
+  dell'Edificio, che hanno le normali divise sugli spigoli) gonfiare lungo la normale apre fessure in ogni spigolo;
+  le sbarre di 2 cm e le ringhiere andrebbero gonfiate meno, per nome, che i pezzi fusi non hanno; dove un mobile
+  poggia sul pavimento lo scafo finisce sotto il pavimento e la linea di contatto manca; lo scafo va tagliato come il
+  pezzo e trattato come lui dal velo, dalle sagome e dagli strati per piano.
+- *A* costa un quadrato (una chiamata di disegno, 2 triangoli) e 17, 9 o 5 letture per pixel, nessuna geometria in più,
+  e si spegne con un'opzione. Il rischio è quello di ogni lettura della profondità sulla Radeon (vedi sotto): per
+  questo è l'unica cosa che legge un buffer, e si spegne.
+
+### Le regole
+
+`Fumetto.REGOLE` sono le regole sui nomi della prova di stile (`REGOLE` di `stile/fumetto.gd`), con gli stessi nomi.
+Lì ogni oggetto aveva i suoi parametri per istanza (peso della linea, tratteggio, incrociato, spazio del tratteggio),
+messi all'import secondo il nome del nodo; qui l'Edificio è fuso per piastrella e per materiale, gli arredi
+condividono le mesh unite, persone e oggetti hanno le loro varianti dei materiali: i nomi non arrivano agli shader. Ogni
+regola è fatta da un meccanismo che non ha bisogno del nome (il campo `come`):
+
+| Regola (nome) | Linea | Tratteggio | Come |
+|---|---|---|---|
+| edificio `^A(1\|2\|13…)_`, `muro`, `pavimento` | normale | pieno, incrociato, nel mondo | materiali BASE e SEZIONE |
+| sottili: cancelli, inferriate, sbarre, grate, scale, sedie… | sottile | pieno, nel mondo | la passata delle linee riconosce le cose sottili dalla forma |
+| `^L\d+_` oggetti delle regole | grossa → normale | 0,35, niente incrociato | variante POSATO |
+| `^M\d+_` persone | normale | 0,8, niente incrociato, nell'oggetto | variante INTERO |
+| `scritta\|tacche\|Righe$` | nessuna | quello della superficie | stanno sotto `salto` |
+
+`Fumetto.REGOLE_COLORI` sono le `REGOLE_MATERIALI` della prova di stile sui colori della palette invece che sui nomi
+dei materiali (le superfici unite non li hanno più): la pelle (`pelle_1…4`) 0,7, occhi e lenti (`bianco_occhi`,
+`lente`, `vetro_lente`) niente, i quasi neri (luminanza sotto 0,2) metà. Le applica `fumetto_tratteggio_colore`.
+Differenze dalla prova di stile: le linee grosse degli oggetti delle regole sono normali (la passata legge solo la
+profondità e non sa di chi è un pixel: servirebbe un buffer con il numero dell'oggetto, che il Compatibility non ha);
+le scritte prendono il tratteggio della superficie su cui stanno (lì non ne avevano: qui sono a filo e coprirebbero
+le righe del muro).
+
+#### Aggiungere una regola
+
+1. Una voce in `Fumetto.REGOLE` (nome, linea, tratteggio, incrociato, mondo, `come`, `esempi`). `Fumetto.regola(nodo)`
+   cerca la prima regola sul nome del nodo e dei suoi antenati.
+2. Farla fare a un meccanismo:
+   - più o meno tratteggio per un gruppo di cose: una variante, come POSATO (un `#define` e il suo `FUMETTO_FORZA` in
+     `cartone.gdshaderinc`, un `cartone_<variante>.gdshader` e un `cartone_colori_<variante>.gdshader` che lo
+     definiscono prima di includere il corpo, la riga in `Stile._VARIANTI`, e chi la sceglie per quei nodi, come
+     `Stile.intero_posato`);
+   - per un colore della palette: una riga in `fumetto_tratteggio_colore` e la stessa in `REGOLE_COLORI`;
+   - la linea: niente linea vuol dire stare entro `salto` (3 cm) dalla superficie; le cose sottili la prendono da sé.
+     Uno spessore per oggetto non c'è (vedi sopra).
+3. `test/stile/prova_fumetto.tscn` controlla che ogni nome in `esempi` prenda la sua regola, anche attraverso gli
+   antenati, e che `REGOLE_COLORI` e lo shader abbiano gli stessi colori.
+
+### Le opzioni
+
+Nel pannello delle opzioni (`src/ui/menu/pannello_opzioni.gd`), salvate in `user://opzioni.cfg` come le altre
+(`src/stile/opzioni.gd`):
+
+- **Stile**: «Fumetto» (predefinito) o «Cartone (com'era)». `Stile.imposta_stile` cambia il parametro globale,
+  l'ambiente e il sole e manda `stile_cambiato`; `TelecameraGiocatore.aggiorna_stile` accende o spegne linee e grana.
+- **Linee d'inchiostro** (predefinito sì): spente, il fumetto resta tutto (colori, toni, tratteggio, retino, teste,
+  ombre di contatto, grana) e **nessuna cosa legge più lo schermo o la profondità**: il quadrato delle linee non si
+  disegna. Nel cartone la riga è spenta (lì le linee non ci sono comunque).
+- **Linee che tremano** (predefinito no): il ribollio, 0,8 pixel 8 volte al secondo. Spento perché muove tutto lo
+  schermo otto volte al secondo anche a vista ferma, e a zoom 30 le persone piccole luccicano; il tremolio fermo, a
+  mano, resta. Si accende solo con le linee.
+- **Qualità**: oltre a quello di prima, le linee: alta 17 letture per pixel (sagome piene), media 9 (sagome più
+  sottili: i salti del cavallo mancano), bassa 5 (linee di un paio di pixel).
+
+### Quanto costa
+
+**Letture per pixel** (a tutto schermo): prima 0; con le linee 17 (alta), 9 (media), 5 (bassa), tutte della
+profondità, più la copia della profondità che il renderer fa una volta per fotogramma per darla allo shader; con le
+linee spente 0. Nessuna lettura dello schermo. I materiali non leggono texture nuove: il tratteggio, il retino, le
+teste e la grana sono conti (rumore e righe), più lunghi di quelli del cartone.
+
+**Chiamate di disegno, primitive, ms** (`misura_viste --isometrica --zoom 6|12|30 --vista sala_comune,cella_giocatori,
+mensa,corridoio_ala_b,officina,lavanderia,uffici_p1,cortile`: otto viste, la media; llvmpipe, 1600 × 900, qualità alta;
+«prima» è il commit di partenza, misurato nella sua cartella). Con `--ferma` (niente persone: le chiamate sono
+esatte e le versioni si confrontano pixel per pixel):
+
+| zoom | | chiamate (max) | primitive | ms llvmpipe |
+|---|---|---|---|---|
+| 6 | prima | 164 (227) | 343 322 | 304 |
+| 6 | fumetto senza linee | 165 (228) | 343 324 | 381 (+25 %) |
+| 6 | fumetto | 166 (229) | 343 326 | 453 (+49 %) |
+| 12 | prima | 424 (566) | 617 015 | 436 |
+| 12 | cartone (com'era, in questa versione) | 424 (566) | 617 015 | 440 |
+| 12 | fumetto senza linee | 425 (567) | 617 017 | 535 (+23 %) |
+| 12 | fumetto | 426 (568) | 617 019 | 607 (+39 %) |
+| 12 | fumetto senza linee + telecamera gemella (B) | 862 (1158) | 1 253 526 | 661 (+52 %) |
+| 30 | prima | 1087 (1344) | 1 058 791 | 490 |
+| 30 | fumetto senza linee | 1089 (1345) | 1 059 739 | 581 (+19 %) |
+| 30 | fumetto | 1090 (1346) | 1 059 741 | 664 (+35 %) |
+
+Con la simulazione (38–54 persone, senza `--ferma`) le chiamate e le primitive sono le stesse più o meno quelle delle
+persone che si spostano (a zoom 12: prima 507 e 724 503, fumetto 509 e 724 904, la gemella 958 e 1 460 847); i ms
+(zoom 6, 12, 30) prima 338, 594, 521, fumetto senza linee 417, 660, 621, fumetto 499, 870, 697. La macchina delle
+misure era condivisa (quattro processori, carico 7–12): fra due corse uguali i ms cambiano fino al 20 %; i rapporti
+qui sopra, misurati in fila nello stesso quarto d'ora, sono quelli da guardare. In sintesi, sul disegno via software:
+i materiali del fumetto +19–25 %, le linee un altro +13–19 % (70–85 ms su 1,4 milioni di pixel, 17 letture l'uno);
+le chiamate e le primitive non cambiano (una chiamata e due triangoli per le linee, una per la grana). La gemella
+raddoppia chiamate e primitive (+103 %) e costa da sola più delle linee (+126 ms contro +71) senza ancora la passata
+che legge la sua immagine. Le linee secondo la qualità (zoom 12, `--ferma`, con e senza linee, una dopo l'altra):
+alta +74 ms (603 contro 529), media +36 ms (491 contro 455: 9 letture, la scena 3D allo 0,85), bassa +16 ms (164
+contro 148: 5 letture, allo 0,7). Su una scheda vera i conti dei materiali e le letture pesano molto meno che
+via software; le chiamate di disegno (il costo del processore, quello che conta di più nel Compatibility) restano
+quelle di prima.
+
+### Lo sfarfallio
+
+Misurato con `foto_sfarfallio` (vedi «Superfici che si contendono i pixel»; le linee che tremano sono sempre spente
+lì), nella partita vera con il velo e la qualità alta, in dieci zone (cella C3, sala comune e sala comune est, mensa,
+cucina, officina, corridoio dell'Ala D, lavanderia, ballatoi, uffici) con la prima vista a zoom 12 e la terza a zoom
+30, venti viste, tre volte: il cartone, il fumetto con le linee, il fumetto senza linee.
+
+| | cartone | fumetto | fumetto senza linee |
+|---|---|---|---|
+| ASSE: pixel sfarfallanti (cambiati) | 1703 (2699) | 1375 (3253) | 1857 (3066) |
+| LATO: pixel sfarfallanti (cambiati) | 9 980 (596 729) | 26 886 (1 494 814) | 17 778 (708 438) |
+
+- *Lungo l'asse* (cambia solo la profondità: lo sfarfallio vero, quello delle superfici che si contendono i pixel)
+  il fumetto non aggiunge niente: i grossi gruppi sono gli stessi nei tre casi e sono le persone della simulazione
+  che si muovono durante la serie (negli uffici a zoom 12 circa 800 pixel nei tre casi, nella sala comune da 3 a 550
+  secondo dove sono), la piastra della cucina C3 (55 pixel nei tre casi, l'orlo contro il piano: c'era) e qualcosa
+  nella cella C3 a zoom 30 (70–90). Con le linee, dove c'era già una colonna di un pixel lungo uno spigolo verticale
+  (lo spigolo cade a metà di un pixel, vedi «Superfici che si contendono i pixel») la linea che lo segue la allarga (il pianerottolo della S4, 72
+  pixel contro 9). Uno solo è nuovo: lungo il vetro paraschizzi del banco della mensa C2 (78 pixel nella prima vista
+  a zoom 12, 0 nel cartone e senza linee; rifatto con `--superfici`, sempre 78): la lastra di vetro entra nell'orlo
+  d'acciaio e le sue facce stanno a 0,005–0,011 mm dall'acciaio lungo la riga dove lo attraversano, così il vetro,
+  trasparente, ora passa e ora no davanti all'orlo. Succedeva anche prima, ma sull'acciaio chiaro il colore cambiava
+  meno della soglia; sopra la linea d'inchiostro dell'orlo si vede. È un caso dei veli trasparenti a filo di un opaco
+  («Superfici che si contendono i pixel», «Quello che resta»: «va e viene solo la tinta»); il rimedio è nel modello (C2: la lastra che finisce
+  sotto l'orlo invece di entrarci), non nelle linee.
+- *Di lato* (la telecamera che segue il personaggio, spostamenti di frazioni di pixel) i pixel che cambiano sono di
+  più perché ci sono più righe: le righe del tratteggio, sottili e sfumate sui bordi, si spostano con la superficie
+  di frazioni di pixel e cambiano un poco a ogni passo, e lo strumento le conta come «sfarfallanti»; le linee
+  d'inchiostro, che non sono sfumate in base alla posizione, saltano di un pixel con il loro spigolo. È il disegno
+  che si muove con il mondo, non qualcosa che compare e sparisce: la sequenza della camminata (`foto/cammina_iso_*`,
+  12 fotogrammi, A che cammina e la telecamera che lo segue) messa allineata al mondo non mostra righe che scivolano
+  sulle superfici.
+
+### Quello che non c'è
+
+- **Le storture** (la prova di stile spostava i vertici con un rumore del mondo, `fumetto_stortura` 0,08 m, più quelle
+  fitte delle sbarre e quelle proprie delle cose che si spostano): a 0, cioè tolte. Il gioco è fatto di cose
+  che si toccano su un piano: le decalcomanie a pochi millimetri dai muri, le ombre di contatto 3–4 mm sopra i
+  pavimenti, le teste del taglio a `TESTA_AVANTI` (0,1 mm) dalle facce che toccano, le facce orizzontali a
+  `TAGLIO_FILO` sotto la quota. Spostare i vertici con un rumore del mondo li sposta di quantità diverse sulle due
+  superfici: un poligono grande (un pavimento di qualche metro) interpola lo spostamento in modo lineare fra i suoi
+  vertici, uno piccolo (la decalcomania, il quadrato dell'ombra) lo prende punto per punto; anche con un rumore
+  morbido e ridotto a un decimo (8 mm) la differenza arriva ai millimetri, dieci e cento volte i margini qui sopra, e
+  tornerebbero lo sfarfallio e le cose sepolte (lo sfarfallio delle teste è stato tolto proprio con margini di 0,1
+  mm). In più collisioni, taglio, velo, sagome e cursore sono fatti sulle forme dritte. Il tremolio delle linee
+  dà la mano libera senza toccare le forme.
+- **Il buffer delle normali** e **la lettura dello schermo**: il Compatibility non ha il primo, e la seconda non serve
+  (i colori da stampa sono nei materiali, la grana non legge niente). Le pieghe vengono dalla profondità, le linee di
+  contatto fra due oggetti alla stessa profondità (i piedi del letto sul pavimento) vengono dalle pieghe.
+- **Le ombre tratteggiate del sole**: nel Compatibility il sole non fa ombre; le fanno le ombre di contatto.
+- **Le linee con una telecamera prospettica** e **sul server senza schermo**: niente (le foto con una telecamera loro
+  mostrano i materiali del fumetto senza linee).
+- **Lo spessore della linea per oggetto** (sottile, normale, grossa per nome): solo «sottile», dalla forma.
+
+### Che cosa spegnere su una Radeon
+
+Rispetto a prima, la sola cosa che legge un buffer dello schermo è il quadrato delle linee (la profondità; nessuna
+lettura dello schermo, nessun buffer delle normali): spegnendo **Linee d'inchiostro** non resta niente che legga la
+profondità o lo schermo, e il resto del fumetto è fatto nei materiali come il cartone di prima. Nel Compatibility,
+perché uno shader possa leggerla, il renderer copia la profondità dopo la scena opaca, una volta per fotogramma (con
+l'MSAA 2× della qualità alta, quella risolta: provato con MSAA 0 e 2, le stesse linee): è la parte che un driver
+potrebbe fare male, ed è quella che l'opzione toglie. **Stile → Cartone** torna esattamente al disegno di prima. La
+qualità media e bassa leggono meno vicini (9 e 5).
+
+### Prove e foto
+
+- `test/stile/prova_fumetto.tscn` (senza schermo; con `strumenti/foto.sh` anche le parti che vogliono lo schermo): i
+  due rami in tutti gli shader di Stile (con gli `#include` espansi), che tutti i materiali e le varianti li usano, il
+  velo e le ombre di contatto; che solo `linee.gdshader` legga la profondità e nessuno lo schermo, e che le linee usino
+  `texelFetch` senza derivate; i parametri globali in `project.godot` uguali a `Fumetto`; gli esempi di `REGOLE` (anche
+  attraverso gli antenati) e `REGOLE_COLORI` uguali allo shader; il sole che gira con la vista nel fumetto e resta
+  fermo nel cartone; l'opzione `stile` e il segnale; la curva dello spessore; senza schermo né linee né grana; con lo
+  schermo le linee figlie della camera con la loro priorità, le tre qualità, il ribollio, e che spente (o nel
+  cartone) niente di visibile legga la profondità. `test/rifinitura/prova_opzioni.tscn` le opzioni nuove (predefinite,
+  salvate, il pannello), `test/stile/prova_stile.tscn` e `test/rifinitura/prova_stile.tscn` l'ambiente nei due stili.
+- Le foto: `strumenti/foto.sh res://test/isometrica/foto_isometrica.tscn -- --velo [--stile cartone] [--senza-linee]
+  [--tremano] [--qualita media] [--sequenza 12 --cammina 0.08]` (le sequenze: `foto/<prefisso>iso_<vista>_sNN.png`).
+  Prima e dopo con il velo: `foto/prima_iso_*.png` e `foto/dopo_iso_*.png` (cella da vicino a zoom 6, sala comune,
+  mensa nelle quattro viste e a zoom 6 e 30, cucina, officina, lavanderia, cortile, corridoi con le inferriate,
+  ballatoi, uffici, scala, cursore, la sagoma dietro il muro), al buio `foto/*_buio_iso_*.png`, senza linee
+  `foto/dopo_senzalinee_iso_*.png`; i confronti `foto/confronto_cella.png` (con `godot-1-cella.png` della prova di
+  stile), `confronto_sala_comune.png`, `confronto_lontano.png` (zoom 30), `confronto_buio_sagoma_cursore.png`; la
+  camminata `foto/cammina_iso_*_sNN.png`, il ribollio `foto/bolle_iso_*_sNN.png`.
+- Il costo: `misura_viste … --senza-linee`, `--stile cartone`, `--gemella`; lo sfarfallio: `foto_sfarfallio …
+  --stile cartone`, `--senza-linee`.
