@@ -55,6 +55,23 @@ const VISTE := [
 	["corridoio_uffici", "p1", 30.0, 35.2, 0.0, 0, 12.0, []],
 	["tetti", "t", 27.0, 6.0, 0.0, 0, 18.0, []],
 	["tetti_lontano", "t", 27.0, 20.0, 0.0, 0, 30.0, []],
+	# le ombre di contatto dei dettagli (le cose posate su tavoli, fornelli, banchi, scaffali), da vicino e a zoom 12;
+	# la mensa e la cucina a un'ora di pasto (--ora 12:40) hanno anche i vassoi
+	["dett_cucina", "pt", 5.4, 27.4, 90.0, 0, 7.0, []],
+	["dett_cucina_12", "pt", 5.4, 27.4, 90.0, 0, 12.0, []],
+	["dett_mensa", "pt", 5.3, 17.0, 90.0, 0, 7.0, []],
+	["dett_mensa_12", "pt", 5.3, 17.0, 90.0, 0, 12.0, []],
+	["dett_officina", "pt", 20.5, 41.8, 90.0, 0, 8.0, []],
+	["dett_officina_12", "pt", 20.5, 41.8, 90.0, 0, 12.0, []],
+	["dett_biblioteca", "pt", 48.0, 26.2, 90.0, 0, 8.0, []],
+	["dett_biblioteca_2", "pt", 48.0, 26.2, 90.0, 2, 8.0, []],
+	["dett_dispensa", "pt", 3.0, 32.0, 90.0, 0, 7.0, []],
+	["dett_lavanderia", "s", 5.3, 18.0, 90.0, 0, 8.0, []],
+	["dett_cella", "pt", 21.75, 1.9, 90.0, 0, 6.0, []],
+	["dett_cella_2", "pt", 21.75, 1.9, 90.0, 2, 6.0, []],
+	["dett_ufficio", "p1", 38.5, 41.0, 90.0, 0, 8.0, []],
+	["dett_direttore", "p1", 26.0, 40.0, 90.0, 0, 8.0, []],
+	["dett_spaccio", "pt", 46.2, 10.5, 90.0, 0, 7.0, []],
 	# sulle scale: «scala:<id>:<da>:<a>» e x è a che punto della salita (0–1)
 	["scala_s1_su_30", "scala:S1:pt:p1", 0.3, 0.0, 0.0, 0, 12.0, []],
 	["scala_s1_su_55", "scala:S1:pt:p1", 0.55, 0.0, 0.0, 0, 12.0, []],
