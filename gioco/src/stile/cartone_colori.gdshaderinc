@@ -26,15 +26,20 @@ void vertex() {
 
 void fragment() {
 	CARTONE_TAGLIA
-#if CURRENT_RENDERER == RENDERER_COMPATIBILITY
-	// in compatibility i parametri «source_color» arrivano come sono (sRGB) e il colore non si converte all'uscita:
-	// provato, i pixel escono identici a quelli di cartone.gdshader
-	ALBEDO = colore_srgb;
-#else
-	// in Forward+ e Mobile i parametri «source_color» si convertono in lineare: lo stesso qui
-	ALBEDO = da_srgb(colore_srgb);
-#endif
+	CARTONE_DERIVATE
 	ROUGHNESS = 1.0;
 	SPECULAR = 0.0;
-	CARTONE_TESTA
+	if (fumetto_acceso()) {
+		CARTONE_FUMETTO(colore_srgb, false)
+	} else {
+#if CURRENT_RENDERER == RENDERER_COMPATIBILITY
+		// in compatibility i parametri «source_color» arrivano come sono (sRGB) e il colore non si converte
+		// all'uscita: provato, i pixel escono identici a quelli di cartone.gdshader
+		ALBEDO = colore_srgb;
+#else
+		// in Forward+ e Mobile i parametri «source_color» si convertono in lineare: lo stesso qui
+		ALBEDO = da_srgb(colore_srgb);
+#endif
+		CARTONE_TESTA
+	}
 }

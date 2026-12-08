@@ -8,9 +8,16 @@
 // Il colore è un parametro «source_color»: Forward+ lo porta in lineare da sé e Compatibility lo usa com'è (vedi
 // cartone_colori.gdshader), così a schermo è lo stesso colore. La mescolanza con quello che c'è sotto si fa sui valori
 // lineari in Forward+ e su quelli sRGB in Compatibility: in Forward+ lo stesso velo copre un po' di più.
+// Nello stile fumetto (ARCHITETTURA.md, «Lo stile fumetto») il colore è quello di fumetto_velo (sRGB, lo mette Stile:
+// la carta di giorno, la notte al buio) invece di `colore`: le stanze in cui non si è sbiadiscono verso la carta, come
+// una vignetta lasciata a matita. Le linee d'inchiostro stanno sotto il velo (si disegnano prima) e sbiadiscono con la
+// stanza.
 shader_type spatial;
 render_mode unshaded, blend_mix, depth_draw_never, cull_disabled, shadows_disabled, fog_disabled;
 stencil_mode read, compare_not_equal, 1;
+
+global uniform float stile_fumetto;
+global uniform vec4 fumetto_velo;
 
 uniform vec4 colore : source_color = vec4(0.82, 0.83, 0.85, 1.0);
 uniform float opacita = 0.72;
@@ -26,5 +33,12 @@ void fragment() {
 		discard;
 	}
 	ALBEDO = colore.rgb;
+	if (stile_fumetto > 0.5) {
+#if CURRENT_RENDERER == RENDERER_COMPATIBILITY
+		ALBEDO = fumetto_velo.rgb;
+#else
+		ALBEDO = pow(fumetto_velo.rgb, vec3(2.2));
+#endif
+	}
 	ALPHA = opacita * velato;
 }

@@ -62,7 +62,12 @@ const ISTERESI := 0.3                 # e si torna a quello di sotto solo tanto 
 ## del cunicolo: con la vista ortografica la quota non cambia come si vede).
 const QUOTA_TERRA := -7.0
 const COLORE_TERRA := Color(0.2, 0.18, 0.16)
+## Lo strato (CanvasLayer.layer) della grana della carta dello stile fumetto: sopra la scena 3D, sotto i nomi sopra le
+## teste (15) e il HUD (20).
+const STRATO_CARTA := 14
 const _Mondo := preload("res://src/nucleo/mondo.gd")
+const _Linee := preload("res://src/stile/linee.gd")
+const _SHADER_CARTA := preload("res://src/stile/carta.gdshader")
 
 static var _unica: TelecameraGiocatore
 
@@ -89,6 +94,11 @@ var _trascina := 0.0                  # px di lato da dove è stata premuta (a d
 var _trascina_tutto := 0.0            # px percorsi in tutto da quando è premuta
 var _scatti_trascina := 0             # scatti di adesso rispetto alla vista di quando è stata premuta (a destra positivi)
 var _mossa := false                   # trascinando ha girato almeno una volta
+var _imbardata_sole := NAN            # l'imbardata data a Stile.orienta_sole l'ultima volta
+var _linee: MeshInstance3D            # le linee d'inchiostro del fumetto (src/stile/linee.gd), figlie della camera
+var _carta: CanvasLayer               # la grana della carta del fumetto (src/stile/carta.gdshader)
+var _materiale_carta: ShaderMaterial
+var _zoom_linee := -1.0
 
 
 ## La telecamera che segue `g`, se c'è (null altrimenti).
@@ -161,8 +171,58 @@ func _ready() -> void:
 	var o := _opzioni()
 	if o and o.has_signal("cambiate"):
 		o.cambiate.connect(_opzione_cambiata)
+	var stile := get_node_or_null(^"/root/Stile")
+	if stile and stile.has_signal("stile_cambiato"):
+		stile.stile_cambiato.connect(aggiorna_stile)
+	aggiorna_stile()
 	if bersaglio:
 		camera.make_current()
+
+
+## Le linee d'inchiostro e la grana della carta dello stile fumetto (ARCHITETTURA.md, «Lo stile fumetto»): accese nel
+## fumetto (Stile.fumetto()), le linee anche secondo le opzioni «linee», «linee_tremano» e la qualità; mai sul server
+## senza schermo. Si chiama da sé quando cambiano lo stile o le opzioni.
+func aggiorna_stile() -> void:
+	var stile := get_node_or_null(^"/root/Stile")
+	var o := _opzioni()
+	var fumetto: bool = stile != null and stile.has_method("fumetto") and stile.fumetto()
+	var schermo := _Linee.possibili()
+	var con_linee := fumetto and schermo and (o == null or bool(o.valore("linee")))
+	if con_linee and _linee == null:
+		_linee = _Linee.new()
+		camera.add_child(_linee)
+		_zoom_linee = -1.0
+	if _linee:
+		_linee.visible = con_linee
+		if con_linee:
+			var q: int = int(o.qualita().get("linee", 2)) if o else 2
+			_linee.imposta(q, o != null and bool(o.valore("linee_tremano")))
+	var con_carta := fumetto and schermo
+	if con_carta and _carta == null:
+		_carta = CanvasLayer.new()
+		_carta.name = "Carta"
+		_carta.layer = STRATO_CARTA
+		var velo := ColorRect.new()
+		velo.name = "Grana"
+		velo.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		velo.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_materiale_carta = ShaderMaterial.new()
+		_materiale_carta.shader = _SHADER_CARTA
+		velo.material = _materiale_carta
+		_carta.add_child(velo)
+		add_child(_carta)
+	if _carta:
+		_carta.visible = con_carta
+
+
+## Il nodo delle linee d'inchiostro (null se non ci sono mai state).
+func linee() -> MeshInstance3D:
+	return _linee
+
+
+## La grana della carta (null se non c'è mai stata).
+func carta() -> CanvasLayer:
+	return _carta
 
 
 func _exit_tree() -> void:
@@ -330,6 +390,19 @@ func aggiorna(dt: float) -> void:
 	_aggiorna_livello(g.global_position.y)
 	_metti_taglio(g.global_position.y)
 	_aggiorna_sagome()
+	if imbardata != _imbardata_sole:
+		# nel fumetto il sole gira con la vista (Stile.orienta_sole)
+		_imbardata_sole = imbardata
+		var stile := get_node_or_null(^"/root/Stile")
+		if stile and stile.has_method("orienta_sole"):
+			stile.orienta_sole(imbardata)
+	if _linee and _linee.visible and _zoom != _zoom_linee:
+		_zoom_linee = _zoom
+		_linee.zoom(_zoom)
+	if _carta and _carta.visible and camera.is_inside_tree():
+		# la grana va con il mondo: dove cade la sua origine sullo schermo, in frazioni dello schermo
+		var vista := get_viewport().get_visible_rect().size
+		_materiale_carta.set_shader_parameter("ancora", camera.unproject_position(Vector3.ZERO) / vista)
 	_terra.visible = PIANI_VISTA[_livello] == "s"
 	_terra.global_position = Vector3(_fuoco.x, QUOTA_TERRA, _fuoco.z)
 
@@ -412,3 +485,5 @@ func _opzioni() -> Node:
 func _opzione_cambiata(chiave: String) -> void:
 	if chiave == "zoom":
 		zoom = zoom_scelto()
+	if chiave in ["linee", "linee_tremano", "qualita"]:
+		aggiorna_stile()

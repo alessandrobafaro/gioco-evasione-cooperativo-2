@@ -87,6 +87,9 @@ const PAVIMENTI_TAGLIO: Array[float] = [-5.8, -3.5, 0.0, 3.5, 7.0]
 ## Metri: lo shader taglia da tanto sotto la quota (TAGLIO_FILO di taglio.gdshaderinc, il perché è lì; la prova
 ## complanari controlla che siano uguali), così le facce orizzontali proprio alla quota si tolgono sempre.
 const TAGLIO_FILO := 0.00002
+## La direzione del sole nel cartone (quella dell'anteprima di Blender): ferma nel mondo.
+const SOLE := Vector3(0.412, -0.743, -0.527)
+const _Fumetto := preload("res://src/stile/fumetto.gd")
 const _Unione := preload("res://src/stile/unione.gd")
 const _Opzioni := preload("res://src/stile/opzioni.gd")
 const _Ombre := preload("res://src/stile/ombre.gd")
@@ -110,6 +113,11 @@ var _livello_ombre := 2
 var _opzioni: Node
 var _maschera_ombre := 0xFFFFFFFF      # chi fa ombra al sole (Visibilita toglie i piani nascosti)
 var _senza_unione := OS.get_cmdline_user_args().has("--senza-unione")
+var _fumetto := true                   # lo stile (imposta_stile)
+var _imbardata_sole := NAN             # la vista per il sole del fumetto (orienta_sole); NAN: nessuna
+
+## Lo stile è cambiato (imposta_stile): chi ha qualcosa che dipende dallo stile (le linee, la grana) lo rifà.
+signal stile_cambiato
 
 
 func _ready() -> void:
@@ -472,15 +480,20 @@ func ambiente() -> WorldEnvironment:
 func sole() -> DirectionalLight3D:
 	var s := DirectionalLight3D.new()
 	s.name = "Sole"
-	var dir := Vector3(0.412, -0.743, -0.527).normalized()     # quella dell'anteprima di Blender
-	s.basis = Basis.looking_at(dir, Vector3.UP)
 	s.shadow_blur = 0.6
 	s.light_specular = 0.0
 	_soli.append(s)
-	s.tree_exiting.connect(_soli.erase.bind(s))
+	_orienta(s)
+	s.tree_exiting.connect(_sole_uscito.bind(s))
+	s.tree_entered.connect(_aggiorna_globali_fumetto)
 	_imposta_ombre_sole(s)
 	_aggiorna_sole(s)
 	return s
+
+
+func _sole_uscito(s: DirectionalLight3D) -> void:
+	_soli.erase(s)
+	_aggiorna_globali_fumetto.call_deferred()
 
 
 ## Occlusione ambientale (dalle opzioni): 1 accesa (le ombre di contatto di Stile.ombre_contatto(): spigoli, mobili, persone),
@@ -549,6 +562,7 @@ func imposta_buio(si: bool) -> void:
 		_aggiorna_ambiente(we)
 	for s in _soli:
 		_aggiorna_sole(s)
+	_aggiorna_globali_fumetto()
 
 
 func buio() -> bool:
@@ -574,8 +588,69 @@ func _aggiorna_ambiente(we: WorldEnvironment) -> void:
 		env.ambient_light_color = Color(1, 1, 1)
 		env.ambient_light_energy = AMBIENTE_GIORNO
 		cielo.set_shader_parameter("energia", 1.0)
+	if _fumetto:
+		# nel fumetto il tono delle ombre lo fanno i materiali (fumetto_ombra): niente luce ambiente; lo sfondo è la carta
+		env.ambient_light_energy = 0.0
+		env.background_mode = Environment.BG_COLOR
+		env.background_color = _Fumetto.carta(_buio)
+	else:
+		env.background_mode = Environment.BG_SKY
 
 
 func _aggiorna_sole(s: DirectionalLight3D) -> void:
 	s.light_energy = 0.0 if _buio else LUCE_PIENA
 	s.visible = not _buio
+	_aggiorna_globali_fumetto()
+
+
+## Lo stile del gioco (dalle opzioni): true il fumetto all'italiana (il predefinito; ARCHITETTURA.md, «Lo stile
+## fumetto»), false il cartone di prima. Cambia un parametro globale degli shader (stile_fumetto: tutti i materiali di
+## Stile hanno i due rami), l'ambiente (niente luce ambiente e la carta come sfondo nel fumetto) e i parametri del
+## fumetto che dipendono dal buio. Le linee d'inchiostro e la grana della carta le mette TelecameraGiocatore.
+func imposta_stile(fumetto: bool) -> void:
+	_fumetto = fumetto
+	for we in _ambienti:
+		_aggiorna_ambiente(we)
+	for s in _soli:
+		_orienta(s)
+	_aggiorna_globali_fumetto()
+	ombre_contatto()
+	stile_cambiato.emit()
+
+
+## true se il gioco è nello stile fumetto.
+func fumetto() -> bool:
+	return _fumetto
+
+
+## La direzione della luce del sole nel fumetto, girata con la vista: `imbardata` (radianti) quella della telecamera
+## isometrica. Nel fumetto la luce viene sempre dall'alto a sinistra, alle spalle di chi guarda, come in una vignetta:
+## le facce che si vedono sono in luce e quelle di sotto e di dietro in ombra, in tutte e quattro le viste (con il
+## sole fermo, in una vista su quattro le pareti che si vedono sarebbero tutte tratteggiate). La mette
+## TelecameraGiocatore; nel cartone il sole resta fermo.
+func orienta_sole(imbardata: float) -> void:
+	_imbardata_sole = imbardata
+	for s in _soli:
+		_orienta(s)
+	_aggiorna_globali_fumetto()
+
+
+func _orienta(s: DirectionalLight3D) -> void:
+	if _fumetto and not is_nan(_imbardata_sole):
+		s.basis = Basis(Vector3.UP, _imbardata_sole) * Basis.looking_at(_Fumetto.SOLE_VISTA.normalized(), Vector3.UP)
+	else:
+		s.basis = Basis.looking_at(SOLE.normalized(), Vector3.UP)
+
+
+# I parametri globali del fumetto che dipendono dal buio e dal sole.
+func _aggiorna_globali_fumetto() -> void:
+	RenderingServer.global_shader_parameter_set("stile_fumetto", 1.0 if _fumetto else 0.0)
+	RenderingServer.global_shader_parameter_set("fumetto_ombra", _Fumetto.ombra(_buio))
+	RenderingServer.global_shader_parameter_set("fumetto_velo", _Fumetto.velo(_buio))
+	var verso := Vector4(0, 1, 0, 0)
+	for s in _soli:
+		if s.is_inside_tree() and s.visible and s.light_energy > 0.0:
+			var z := s.global_basis.z.normalized() if s.is_inside_tree() else s.basis.z.normalized()
+			verso = Vector4(z.x, z.y, z.z, 1.0)
+			break
+	RenderingServer.global_shader_parameter_set("fumetto_sole", verso)

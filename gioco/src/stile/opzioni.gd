@@ -2,8 +2,13 @@ extends Node
 ## Opzioni — le opzioni grafiche e di controllo, salvate in user://opzioni.cfg e applicate all'avvio. È un figlio
 ## dell'autoload Stile (Stile.opzioni()), così c'è da subito anche nel menu, prima della partita.
 ##
+##   stile            "fumetto" (il fumetto all'italiana: inchiostro, tratteggio, carta; ARCHITETTURA.md, «Lo stile
+##                    fumetto») | "cartone" (com'era: colori pieni e ombre a bande)
+##   linee            true: le linee d'inchiostro del fumetto (la passata che legge la profondità, src/stile/linee.gd);
+##                    false: il resto del fumetto resta, senza nessuna lettura dello schermo né della profondità
+##   linee_tremano    true: le linee ribollono, come in un cartone animato disegnato a mano (8 volte al secondo)
 ##   qualita          "alta" | "media" | "bassa" (vedi QUALITA: ombre del sole, antialiasing, scala 3D,
-##                    dettaglio degli oggetti lontani)
+##                    dettaglio degli oggetti lontani, quante letture fanno le linee d'inchiostro)
 ##   scala_3d         0 = quella della qualità; oppure 0,5–1,0 (la scena 3D si disegna più piccola e si allarga;
 ##                    l'interfaccia resta nitida)
 ##   schermo_intero   true / false
@@ -28,6 +33,9 @@ signal cambiate(chiave: String)
 const FILE := "user://opzioni.cfg"
 const SEZIONE := "opzioni"
 const PREDEFINITE := {
+	"stile": "fumetto",
+	"linee": true,
+	"linee_tremano": false,
 	"qualita": "alta",
 	"scala_3d": 0.0,
 	"schermo_intero": false,
@@ -48,12 +56,15 @@ const PREDEFINITE := {
 ## (l'occlusione ambientale non è qui: le ombre di contatto costano poco e restano accese in tutte le qualità);
 ## fxaa: antialiasing a schermo (economico; nel renderer Compatibility non c'è: lì al suo posto l'MSAA 2×, vedi
 ## MSAA_INVECE_DI_FXAA); scala: risoluzione della scena 3D; lod: soglia dei livelli di dettaglio (più alta = gli oggetti
-## lontani si semplificano prima).
+## lontani si semplificano prima); linee: le linee d'inchiostro del fumetto, 2 = 17 letture della profondità per pixel
+## (sagome piene), 1 = 9 (sagome più sottili), 0 = 5 (linee di un paio di pixel).
 const QUALITA := {
-	"alta": {"ombre": 2, "msaa": 2, "fxaa": false, "scala": 1.0, "lod": 1.0},
-	"media": {"ombre": 1, "msaa": 0, "fxaa": true, "scala": 0.85, "lod": 1.5},
-	"bassa": {"ombre": 0, "msaa": 0, "fxaa": false, "scala": 0.7, "lod": 3.0},
+	"alta": {"ombre": 2, "msaa": 2, "fxaa": false, "scala": 1.0, "lod": 1.0, "linee": 2},
+	"media": {"ombre": 1, "msaa": 0, "fxaa": true, "scala": 0.85, "lod": 1.5, "linee": 1},
+	"bassa": {"ombre": 0, "msaa": 0, "fxaa": false, "scala": 0.7, "lod": 3.0, "linee": 0},
 }
+const STILI := ["fumetto", "cartone"]
+const NOMI_STILI := {"fumetto": "Fumetto", "cartone": "Cartone (com'era)"}
 const NOMI_QUALITA := {"alta": "Alta", "media": "Media", "bassa": "Bassa"}
 ## L'antialiasing a schermo (FXAA) c'è solo nei renderer Forward+ e Mobile: chiederlo nel Compatibility fa scrivere a
 ## Godot un avviso e non fa niente. Lì una qualità con l'FXAA prende invece questo MSAA (che il Compatibility ha).
@@ -121,6 +132,8 @@ func applica_tutto() -> void:
 
 func _pulisci(chiave: String, v: Variant) -> Variant:
 	match chiave:
+		"stile":
+			return String(v) if String(v) in STILI else String(PREDEFINITE["stile"])
 		"qualita":
 			return String(v) if QUALITA.has(String(v)) else "alta"
 		"scala_3d":
@@ -137,6 +150,11 @@ func _pulisci(chiave: String, v: Variant) -> Variant:
 
 func _applica(chiave: String) -> void:
 	match chiave:
+		"stile":
+			# le linee e la grana le accende e le spegne la telecamera della vista isometrica, che ascolta `cambiate`
+			var stile := get_parent()
+			if stile and stile.has_method("imposta_stile"):
+				stile.imposta_stile(String(valore("stile")) == "fumetto")
 		"qualita", "scala_3d", "occlusione_ambientale":
 			_applica_qualita()
 		"schermo_intero":

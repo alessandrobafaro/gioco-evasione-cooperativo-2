@@ -2,13 +2,15 @@ extends Node
 ## Fotografie della vista isometrica nella partita vera (con la simulazione: persone, porte, luci dell'ora scelta):
 ## il mio personaggio (A) messo in un posto, la telecamera del gioco con una delle quattro viste e uno zoom.
 ## Uso: strumenti/foto.sh res://test/isometrica/foto_isometrica.tscn [-- --prefisso prima_] [--solo nome,nome…]
-##        [--ora 12:20] [--ferma] [--velo]
+##        [--ora 12:20] [--ferma] [--velo] [--buio]
 ## (In Forward+, dalla cartella gioco/: xvfb-run -a -s "-screen 0 1600x900x24" godot --rendering-method forward_plus
 ## --resolution 1600x900 res://test/isometrica/foto_isometrica.tscn -- …; senza una scheda Vulkan va anche col
 ## Vulkan software, lavapipe: VK_ICD_FILENAMES=<cartella di lavapipe>/lvp_icd.json davanti.)
 ## Salva foto/<prefisso>iso_<vista>.png e stampa per ogni foto chiamate di disegno, primitive e oggetti. --solo prende
 ## le viste il cui nome comincia con uno dei nomi dati.
 ## --velo: con lo sbiadimento delle stanze in cui non si è (Gioco.velo, che fuori dalla partita vera è spento).
+## --buio: con la luce saltata in tutto il carcere (Partita.imposta_buio).
+## --stile fumetto|cartone, --senza-linee, --tremano, --qualita alta|media|bassa: le opzioni dello stile (non salvate).
 ## --ferma: niente simulazione (niente persone). Le viste sono in VISTE: il posto, la vista (0–3) e lo zoom, e dove
 ## mettere B (per la sagoma dietro un muro) se serve; in fondo, se c'è, dove puntare il cursore del mouse (un id di
 ## Gioco.interazioni o l'inizio di uno, «persona»: la persona più vicina in piedi, sullo schermo e non sotto il HUD, con
@@ -22,7 +24,13 @@ const VISTE := [
 	# nome, piano, x, y (pianta), verso del corpo (gradi di pianta), vista (0–3), zoom (m), [piano, x, y di B] o []
 	["partenza", "", 0.0, 0.0, 0.0, 0, 12.0, []],
 	["cella_c3", "pt", 21.75, 1.9, 90.0, 0, 9.0, []],
+	# la cella da vicino, per il confronto con la prova di stile (asset/prove-stile/godot-1-cella.png del ramo dello stile)
+	["cella_vicino", "pt", 21.75, 1.9, 90.0, 0, 6.0, []],
 	["cella_c3_lontano", "pt", 21.75, 1.9, 90.0, 0, 24.0, []],
+	# sbarre: il cancello in fondo al corridoio dell'Ala B (pt:68) e l'inferriata della biancheria; le inferriate
+	# dell'officina sul corridoio dell'Ala D
+	["corridoio_cancello", "pt", 11.8, 13.5, 0.0, 0, 9.0, []],
+	["corridoio_ala_d", "pt", 23.0, 35.2, 90.0, 0, 9.0, []],
 	["sala_comune", "pt", 24.0, 6.0, 0.0, 0, 12.0, []],
 	# i termosifoni da vicino, in tutte e quattro le viste (ognuna vede i muri che guardano da due parti): quelli della
 	# sala comune sotto il muro nord (19,1 × 3,9 e 26,1 × 3,9, guardano a sud) e sotto il muro sud (33,1 × 8,1,
@@ -91,6 +99,22 @@ func _ready() -> void:
 		Gioco.sguardo.filtro_osservatori = func(_o: Dictionary) -> bool: return false
 	if args.has("--velo") and Gioco.velo:
 		Gioco.velo.attivo = true
+	if args.has("--buio"):
+		partita.imposta_buio(true)
+	# lo stile e le sue opzioni, senza salvarle (ARCHITETTURA.md, «Lo stile fumetto»)
+	var o: Node = Stile.opzioni()
+	if _arg(args, "--stile", "") != "":
+		o.imposta("stile", _arg(args, "--stile", ""), false)
+	if args.has("--senza-linee"):
+		o.imposta("linee", false, false)
+	if args.has("--tremano"):
+		o.imposta("linee_tremano", true, false)
+	if _arg(args, "--qualita", "") != "":
+		o.imposta("qualita", _arg(args, "--qualita", ""), false)
+	if _arg(args, "--msaa", "") != "":
+		get_viewport().msaa_3d = int(_arg(args, "--msaa", "")) as Viewport.MSAA
+	if _arg(args, "--scala", "") != "":
+		get_viewport().scaling_3d_scale = float(_arg(args, "--scala", ""))
 	punta_sempre = _arg(args, "--punta", "")
 	if args.has("--senza-aloni") and Gioco.interazioni:
 		var al: Node = Gioco.interazioni.get_node_or_null("Aloni")

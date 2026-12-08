@@ -6,4 +6,5 @@ shader_type spatial;
 render_mode specular_disabled, diffuse_lambert;
 
 #define INTERO
+#define POSATO
 #include "res://src/stile/cartone_opaco.gdshaderinc"

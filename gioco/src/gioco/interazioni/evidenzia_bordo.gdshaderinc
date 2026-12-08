@@ -18,7 +18,9 @@ varying vec3 mondo;
 void vertex() {
 	vec3 m = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 	if (PROJECTION_MATRIX[3][3] > 0.5) {
-		float altezza = 2.0 / PROJECTION_MATRIX[1][1];
+		// abs: nel Compatibility la proiezione verso un render target ha l'asse y rovesciato (PROJECTION_MATRIX[1][1]
+		// negativo), e senza lo scafo si stringeva invece di gonfiarsi
+		float altezza = 2.0 / abs(PROJECTION_MATRIX[1][1]);
 		VERTEX += NORMAL * pixel * altezza / max(VIEWPORT_SIZE.y, 1.0);
 	} else {
 		float distanza = length(m - CAMERA_POSITION_WORLD);
