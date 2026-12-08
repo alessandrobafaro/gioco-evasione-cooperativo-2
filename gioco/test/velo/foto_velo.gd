@@ -7,8 +7,8 @@ extends Node
 ## Per ogni vista la simulazione parte 25 minuti prima dell'ora (seme 3) e corre a salti fino all'ora; poi si ferma
 ## e si scatta due volte: senza velo (<vista>_senza.png: si vede chi c'è dappertutto) e con il velo (<vista>.png).
 ## Per ogni foto scrive quanti corpi si disegnano e in che stanze, e se qualcuno si disegna fuori dalla mia stanza
-## senza essere sulla sua soglia o un'eccezione (non deve succedere). Controlla anche INSTANCE_CUSTOM dei veli, che le
-## prove senza schermo non possono leggere.
+## senza essere sulla sua soglia, in una stanza che guardo da una grata (o sulle sue soglie) o un'eccezione (non deve
+## succedere). Controlla anche INSTANCE_CUSTOM dei veli, che le prove senza schermo non possono leggere.
 ## Uso: strumenti/foto.sh res://test/velo/foto_velo.tscn [-- --solo mensa]
 ##      (Forward+: strumenti/foto.sh --rendering-method forward_plus --rendering-driver vulkan res://test/velo/foto_velo.tscn)
 ## Le foto: foto/velo_<vista>.png e foto/velo_<vista>_senza.png.
@@ -176,6 +176,8 @@ func _scatta(file: String, piano: String) -> void:
 			var riga := "%s %s in %s (%.1f, %.1f): " % [p.get("codice", ""), p.get("nome", ""), k, c.position.x, c.position.z]
 			if perche != "":
 				print("    fuori dalla mia stanza, eccezione «%s»: %s" % [perche, riga])
+			elif velo.rivelata(k) and pc == velo.piano_mio():
+				print("    fuori dalla mia stanza, in una stanza che guardo dalla grata %s: %s" % [velo.grata_di(k), riga])
 			elif soglia != "":
 				print("    fuori dalla mia stanza, sulla soglia del passaggio %s: %s" % [soglia, riga])
 			else:
@@ -186,8 +188,9 @@ func _scatta(file: String, piano: String) -> void:
 		problemi += 1
 
 
-## (controllo indipendente da velo_stanze.gd) Il passaggio di piante.json (porta, cancello, varco…) della mia stanza
-## sulla cui soglia sta il punto: entro 0,6 m oltre il filo del muro e 15 cm oltre i lati del vano. "" se nessuno.
+## (controllo indipendente da velo_stanze.gd) Il passaggio di piante.json (porta, cancello, varco…) della mia stanza,
+## o di una che guardo da una grata (sul mio piano), sulla cui soglia sta il punto: entro 0,6 m oltre il filo del muro e
+## 15 cm oltre i lati del vano. "" se nessuno.
 func _soglia_di(piano: String, q: Vector2) -> String:
 	var aperture: Array = Mondo.pianta(piano).get("aperture", [])
 	for i in aperture.size():
@@ -204,7 +207,8 @@ func _soglia_di(piano: String, q: Vector2) -> String:
 		var lati := [Vector2(m, float(ap["c"]) - d), Vector2(m, float(ap["c"]) + d)] if ap["ax"] == "h" \
 				else [Vector2(float(ap["c"]) - d, m), Vector2(float(ap["c"]) + d, m)]
 		for l: Vector2 in lati:
-			if velo.stanza_in(piano, l.x, l.y) == velo.stanza_mia():
+			var k: String = velo.stanza_in(piano, l.x, l.y)
+			if k == velo.stanza_mia() or (piano == velo.piano_mio() and velo.rivelata(k)):
 				return "%s:%d (%s)" % [piano, i, ap["k"]]
 	return ""
 
@@ -228,7 +232,7 @@ func _controlla_custom(piano: String) -> void:
 	var pezzi: Array = velo.pezzi_velo(piano)
 	for i in pezzi.size():
 		var k: String = pezzi[i][0]
-		var atteso := 0.0 if k == velo.stanza_mia() or (k.begins_with("vuoto:") and (pezzi[i][1] as Rect2).has_point(Vector2(io.global_position.x, io.global_position.z))) else 1.0
+		var atteso := 0.0 if k == velo.stanza_mia() or velo.rivelata(k) or (k.begins_with("vuoto:") and (pezzi[i][1] as Rect2).has_point(Vector2(io.global_position.x, io.global_position.z))) else 1.0
 		if not is_equal_approx(mmi.multimesh.get_instance_custom_data(i).r, atteso):
 			sbagliati += 1
 	print("    INSTANCE_CUSTOM dei %d pezzi del piano %s: %s" % [pezzi.size(), piano, "giusti" if sbagliati == 0 else "%d sbagliati" % sbagliati])

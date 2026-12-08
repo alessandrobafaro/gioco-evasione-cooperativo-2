@@ -9,6 +9,8 @@ extends Node
 ## Salva foto/<prefisso>iso_<vista>.png e stampa per ogni foto chiamate di disegno, primitive e oggetti. --solo prende
 ## le viste il cui nome comincia con uno dei nomi dati.
 ## --velo: con lo sbiadimento delle stanze in cui non si è (Gioco.velo, che fuori dalla partita vera è spento).
+## --senza-grate: con il velo, ma le grate non rivelano niente (Gioco.velo.rivela = false: solo la mia stanza, il
+## «prima» delle viste grata_*).
 ## --ferma: niente simulazione (niente persone). Le viste sono in VISTE: il posto, la vista (0–3) e lo zoom, e dove
 ## mettere B (per la sagoma dietro un muro) se serve; in fondo, se c'è, dove puntare il cursore del mouse (un id di
 ## Gioco.interazioni o l'inizio di uno, «persona»: la persona più vicina in piedi, sullo schermo e non sotto il HUD, con
@@ -67,6 +69,14 @@ const VISTE := [
 	["cursore_officina", "pt", 21.0, 41.5, 90.0, 0, 9.0, [], "cont:officina_pannello_martello"],
 	["cursore_persona", "pt", 24.0, 6.0, 0.0, 0, 12.0, [], "persona"],
 	["cursore_mensa", "pt", 5.3, 17.0, 90.0, 0, 12.0, [], "scena:sedili"],
+	# le grate (velo_stanze.gd, «LE GRATE»; con --velo, e --senza-grate per il prima): dal corridoio dell'Ala D davanti
+	# all'inferriata dell'officina, dalla sala comune davanti al cancello chiuso della C13, dalla C4 verso la sala comune,
+	# dal corridoio di servizio davanti all'inferriata della lavanderia, dal cortile davanti alla finestra della C11
+	["grata_officina", "pt", 22.1, 35.2, 90.0, 0, 12.0, []],
+	["grata_cella_chiusa", "pt", 27.85, 6.2, 90.0, 0, 12.0, []],
+	["grata_dentro_cella", "pt", 24.35, 2.0, 90.0, 0, 12.0, []],
+	["grata_lavanderia", "s", 11.8, 21.85, 180.0, 0, 12.0, []],
+	["grata_cortile", "pt", 22.0, 13.4, 270.0, 0, 12.0, []],
 ]
 
 var prefisso := ""
@@ -91,6 +101,7 @@ func _ready() -> void:
 		Gioco.sguardo.filtro_osservatori = func(_o: Dictionary) -> bool: return false
 	if args.has("--velo") and Gioco.velo:
 		Gioco.velo.attivo = true
+		Gioco.velo.rivela = not args.has("--senza-grate")
 	punta_sempre = _arg(args, "--punta", "")
 	if args.has("--senza-aloni") and Gioco.interazioni:
 		var al: Node = Gioco.interazioni.get_node_or_null("Aloni")
@@ -266,6 +277,9 @@ func _foto(nome: String) -> void:
 	var g: Giocatore = partita.get_node("Giocatori/A")
 	print("foto %siso_%s  chiamate %d  primitive %d  oggetti %d  piano %s  A a %s %s" % [prefisso, nome, chiamate, primitive,
 		oggetti, rig.piano_vista(), g.piano(), g.pianta().snapped(Vector2.ONE * 0.01)])
+	if Gioco.velo and Gioco.velo.attivo:
+		var guardate: Array = Gioco.velo.stanze_rivelate().map(func(k: String) -> String: return "%s (%s)" % [k, Gioco.velo.grata_di(k)])
+		print("    velo: io in %s, guardo dalle grate %s" % [Gioco.velo.stanza_mia(), guardate])
 	if OS.get_cmdline_user_args().has("--confronta"):
 		await _confronta(chiamate, primitive)
 

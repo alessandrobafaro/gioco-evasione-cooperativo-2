@@ -11,7 +11,9 @@ extends Node
 ##    terra in mezzo alla sala comune sì; una alta, puntata nella parte tagliata (sopra Mondo.TAGLIO_ISOMETRICA), no, e
 ##    nella parte sotto sì; una tutta sopra il taglio non si prende e non ha l'alone.
 ## 5. Il velo: con il velo acceso, il detenuto steso nella cella C13 (D21, per la via 1 un cuoco) non si prende dalla
-##    sala comune davanti alle celle (né luce né nome) e non ha l'alone; dalla sua cella sì, con il nome, e ha l'alone.
+##    sala comune davanti alla cella di fronte, a 3,7 m dal cancello della C13 (né luce né nome) e non ha l'alone;
+##    davanti al cancello la C13 si guarda attraverso le sbarre (velo_stanze.gd, «LE GRATE»): si prende, con il nome,
+##    ma l'alone no (gli aloni sono della stanza in cui sono); dalla sua cella sì, con il nome, e ha l'alone.
 ## 6. Gli aloni: solo le cose della mia stanza con azioni (non gli armadietti dall'altra parte del muro), quello a tiro
 ##    segnato; un MultiMesh solo.
 ## 7. Senza mouse (i tasti, il gamepad): un passo con i tasti e il cursore non conta più (niente cartellino, a tiro
@@ -23,6 +25,7 @@ const ARMADIETTO_1 := "cont:cella_C4_armadietto_1"
 const ARMADIETTO_2 := "cont:cella_C4_armadietto_2"
 const ARMADIETTO_C5 := "cont:cella_C5_armadietto_1"
 const CORRIDOIO := Vector2(27.85, 6.2)        # la sala comune fra le due file di celle, davanti alla porta della C13
+const DAVANTI_C5 := Vector2(27.85, 4.4)       # la sala comune davanti alla C5: a 3,7 m dal cancello della C13
 const DENTRO_C13 := Vector2(28.6, 9.0)
 const D21 := "D21"                            # steso nella cella C13 all'inizio della giornata (via1: un cuoco)
 
@@ -353,7 +356,7 @@ func _velo() -> void:
 	var velo: Node = Gioco.velo
 	velo.attivo = true
 	_tasto_passo()
-	await att.metti("A", "pt", CORRIDOIO.x, CORRIDOIO.y, 90.0)
+	await att.metti("A", "pt", DAVANTI_C5.x, DAVANTI_C5.y, 90.0)
 	await _vista(0)
 	velo.aggiorna_subito()
 	await _fotogrammi(3)
@@ -367,7 +370,8 @@ func _velo() -> void:
 	var visto := corpo.global_position + Vector3.UP * 0.3
 	var schermo := rig.camera.unproject_position(visto)
 	att.ok(get_viewport().get_visible_rect().has_point(schermo), "%s è nell'inquadratura (%s)" % [D21, schermo.round()])
-	att.ok(not velo.si_vede(pe), "dalla sala comune davanti alle celle il velo nasconde %s (stanza %s)" % [D21, velo.stanza_mia()])
+	att.ok(not velo.si_vede(pe), "dalla sala comune davanti alla C5, lontano dal cancello della C13, il velo nasconde %s (stanza %s, rivelate %s)" % [
+		D21, velo.stanza_mia(), velo.stanze_rivelate()])
 	await _punta(visto)
 	await att.reale(0.3)
 	var s: Dictionary = ia.sotto_cursore()
@@ -377,6 +381,19 @@ func _velo() -> void:
 		"il cursore su %s nascosto: non si prende (sotto «%s», cartellino %s), niente luce" % [D21, s.get("id", ""), _cartellino()])
 	al.aggiorna_subito()
 	att.ok(not _ha_alone(id_persona), "%s nascosto non ha l'alone" % D21)
+	# davanti al cancello della C13: la si guarda attraverso le sbarre, D21 si vede e si prende, ma l'alone no
+	_tasto_passo()
+	await att.metti("A", "pt", CORRIDOIO.x, CORRIDOIO.y, 90.0)
+	velo.aggiorna_subito()
+	await _fotogrammi(3)
+	att.ok(velo.rivelata("pt:C13") and velo.stanza_mia() == "pt:sala_comune" and velo.si_vede(pe),
+		"davanti al cancello della C13 la cella è rivelata (%s) e %s si vede (stanza %s)" % [velo.grata_di("pt:C13"), D21, velo.stanza_mia()])
+	await _punta(corpo.global_position + Vector3.UP * 0.3)
+	var preso: bool = await att.finche(func() -> bool: return _sotto().ends_with(id_persona), 0.8)
+	att.ok(preso and String(ia.sotto_cursore().get("nome", "")) != "", "il cursore su %s nella cella rivelata: sotto «%s» («%s»)" % [D21,
+		_sotto(), ia.sotto_cursore().get("nome", "")])
+	al.aggiorna_subito()
+	att.ok(not _ha_alone(id_persona), "ma non ha l'alone: non è nella mia stanza")
 	# dalla sua cella: si vede, si prende, ha l'alone
 	_tasto_passo()
 	await att.metti("A", "pt", DENTRO_C13.x, DENTRO_C13.y, 180.0)

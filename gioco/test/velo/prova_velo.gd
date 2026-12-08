@@ -5,7 +5,11 @@ extends Node
 ## (non `visible`), la soglia delle porte a sbarre e di quelle piene (chiuse e aperte), il cambio di personaggio (Tab),
 ## le eccezioni (chi parla a un giocatore, il fumetto del rimprovero, chi corre), oggetto in mano, fumetto e cono di
 ## debug che seguono il corpo, `visible` e Sim.persone che non cambiano mai, i veli (opacità, dissolvenza, un oggetto di
-## disegno in più), e `attivo = false` che rimette tutto com'era.
+## disegno in più), e `attivo = false` che rimette tutto com'era. Le grate («LE GRATE» di velo_stanze.gd): quali sono
+## (dai dati), dal corridoio davanti all'inferriata dell'officina (rivelata, chi c'è si disegna con il pacco e il
+## fumetto, gli aloni restano del corridoio), di lato oltre il cono, lontano, l'isteresi (di lato e di distanza), due
+## celle insieme dalla sala comune, dalla cella la sala comune e dalla sala comune la cella (con la dissolvenza), dietro
+## un muro pieno, piani diversi, `rivela` e `attivo` spenti, e quanto costano.
 ## Uso: strumenti/prova.sh res://test/velo/prova_velo.tscn
 
 const Velo := preload("res://src/edificio/velo_stanze.gd")

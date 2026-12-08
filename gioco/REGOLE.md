@@ -69,8 +69,8 @@ illuminano e non hanno nome nemmeno sotto il cursore; le cose delle stanze velat
   anche i buchi verso il piano di sotto (il cortile e la sala comune visti dal primo piano) sono velati.
 - Le **persone della simulazione** (detenuti, agenti, personale, visitatori) si vedono solo nella mia stanza e sulla
   **soglia** di un suo passaggio (porte, porte a sbarre, cancelli, serrande, varchi): fino a 60 cm oltre il filo del
-  muro, per la larghezza del vano; dietro una porta piena chiusa no. Con la persona spariscono quello che ha in mano e
-  il suo fumetto.
+  muro, per la larghezza del vano; dietro una porta piena chiusa no. E nelle stanze che sto guardando attraverso una
+  grata (vedi «Le grate» qui sotto). Con la persona spariscono quello che ha in mano e il suo fumetto.
 - **Sempre visibili**: gli altri giocatori, con il nome; chi ha appena detto qualcosa a un giocatore (una battuta,
   «Fermo lì!», la perquisizione, il rimprovero e il suo fumetto) per 8 secondi, e comunque finché dura il richiamo, la
   perquisizione o il rimprovero di quel giocatore; un agente che corre (insegue un richiamato, va a vedere un rumore) e
@@ -80,6 +80,30 @@ illuminano e non hanno nome nemmeno sotto il cursore; le cose delle stanze velat
   sentono, mappa e minimappa (che mostrano solo i giocatori) non cambiano.
 - Cambiando stanza il velo della stanza in cui si entra si scioglie, e quello della stanza che si lascia torna, in un
   quarto di secondo. Sulla soglia la stanza cambia a metà del vano, con 15 cm di tolleranza.
+- **Le grate**: una stanza in cui non sono si vede come se ci fossi dentro (senza velo, con chi c'è, quello che ha in
+  mano e i fumetti) se la sto guardando attraverso una grata. Sono grate tutte le aperture fatte di sbarre o di vetro
+  che lasciano vedere all'altezza degli occhi: i cancelli delle celle e le porte a sbarre, i cancelli scorrevoli e le
+  cancellate, aperti o chiusi; le inferriate sui corridoi; le finestre con l'inferriata fra due posti dell'edificio
+  (le celle e i corridoi sul cortile, l'ufficio del comandante e la biancheria sul tetto basso); la grata del posto
+  agente dell'isolamento; i vetri blindati (portineria sull'atrio, box degli agenti, sala controllo sulla bussola), che
+  lo sguardo delle guardie già attraversa. **Non** lo sono le porte piene, nemmeno quelle a vetri e nemmeno spalancate
+  (di lì si vede solo chi sta sulla soglia), le serrande, le porte del montacarichi, i varchi aperti e le inferriate
+  alte sopra la testa (docce, spogliatoio). La gabbia degli attrezzi sta dentro l'officina e non separa due stanze.
+- **Quando la guardo**: sono nella stanza dall'altra parte della grata, sullo stesso piano, a non più di **3 m** dal
+  muro, e non troppo di lato: oltre il bordo della grata al più 30 cm più quanto sono lontano dal muro (un cono di 45°
+  per parte); e fra me e la grata non c'è un muro. Non contano il verso del personaggio né la rotazione della vista.
+  Vale nei due versi: dal corridoio si guarda la stanza, dalla stanza il corridoio; dalla cella la sala comune (da
+  quasi tutta la cella: non dal fondo), dalla sala comune la cella. Si possono guardare più stanze insieme (in mezzo
+  alla sala comune di solito una o due celle per fila, dal corridoio dell'Ala D l'officina e il cortile). Una stanza
+  guardata resta scoperta finché non mi allontano di mezzo metro in più (oltre 3,5 m dal muro, o 80 cm più di lato), così
+  sul bordo non sfarfalla; il velo va e viene nello stesso quarto di secondo di quando cambio stanza.
+- Della stanza guardata si vede chi sta dentro e sulle soglie dei suoi passaggi, come se ci fossi. Il cursore indica
+  anche le sue persone; gli aloni invece restano quelli della stanza in cui sono davvero. Una grata di un altro piano non
+  scopre niente. Anche questo è solo quello che si vede sul mio schermo: lo sguardo delle guardie non cambia.
+- Non si guardano da fuori (nessuna grata): nel sotterraneo il locale contatori, il gruppo elettrogeno, il locale
+  pompe e il pianerottolo della S4; al piano terra il ripostiglio delle pulizie, le docce (la feritoia è alta) e il loro
+  disimpegno, il quadro elettrico, la degenza; al primo piano il deposito, lo spogliatoio agenti (feritoia alta) e i
+  bagni del personale; le scale, il montacarichi e i tetti.
 
 ## Farsi vedere
 
