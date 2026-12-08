@@ -231,9 +231,15 @@ static func _stanze_ai_lati(ctx: C, piano: String, tf: Dictionary) -> Array:
 
 
 static func _tipo_finestra(ctx: C, piano: String, tf: Dictionary) -> String:
+	return tipo_finestra(piano, _stanze_ai_lati(ctx, piano, tf))
+
+
+## Il tipo di una finestra (`w` senza `f`), una chiave di FINESTRE, dagli id delle stanze ai suoi due lati (a 45 cm dal
+## centro del vano; "" fuori). Lo usa anche il velo delle stanze (velo_stanze.gd) per sapere dove comincia il vano.
+static func tipo_finestra(piano: String, lati: Array) -> String:
 	if piano == "s":
 		return "Grata"          # l'unica finestra del sotterraneo: la grata del posto agente sul corridoio
-	for s: String in _stanze_ai_lati(ctx, piano, tf):
+	for s: String in lati:
 		if s.begins_with("C") and s.substr(1).is_valid_int():
 			return "Cella"
 		if s == "mensa":
