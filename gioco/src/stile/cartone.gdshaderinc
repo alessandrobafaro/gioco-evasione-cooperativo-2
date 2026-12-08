@@ -3,8 +3,9 @@
 //
 // Fumetto (il predefinito; ARCHITETTURA.md, «Lo stile fumetto»; le funzioni sono in fumetto.gdshaderinc): colori da
 // stampa, due toni (illuminato pieno, in ombra più scuro e tratteggiato a inchiostro), tratteggio semplice dove non
-// arriva una luce forte e incrociato dove non arriva nessuna luce, vetri a retino, teste dei pezzi tagliati nere
-// d'inchiostro. Le linee d'inchiostro non sono qui: le fa la passata delle linee (linee.gdshader) dalla profondità.
+// arriva una luce forte e incrociato dove non arriva nessuna luce, vetri a retino, teste dei pezzi tagliati scure e
+// tratteggiate fitte (cartone_testa_fumetto). Le linee d'inchiostro non sono qui: le fa la passata delle linee
+// (linee.gdshader) dalla profondità.
 //
 // Cartone (com'era): imita l'anteprima di Blender (asset/blender/comune.py, stile_cartoon): il colore pieno della
 // palette dove batte la luce, lo stesso colore più scuro (solo luce ambiente) dove non batte, con un passaggio netto.
@@ -18,7 +19,7 @@
 //   (nessuna)  edificio e arredi: tagliati a taglio_quota (o a taglio_tetto sulle rampe delle scale);
 //   SEZIONE    gli stessi, per i pezzi che il taglio attraversa (muri, porte, armadietti…): con cull_disabled, e le
 //              facce di dietro, che si vedono solo dentro un pezzo tagliato, sono la «testa» piatta e scura del taglio
-//              (TAGLIO_TESTA; nel fumetto nera d'inchiostro): il muro tagliato sembra pieno, non cavo;
+//              (TAGLIO_TESTA; nel fumetto tratteggiata fitta): il muro tagliato sembra pieno, non cavo;
 //   INTERO     le persone e quello che hanno in mano: non si tagliano (e scrivono nello stencil per la sagoma);
 //              con anche POSATO gli oggetti delle regole posati nel mondo (non scrivono nello stencil).
 // Nella mappa delle ombre (IN_SHADOW_PASS) non si taglia niente: in Forward+ le stanze restano all'ombra di muri e
@@ -148,7 +149,7 @@ vec3 cartone_testa_fumetto(vec3 A, vec3 vertice, mat4 inv_vista, mat4 proiezione
 
 // Il colore di un materiale opaco nel fumetto. A_srgb il colore della palette (sRGB), `propria` per le superfici con
 // luce propria (schermi, lampade, LED: colore acceso e piatto, senza tratteggio), `dietro` per la testa del taglio
-// (nera d'inchiostro). In albedo ed emissione quello che va in ALBEDO ed EMISSION, in forte, debole e soglia quello
+// (cartone_testa_fumetto). In albedo ed emissione quello che va in ALBEDO ed EMISSION, in forte, debole e soglia quello
 // che serve a light().
 void cartone_fumetto(vec3 A_srgb, bool propria, bool dietro, vec3 vertice, vec3 normale, mat4 inv_vista,
 		mat4 proiezione, vec2 schermo, mat4 modello, vec3 ddx, vec3 ddy, out vec3 albedo, out vec3 emissione,
