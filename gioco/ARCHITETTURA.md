@@ -725,7 +725,7 @@ qualcuno attraverso le sbarre ne è visto.
   (gli id delle porte, `"<piano>:<indice>"`, restano quelli: `porte.json`, la via e le prove li usano) e taglia il muro
   dove passano. Ognuna è un'apertura `w` con `f: "inferriata"`: per tutto il codice che conosce le finestre (la
   griglia del cammino della simulazione, anche quella del motore JS, il generatore degli arredi) è una finestra, cioè
-  muro per chi cammina; il gioco la riconosce da `f`. Le tavole di `planimetrie/` non le hanno (`gen2.js` non cambia).
+  muro per chi cammina; il gioco la riconosce da `f`. Nelle tavole di `planimetrie/` le disegna `strumenti/segni-gioco.js` come un segno sopra il muro: la geometria di `gen2.js` non cambia.
   `alta: true` = sopra la testa (docce, spogliatoio degli agenti): entrano luce e aria, ma dentro non si vede.
 - **Aggiungerne una**: una riga in `inferriate.js` (il tratto di muro dev'essere pieno, fra una stanza e un passaggio;
   1,20–2,40 m), `node strumenti/esporta-godot.js`, poi `test/edificio/prova_inferriate.tscn` (le aggiunge da sé ai

@@ -3,6 +3,7 @@ const fs = require('fs');
 const path = require('path');
 const { P, esc, f, TE, TI, TP, publish } = require('./lib.js');
 const CORTILE = require('./arredi-cortile.js');
+const GIOCO = require('./segni-gioco.js');
 
 P.prototype.steps = function (x, y, w, h, n = 10, dir = 'v') {
   this.rect(x, y, w, h);
@@ -192,6 +193,7 @@ const floors = [];
   p.lbl(4.2, 45.0, 'CARRAIA', { cls: 'sm' }); p.lbl(50, 45.0, 'INGRESSO PEDONALE', { cls: 'sm' }); p.lbl(27, 45.0, 'STRADA');
   p.mk(1, 8.85, 11.3); p.mk(2, 8.2, 25.6); p.mk(3, 6.6, 39.6); p.mk(4, 28.3, 30.65); p.mk(5, 24.75, 42.25); p.mk(6, 42.2, 1.25); p.mk(7, 48.3, 32.6); p.mk(8, 47.35, 35.0);
   dims(p);
+  GIOCO.disegna('pt', p);
   floors.push({
     p,
     id: 'pt', code: 'PT · ±0,00', name: 'Piano terra', meta: '54 × 44 m · quattro ali attorno al cortile di 28 × 22 m · h netta 3,20 m',
@@ -299,6 +301,7 @@ const floors = [];
   p.lbl(27, 35.4, 'ALA D · DIREZIONE E UFFICI', { cls: 'sm' });
   p.mk(1, 11.7, 10.9); p.mk(2, 51.9, 3.0); p.mk(3, 44.7, 14.9); p.mk(4, 45.0, 17.6); p.mk(5, 18.4, 37.15); p.mk(6, 22.75, 37.4); p.mk(7, 14.2, 35.2); p.mk(8, 8.6, 25.6);
   dims(p);
+  GIOCO.disegna('p1', p);
   floors.push({
     p,
     id: 'p1', code: 'P1 · +3,50', name: 'Primo piano', meta: 'ali A, C e D · l’Ala B si ferma al piano terra · h netta 3,20 m',
@@ -375,6 +378,7 @@ const floors = [];
   p.lbl(27, 21, 'TERRENO NON SCAVATO', { cls: 'sm' }); p.lbl(40, 6, 'TERRENO NON SCAVATO', { cls: 'sm' });
   p.mk(1, 7.5, 11.2); p.mk(2, 1.35, 4.5); p.mk(3, 6.4, 37.9); p.mk(4, 7.5, 42.2); p.mk(5, 9.9, 35.15); p.mk(6, 20, 2.2);
   dims(p);
+  GIOCO.disegna('s', p);
   floors.push({
     p,
     id: 'sotterraneo', code: 'S · −3,50', name: 'Sotterraneo', meta: 'solo sotto l’Ala B e metà dell’Ala A · il tratteggio è l’edificio soprastante · h netta 3,00 m',
@@ -485,7 +489,7 @@ const conn = [
   ['S1', 'Scala nord-ovest', [D, D, D, D], 'Detenuti accompagnati, tecnici'],
   ['S2', 'Scala nord-est', [N, D, D, D], 'Solo agenti'],
   ['S3', 'Scala dell’ingresso', [N, D, D, D], 'Direzione e amministrazione'],
-  ['S4', 'Scala di servizio', [D, D, N, N], 'Lavoranti di cucina e lavanderia'],
+  ['S4', 'Scala di servizio', [D, D, N, N], 'Lavoranti di cucina e lavanderia; il tecnico, che sta in officina'],
   ['MC', 'Montacarichi', [D, D, N, N], 'Merci; cabina 2,0 × 2,9 m'],
   ['', 'Scala interna del blocco celle', [N, D, D, N], 'Detenuti, sempre a vista'],
   ['', 'Scivolo della biancheria', [D, D, D, N], 'Condotto 80 × 80 cm'],
@@ -498,6 +502,7 @@ const leg = (svg, label) => `<li><svg viewBox="0 0 56 26" width="56" height="26"
 const legend = [
   leg('<rect class="wall" x="2" y="19" width="10" height="5"/><rect class="wall" x="34" y="19" width="20" height="5"/><path class="door-arc" d="M12 1A20 20 0 0 1 32 21"/><line class="door-leaf sec" x1="12" y1="21" x2="12" y2="1"/>', 'Porta blindata'),
   leg('<g class="bars"><line x1="4" y1="13" x2="52" y2="13"/><circle cx="4" cy="13" r="1.5"/><circle cx="12" cy="13" r="1.5"/><circle cx="20" cy="13" r="1.5"/><circle cx="28" cy="13" r="1.5"/><circle cx="36" cy="13" r="1.5"/><circle cx="44" cy="13" r="1.5"/><circle cx="52" cy="13" r="1.5"/></g>', 'Cancello o sbarre'),
+  ...GIOCO.legenda(leg),
   leg('<line class="glass" x1="4" y1="11" x2="52" y2="11"/><line class="glass" x1="4" y1="15" x2="52" y2="15"/>', 'Vetro blindato'),
   leg('<line class="roller" x1="4" y1="13" x2="52" y2="13"/>', 'Serranda'),
   leg('<rect class="tag-bg" x="15" y="4.5" width="26" height="17"/><text class="tag-t" x="28" y="17" text-anchor="middle" style="font-family:var(--mono)">S1</text>', 'Scala o montacarichi'),

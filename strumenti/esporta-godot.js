@@ -1,6 +1,7 @@
 // Porta nel progetto Godot (gioco/) quello che il gioco legge dal progetto del carcere:
 //   gioco/dati/piante.json  — muri, aperture, arredi, zone e telecamere dei quattro livelli, in metri (da gen2.js),
-//                             più le inferriate sui corridoi (inferriate.js: in fondo alle aperture, muri tagliati)
+//                             più le inferriate sui corridoi (inferriate.js: in fondo alle aperture, muri tagliati;
+//                             nelle tavole sono solo un segno, e la geometria di gen2.js non le ha)
 //   gioco/dati/routine.json — i dati delle routine così come sono in routine/dati.js
 //   gioco/modelli/*.glb     — copia dei modelli di asset/modelli/ (Godot legge solo dentro la cartella del progetto)
 // Si rilancia dopo ogni modifica alle piante, alle routine o ai modelli:  node strumenti/esporta-godot.js

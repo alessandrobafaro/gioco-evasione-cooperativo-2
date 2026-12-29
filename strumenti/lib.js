@@ -80,6 +80,15 @@ class P {
     this.raw('open', out.join(''));
   }
 
+  // inferriata fra un corridoio e una stanza (strumenti/inferriate.js): solo un segno sopra il muro, p.geo non cambia
+  inferriata(ax, c, t, a, b, alta) {
+    const [x, y] = this.pt(ax, c, a, -t / 2), w = b - a, S = this.S;
+    const [ww, hh] = ax === 'h' ? [w * S, t * S] : [t * S, w * S];
+    this.raw('open', `<rect class="win inf${alta ? ' alta' : ''}" x="${f(x)}" y="${f(y)}" width="${f(ww)}" height="${f(hh)}"/>${alta ? '' : this._bars(ax, c, a + 0.06, b - 0.06)}`);
+  }
+  // un segno che non entra nella geometria (estintori, cestini: le cose di tutti i giorni del gioco)
+  segno(x, y, r, cls) { this.raw('open', `<circle class="${cls}" cx="${f(this.X(x))}" cy="${f(this.Y(y))}" r="${f(Math.max(2.2, r * this.S))}"/>`); }
+
   rect(x, y, w, h, cls = 'f', layer = 'furn') {
     (layer === 'zone' ? this.geo.zones : this.geo.furn).push([x, y, w, h, cls]);
     this.raw(layer, `<rect class="${cls}" x="${f(this.X(x))}" y="${f(this.Y(y))}" width="${f(w * this.S)}" height="${f(h * this.S)}"/>`); }

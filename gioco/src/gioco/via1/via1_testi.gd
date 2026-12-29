@@ -1,6 +1,6 @@
 extends RefCounted
 ## I testi della via 1 «Il cunicolo» che si leggono a schermo o si ascoltano (cartelli, targhe, frasi), i messaggi dei
-## passi e i titoli dei passi. Vengono da strumenti/gen4.js (righe 125–338) e da dati/indizi.json: dove gen4.js dà
+## passi e i titoli dei passi. Vengono da strumenti/gen4.js (righe 125–355) e da dati/indizi.json: dove gen4.js dà
 ## solo il senso di un cartello (il regolamento, il foglio dei guasti) qui c'è il testo intero.
 
 ## I 18 passi di REGOLE.md («La via, passo per passo»).

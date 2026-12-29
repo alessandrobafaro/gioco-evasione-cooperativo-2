@@ -1,6 +1,6 @@
 # Evasione — le regole (MVP, via di fuga 1)
 
-Che cosa succede nel gioco e perché. La via di fuga è «Il cunicolo» (`strumenti/gen4.js`, righe 125–338, e
+Che cosa succede nel gioco e perché. La via di fuga è «Il cunicolo» (`strumenti/gen4.js`, righe 125–355, e
 `planimetrie/4-vie-di-fuga.html`): questo file dice come diventa gioco. Dove la via dice una cosa e questo file tace,
 vale la via. Le regole si possono ritoccare: i numeri stanno tutti in `src/gioco/regole.gd`.
 

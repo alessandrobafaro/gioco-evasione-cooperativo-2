@@ -1,6 +1,6 @@
 extends Node
 ## Via1 (Gioco.via1) — la via di fuga 1, «Il cunicolo» (REGOLE.md, «La via, passo per passo»; strumenti/gen4.js,
-## righe 125–338). Vive in Partita/Regole su ogni computer. Decide SOLO il server: i passi, i copioni delle persone
+## righe 125–355). Vive in Partita/Regole su ogni computer. Decide SOLO il server: i passi, i copioni delle persone
 ## della simulazione (con la regia di Sim), gli indizi nel taccuino, gli allarmi. Tutto quello che si deve vedere sta
 ## nelle chiavi "via1/…" dello stato condiviso (più le chiavi dei sistemi di base: oggetti, porte, movimenti, "buio"),
 ## e ogni computer lo ridisegna da lì (via1_vista.gd): chi entra a partita iniziata trova tutto com'è. A ogni
