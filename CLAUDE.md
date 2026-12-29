@@ -57,6 +57,7 @@ planimetrie/      piante, vie di fuga e routine, da aprire nel browser (generate
 strumenti/        generatori di piante, routine, arredi e suoni
 asset/            modelli 3D e script di Blender
 suoni/            raccolta da cui si scelgono i suoni del gioco
+scarica/          lo zip per Windows che scarica chi gioca (il link è nel README)
 ```
 
 Autoload: `Mondo` (coordinate e piante), `Comandi`, `Stile`, `Rete`, `Sim` (la popolazione), `Gioco` (il perno delle
@@ -85,6 +86,8 @@ godot --headless --export-release "Windows" export/Evasione.exe        # l'esegu
   viste disponibili sono nella tabella `VISTE` di `foto_isometrica.gd`.
 - Alcune prove misurano dei tempi e con la macchina carica falliscono: prima di cercare un errore si ripetono da sole
   (`batteria.sh` lo fa già). `ERROR: … resources still in use at exit` in fondo ai registri non conta: conta il codice di uscita.
+- `scarica/Evasione-windows.zip` si aggiorna solo quando esce una versione da far provare, non a ogni modifica: ogni copia
+  aggiunge 87 MB alla storia di git, e GitHub rifiuta i file oltre i 100 MB.
 - In `gioco/export/` e `gioco/foto/` si può scrivere liberamente: non vanno nel repository.
 
 ## File generati

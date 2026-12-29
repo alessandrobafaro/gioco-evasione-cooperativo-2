@@ -3,6 +3,14 @@
 Gioco di evasione dal carcere con la vista isometrica, cooperativo, per 4 giocatori, anche via internet. È fatto con
 Godot 4.7; piante, routine, modelli e suoni sono in questo repository insieme agli strumenti che li producono.
 
+## Scaricare il gioco (Windows)
+
+**[Scarica Evasione-windows.zip](https://github.com/alessandrobafaro/gioco-evasione-cooperativo-2/raw/main/scarica/Evasione-windows.zip)** (87 MB)
+
+Estrai lo zip e fai doppio clic su **Evasione.exe**: non c'è niente da installare. Il file non è firmato: se Windows
+mostra «PC protetto da Windows», scegli **Ulteriori informazioni → Esegui comunque**. Per giocare insieme tutti devono
+avere la stessa versione; come ci si collega è scritto qui sotto, dal punto 3.
+
 ## Giocare
 
 Il gioco è in `gioco/`, fatto con **Godot 4.7** (gratuito, [godotengine.org](https://godotengine.org)). È un MVP: c'è
