@@ -81,7 +81,7 @@ var giocatori: Dictionary      # peer id → { "nome": String }
 var controllori: Dictionary    # "A".."D" → peer id, 0 se libero
 var stato: Dictionary          # stato del mondo replicato
 
-func ospita(nome: String, porta: int = PORTA) -> Error      # crea la partita (prova ad aprire la porta con UPnP)
+func ospita(nome: String, porta: int = PORTA) -> Error      # crea la partita (e la rende raggiungibile: il tramite)
 func entra(indirizzo: String, nome: String, porta: int = PORTA) -> Error
 func esci() -> void
 func sono_server() -> bool
@@ -450,6 +450,27 @@ Autoload `Stile`: `applica(radice)`, `modello(nome)`, `materiale(colore, luce, o
 ambientale ferma, vedi «Prestazioni, visibilità e opzioni»), `PALETTA`; lo stile: `imposta_stile(fumetto)`,
 `fumetto()`, `orienta_sole(imbardata)`, `signal stile_cambiato` (vedi «Lo stile fumetto»). Chiunque aggiunga un
 modello al mondo chiama `Stile.applica` (o usa `Stile.modello`).
+
+### Via internet: il tramite (`src/rete/tramite.gd` e la cartella `tramite/`)
+
+I router di casa non lasciano entrare nessuno da fuori, e UPnP spesso è spento o inutile (NAT condiviso del fornitore).
+Perciò chi ospita e chi entra si collegano tutti e due **in uscita** a un piccolo programma sempre acceso su Cloudflare
+Workers (`tramite/src/tramite.js`, piano gratuito), che tiene una «stanza» per partita e passa i pacchetti.
+
+- Il **codice** è quello della stanza: sei simboli, `K7Q-2FM`, un controllo compreso (`CodicePartita.nuova_stanza`). Vale
+  da qualunque rete e cambia ogni volta che si ospita. I codici da 8 o più simboli restano indirizzi (casa, VPN).
+- **ENet non cambia**: `Tramite` gli sta accanto su 127.0.0.1, in un thread suo, e porta i suoi pacchetti dentro un WebSocket
+  cifrato. Chi ospita ha una porta UDP locale per ogni amico. Il resto di `Rete` non sa da dove arriva un giocatore.
+- I pacchetti si raccolgono per 40 ms e partono insieme: Cloudflare conta i messaggi in arrivo (20 valgono una richiesta,
+  100.000 richieste al giorno gratis), cioè almeno cinque ore al giorno di partita in quattro. Costa una sessantina di ms di
+  ritardo, più il viaggio.
+- Se la linea cade, `Tramite` ci riprova per 30 s con la stessa chiave: la stanza aspetta e ENet non si accorge delle
+  interruzioni di pochi secondi.
+- L'indirizzo è l'impostazione del progetto `evasione/rete/tramite`; `--tramite URL` la sostituisce, `--tramite no` la
+  spegne. Senza tramite, o se non risponde, chi ospita prova UPnP; se anche quello fallisce la sala d'attesa dice in
+  rosso che il codice vale solo dentro casa. Con `Rete.usa_upnp = false` (le prove) non si usa né l'uno né l'altro.
+- Prove: `bash test/rete/prova_tramite.sh` accende il programma su questa macchina e ci fa passare la partita a quattro e
+  una caduta di linea; con `--intera` tutta la via di fuga.
 
 ### `rete` — autoload `Rete`, `scene/principale.tscn`, `src/rete/`, `src/ui/menu/`
 

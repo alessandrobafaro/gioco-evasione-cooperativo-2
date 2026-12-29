@@ -14,7 +14,10 @@ extends Node
 ## - Disconnessioni: un client che esce lo dice al server (affidabile); chi ospita e chiude lo dice ai client; chi
 ##   cade si scopre dal silenzio dei battiti (15 s) o dai tempi limite di ENet (8–20 s), quello che arriva prima.
 ## - I client non si parlano fra loro (server_relay spento): tutto passa dal server, che controlla ciò che arriva.
-## - Chi ospita prova ad aprire la porta sul router con UPnP (in un thread) e ottiene un codice partita da dettare.
+## - Via internet si passa dal tramite (tramite.gd): chi ospita apre lì una stanza e ne riceve il codice da dettare, che
+##   vale da qualunque rete. Il suo indirizzo è nelle impostazioni del progetto, IMPOSTAZIONE_TRAMITE (o --tramite URL).
+##   ENet resta com'è: parla con il tramite su 127.0.0.1. Nella rete di casa e con una VPN si entra anche senza.
+## - Se il tramite non c'è o non risponde, chi ospita prova ad aprire la porta sul router con UPnP (in un thread).
 ## - Senza una sessione aperta Rete fa da server locale con un solo giocatore (id 1), come il vecchio segnaposto:
 ##   le prove degli altri moduli funzionano senza rete.
 
@@ -30,11 +33,14 @@ signal evento(nome: StringName, argomenti: Dictionary)                  # su tut
 signal entrato()                                   # client: il server mi ha accettato e ho ricevuto tutto lo stato
 signal sessione_finita(motivo: String)             # la sessione si è chiusa da sola (server caduto o chiuso)
 signal sala_cambiata()                             # giocatori, personaggi, capo o partita in corso: da ridisegnare
-signal upnp_cambiato()                             # nuovo esito dell'apertura della porta (vedi `upnp`)
+signal upnp_cambiato()                             # nuovo esito del tramite o dell'apertura della porta (`tramite`, `upnp`)
 
 const CodicePartita := preload("res://src/rete/codice_partita.gd")
 const ValoriRete := preload("res://src/rete/valori_rete.gd")
 const PortaUpnp := preload("res://src/rete/porta_upnp.gd")
+const Tramite := preload("res://src/rete/tramite.gd")
+
+const IMPOSTAZIONE_TRAMITE := "evasione/rete/tramite"
 
 const PORTA := 24565
 const PERSONAGGI: Array[String] = ["A", "B", "C", "D"]
@@ -48,6 +54,7 @@ const FREQUENZA_SIM := 10               # istantanee della simulazione al second
 const CANALI := 3                       # canali ENet in uso (0 affidabile, 1 giocatori, 2 simulazione)
 const POSTI_ENET := MAX_GIOCATORI + 4   # connessioni accettate da ENet: le eccedenti ricevono il motivo del rifiuto
 const ATTESA_INGRESSO := 12.0           # secondi per risolvere il nome, collegarsi ed essere accettati
+const ATTESA_INGRESSO_TRAMITE := 25.0  # lo stesso passando dal tramite, che va raggiunto prima
 const ATTESA_AUTENTICAZIONE := 8.0
 const ENET_TIMEOUT_MIN := 8000          # ms: sotto questo tempo un peer che non risponde non si dà per perso (un
                                         # computer lento può fermarsi qualche secondo mentre carica la partita)
@@ -69,12 +76,15 @@ var modo: Modo = Modo.NESSUNO
 var partita_in_corso := false
 var capo := 0                           # chi può premere «Inizia»: chi ospita, o il primo entrato in un server dedicato
 var seme := 0                           # seme della simulazione di questa partita
-var usa_upnp := true                    # le prove lo spengono; il server dedicato con --senza-upnp
+var usa_upnp := true                    # via internet senza che glielo si dica: tramite e UPnP. Le prove lo spengono;
+                                        # il server dedicato con --senza-upnp
 var attesa_dedicato_vuoto := 60.0       # server dedicato senza giocatori a partita iniziata: dopo tanti secondi torna
                                         # in sala d'attesa (--attesa-vuoto N)
 ## Esito dell'apertura della porta, per chi ospita: { fase: "spento"|"in_corso"|"aperta"|"nat_doppio"|"fallita",
 ## messaggio: String, indirizzo_pubblico: String, indirizzo_locale: String }
 var upnp: Dictionary = {}
+## Il tramite: { fase: "spento"|"in_corso"|"aperto"|"interrotto"|"fallito", codice: String, messaggio: String }
+var tramite: Dictionary = {}
 var messaggio_menu := ""                # perché si è tornati al menu: lo mostra il menu e poi lo azzera
 var porta_attiva := 0
 var indirizzo_server := ""              # client: a chi mi sono collegato (come l'ho scritto o come l'ha dato il codice)
@@ -92,6 +102,9 @@ var _nodo_giocatori: Node = null        # il nodo Giocatori della partita (gioca
 var _in_partita := false                # questo computer ha la scena di gioco caricata per la partita in corso
 var _sincronizzato := false             # client: ha ricevuto dal server dove sono i personaggi (dopo _sono_pronto)
 var _porta_upnp: RefCounted = null      # PortaUpnp, creato alla prima partita ospitata
+var _tramite: RefCounted = null         # Tramite della sessione in corso
+var _tramiti_in_chiusura: Array = []    # Tramiti che stanno finendo: si buttano quando il loro thread è fermo
+var _tramite_saluta: RefCounted = null  # Tramite che resta acceso finché _peer_in_chiusura non ha salutato
 var _generazione := 0                   # cresce a ogni sessione: scarta le risposte che arrivano tardi
 var _vuoto_da := -1.0                   # dedicato: da quando (secondi) è senza giocatori a partita iniziata
 var _ultimo_respiro := 0                # ms: l'ultima volta che respira() ha servito la connessione
@@ -125,6 +138,9 @@ func _ready() -> void:
 func _exit_tree() -> void:
 	esci()
 	_finisci_chiusura()
+	for t in _tramiti_in_chiusura:
+		t.termina()
+	_tramiti_in_chiusura.clear()
 	if _porta_upnp != null:
 		_porta_upnp.termina()
 		_porta_upnp = null
@@ -166,6 +182,8 @@ func entra(indirizzo: String, nome: String, porta: int = PORTA) -> Error:
 	_mio_nome = _nome_o_predefinito(nome)
 	modo = Modo.CLIENT
 	_generazione += 1
+	if r.has("stanza"):
+		return _entra_dal_tramite(r.stanza)
 	indirizzo_server = r.host
 	porta_attiva = r.porta
 	_scadenza_ingresso = Time.get_ticks_msec() + int(ATTESA_INGRESSO * 1000.0)
@@ -217,6 +235,12 @@ func esci() -> void:
 		_porta_upnp.chiudi(porta_attiva, _generazione)
 	m.auth_callback = Callable()
 	m.multiplayer_peer = OfflineMultiplayerPeer.new()
+	if _tramite != null:
+		if _peer_in_chiusura != null:
+			_tramite_saluta = _tramite
+		else:
+			_chiudi_tramite(_tramite)
+		_tramite = null
 	var cera_sessione := modo != Modo.NESSUNO or partita_in_corso
 	if cera_sessione:
 		_log("Sessione chiusa")
@@ -430,11 +454,14 @@ func versione() -> String:
 
 
 ## Per chi ospita: come possono entrare gli amici. Una voce per modo, nell'ordine in cui conviene provarli:
-## { tipo: "internet"|"lan"|"vpn"|"ipv6", titolo, indirizzo, porta, codice, testo (indirizzo con la porta) }.
+## { tipo: "tramite"|"internet"|"lan"|"vpn"|"ipv6", titolo, indirizzo, porta, codice, testo (indirizzo con la porta) }.
 func indirizzi_partita() -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
 	if modo != Modo.OSPITE and modo != Modo.DEDICATO:
 		return out
+	if ["aperto", "interrotto"].has(tramite.get("fase", "")):
+		out.append({"tipo": "tramite", "titolo": "Da qualunque rete", "indirizzo": "", "porta": porta_attiva,
+			"codice": tramite.codice, "testo": ""})
 	var pubblico := String(upnp.get("indirizzo_pubblico", ""))
 	if upnp.get("fase", "") == "aperta" and not pubblico.is_empty() and not CodicePartita.ipv4_non_pubblico(pubblico):
 		out.append(_voce_indirizzo("internet", "Da internet", pubblico))
@@ -451,6 +478,23 @@ func indirizzi_partita() -> Array[Dictionary]:
 	if not v6.is_empty():
 		out.append(_voce_indirizzo("ipv6", "Da internet con IPv6", v6))
 	return out
+
+
+## L'indirizzo del tramite ("" se non è impostato): --tramite URL sulla riga di comando ("no" per farne a meno), o le
+## impostazioni del progetto.
+func indirizzo_tramite() -> String:
+	var a := _argomenti()
+	var i := a.find("--tramite")
+	if i >= 0 and i + 1 < a.size():
+		return "" if a[i + 1] == "no" else Tramite.pulisci_url(a[i + 1])
+	return Tramite.pulisci_url(str(ProjectSettings.get_setting(IMPOSTAZIONE_TRAMITE, "")))
+
+
+## Client: la partita in cui sto entrando, da mostrare: il codice della stanza o l'indirizzo con la porta.
+func destinazione() -> String:
+	if not String(tramite.get("codice", "")).is_empty():
+		return tramite.codice
+	return CodicePartita.con_porta(indirizzo_server, porta_attiva)
 
 
 ## Uso interno del modulo: il nodo Giocatori della partita si presenta (o si toglie con null).
@@ -528,10 +572,16 @@ func _apri_server(nome: String, porta: int, dedicato_: bool) -> Error:
 		_ordine.append(1)
 		capo = 1
 	_log("%s in ascolto sulla porta UDP %d (versione %s)" % ["Server dedicato" if dedicato_ else "Partita ospitata da " + _mio_nome, porta, versione()])
-	if usa_upnp:
-		_apri_porta_upnp(porta)
+	upnp = {"fase": "spento", "messaggio": "Apertura automatica della porta spenta.", "indirizzo_pubblico": "", "indirizzo_locale": ""}
+	var url := indirizzo_tramite()
+	if not url.is_empty() and (usa_upnp or _argomenti().has("--tramite")):
+		tramite = {"fase": "in_corso", "codice": "", "messaggio": "Preparo il codice per gli amici…"}
+		_tramite = Tramite.new(_esito_tramite)
+		_tramite.ospita(url, porta, _generazione)
 	else:
-		upnp = {"fase": "spento", "messaggio": "Apertura automatica della porta spenta.", "indirizzo_pubblico": "", "indirizzo_locale": ""}
+		tramite = {"fase": "spento", "codice": "", "messaggio": ""}
+		if usa_upnp:
+			_apri_porta_upnp(porta)
 	if not dedicato_:
 		giocatore_entrato.emit(1)
 	sala_cambiata.emit()
@@ -869,6 +919,64 @@ func _collegati(ip: String, porta: int) -> Error:
 	return OK
 
 
+func _entra_dal_tramite(stanza: String) -> Error:
+	var url := indirizzo_tramite()
+	tramite = {"fase": "in_corso", "codice": CodicePartita.stanza_a_gruppi(stanza), "messaggio": ""}
+	_scadenza_ingresso = Time.get_ticks_msec() + int(ATTESA_INGRESSO_TRAMITE * 1000.0)
+	if url.is_empty():
+		_fallisci.call_deferred(_generazione, "Questa versione del gioco non sa usare i codici di sei lettere: fatti dare da chi ospita la versione più nuova.")
+		return ERR_UNCONFIGURED
+	_log("Mi collego alla partita %s passando dal tramite" % tramite.codice)
+	_tramite = Tramite.new(_esito_tramite)
+	_tramite.entra(url, stanza, _generazione)
+	return OK
+
+
+## Le novità del tramite, per chi ospita e per chi entra (vedi tramite.gd).
+func _esito_tramite(e: Dictionary) -> void:
+	if e.gen != _generazione or _tramite == null:
+		return
+	_log("Tramite: %s %s" % [e.fase, e.get("codice", "") if e.fase == "aperto" else e.get("motivo", "")])
+	if modo == Modo.CLIENT:
+		match e.fase:
+			"aperto":
+				tramite.fase = "aperto"
+				indirizzo_server = "127.0.0.1"
+				porta_attiva = e.porta
+				_collegati(indirizzo_server, porta_attiva)
+			"fallito", "chiuso":
+				if _entrato:
+					# se chi ospita ha salutato, il suo messaggio è già arrivato o sta arrivando: gli si lascia un attimo
+					var gen := _generazione
+					get_tree().create_timer(0.5).timeout.connect(func() -> void:
+						_termina_sessione(gen, _motivo_chiusura if not _motivo_chiusura.is_empty() else e.motivo))
+				else:
+					_fallisci(_generazione, e.motivo)
+		return
+	match e.fase:
+		"aperto":
+			tramite = {"fase": "aperto", "codice": e.codice, "messaggio": "Gli amici possono entrare con questo codice da qualunque rete, anche da un'altra casa."}
+		"ripreso":
+			tramite.fase = "aperto"
+			tramite.messaggio = "Gli amici possono entrare con questo codice da qualunque rete, anche da un'altra casa."
+		"interrotto":
+			tramite.fase = "interrotto"
+			tramite.messaggio = "La linea è caduta: ci riprovo…"
+		"fallito", "chiuso":
+			tramite = {"fase": "fallito", "codice": "", "messaggio": e.motivo}
+			_chiudi_tramite(_tramite)
+			_tramite = null
+			if usa_upnp:
+				_apri_porta_upnp(porta_attiva)
+	sala_cambiata.emit()
+	upnp_cambiato.emit()
+
+
+func _chiudi_tramite(t: RefCounted) -> void:
+	t.chiudi()
+	_tramiti_in_chiusura.append(t)
+
+
 func _autentica_presso_server(id: int, dati: PackedByteArray) -> void:
 	if id != 1:
 		return
@@ -906,6 +1014,8 @@ func _su_server_disconnesso() -> void:
 
 
 func _motivo_non_raggiungibile() -> String:
+	if not tramite.is_empty():
+		return "Non riesco a entrare nella partita %s. Riprova; se non va, chi ospita chiuda la partita, la riapra e ti dia il codice nuovo." % destinazione()
 	return ("Non riesco a raggiungere la partita a %s. Controlla il codice o l'indirizzo e che chi ospita abbia la " +
 		"partita aperta. Se siete su reti diverse, chi ospita deve avere la porta UDP %d aperta sul router (lo vede " +
 		"nella sua sala d'attesa).") % [CodicePartita.con_porta(indirizzo_server, porta_attiva), porta_attiva]
@@ -1070,6 +1180,10 @@ func _istantanea(b: PackedByteArray) -> void:
 
 func _process(_dt: float) -> void:
 	_controlla_battiti()
+	for t in _tramiti_in_chiusura.duplicate():
+		if t.finito():
+			t.termina()
+			_tramiti_in_chiusura.erase(t)
 	if _peer_in_chiusura != null:
 		var tutti_staccati := true
 		if _peer_in_chiusura.get_connection_status() != MultiplayerPeer.CONNECTION_DISCONNECTED:
@@ -1086,7 +1200,7 @@ func _process(_dt: float) -> void:
 		if _risoluzione >= 0:
 			_controlla_risoluzione()
 		if modo == Modo.CLIENT and Time.get_ticks_msec() > _scadenza_ingresso:
-			_fallisci(_generazione, "Nessuna risposta da %s dopo %d secondi. %s" % [
+			_fallisci(_generazione, _motivo_non_raggiungibile() if not tramite.is_empty() else "Nessuna risposta da %s dopo %d secondi. %s" % [
 				CodicePartita.con_porta(indirizzo_server, porta_attiva), int(ATTESA_INGRESSO),
 				"Controlla il codice o l'indirizzo, e che chi ospita abbia la partita aperta e la porta UDP %d raggiungibile." % porta_attiva])
 	elif modo == Modo.DEDICATO and _vuoto_da >= 0.0 and Time.get_ticks_msec() / 1000.0 - _vuoto_da > attesa_dedicato_vuoto:
@@ -1204,6 +1318,7 @@ func _azzera() -> void:
 	capo = 0
 	seme = 0
 	upnp = {}
+	tramite = {}
 	porta_attiva = 0
 	indirizzo_server = ""
 	_entrato = false
@@ -1226,6 +1341,9 @@ func _finisci_chiusura() -> void:
 		if _peer_in_chiusura.get_connection_status() != MultiplayerPeer.CONNECTION_DISCONNECTED:
 			_peer_in_chiusura.close()
 		_peer_in_chiusura = null
+	if _tramite_saluta != null:
+		_chiudi_tramite(_tramite_saluta)
+		_tramite_saluta = null
 
 
 func _sim() -> Node:

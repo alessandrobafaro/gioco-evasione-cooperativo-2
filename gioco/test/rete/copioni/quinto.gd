@@ -6,7 +6,8 @@ extends RefCounted
 func esegui(a: Object) -> void:
 	var rete: Node = a.rete
 	await a.aspetta(func() -> bool: return a.conta_file("b.dentro.") >= 4, 60.0, "i quattro sono dentro")
-	rete.entra(a.arg.get("entrata", ""), "Ezio")
+	var entrata: String = a.arg.get("entrata", "")
+	rete.entra(a.leggi("codice") if entrata == "codice" else entrata, "Ezio")
 	await a.aspetta(func() -> bool: return not a.fallimenti.is_empty(), 15.0, "il server mi rifiuta")
 	if not a.fallimenti.is_empty():
 		a.controlla("piena" in String(a.fallimenti[0]), "rifiutato perché la partita è piena: %s" % a.fallimenti[0])

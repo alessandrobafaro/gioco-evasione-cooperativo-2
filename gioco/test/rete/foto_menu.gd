@@ -47,6 +47,21 @@ func _fotografa() -> void:
 			"messaggio": "Porta UDP %d aperta sul router: gli amici possono entrare da internet con il codice qui sopra." % rete.porta_attiva}
 		rete.upnp_cambiato.emit()
 		await _foto("rete_5_sala_ospite_upnp_riuscito_" + m)
+		# chi ospita: né tramite né router, il codice vale solo in casa
+		rete.upnp = {"fase": "fallita", "indirizzo_pubblico": "", "indirizzo_locale": "192.168.1.20",
+			"messaggio": "Il router non risponde a UPnP (è spento o non c'è). In rete locale si entra lo stesso."}
+		rete.tramite = {"fase": "fallito", "codice": "", "messaggio": "Non riesco a collegarmi al servizio che fa incontrare i giocatori. Controlla che questo computer sia su internet e riprova fra poco."}
+		rete.upnp_cambiato.emit()
+		await _foto("rete_5a_sala_ospite_solo_in_casa_" + m)
+
+		# chi ospita: con il tramite
+		rete.upnp = {"fase": "spento", "messaggio": "", "indirizzo_pubblico": "", "indirizzo_locale": "192.168.1.20"}
+		rete.tramite = {"fase": "in_corso", "codice": "", "messaggio": "Preparo il codice per gli amici…"}
+		rete.upnp_cambiato.emit()
+		await _foto("rete_5b_sala_ospite_tramite_in_corso_" + m)
+		rete.tramite = {"fase": "aperto", "codice": "K7Q-2FM", "messaggio": "Gli amici possono entrare con questo codice da qualunque rete, anche da un'altra casa."}
+		rete.upnp_cambiato.emit()
+		await _foto("rete_5c_sala_ospite_tramite_" + m)
 		rete.giocatori.erase(2)       # i giocatori finti non sono peer veri: via prima di chiudere
 		rete.giocatori.erase(3)
 		rete.esci()

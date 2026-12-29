@@ -1,0 +1,12 @@
+{
+  "name": "evasione-tramite",
+  "private": true,
+  "description": "Fa incontrare i giocatori di Evasione quando i router non li lasciano collegare fra loro",
+  "scripts": {
+    "deploy": "wrangler deploy",
+    "dev": "wrangler dev --port 8787"
+  },
+  "devDependencies": {
+    "wrangler": "^4.177.0"
+  }
+}

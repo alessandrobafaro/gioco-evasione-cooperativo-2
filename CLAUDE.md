@@ -20,7 +20,7 @@ routine, la rete, e la **via di fuga 1, «Il cunicolo»**, in 18 passi.
 
 - **Le vie 2, 3 e 4** (tetti, furgone, finestra dell'officina) sono solo progetto: `planimetrie/4-vie-di-fuga.html`,
   dati in `strumenti/gen4.js`. Finora si è chiesto di fare solo la 1.
-- **Mai provato**: una partita con quattro persone vere, il gamepad, il renderer Forward+.
+- **Mai provato**: il tramite fra due case diverse, una partita con quattro persone vere, il gamepad, il renderer Forward+.
 - **Da confermare sulla Radeon integrata di chi prova**: che le linee d'inchiostro non sfarfallino e quanto costano.
 - **Difetti noti**: il pavimento al piede dell'armadietto della cella C3 sfarfalla un po'; il vetro del banco della
   mensa (modello C2) entra nell'orlo d'acciaio e si contende i pixel con lui.
@@ -43,6 +43,7 @@ si legge la sezione che serve. L'interfaccia completa di ogni modulo è in testa
 | quello che gli NPC hanno in mano | «Gli oggetti in mano agli NPC» |
 | vista, taglio dei muri, stanze velate | «La vista isometrica», «Le stanze in cui non si è» |
 | grafica, ombre, prestazioni, opzioni | «Lo stile fumetto», «Prestazioni, visibilità e opzioni», «Superfici che si contendono i pixel» |
+| collegamento via internet | «Via internet: il tramite»; `tramite/README.md` |
 | suoni | «I suoni»; crediti in `gioco/suoni/CREDITI.md` |
 
 ## Dove stanno le cose
@@ -53,6 +54,7 @@ gioco/            il progetto Godot
   dati/           dati in JSON (alcuni generati, vedi sotto)
   test/<modulo>/  prove (prova_*) e foto (foto_*)
   strumenti/      prova.sh, foto.sh, batteria.sh
+tramite/          il programma su Cloudflare che fa incontrare i giocatori via internet
 planimetrie/      piante, vie di fuga e routine, da aprire nel browser (generate)
 strumenti/        generatori di piante, routine, arredi e suoni
 asset/            modelli 3D e script di Blender
@@ -138,6 +140,8 @@ Scelte di chi ha voluto il gioco: non si cambiano senza chiedere.
   d'inchiostro, e si può spegnere dalle opzioni.
 - **Due facce quasi sullo stesso piano sfarfallano.** Dopo aver messo o spostato geometria si lancia
   `test/rifinitura/prova_complanari.tscn`. Per lo stesso motivo il fumetto non storce le forme.
+- **Un codice che vale solo in casa va detto in grande.** La prima versione dava agli amici un codice della rete di casa quando
+  il router non apriva la porta, e sembrava che il gioco non funzionasse via internet.
 - **Comanda il server.** Un client chiede (`Rete.chiedi`) e aspetta che lo stato cambi. Ogni cosa nuova va provata anche con
   chi entra a partita iniziata.
 - **Aggiungere un modello alla scena** vuol dire passare da `Stile.applica` o `Stile.modello`, altrimenti non prende né lo stile

@@ -4,6 +4,7 @@
 #   1–4, 9–18 fino alla vittoria vista da tutti e tre; il chiusino del cunicolo (passo 17) lo sollevano Bruno e Carla,
 #   ognuno tenendo premuto E sul suo computer. I passi 5–8 li prova test/via1/prova_rete.sh.
 # Ogni processo è guidato da un copione in test/collaudo/copioni/ (vedi test/gioco_base/attore_gioco.gd).
+# Con TRAMITE=http://127.0.0.1:8787 passano dal programma di tramite/ in ascolto lì (vedi test/rete/prova_tramite.sh).
 # Uso (da qualunque cartella): bash test/collaudo/prova_rete_intera.sh     Esce con 0 se va tutto bene.
 
 set -u
@@ -15,7 +16,7 @@ porta=$((21000 + (RANDOM % 1000) * 7))
 attore() {   # attore NOME COPIONE
 	local n="$1" c="$2"
 	timeout 2000 godot --headless ${VERBOSO:+--verbose} --path . -s res://test/gioco_base/attore_gioco.gd -- \
-		--copione "res://test/collaudo/copioni/$c.gd" --nome "$n" --dir "$base" --porta "$porta" --limite 1900 >"$base/$n.log" 2>&1
+		--copione "res://test/collaudo/copioni/$c.gd" --nome "$n" --dir "$base" --porta "$porta" --limite 1900 ${TRAMITE:+--tramite "$TRAMITE"} >"$base/$n.log" 2>&1
 	echo $? >"$base/uscita.$n"
 }
 

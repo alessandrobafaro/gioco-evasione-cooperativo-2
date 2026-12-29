@@ -92,7 +92,7 @@ func _mostra_collegamento() -> void:
 	_inizio.visible = false
 	_collegamento.visible = true
 	_sala.visible = false
-	_testo_collegamento.text = "Cerco la partita a %s…" % CodicePartita.con_porta(Rete.indirizzo_server, Rete.porta_attiva)
+	_testo_collegamento.text = "Cerco la partita %s…" % Rete.destinazione()
 
 
 func _mostra_sala() -> void:
@@ -204,7 +204,7 @@ func _aggiorna_sala() -> void:
 		if server:
 			_sottotitolo_sala.text = "Ospiti tu la partita."
 		elif dedicato:
-			_sottotitolo_sala.text = "Partita su un server dedicato (%s)." % CodicePartita.con_porta(Rete.indirizzo_server, Rete.porta_attiva)
+			_sottotitolo_sala.text = "Partita su un server dedicato (%s)." % Rete.destinazione()
 		else:
 			_sottotitolo_sala.text = "Partita ospitata da %s." % Rete.nome_di(1)
 	if Rete.partita_in_corso:
@@ -291,47 +291,66 @@ func _aggiorna_sala() -> void:
 func _aggiorna_amici() -> void:
 	var voci := Rete.indirizzi_partita()
 	var principale: Dictionary = {}
+	var fase_tramite := String(Rete.tramite.get("fase", "spento"))
+	var solo_in_casa := false
 	for v in voci:
-		if v.tipo == "internet":
+		if v.tipo == "tramite" or v.tipo == "internet":
 			principale = v
 			break
 	if principale.is_empty() and not voci.is_empty():
 		principale = voci[0]
-	if principale.is_empty():
+	if fase_tramite == "in_corso":
+		_titolo_codice.text = "Preparo il codice per gli amici…"
+		_codice.text = "…"
+		_indirizzo_codice.text = ""
+		_bottone_copia.disabled = true
+	elif principale.is_empty():
 		_titolo_codice.text = "Codice partita"
 		_codice.text = "—"
 		_indirizzo_codice.text = "Non trovo un indirizzo di rete di questo computer."
 		_bottone_copia.disabled = true
 	else:
 		match principale.tipo:
-			"internet":
+			"tramite", "internet":
 				_titolo_codice.text = "Codice partita da dettare agli amici"
 			"lan":
-				_titolo_codice.text = "Codice partita (rete di casa)"
+				solo_in_casa = true
+				_titolo_codice.text = "Questo codice vale SOLO dentro casa tua"
 			"ipv6":
 				_titolo_codice.text = "Codice partita (IPv6)"
 			_:
 				_titolo_codice.text = "Codice partita (%s)" % principale.titolo
 		_codice.text = principale.codice
-		_indirizzo_codice.text = "oppure l'indirizzo %s" % principale.testo
+		_indirizzo_codice.text = "" if String(principale.testo).is_empty() else "oppure l'indirizzo %s" % principale.testo
 		_bottone_copia.disabled = false
+	if solo_in_casa:
+		_titolo_codice.add_theme_color_override("font_color", Tema.ROSSO)
+	else:
+		_titolo_codice.remove_theme_color_override("font_color")
 
 	var fase := String(Rete.upnp.get("fase", "spento"))
 	var colori := {"in_corso": Tema.GIALLO, "aperta": Tema.VERDE, "nat_doppio": Tema.ROSSO, "fallita": Tema.ROSSO, "spento": Tema.TENUE}
 	_pallino_upnp.add_theme_color_override("font_color", colori.get(fase, Tema.TENUE))
 	_testo_upnp.text = String(Rete.upnp.get("messaggio", ""))
+	if ["in_corso", "aperto", "interrotto"].has(fase_tramite):
+		var colori_tramite := {"in_corso": Tema.GIALLO, "aperto": Tema.VERDE, "interrotto": Tema.GIALLO}
+		_pallino_upnp.add_theme_color_override("font_color", colori_tramite[fase_tramite])
+		_testo_upnp.text = String(Rete.tramite.messaggio)
+	elif fase_tramite == "fallito":
+		_testo_upnp.text = "%s\n%s" % [Rete.tramite.messaggio, _testo_upnp.text]
 
 	for figlio in _altri_indirizzi.get_children():
 		figlio.queue_free()
 	for v in voci:
-		if v == principale:
+		# il codice del tramite vale per tutti, anche in casa: gli altri farebbero solo confusione
+		if v == principale or principale.tipo == "tramite" or fase_tramite == "in_corso":
 			continue
 		var riga := _etichetta("%s: codice %s  ·  %s" % [v.titolo, v.codice, v.testo], "Piccolo", true)
 		_altri_indirizzi.add_child(riga)
-	if fase == "in_corso":
+	if fase == "in_corso" or fase_tramite == "in_corso":
 		pass
-	elif principale.get("tipo", "") != "internet":
-		var nota := _etichetta("Chi è in casa con te usa il codice qui a sinistra. Chi è fuori casa può entrare solo se la porta è aperta (vedi sopra).", "Piccolo", true)
+	elif not ["tramite", "internet"].has(principale.get("tipo", "")):
+		var nota := _etichetta("Non mandare questo codice a chi sta in un'altra casa: non funzionerebbe. Per loro serve la porta aperta sul router (vedi sopra) o una rete privata come Radmin VPN.", "Piccolo", true)
 		_altri_indirizzi.add_child(nota)
 
 
@@ -386,7 +405,7 @@ func _crea_inizio() -> Control:
 
 	var ospita := _pannello(due)
 	ospita.add_child(_etichetta("Ospita una partita", "Intestazione"))
-	ospita.add_child(_etichetta("La partita si crea sul tuo computer. Gli amici entrano con il codice che vedrai nella sala d'attesa; se il router lo permette, il gioco apre da solo la porta.", "Tenue", true))
+	ospita.add_child(_etichetta("La partita si crea sul tuo computer. Gli amici entrano, da casa loro, con il codice che vedrai nella sala d'attesa.", "Tenue", true))
 	var riga_porta := HBoxContainer.new()
 	riga_porta.add_theme_constant_override("separation", 12)
 	riga_porta.add_child(_etichetta("Porta UDP", "Tenue"))

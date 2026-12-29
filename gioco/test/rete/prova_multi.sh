@@ -11,8 +11,9 @@
 # Ogni processo è guidato da un copione in test/rete/copioni/ (vedi test/rete/attore.gd) e scrive il suo esito.
 #
 # Uso (da qualunque cartella):
-#   test/rete/prova_multi.sh [-n GIRI] [--ritardo MS] [--variazione MS] [--perdita PERCENTO] [--solo-ospitata|--solo-dedicato]
-# Con --ritardo/--perdita i client della prova 1 passano da test/rete/ripetitore_lento.py (ritardo e perdita in tutte
+#   test/rete/prova_multi.sh [-n GIRI] [--tramite URL] [--ritardo MS] [--variazione MS] [--perdita PERCENTO] [--solo-ospitata|--solo-dedicato]
+# Con --tramite tutti entrano con il codice della stanza, passando dal programma di tramite/ in ascolto a quell'indirizzo
+# (lo accende e lo spegne test/rete/prova_tramite.sh). Con --ritardo/--perdita i client della prova 1 passano da test/rete/ripetitore_lento.py (ritardo e perdita in tutte
 # e due le direzioni). Esce con 0 se tutti i giri vanno bene. I registri restano nella cartella stampata alla fine.
 
 set -u
@@ -23,6 +24,7 @@ giri=1
 ritardo=""
 variazione=20
 perdita=0
+tramite=""
 fai_ospitata=1
 fai_dedicato=1
 while [ $# -gt 0 ]; do
@@ -31,6 +33,7 @@ while [ $# -gt 0 ]; do
 		--ritardo) ritardo="$2"; shift 2 ;;
 		--variazione) variazione="$2"; shift 2 ;;
 		--perdita) perdita="$2"; shift 2 ;;
+		--tramite) tramite="$2"; shift 2 ;;
 		--solo-ospitata) fai_dedicato=0; shift ;;
 		--solo-dedicato) fai_ospitata=0; shift ;;
 		*) echo "argomento sconosciuto: $1"; exit 2 ;;
@@ -87,18 +90,22 @@ for giro in $(seq 1 "$giri"); do
 			extra=(--ritardo "$ritardo")
 			echo "   passando dal ripetitore: ritardo ${ritardo}±${variazione} ms, perdita ${perdita}% per direzione"
 		fi
+		e_carla="localhost:$porta_amici"; e_dario="127.0.0.1:$porta_amici"; per_anna=(--upnp --tramite no)
+		if [ -n "$tramite" ]; then
+			extra+=(--tramite "$tramite"); per_anna=(); e_carla=codice; e_dario=codice
+		fi
 		inizio=$(date +%s)
 		pids=()
-		attore "$d" Anna ospite --porta $porta --porta_amici $porta_amici --upnp "${extra[@]}" 2>/dev/null &   # alla fine si uccide: niente «Killed»
+		attore "$d" Anna ospite --porta $porta --porta_amici $porta_amici "${per_anna[@]}" "${extra[@]}" 2>/dev/null &   # alla fine si uccide: niente «Killed»
 		pids+=($!)
 		aspetta_file "$d/aperto" 30 || echo "   Anna non ha aperto la partita"
 		attore "$d" Bruno cliente --entrata codice --porta $porta "${extra[@]}" &
 		pids+=($!)
-		attore "$d" Carla cliente --entrata "localhost:$porta_amici" --porta $porta "${extra[@]}" &
+		attore "$d" Carla cliente --entrata "$e_carla" --porta $porta "${extra[@]}" &
 		pids+=($!)
-		attore "$d" Dario cliente --entrata "127.0.0.1:$porta_amici" --porta $porta "${extra[@]}" &
+		attore "$d" Dario cliente --entrata "$e_dario" --porta $porta "${extra[@]}" &
 		pids+=($!)
-		attore "$d" Ezio quinto --entrata "127.0.0.1:$porta_amici" "${extra[@]}" &
+		attore "$d" Ezio quinto --entrata "$e_dario" "${extra[@]}" &
 		pids+=($!)
 		wait "${pids[@]}"
 		[ $lento = 1 ] && kill $ripetitore 2>/dev/null && wait $ripetitore 2>/dev/null

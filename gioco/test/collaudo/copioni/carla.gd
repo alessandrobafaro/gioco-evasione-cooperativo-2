@@ -16,7 +16,7 @@ func esegui(attore: Object) -> void:
 	var rete: Node = a.rete
 	await h.segnale("aperto", 60.0)
 	await a.pausa(1.0)
-	rete.entra("127.0.0.1:%d" % int(a.porta), "Carla")
+	rete.entra(FileAccess.get_file_as_string(a.dir.path_join("aperto")), "Carla")
 	await a.aspetta(func() -> bool: return rete.in_sessione(), 20.0, "Carla è entrata")
 	rete.chiedi_personaggio("D")
 	await a.aspetta(func() -> bool: return rete.mio_personaggio() == "D", 10.0, "Carla ha D")

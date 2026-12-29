@@ -18,7 +18,9 @@ func esegui(attore: Object) -> void:
 	h = Aiuto.new(a)
 	var rete: Node = a.rete
 	a.controlla(rete.ospita("Anna", a.porta) == OK, "ospita sulla porta %d" % a.porta)
-	a.scrivi("aperto", "")
+	if a.arg.get("tramite", "no") != "no":
+		await a.aspetta(func() -> bool: return rete.tramite.get("fase", "") == "aperto", 20.0, "il tramite dà il codice")
+	a.scrivi("aperto", rete.tramite.codice if a.arg.get("tramite", "no") != "no" else "127.0.0.1:%d" % a.porta)
 	await a.aspetta(func() -> bool: return rete.giocatori.size() == 3, 60.0, "entrano Bruno e Carla")
 	rete.chiedi_personaggio("A")
 	await a.barriera("scelti", 3)

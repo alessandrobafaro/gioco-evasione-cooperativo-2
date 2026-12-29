@@ -9,7 +9,8 @@ extends RefCounted
 ##   11  IPv4 con un'altra porta
 ##   27  IPv6 sulla porta predefinita
 ##   30  IPv6 con un'altra porta
-## Si mostra a gruppi di 4 separati da trattini. Si usa con preload (niente class_name, così non dipende dalla cache
+##   6   una stanza del tramite (tramite.gd): non è un indirizzo, vale da qualunque rete      es. "K7Q-2FM"
+## Si mostra a gruppi di 4 separati da trattini (la stanza, di 3). Si usa con preload (niente class_name, così non dipende dalla cache
 ## delle classi globali).
 
 const ALFABETO := "0123456789ABCDEFGHJKMNPQRSTVWXYZ"
@@ -17,6 +18,7 @@ const ALFABETO := "0123456789ABCDEFGHJKMNPQRSTVWXYZ"
 ## porterebbero alla porta sbagliata.
 const PORTA_DEI_CODICI := 24565
 ## simboli (compreso il controllo) → [byte dell'indirizzo, c'è la porta]
+const SIMBOLI_STANZA := 6
 const FORME := {8: [4, false], 11: [4, true], 27: [16, false], 30: [16, true]}
 
 
@@ -36,6 +38,57 @@ static func codifica(indirizzo: String, porta: int) -> String:
 	for v in s:
 		testo += ALFABETO[v]
 	return a_gruppi(testo)
+
+
+## Un codice a caso per una stanza del tramite: cinque simboli e il controllo. C'è sempre una cifra da 2 a 9, che lo
+## distingue dal nome di un computer di sei lettere.
+static func nuova_stanza() -> String:
+	var s := PackedInt32Array()
+	for x in Crypto.new().generate_random_bytes(SIMBOLI_STANZA - 1):
+		s.append(x & 31)
+	var c_e_cifra := false
+	for v in s:
+		c_e_cifra = c_e_cifra or (v >= 2 and v <= 9)
+	if not c_e_cifra:
+		s[s[0] % s.size()] = 2 + (s[1] & 7)
+	s.append(_controllo(s))
+	var testo := ""
+	for v in s:
+		testo += ALFABETO[v]
+	return testo
+
+
+## "K7Q2FM" → "K7Q-2FM"
+static func stanza_a_gruppi(codice: String) -> String:
+	return codice.substr(0, 3) + "-" + codice.substr(3)
+
+
+## Legge il codice di una stanza: { ok, stanza } oppure { ok: false, simile, errore } come decodifica.
+static func leggi_stanza(testo: String) -> Dictionary:
+	var pulito := ""
+	var s := PackedInt32Array()
+	var c_e_cifra := false
+	for c in testo.to_upper():
+		if c == "-" or c == " " or c == "\t":
+			continue
+		if c == "O":
+			c = "0"
+		elif c == "I" or c == "L":
+			c = "1"
+		var v := ALFABETO.find(c)
+		if v < 0:
+			return {"ok": false, "simile": false, "errore": ""}
+		c_e_cifra = c_e_cifra or (v >= 2 and v <= 9)
+		s.append(v)
+		pulito += c
+	if s.size() != SIMBOLI_STANZA or not c_e_cifra:
+		return {"ok": false, "simile": false, "errore": ""}
+	var controllo := s[s.size() - 1]
+	s.resize(s.size() - 1)
+	if _controllo(s) != controllo:
+		return {"ok": false, "simile": true,
+			"errore": "Il codice non torna: ricontrollalo lettera per lettera (la O e lo 0 valgono uguale, la I e la L valgono 1)."}
+	return {"ok": true, "stanza": pulito}
 
 
 ## Legge un codice. Restituisce { ok, indirizzo, porta } oppure { ok: false, errore }; `simile` dice se il testo è
@@ -79,7 +132,7 @@ static func decodifica(testo: String) -> Dictionary:
 
 ## Capisce quello che ha scritto chi vuole entrare: un codice partita, "1.2.3.4", "1.2.3.4:5000", "[2001:db8::1]:5000",
 ## "2001:db8::1", "nome-del-pc", "nome.example.org:5000". Senza porta vale `porta_predefinita` (il codice invece dice
-## sempre la sua). Restituisce { ok, host, porta, da_codice } oppure
+## sempre la sua). Restituisce { ok, host, porta, da_codice }, { ok, stanza } se è il codice di una stanza del tramite, oppure
 ## { ok: false, errore } con un messaggio da mostrare così com'è.
 static func interpreta(testo: String, porta_predefinita: int) -> Dictionary:
 	var t := testo.strip_edges()
@@ -112,6 +165,11 @@ static func interpreta(testo: String, porta_predefinita: int) -> Dictionary:
 		testo_porta = parti[1]
 	elif not "." in t:
 		# niente punti né due punti: un codice, oppure il nome di un computer di casa ("localhost", "pc-di-anna")
+		var st := leggi_stanza(t)
+		if st.ok:
+			return {"ok": true, "stanza": st.stanza, "host": "", "porta": porta_predefinita, "da_codice": true}
+		if st.simile:
+			return {"ok": false, "errore": st.errore}
 		var d := decodifica(t)
 		if d.ok:
 			return {"ok": true, "host": d.indirizzo, "porta": d.porta, "da_codice": true}
@@ -251,6 +309,7 @@ static func ipv4_non_pubblico(ip: String) -> bool:
 		or (b[0] == 172 and b[1] >= 16 and b[1] <= 31)
 		or (b[0] == 192 and b[1] == 168)
 		or (b[0] == 169 and b[1] == 254)
+		or (b[0] == 192 and b[1] == 0 and b[2] == 2)      # riservato agli esempi dei documenti
 		or (b[0] == 100 and b[1] >= 64 and b[1] <= 127))
 
 

@@ -120,7 +120,11 @@ func esegui(a: Object) -> void:
 	if nome == "Bruno":
 		var porta2: int = a.porta + 1
 		a.controlla(rete.ospita("Bruno", porta2) == OK, "Bruno ospita una partita nuova")
-		a.scrivi("riaperto", str(porta2))
+		if a.arg.get("tramite", "no") != "no":
+			await a.aspetta(func() -> bool: return rete.tramite.get("fase", "") == "aperto", 20.0, "il tramite dà un codice nuovo")
+			a.scrivi("riaperto", rete.tramite.get("codice", ""))
+		else:
+			a.scrivi("riaperto", "127.0.0.1:%d" % porta2)
 		await a.aspetta(func() -> bool: return rete.giocatori.size() == 2, 20.0, "Carla entra nella partita nuova")
 		await a.barriera("dentro2", 2)
 		rete.inizia_partita()
@@ -134,7 +138,7 @@ func esegui(a: Object) -> void:
 		await a.pausa(2.0)
 	elif nome == "Carla":
 		await a.aspetta(func() -> bool: return a.esiste("riaperto"), 20.0, "Bruno ha riaperto")
-		await _entra(a, "127.0.0.1:" + a.leggi("riaperto"))
+		await _entra(a, a.leggi("riaperto"))
 		await a.aspetta(func() -> bool: return rete.giocatori.size() == 2 and rete.nome_di(1) == "Bruno", 10.0, "nella partita di Bruno")
 		a.controlla(rete.stato.is_empty(), "lo stato della partita vecchia non c'è più")
 		await a.barriera("dentro2", 2)

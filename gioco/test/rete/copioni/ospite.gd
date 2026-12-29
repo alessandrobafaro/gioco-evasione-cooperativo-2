@@ -13,7 +13,11 @@ func esegui(a: Object) -> void:
 	a.controlla(err == OK, "ospita sulla porta %d" % a.porta)
 	a.controlla(ms < 500, "ospita non aspetta UPnP (%d ms)" % ms)
 	var porta_amici := int(a.arg.get("porta_amici", str(a.porta)))
-	a.scrivi("codice", a.CodicePartita.codifica("127.0.0.1", porta_amici))
+	if a.arg.get("tramite", "no") != "no":
+		await a.aspetta(func() -> bool: return rete.tramite.get("fase", "") == "aperto", 20.0, "il tramite dà il codice")
+		a.scrivi("codice", rete.tramite.get("codice", ""))
+	else:
+		a.scrivi("codice", a.CodicePartita.codifica("127.0.0.1", porta_amici))
 	a.scrivi("aperto", "")
 
 	if rete.usa_upnp:
