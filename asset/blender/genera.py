@@ -6,6 +6,8 @@
 #   python asset/blender/genera.py C          tutti quelli di una categoria
 #   python asset/blender/genera.py B1 --veloce   anteprime piccole, per provare
 #   python asset/blender/genera.py TAVOLE     rifà solo l'insieme e le tavole, dalle anteprime che ci sono
+# Le anteprime dei singoli oggetti restano sul computer (.gitignore): nel repository ci sono solo le tavole e l'insieme.
+# Una tavola si rifà solo se ci sono le anteprime di tutta la sua categoria: genera.py C (o tutto), poi TAVOLE.
 #   blender -b -P asset/blender/genera.py -- B1   la stessa cosa con Blender installato
 # Serve il modulo bpy (pip install bpy, Python 3.13) oppure Blender.
 import sys, os, re, importlib
@@ -77,6 +79,10 @@ if tavole:
     png = sorted(f for f in os.listdir(C.DIR_ANTEPRIME) if f.endswith('.png') and not f.startswith(('tavola', 'insieme')))
     for lettera in sorted({f[0] for f in png if re.match(r'^[A-Z]\d', f)}):
         fs = sorted((f for f in png if re.match(rf'^{lettera}\d+-', f)), key=lambda f: int(re.match(r'^[A-Z](\d+)', f).group(1)))
+        mancano = [k for k in OGGETTI if k[0] == lettera and not any(f.startswith(k + '-') for f in fs)]
+        if mancano:
+            print(f'== tavola {lettera} NON rifatta, mancano le anteprime di {" ".join(mancano)} (genera.py {lettera})')
+            continue
         C.tavola([os.path.join(C.DIR_ANTEPRIME, f) for f in fs], os.path.join(C.DIR_ANTEPRIME, f'tavola-{lettera}.png'),
                  colonne=5 if len(fs) > 12 else 4 if len(fs) > 6 else 3, lato=440)
         print(f'== tavola {lettera}: {len(fs)} immagini')

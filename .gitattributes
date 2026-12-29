@@ -1,0 +1,2 @@
+# gli script di shell devono avere gli a capo di Linux anche su Windows, o bash non li legge
+*.sh text eol=lf

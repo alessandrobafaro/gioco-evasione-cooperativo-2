@@ -1,7 +1,12 @@
-strumenti/*.html
+# Blender e Python
 *.blend1
 __pycache__/
-.anteprima/
 
-# copie di lavoro temporanee dei sub-agenti
+# anteprime dei singoli modelli: si rifanno con asset/blender/genera.py; nel repository solo le tavole per categoria
+asset/anteprime/*
+!asset/anteprime/tavola-*.png
+!asset/anteprime/insieme.png
+
+# impostazioni personali e copie di lavoro di Claude Code
 .claude/worktrees/
+.claude/settings.local.json

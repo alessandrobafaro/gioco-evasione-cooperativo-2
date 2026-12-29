@@ -5,6 +5,9 @@ con **Godot 4.7** e GDScript.
 Questo file è il contratto fra i moduli: chi scrive un modulo rispetta i nomi e le firme scritti qui, e gli altri
 moduli possono contarci. Se un contratto va cambiato, lo si scrive qui.
 
+È lungo: non serve leggerlo tutto. In `CLAUDE.md`, nella radice, c'è scritto quale sezione leggere per ogni argomento;
+`grep -n '^#' gioco/ARCHITETTURA.md` ne dà l'indice.
+
 ## Da dove viene tutto
 
 | Cosa | Dove | Come arriva nel gioco |
@@ -584,6 +587,8 @@ Regole in `REGOLE.md` («Il turno di lavoro»); l'interfaccia in testa a `src/gi
 
 ## Prove
 
+- `bash strumenti/batteria.sh` — tutte le prove (circa un'ora); `bash strumenti/batteria.sh velo stile` solo quelle con
+  una di quelle parole nel percorso. Trova da sé i file `test/<modulo>/prova_*`: una prova nuova basta chiamarla così.
 - `strumenti/prova.sh res://test/<modulo>/<prova>.gd` (o `.tscn`) — senza schermo; esce con 0 se va bene. In uno
   script lanciato come `.gd` (con `-s`) gli autoload non sono nomi globali: si prendono con `root.get_node("Sim")`,
   oppure la prova si fa come scena `.tscn`.
@@ -2178,9 +2183,9 @@ cursore, due fotogrammi dopo.
 
 ## Lo stile fumetto
 
-Il gioco è disegnato nello stile «fumetto all'italiana» della prova di stile del ramo `claude/loving-edison-j8i3vm`
-(lì `stile/fumetto.gdshader`, `fumetto_retino.gdshader`, `fumetto_post.gdshader`, `fumetto.gd`; il riferimento è
-`asset/prove-stile/godot-1-cella.png` di quel ramo): colori piatti un po' sbiaditi e caldi, come stampati; due toni,
+Il gioco è disegnato nello stile «fumetto all'italiana» di una prova di stile fatta a parte, in un altro progetto Godot
+(i file `stile/fumetto*.gdshader` e `stile/fumetto.gd` citati qui e nei commenti sono i suoi, e non stanno in questo
+repository). I riferimenti sono `asset/riferimenti/fumetto-disegno.png` e `fumetto-cella.png`: colori piatti un po' sbiaditi e caldi, come stampati; due toni,
 la luce piena e l'ombra più scura con il tratteggio a inchiostro (incrociato dove non arriva nessuna luce); vetri a
 retino; linee d'inchiostro tirate a mano; la carta, con la sua grana. È lo stile predefinito; il «Cartone» di prima
 (colori pieni e ombre a bande) resta, dalle opzioni. La prova di stile era fatta per Forward+ con una telecamera

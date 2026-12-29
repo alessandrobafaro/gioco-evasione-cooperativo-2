@@ -287,7 +287,5 @@ window.SCALA_PIANTE = ${JSON.stringify(SCALA)};
 ${leggi('routine/interfaccia.js')}
 </script>
 `;
-const out = path.join(__dirname, 'routine-detenuti-agenti.html');
-fs.writeFileSync(out, html);
 publish('5-routine-detenuti-agenti.html', html);
-console.log('ok', out, html.length);
+console.log('ok', html.length);

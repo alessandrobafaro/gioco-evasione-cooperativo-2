@@ -1110,7 +1110,5 @@ ${symbols}
 ${routes.map(routeHtml).join('\n')}
 </div>
 `;
-const out = path.join(__dirname, 'vie-di-fuga.html');
-fs.writeFileSync(out, html);
 publish('4-vie-di-fuga.html', html);
-console.log('ok', out, html.length, total, 'tavole');
+console.log('ok', html.length, total, 'tavole');

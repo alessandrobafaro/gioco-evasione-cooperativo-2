@@ -560,9 +560,7 @@ ${floors.map(sheet).join('\n')}
 `;
 // le piante servono anche a gen4.js (vie di fuga) e a gen5.js (routine): la pagina si scrive solo se il file è lanciato direttamente
 if (require.main === module) {
-  const out = path.join(__dirname, 'carcere-multipiano.html');
-  fs.writeFileSync(out, html);
   publish('1-carcere-quattro-livelli.html', html);
-  console.log('ok', out, html.length);
+  console.log('ok', html.length);
 }
 module.exports = { floors, S, legend };

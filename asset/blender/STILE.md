@@ -79,6 +79,7 @@ Cilindri piccoli con `seg=8`–`12`, sfere piccole `seg=8`–`10`.
   che prende solo l'ombra.
 - Una vista basta; due quando l'oggetto ha uno stato che conta (aperto/chiuso). Di solito `azimut` 20–45 (da
   davanti a destra), `quota` 15–25.
+- Le immagini vanno in `asset/anteprime/` e restano sul computer: nel repository ci sono solo le tavole per categoria.
 - Si guarda sempre l'immagine prodotta e si corregge finché l'oggetto non si riconosce senza leggere il nome.
 
 ## Comandi

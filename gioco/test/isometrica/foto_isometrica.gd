@@ -29,7 +29,7 @@ const VISTE := [
 	# nome, piano, x, y (pianta), verso del corpo (gradi di pianta), vista (0–3), zoom (m), [piano, x, y di B] o []
 	["partenza", "", 0.0, 0.0, 0.0, 0, 12.0, []],
 	["cella_c3", "pt", 21.75, 1.9, 90.0, 0, 9.0, []],
-	# la cella da vicino, per il confronto con la prova di stile (asset/prove-stile/godot-1-cella.png del ramo dello stile)
+	# la cella da vicino, per il confronto con la prova di stile (asset/riferimenti/fumetto-cella.png)
 	["cella_vicino", "pt", 21.75, 1.9, 90.0, 0, 6.0, []],
 	["cella_c3_lontano", "pt", 21.75, 1.9, 90.0, 0, 24.0, []],
 	# sbarre: il cancello in fondo al corridoio dell'Ala B (pt:68) e l'inferriata della biancheria; le inferriate

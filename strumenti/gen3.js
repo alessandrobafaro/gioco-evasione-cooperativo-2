@@ -780,7 +780,5 @@ ${css}
 ${body}
 </div>
 `;
-const out = path.join(__dirname, 'stanze-in-dettaglio.html');
-fs.writeFileSync(out, html);
 publish('2-stanze-in-dettaglio.html', html);
-console.log('ok', out, html.length, sheets.map(s => s.id + ':' + s.W).join(' '));
+console.log('ok', html.length, sheets.map(s => s.id + ':' + s.W).join(' '));
