@@ -141,9 +141,9 @@ func _esegui() -> void:
 	var girato := -sole.global_basis.z
 	var atteso := Basis(Vector3.UP, PI * 0.5) * Stile.SOLE.normalized()
 	_verifica(girato.distance_to(atteso) < 0.01, "girando la vista di un quarto il sole gira con lei")
-	Stile.imposta_stile(false)
+	Stile.imposta_stile("cartone")
 	_verifica((-sole.global_basis.z).distance_to(Stile.SOLE.normalized()) < 0.001, "nel cartone il sole resta fermo")
-	Stile.imposta_stile(true)
+	Stile.imposta_stile("fumetto")
 	sole.free()
 
 	# --- le opzioni

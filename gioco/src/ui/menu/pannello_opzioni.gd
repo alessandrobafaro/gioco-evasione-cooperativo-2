@@ -29,6 +29,7 @@ const CREDITI := [
 var _stile: OptionButton
 var _linee: CheckButton
 var _linee_tremano: CheckButton
+var _solo_fumetto: Array[Control] = []       # le righe che contano solo nello stile fumetto: negli altri si nascondono
 var _qualita: OptionButton
 var _spiega: Label
 var _scala: OptionButton
@@ -68,16 +69,17 @@ func _ready() -> void:
 		_pagine[nome] = [bottone, pagina]
 	var griglia := _griglia(_pagine[PAGINE[0]][1])
 
-	# lo stile del disegno (ARCHITETTURA.md, «Lo stile fumetto»): le linee contano solo nel fumetto
+	# lo stile del disegno (ARCHITETTURA.md, «Lo stile plastica lucida» e «Lo stile fumetto»); le righe delle linee
+	# d'inchiostro si vedono solo nel fumetto
 	_stile = OptionButton.new()
 	for s in _Opz().STILI:
 		_stile.add_item(String(_Opz().NOMI_STILI[s]))
 	_stile.item_selected.connect(func(i: int) -> void: _imposta("stile", _Opz().STILI[i]))
 	_riga(griglia, "Stile", _stile)
-	_linee = _interruttore("I contorni e gli spigoli a inchiostro (nel fumetto)", "linee")
-	_riga(griglia, "Linee d'inchiostro", _linee)
+	_linee = _interruttore("I contorni e gli spigoli a inchiostro", "linee")
+	_solo_fumetto.append_array([_riga(griglia, "Linee d'inchiostro", _linee), _linee])
 	_linee_tremano = _interruttore("Le linee ribollono come in un cartone disegnato a mano", "linee_tremano")
-	_riga(griglia, "Linee che tremano", _linee_tremano)
+	_solo_fumetto.append_array([_riga(griglia, "Linee che tremano", _linee_tremano), _linee_tremano])
 
 	_qualita = OptionButton.new()
 	for q in QUALITA:
@@ -161,8 +163,9 @@ func aggiorna() -> void:
 	_stile.select(maxi(_Opz().STILI.find(stile), 0))
 	_linee.button_pressed = bool(o.valore("linee"))
 	_linee_tremano.button_pressed = bool(o.valore("linee_tremano"))
-	_linee.disabled = stile != "fumetto"
-	_linee_tremano.disabled = stile != "fumetto" or not bool(o.valore("linee"))
+	for c in _solo_fumetto:
+		c.visible = stile == "fumetto"
+	_linee_tremano.disabled = not bool(o.valore("linee"))
 	var q := String(o.valore("qualita"))
 	_qualita.select(maxi(QUALITA.find(q), 0))
 	_spiega.text = SPIEGA_QUALITA.get(q, "")
@@ -266,11 +269,13 @@ func _interruttore(testo: String, chiave: String) -> CheckButton:
 	return c
 
 
-func _riga(griglia: GridContainer, nome: String, controllo: Control) -> void:
+# Una riga della griglia; torna l'etichetta (per nasconderla insieme al controllo).
+func _riga(griglia: GridContainer, nome: String, controllo: Control) -> Label:
 	var l := _etichetta(nome, "")
 	l.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	griglia.add_child(l)
 	griglia.add_child(controllo)
+	return l
 
 
 func _etichetta(testo: String, variante: String) -> Label:

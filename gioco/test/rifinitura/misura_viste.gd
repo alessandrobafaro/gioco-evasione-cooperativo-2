@@ -3,7 +3,7 @@ extends Node
 ## ne fa una fotografia. Va lanciata con lo schermo finto, perché senza schermo il disegno è finto e i contatori valgono 0:
 ##   strumenti/foto.sh res://test/rifinitura/misura_viste.tscn -- [--etichetta prima] [--senza-visibilita]
 ##        [--senza-occlusione] [--senza-unione] [--ferma] [--vista nome] [--qualita alta|media|bassa] [--ora 12:20]
-##        [--celle-aperte] [--isometrica [--zoom 12] [--quarto 0]] [--stile fumetto|cartone] [--senza-linee] [--gemella]
+##        [--celle-aperte] [--isometrica [--zoom 12] [--quarto 0]] [--stile plastica|fumetto|cartone] [--senza-linee] [--gemella]
 ## --vista prende anche più nomi separati da virgole. --stile e --senza-linee: le opzioni dello stile (non salvate);
 ## --gemella: il costo di una seconda telecamera che ridisegna la scena (vedi _gemella).
 ## --senza-visibilita spegne la regia della visibilità (Visibilita.attiva = false), --senza-occlusione l'occlusione di
@@ -65,7 +65,7 @@ func _ready() -> void:
 	var opz: Node = Stile.get_node_or_null("Opzioni") if Stile.has_method("opzioni") else null
 	if opz and qualita != "":
 		opz.imposta("qualita", qualita, false)      # senza salvarla: le opzioni di chi gioca restano com'erano
-	# lo stile (ARCHITETTURA.md, «Lo stile fumetto»), senza salvarlo
+	# lo stile, senza salvarlo
 	if opz and _arg(a, "--stile", "") != "":
 		opz.imposta("stile", _arg(a, "--stile", ""), false)
 	if opz and a.has("--senza-linee"):

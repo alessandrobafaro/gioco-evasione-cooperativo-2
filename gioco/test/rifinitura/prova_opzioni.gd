@@ -29,8 +29,9 @@ func _ready() -> void:
 	o.applica_tutto()
 	ok(o.valore("qualita") == "alta" and o.valore("occlusione") == true and o.valore("contatore_fps") == false,
 		"senza file valgono le predefinite (qualità alta, occlusione, niente contatore)")
-	ok(o.valore("stile") == "fumetto" and o.valore("linee") == true and o.valore("linee_tremano") == false and Stile.fumetto(),
-		"lo stile predefinito è il fumetto, con le linee d'inchiostro ferme")
+	ok(o.valore("stile") == "plastica" and Stile.plastica() and not Stile.fumetto(), "lo stile predefinito è la plastica lucida")
+	ok(o.valore("linee") == true and o.valore("linee_tremano") == false, "chi passa al fumetto trova le linee d'inchiostro accese e ferme")
+	_file_vecchi(o)
 	ok(int(Opzioni.QUALITA["alta"]["linee"]) == 2 and int(Opzioni.QUALITA["media"]["linee"]) == 1 and int(Opzioni.QUALITA["bassa"]["linee"]) == 0,
 		"le linee costano meno a ogni qualità più bassa (17, 9, 5 letture per pixel)")
 	var vp := get_viewport()
@@ -123,6 +124,7 @@ func _ready() -> void:
 	o.imposta("vsync", false, false)
 	o.imposta("contatore_fps", true, false)
 	o.imposta("linee_tremano", true, false)
+	o.imposta("stile", "fumetto", false)
 	o.salva()
 	ok(FileAccess.file_exists(FILE_PROVA), "salvate in %s" % FILE_PROVA)
 	var nuove: Node = Opzioni.new()
@@ -132,7 +134,7 @@ func _ready() -> void:
 	ok(nuove.valore("qualita") == "media" and nuove.valore("schermo_intero") == true and nuove.valore("vsync") == false
 		and is_equal_approx(float(nuove.valore("zoom")), 20.0) and nuove.valore("occlusione") == false and nuove.valore("contatore_fps") == true
 		and nuove.valore("linee_tremano") == true and nuove.valore("stile") == "fumetto",
-		"un avvio nuovo rilegge tutto (%s)" % str(nuove.valori))
+		"un avvio nuovo rilegge tutto, anche il fumetto scelto adesso (%s)" % str(nuove.valori))
 	ok(is_equal_approx(vp.scaling_3d_scale, 1.0), "e applica: la scala 3D scelta a mano (1) e non quella della qualità media")
 	nuove.queue_free()
 
@@ -152,24 +154,30 @@ func _ready() -> void:
 	ok(is_equal_approx(float(o.valore("zoom")), 9.0) and p._valore_zoom.text == "9 m", "il cursore cambia lo zoom della vista")
 	p._contatore.button_pressed = false
 	ok(not bool(o.valore("contatore_fps")), "l'interruttore spegne il contatore")
-	# lo stile (ARCHITETTURA.md, «Lo stile fumetto»)
-	ok(p._stile.selected == 0 and p._linee.button_pressed and p._linee_tremano.button_pressed and not p._linee.disabled,
+	# lo stile (ARCHITETTURA.md, «Lo stile plastica lucida» e «Lo stile fumetto»)
+	ok(p._stile.item_count == 3 and p._stile.get_item_text(0) == "Plastica lucida", "tre stili, per primo la plastica lucida")
+	ok(p._stile.selected == 1 and p._linee.button_pressed and p._linee_tremano.button_pressed and _righe_linee(p) == 2,
 		"il pannello mostra lo stile (fumetto, linee accese e che tremano)")
 	p._linee_tremano.button_pressed = false
 	ok(not bool(o.valore("linee_tremano")), "l'interruttore ferma le linee")
 	p._linee.button_pressed = false
 	ok(not bool(o.valore("linee")) and p._linee_tremano.disabled, "l'interruttore spegne le linee (e «che tremano» non si sceglie più)")
 	p._linee.button_pressed = true
-	p._stile.select(1)
-	p._stile.item_selected.emit(1)
-	ok(o.valore("stile") == "cartone" and not Stile.fumetto() and p._linee.disabled, "scegliere «Cartone» cambia lo stile (e le linee non si scelgono più)")
+	p._stile.select(2)
+	p._stile.item_selected.emit(2)
+	ok(o.valore("stile") == "cartone" and not Stile.fumetto() and not Stile.plastica() and _righe_linee(p) == 0,
+		"scegliere «Cartone» cambia lo stile (e le righe delle linee spariscono)")
 	var c := ConfigFile.new()
 	c.load(FILE_PROVA)
 	ok(String(c.get_value("opzioni", "qualita", "")) == "bassa" and String(c.get_value("opzioni", "stile", "")) == "cartone",
 		"quello che si sceglie nel pannello si salva subito")
+	p._stile.select(1)
+	p._stile.item_selected.emit(1)
+	ok(o.valore("stile") == "fumetto" and Stile.fumetto() and _righe_linee(p) == 2, "scegliere «Fumetto» le fa tornare")
 	p._stile.select(0)
 	p._stile.item_selected.emit(0)
-	ok(o.valore("stile") == "fumetto" and Stile.fumetto() and not p._linee.disabled, "e si torna al fumetto")
+	ok(o.valore("stile") == "plastica" and Stile.plastica() and not Stile.fumetto() and _righe_linee(p) == 0,
+		"e «Plastica lucida» le nasconde")
 	var chiuso := [false]
 	p.chiuso.connect(func() -> void: chiuso[0] = true)
 	(p.find_child("Chiudi", true, false) as Button).pressed.emit()
@@ -203,6 +211,46 @@ func _ready() -> void:
 	o.carica()
 	o.applica_tutto()
 	_fine()
+
+
+## Quante righe delle linee d'inchiostro si vedono nel pannello (l'interruttore con la sua etichetta).
+func _righe_linee(p: PanelContainer) -> int:
+	var n := 0
+	for i in range(0, p._solo_fumetto.size(), 2):
+		var etichetta: Control = p._solo_fumetto[i]
+		var interruttore: Control = p._solo_fumetto[i + 1]
+		if etichetta.visible != interruttore.visible:
+			return -1
+		n += 1 if interruttore.visible else 0
+	return n
+
+
+## I file salvati prima della plastica lucida (senza «versione»): il fumetto, che era il predefinito, diventa plastica una
+## volta sola; il cartone, che qualcuno ha scelto, resta. Lascia le opzioni predefinite e nessun file.
+func _file_vecchi(o: Node) -> void:
+	var scrivi := func(valori: Dictionary) -> void:
+		var c := ConfigFile.new()
+		for k in valori:
+			c.set_value("opzioni", k, valori[k])
+		c.save(FILE_PROVA)
+		o.carica()
+		o.applica_tutto()
+	scrivi.call({"stile": "fumetto", "zoom": 20.0, "linee_tremano": true})
+	ok(o.valore("stile") == "plastica" and Stile.plastica(), "un file di prima con «fumetto» passa alla plastica lucida")
+	ok(is_equal_approx(float(o.valore("zoom")), 20.0) and o.valore("linee_tremano") == true, "e le altre scelte restano")
+	o.imposta("contatore_fps", false)      # una scelta qualsiasi riscrive il file
+	o.carica()
+	ok(o.valore("stile") == "plastica", "riscritto il file, resta la plastica")
+	o.imposta("stile", "fumetto")
+	o.carica()
+	ok(o.valore("stile") == "fumetto", "chi poi sceglie il fumetto se lo tiene")
+	scrivi.call({"stile": "cartone"})
+	ok(o.valore("stile") == "cartone", "un file di prima con «cartone» resta com'è")
+	scrivi.call({"stile": "acquerello"})
+	ok(o.valore("stile") == "plastica", "uno stile che non c'è diventa il predefinito")
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(FILE_PROVA))
+	o.carica()
+	o.applica_tutto()
 
 
 func _fine() -> void:
