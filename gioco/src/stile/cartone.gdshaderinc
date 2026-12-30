@@ -207,8 +207,8 @@ void cartone_fumetto(vec3 A_srgb, bool propria, bool dietro, vec3 vertice, vec3 
 
 // In fragment(), dopo CARTONE_TAGLIA, al posto di ALBEDO = …, EMISSION = …: il colore nel fumetto.
 // Le derivate dello schermo (solo per le telecamere prospettiche, vedi cartone_punto): in cima a fragment(), fuori
-// dai rami, subito dopo CARTONE_TAGLIA.
-#define CARTONE_DERIVATE vec3 f_p = (INV_VIEW_MATRIX * vec4(VERTEX, 1.0)).xyz; vec3 f_ddx = dFdx(f_p); vec3 f_ddy = dFdy(f_p);
+// dai rami, subito dopo CARTONE_TAGLIA. E quanto gira la normale da un pixel all'altro (per la plastica).
+#define CARTONE_DERIVATE vec3 f_p = (INV_VIEW_MATRIX * vec4(VERTEX, 1.0)).xyz; vec3 f_ddx = dFdx(f_p); vec3 f_ddy = dFdy(f_p); float f_giro = length(fwidth(NORMAL));
 #define CARTONE_FUMETTO(A_SRGB, PROPRIA) { vec3 f_al; vec3 f_em; vec3 f_fo; vec3 f_de; float f_so; cartone_fumetto(A_SRGB, PROPRIA, CARTONE_DIETRO, VERTEX, NORMAL, INV_VIEW_MATRIX, PROJECTION_MATRIX, VIEWPORT_SIZE, MODEL_MATRIX, f_ddx, f_ddy, f_al, f_em, f_fo, f_de, f_so); ALBEDO = f_al; EMISSION = f_em; fumetto_forte = f_fo; fumetto_debole = f_de; fumetto_bordo = f_so; }
 
 // ---------------------------------------------------------------- lo stile plastica lucida
@@ -241,7 +241,7 @@ vec3 cartone_testa_plastica() {
 	return mix(mix(plastica_a, PLASTICA_TESTA, 0.9), plastica_a * 1.05 + 0.02, colorato);
 }
 
-void cartone_plastica(bool propria, bool dietro, vec3 vertice, vec3 normale, mat4 vista, mat4 inv_vista,
+void cartone_plastica(bool propria, bool dietro, vec3 vertice, vec3 normale, float giro, mat4 vista, mat4 inv_vista,
 		mat4 proiezione, vec2 schermo, out vec3 albedo, out vec3 emissione) {
 	albedo = vec3(0.0);
 	if (propria) {
@@ -272,7 +272,7 @@ void cartone_plastica(bool propria, bool dietro, vec3 vertice, vec3 normale, mat
 		c *= plastica_luce.rgb;
 	} else {
 		c = plastica_colore(plastica_a, plastica_che, normalize(normale), plastica_verso_occhio(vertice, proiezione),
-				vista, inv_vista, p, plastica_alto(p), pixel, PLASTICA_PERSONA);
+				vista, inv_vista, p, plastica_alto(p), pixel, giro, PLASTICA_PERSONA);
 #ifdef SEZIONE
 		c = mix(cartone_testa_plastica() * plastica_luce.rgb, c, copre);
 #endif
@@ -282,7 +282,7 @@ void cartone_plastica(bool propria, bool dietro, vec3 vertice, vec3 normale, mat
 }
 
 // In fragment(), dopo CARTONE_TAGLIA: il colore nello stile plastica lucida (PROPRIA: ha luce propria).
-#define CARTONE_PLASTICA(PROPRIA) { vec3 p_al; vec3 p_em; cartone_plastica(PROPRIA, CARTONE_DIETRO, VERTEX, NORMAL, VIEW_MATRIX, INV_VIEW_MATRIX, PROJECTION_MATRIX, VIEWPORT_SIZE, p_al, p_em); ALBEDO = p_al; EMISSION = p_em; }
+#define CARTONE_PLASTICA(PROPRIA) { vec3 p_al; vec3 p_em; cartone_plastica(PROPRIA, CARTONE_DIETRO, VERTEX, NORMAL, f_giro, VIEW_MATRIX, INV_VIEW_MATRIX, PROJECTION_MATRIX, VIEWPORT_SIZE, p_al, p_em); ALBEDO = p_al; EMISSION = p_em; }
 
 // Il retino dei vetri (fumetto_retino.gdshader della prova di stile): puntini in una griglia a 45° sul piano della
 // faccia, attaccati alla superficie, a densità costante sullo schermo (due griglie, una il doppio dell'altra, sfumate

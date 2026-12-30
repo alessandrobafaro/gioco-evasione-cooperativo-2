@@ -2227,7 +2227,8 @@ opzioni, sono il «Fumetto» («Lo stile fumetto») e il «Cartone».
   destra), un alone, il filo di luce sul bordo delle forme tonde. Nella vista ortografica una faccia piana riflette una
   direzione sola, e si accenderebbe o spegnerebbe tutta insieme: i softbox stanno dove non li vede né un piano
   orizzontale né una faccia in piedi, a nessun angolo della vista (`prova_plastica` rifà i conti). Li vedono smussi,
-  teste, tubi. **Chi sposta un softbox rilancia la prova.**
+  teste, tubi. **Chi sposta un softbox rilancia la prova.** Da lontano la macchia si attenua sugli smussi più stretti di
+  un pixel (`giro`, quanto gira la normale da un pixel all'altro), che altrimenti luccicano a puntini.
 - **I piani orizzontali** (tavoli, mobili) riflettono file di neon ferme nel mondo (`plastica_file`): strisce chiare,
   verticali sullo schermo, che non scivolano quando la vista si sposta; da lontano si sfumano. Non ci sono su quello che
   sta a terra (righe dei percorsi, soglie).
@@ -2262,6 +2263,10 @@ carica: valgono i rapporti, non i numeri):
 | cella | 226 | 645 ms | 600 ms | 987 ms |
 | mensa | 231 | 898 ms | 967 ms | 1281 ms |
 | officina | 167 | 724 ms | 780 ms | 1070 ms |
+
+Lo sfarfallio (`foto_sfarfallio --ferma --viste 0@12`, cella C3, mensa e cella del primo piano): lungo l'asse, quello
+delle superfici che si contendono i pixel, è quello del cartone (74 pixel contro 64); di lato i pixel che cambiano più
+volte sono di più (3 508 contro 819), come nel fumetto: sono i bordi sottili, che qui hanno più contrasto.
 
 A zoom 12 e 30 le chiamate sono ancora quelle del cartone (sala comune 570 e 1342, mensa 511 e 1343). Sulla Radeon
 integrata non è stata misurata.

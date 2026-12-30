@@ -138,9 +138,9 @@ vec3 plastica_sviluppa(vec3 c) {
 
 // Il colore di un punto. A e che da plastica_superficie; nv la normale e vista_v il verso di chi guarda (nella vista);
 // p il punto nel mondo; alto quanto sta sopra il pavimento guardato (< 0: non si sa); pixel quanti metri è un pixel;
-// persona: niente file di neon.
+// giro quanto cambia la normale da un pixel all'altro; persona: niente file di neon.
 vec3 plastica_colore(vec3 A, vec4 che, vec3 nv, vec3 vista_v, mat4 vista, mat4 inv_vista, vec3 p, float alto, float pixel,
-		bool persona) {
+		float giro, bool persona) {
 	// il riferimento dello studio
 	vec3 su = vista[1].xyz;
 	vec3 avanti = normalize(vec3(0.0, 0.0, 1.0) - su * su.z + vec3(0.0, 0.0001, 0.0));
@@ -167,6 +167,15 @@ vec3 plastica_colore(vec3 A, vec4 che, vec3 nv, vec3 vista_v, mat4 vista, mat4 i
 		float bordo2 = bordo * bordo;
 		float chiave = plastica_softbox(r, BOX_CHIAVE, BOX_CHIAVE_X, BOX_CHIAVE_Y, BOX_CHIAVE_MEZZO, 0.3);
 		float destro = plastica_softbox(r, BOX_DESTRA, BOX_DESTRA_X, BOX_DESTRA_Y, BOX_DESTRA_MEZZO, 0.4);
+		if (!persona) {
+			// uno smusso più stretto di un pixel si accenderebbe e spegnerebbe muovendo la vista (l'MSAA non sfuma quello
+			// che sta dentro un triangolo): da lontano la macchia si attenua sulle sfaccettature piane (giro 0) e dove la
+			// normale gira tutta in un pixel; resta piena sulle forme tonde
+			float stretto = max(step(giro, 0.001), smoothstep(0.3, 0.8, giro));
+			float resta = 1.0 - 0.8 * stretto * smoothstep(0.007, 0.013, pixel);
+			chiave *= resta;
+			destro *= resta;
+		}
 		float alone = pow(max(dot(r, BOX_CHIAVE), 0.0), 9.0);
 		float fila = 0.0;
 		// niente file su quello che è dipinto o posato a terra (le righe dei percorsi, le soglie): il pavimento è quieto
