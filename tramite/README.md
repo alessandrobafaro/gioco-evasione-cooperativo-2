@@ -7,6 +7,14 @@ Passa i pacchetti da chi ospita agli amici e viceversa, senza guardarci dentro e
 Quello del gioco è già acceso: `https://evasione-tramite.evasione-gioco.workers.dev` (in `gioco/project.godot`,
 `rete/tramite`). Non c'è niente da fare per giocare. Quello che segue serve a chi vuole il suo.
 
+**Pubblicare una modifica** di `src/tramite.js`: `npm install --no-package-lock`, poi `npm run deploy` da questa cartella,
+con l'accesso all'account Cloudflare del progetto. In una sessione di Claude nel cloud la chiave è un segreto di rete
+dell'ambiente (`api.cloudflare.com`): `CLOUDFLARE_API_TOKEN=proxy-injected CLOUDFLARE_ACCOUNT_ID=… npx wrangler deploy`,
+con l'id che dà `curl https://api.cloudflare.com/client/v4/accounts`.
+
+Il gioco controlla il certificato del tramite con l'elenco di autorità di Mozilla in `gioco/src/rete/radici.crt` (dal
+pacchetto Python `certifi`, licenza MPL 2.0) e non con quello di Windows, che su un PC può non averle ancora tutte.
+
 ## Accenderne un altro
 
 [![Deploy to Cloudflare](https://deploy.workers.cloudflare.com/button)](https://deploy.workers.cloudflare.com/?url=https://github.com/alessandrobafaro/gioco-evasione-cooperativo-2/tree/main/tramite)

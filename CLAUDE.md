@@ -20,7 +20,9 @@ routine, la rete, e la **via di fuga 1, «Il cunicolo»**, in 18 passi.
 
 - **Le vie 2, 3 e 4** (tetti, furgone, finestra dell'officina) sono solo progetto: `planimetrie/4-vie-di-fuga.html`,
   dati in `strumenti/gen4.js`. Finora si è chiesto di fare solo la 1.
-- **Mai provato**: il tramite fra due case diverse, una partita con quattro persone vere, il gamepad, il renderer Forward+.
+- **Via internet**: il tramite è pubblicato (`https://evasione-tramite.evasione-gioco.workers.dev`, in `project.godot`) e
+  provato con quattro processi sulla stessa macchina che ci passano attraverso.
+- **Mai provato**: una partita fra due case diverse, con quattro persone vere, il gamepad, il renderer Forward+.
 - **Da confermare sulla Radeon integrata di chi prova**: che le linee d'inchiostro non sfarfallino e quanto costano.
 - **Difetti noti**: il pavimento al piede dell'armadietto della cella C3 sfarfalla un po'; il vetro del banco della
   mensa (modello C2) entra nell'orlo d'acciaio e si contende i pixel con lui.

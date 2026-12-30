@@ -153,6 +153,14 @@ func _lavora() -> void:
 		_locale.close()
 
 
+## Con quali autorità si controlla il certificato del tramite: l'elenco di Mozilla che sta nel gioco (radici.crt), non
+## quello del sistema. Windows scarica le radici solo quando gli servono, e su un PC che non le ha ancora il gioco non
+## si collegherebbe.
+static func _cifratura() -> TLSOptions:
+	var radici := load("res://src/rete/radici.crt") as X509Certificate
+	return TLSOptions.client(radici)
+
+
 ## Apre il WebSocket e aspetta che la stanza dica «pronto». 0 se è andata, altrimenti il codice di chiusura (-1: niente rete).
 func _collega() -> int:
 	_ws = WebSocketPeer.new()
@@ -161,7 +169,7 @@ func _collega() -> int:
 	_ws.max_queued_packets = 4096
 	_fuori.clear()
 	var indirizzo := "%s/stanza/%s?ruolo=%s&chiave=%s" % [_url, _codice, "ospite" if _ospite else "amico", _chiave]
-	if _ws.connect_to_url(indirizzo) != OK:
+	if _ws.connect_to_url(indirizzo, _cifratura() if indirizzo.begins_with("wss://") else null) != OK:
 		return -1
 	var scade := Time.get_ticks_msec() + ATTESA_COLLEGAMENTO
 	while Time.get_ticks_msec() < scade and not _da_chiudere():
