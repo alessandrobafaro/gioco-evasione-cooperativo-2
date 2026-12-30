@@ -2251,7 +2251,20 @@ opzioni, sono il «Fumetto» («Lo stile fumetto») e il «Cartone».
 
 ### Quanto costa
 
-@@COSTO@@
+Nessuna passata in più, nessuna lettura dello schermo o della profondità; un texel per vertice (`plastica_classi`). Le
+chiamate di disegno sono le stesse del cartone; il fumetto ne fa due in più (linee e carta). `misura_viste --ferma --stili
+--isometrica --zoom 6` (i tre stili alternati nello stesso posto, il fotogramma più breve; llvmpipe, 1600 × 900, macchina
+carica: valgono i rapporti, non i numeri):
+
+| vista, zoom 6 | chiamate | cartone | plastica | fumetto con le linee |
+|---|---|---|---|---|
+| sala comune | 196 | 673 ms | 676 ms | 1105 ms |
+| cella | 226 | 645 ms | 600 ms | 987 ms |
+| mensa | 231 | 898 ms | 967 ms | 1281 ms |
+| officina | 167 | 724 ms | 780 ms | 1070 ms |
+
+A zoom 12 e 30 le chiamate sono ancora quelle del cartone (sala comune 570 e 1342, mensa 511 e 1343). Sulla Radeon
+integrata non è stata misurata.
 
 ### Prove e foto
 
