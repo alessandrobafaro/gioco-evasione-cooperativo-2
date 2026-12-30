@@ -13,9 +13,8 @@ Regole comuni per tutti gli oggetti di `asset/`. Gli esempi da copiare sono i pr
   plastica morbida anche il 20–35 % del lato più corto, con `seg=3` o `4`. Tubi, maniglie e bulloni un po' più
   grossi del vero.
 - **Colori pieni dalla palette** di `comune.py`, niente texture. Le scritte, poche, in rilievo con `C.testo`.
-- **Il contorno nero e l'ombra** non vanno modellati: nell'anteprima li fa il render in stile cartone, nel gioco lo
-  stile fumetto (`gioco/ARCHITETTURA.md`, «Lo stile fumetto»: linee d'inchiostro dalla profondità, ombra a due toni
-  con il tratteggio); con lo stile «Cartone» delle opzioni l'ombra a bande e niente contorni, come prima.
+- **Riflessi, ombre e contorno nero** non vanno modellati: nell'anteprima li fa il render in stile cartone, nel gioco lo
+  stile scelto nelle opzioni (`gioco/ARCHITETTURA.md`, «Lo stile plastica lucida», il predefinito, e «Lo stile fumetto»).
 - **Misure vere**, in metri, prese dalle planimetrie quando ci sono (`strumenti/gen3.js` ha le stanze in dettaglio,
   `strumenti/gen2.js` il carcere intero: cercare il nome della stanza). L'ingombro è quello vero; i particolari
   possono essere esagerati.
@@ -108,6 +107,16 @@ python asset/blender/genera.py C4             # versione finale
   stesso colore diventano un blocco unico. Si fanno meno e più grossi del vero, con fessure larghe (almeno 3–4 cm), e
   le facce che guardano nelle fessure di un grigio d'ombra (un secondo materiale sulla stessa mesh, non un pannello a
   filo): vedi `_elemento` in `q1_pareti.py`.
+
+## Per lo stile plastica lucida del gioco
+
+- **Il materiale lo dice il colore.** Un colore nuovo è plastica o vernice lucida; se è metallo, stoffa, carta, pelle, un
+  pavimento o un muro va scritto anche in `Plastica.CLASSI` (`gioco/src/stile/plastica.gd`: il nome della palette, o
+  `#RRGGBB` se è solo di un modello). Due materiali diversi non possono avere lo stesso identico colore.
+- **Spigoli smussati e forme tonde** prendono la macchia lucida e il filo di luce che fanno riconoscere l'oggetto; una
+  scatola a spigoli vivi ha solo le sue tre facce e la striscia di luce sul piano. Uno smusso di 1–2 cm su mobili e
+  attrezzi vale più di un particolare in più.
+- **Colori distinti fra le parti** (piano, gambe, maniglia): senza contorni due parti dello stesso colore si fondono.
 
 ## Per lo stile fumetto del gioco
 

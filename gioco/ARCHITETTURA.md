@@ -447,9 +447,9 @@ func in_mano(nodo);  func oggetto_in_mano();  func figura() -> Personaggio;  fun
 
 Autoload `Stile`: `applica(radice)`, `modello(nome)`, `materiale(colore, luce, opacita)`, `materiale_palette(nome)`,
 `ambiente()`, `sole()`, `lampada(portata, energia)`, `imposta_buio(si)`, `buio()`, `ombre_contatto()` (l'occlusione
-ambientale ferma, vedi «Prestazioni, visibilità e opzioni»), `PALETTA`; lo stile: `imposta_stile(fumetto)`,
-`fumetto()`, `orienta_sole(imbardata)`, `signal stile_cambiato` (vedi «Lo stile fumetto»). Chiunque aggiunga un
-modello al mondo chiama `Stile.applica` (o usa `Stile.modello`).
+ambientale ferma, vedi «Prestazioni, visibilità e opzioni»), `PALETTA`; lo stile: `imposta_stile(nome)`
+(`"plastica"`, `"fumetto"`, `"cartone"`), `stile()`, `plastica()`, `fumetto()`, `orienta_sole(imbardata)`, `signal
+stile_cambiato` (vedi «Lo stile plastica lucida» e «Lo stile fumetto»). Chiunque aggiunga un modello al mondo chiama `Stile.applica` (o usa `Stile.modello`).
 
 ### Via internet: il tramite (`src/rete/tramite.gd` e la cartella `tramite/`)
 
@@ -638,9 +638,9 @@ Regole in `REGOLE.md` («Il turno di lavoro»); l'interfaccia in testa a `src/gi
   isometrica»). Il cursore e gli aloni: `test/isometrica/prova_cursore.tscn` (sette parti, `-- --solo 4,5`; vedi «Il
   cursore e gli aloni»). Lo sfarfallio, a immagine: `strumenti/foto.sh res://test/isometrica/foto_sfarfallio.tscn [--
   --viste 0@12 --solo cella,mensa --superfici]` (vedi «Superfici che si contendono i pixel»).
-- Lo stile fumetto: `test/stile/prova_fumetto.tscn`, senza schermo e con `strumenti/foto.sh` (con lo schermo prova
-  anche le linee e la grana); le foto, la misura e lo sfarfallio prendono `--stile fumetto|cartone` e `--senza-linee`
-  (vedi «Lo stile fumetto»).
+- Gli stili: `test/stile/prova_plastica.tscn` e `test/stile/prova_fumetto.tscn`, senza schermo e con `strumenti/foto.sh`
+  (con lo schermo provano anche le linee e la grana); le foto, la misura e lo sfarfallio prendono
+  `--stile plastica|fumetto|cartone` e `--senza-linee` (vedi «Lo stile plastica lucida» e «Lo stile fumetto»).
 - La statura delle persone: `test/personaggi/prova_statura.tscn` (altezze, capsula, occhi, fuoco della vista, passaggio
   sotto 1,1 m, seduti, sdraiati, al banco), foto `test/personaggi/foto_statura.tscn` e il copione
   `test/collaudo/copioni/foto_statura.gd`. Le proporzioni dell'ambiente: `test/proporzioni/prova_proporzioni.tscn`, la
@@ -1213,7 +1213,9 @@ scala S1 a più punti della salita, `termosifone_*`: i termosifoni da vicino nel
   di contatto qui sotto, uguali in ogni qualità), occlusione, schermo intero, sincronia verticale, zoom iniziale
   della vista isometrica (`zoom`, 6–30 m, predefinito 12; prende il posto della sensibilità del mouse), minimappa
   sì/no (`minimappa`, predefinita sì), contatore dei fotogrammi (F2, azione `contatore_fps`), lo stile (`stile`
-  fumetto/cartone, `linee`, `linee_tremano`: vedi «Lo stile fumetto»). Il pannello è
+  plastica/fumetto/cartone; `linee` e `linee_tremano` solo per il fumetto: vedi «Lo stile plastica lucida» e «Lo stile
+  fumetto»). Il file ha una versione (`Opzioni.VERSIONE`): cambiando un predefinito, `_aggiorna` porta avanti una volta
+  sola i file di prima. Il pannello è
   `src/ui/menu/pannello_opzioni.gd`, nei due menu.
   Il gioco usa il renderer **Compatibility** (OpenGL; `rendering/renderer/rendering_method` in `project.godot`): è
   quello con cui sono fatte tutte le foto, e in Forward+ su Vulkan il driver di una Radeon integrata (Vulkan 1.2.196,
@@ -2202,14 +2204,72 @@ e una freccia disegnata sopra la foto, perché xvfb non disegna il cursore); `--
 `--senza-aloni` le spegne per confrontare, `--confronta` dopo ogni foto stampa le chiamate anche senza aloni e senza
 cursore, due fotogrammi dopo.
 
+## Lo stile plastica lucida
+
+Lo stile predefinito: il gioco è un plastico giocattolo fotografato in studio. I riferimenti sono
+`asset/riferimenti/plastica-cella.jpg` e `plastica-dettaglio.jpg`. Serve a **riconoscere gli oggetti a colpo d'occhio**:
+oggetti e persone saturi e lucidi, con forme che si leggono da tre toni netti, macchia lucida e filo di luce; muri e
+pavimenti chiari, opachi, quieti. Niente linee d'inchiostro, tratteggio, retino, grana. Gli altri due stili, nelle
+opzioni, sono il «Fumetto» («Lo stile fumetto») e il «Cartone».
+
+### Come è fatto
+
+- **Un ramo in ogni materiale**, come il fumetto: lo sceglie il parametro globale `stile_plastica` (con `stile_plastica` e
+  `stile_fumetto` a 0 si ha il cartone, perciò chi guarda solo `stile_fumetto` tratta la plastica come il cartone).
+  Stesse mesh, stessi materiali, stesse chiamate di disegno. Le funzioni sono in `src/stile/plastica.gdshaderinc`, i
+  numeri e le tabelle in `src/stile/plastica.gd` (`Plastica`).
+- **La luce è tutta nel materiale** (`plastica_colore`, in `fragment()`, va in `EMISSION`): niente luce ambiente, niente
+  sole, niente passate a tutto schermo, niente letture di schermo o profondità. È quella di uno studio fermo rispetto a
+  chi guarda: una chiave calda dall'alto a sinistra, un riempimento freddo da destra, il cielo. Le tre facce visibili di
+  un mobile hanno tre toni diversi, gli stessi nelle quattro viste. `light()` aggiunge solo le lampade di emergenza, al
+  buio.
+- **I riflessi** sono conti sulla direzione riflessa: due softbox (la macchia lucida a sinistra, una più debole a
+  destra), un alone, il filo di luce sul bordo delle forme tonde. Nella vista ortografica una faccia piana riflette una
+  direzione sola, e si accenderebbe o spegnerebbe tutta insieme: i softbox stanno dove non li vede né un piano
+  orizzontale né una faccia in piedi, a nessun angolo della vista (`prova_plastica` rifà i conti). Li vedono smussi,
+  teste, tubi. **Chi sposta un softbox rilancia la prova.**
+- **I piani orizzontali** (tavoli, mobili) riflettono file di neon ferme nel mondo (`plastica_file`): strisce chiare,
+  verticali sullo schermo, che non scivolano quando la vista si sposta; da lontano si sfumano. Non ci sono su quello che
+  sta a terra (righe dei percorsi, soglie).
+- **Di che cosa è fatta una superficie lo dice il suo colore**, perché nelle superfici unite resta solo quello.
+  `Plastica.CLASSI` elenca i colori che non sono plastica lucida (metallo, stoffa, carta, pavimenti, muri, pelle, occhi,
+  terreno); `Plastica.tabella` ne fa una texture di 827 texel (`plastica_classi`, il posto è il colore modulo 827) che lo
+  shader legge una volta per vertice. `plastica_superficie` dà per classe saturazione, chiarezza, quanto è lucido, quanto è
+  metallo, il contrasto fra le facce, il filo di luce. **Un colore nuovo** che non è plastica va scritto in `CLASSI`; se
+  cade sul posto di un altro lo dicono `tabella()` e la prova, e si cambia `POSTI` (anche nello shader).
+- **Le teste dei pezzi tagliati** (`cartone_testa_plastica`): un piano pieno, bianco come l'anima di un plastico per muri,
+  telai e pezzi di colore spento; del colore del pezzo per le cose colorate (un ripiano, i vestiti nell'armadietto). Il
+  taglio toglie pixel interi e l'MSAA non lo sfuma: il bordo si sfuma nel materiale secondo quanto il pixel sta sotto la
+  quota (`copre`). Dove lo stipite di una porta entra nel muro si vede un triangolo scuro: è il suo fianco vero.
+- **I pezzi specchiati** (i cancelli di metà delle celle) hanno la base con il determinante negativo: `CARTONE_DIETRO` e
+  `CARTONE_TAGLIA` raddrizzano faccia e normale (`cartone_verso`), per tutti gli stili.
+- **I vetri**: plexiglas, con due colpi di luce in diagonale fermi nel mondo sulle lastre in piedi. **Le ombre di
+  contatto**: macchie morbide che calano dal mezzo, calde (`PLASTICA_OMBRA`). **Il velo delle stanze**: un grigio chiaro
+  che spegne i colori e lascia leggere la pianta (`Plastica.VELO`). **La sagoma** dei compagni: plastica trasparente con
+  il bordo chiaro.
+- **Al buio**: `Plastica.LUCE_BUIO` (poca luce fredda, riflessi deboli), sfondo e velo scuri, e le lampade di emergenza.
+
+### Quanto costa
+
+@@COSTO@@
+
+### Prove e foto
+
+- `test/stile/prova_plastica.tscn` (senza schermo; con `strumenti/foto.sh` anche linee e grana): i rami in tutti gli
+  shader, i parametri globali, classi e tabella, softbox e facce piane, l'opzione, il buio. L'opzione predefinita, i file
+  di prima e le righe del menu: `test/rifinitura/prova_opzioni.tscn`. Ambiente e sfondo: `test/stile/prova_stile.tscn`.
+- Le foto: `strumenti/foto.sh --fixed-fps 60 res://test/isometrica/foto_isometrica.tscn -- --velo --svelta [--senza-hud]
+  [--stile plastica|fumetto|cartone] [--buio] --solo cella_vicino,mensa,infermeria`. `--svelta` disegna solo gli ultimi
+  fotogrammi prima di ogni foto (dieci volte più in fretta; vuole `--fixed-fps 60`).
+
 ## Lo stile fumetto
 
-Il gioco è disegnato nello stile «fumetto all'italiana» di una prova di stile fatta a parte, in un altro progetto Godot
+Uno dei due stili che si possono scegliere al posto della plastica lucida: il «fumetto all'italiana» di una prova di stile fatta a parte, in un altro progetto Godot
 (i file `stile/fumetto*.gdshader` e `stile/fumetto.gd` citati qui e nei commenti sono i suoi, e non stanno in questo
 repository). I riferimenti sono `asset/riferimenti/fumetto-disegno.png` e `fumetto-cella.png`: colori piatti un po' sbiaditi e caldi, come stampati; due toni,
 la luce piena e l'ombra più scura con il tratteggio a inchiostro (incrociato dove non arriva nessuna luce); vetri a
-retino; linee d'inchiostro tirate a mano; la carta, con la sua grana. È lo stile predefinito; il «Cartone» di prima
-(colori pieni e ombre a bande) resta, dalle opzioni. La prova di stile era fatta per Forward+ con una telecamera
+retino; linee d'inchiostro tirate a mano; la carta, con la sua grana. L'altro è il «Cartone» (colori pieni e
+ombre a bande). La prova di stile era fatta per Forward+ con una telecamera
 prospettica: una passata a tutto schermo leggeva il buffer delle normali, lo schermo e la profondità (68 letture per
 pixel) e il materiale storceva i vertici. Il gioco è nel renderer Compatibility (vedi «Prestazioni, visibilità e
 opzioni»: Forward+ su Vulkan va in crash su una Radeon integrata), senza buffer delle normali, con la vista
@@ -2218,9 +2278,9 @@ dove regge, così.
 
 ### Come è fatto
 
-- **Due rami in ogni materiale.** Tutti gli shader di Stile (`cartone*.gdshader` attraverso `cartone.gdshaderinc`, e
-  `cartone_trasparente*`), le ombre di contatto e il velo delle stanze hanno il ramo del fumetto e quello del cartone;
-  li sceglie il parametro globale `stile_fumetto` (`Stile.imposta_stile`), pixel per pixel, senza ricompilare né
+- **Un ramo in ogni materiale.** Tutti gli shader di Stile (`cartone*.gdshader` attraverso `cartone.gdshaderinc`, e
+  `cartone_trasparente*`), le ombre di contatto e il velo delle stanze hanno il ramo del fumetto accanto
+  agli altri due; lo sceglie il parametro globale `stile_fumetto` (`Stile.imposta_stile`), pixel per pixel, senza ricompilare né
   cambiare materiali: si cambia stile in un fotogramma, e materiali, varianti per il taglio, superfici unite e
   MultiMesh sono quelli di prima. Le funzioni comuni stanno in `src/stile/fumetto.gdshaderinc`, i numeri e le tabelle
   in `src/stile/fumetto.gd` (`Fumetto`).
@@ -2405,11 +2465,11 @@ le righe del muro).
 Nel pannello delle opzioni (`src/ui/menu/pannello_opzioni.gd`), salvate in `user://opzioni.cfg` come le altre
 (`src/stile/opzioni.gd`):
 
-- **Stile**: «Fumetto» (predefinito) o «Cartone (com'era)». `Stile.imposta_stile` cambia il parametro globale,
+- **Stile**: «Plastica lucida» (predefinito), «Fumetto» o «Cartone». `Stile.imposta_stile` cambia i parametri globali,
   l'ambiente e il sole e manda `stile_cambiato`; `TelecameraGiocatore.aggiorna_stile` accende o spegne linee e grana.
 - **Linee d'inchiostro** (predefinito sì): spente, il fumetto resta tutto (colori, toni, tratteggio, retino, teste,
   ombre di contatto, grana) e **nessuna cosa legge più lo schermo o la profondità**: il quadrato delle linee non si
-  disegna. Nel cartone la riga è spenta (lì le linee non ci sono comunque).
+  disegna. Negli altri stili questa riga e la prossima non si vedono (lì le linee non ci sono).
 - **Linee che tremano** (predefinito no): il ribollio, 0,8 pixel 8 volte al secondo. Spento perché muove tutto lo
   schermo otto volte al secondo anche a vista ferma, e a zoom 30 le persone piccole luccicano; il tremolio fermo, a
   mano, resta. Si accende solo con le linee.
@@ -2522,22 +2582,17 @@ qualità media e bassa leggono meno vicini (9 e 5).
 
 ### Prove e foto
 
-- `test/stile/prova_fumetto.tscn` (senza schermo; con `strumenti/foto.sh` anche le parti che vogliono lo schermo): i
-  due rami in tutti gli shader di Stile (con gli `#include` espansi), che tutti i materiali e le varianti li usano, il
+- `test/stile/prova_fumetto.tscn` (senza schermo; con `strumenti/foto.sh` anche le parti che vogliono lo schermo): il
+  ramo del fumetto in tutti gli shader di Stile (con gli `#include` espansi), che tutti i materiali e le varianti li
+  usano, il
   velo e le ombre di contatto; che solo `linee.gdshader` legga la profondità e nessuno lo schermo, e che le linee usino
   `texelFetch` senza derivate; i parametri globali in `project.godot` uguali a `Fumetto`; gli esempi di `REGOLE` (anche
   attraverso gli antenati) e `REGOLE_COLORI` uguali allo shader; il sole che gira con la vista nel fumetto e resta
   fermo nel cartone; l'opzione `stile` e il segnale; la curva dello spessore; senza schermo né linee né grana; con lo
   schermo le linee figlie della camera con la loro priorità, le tre qualità, il ribollio, e che spente (o nel
   cartone) niente di visibile legga la profondità. `test/rifinitura/prova_opzioni.tscn` le opzioni nuove (predefinite,
-  salvate, il pannello), `test/stile/prova_stile.tscn` e `test/rifinitura/prova_stile.tscn` l'ambiente nei due stili.
+  salvate, il pannello), `test/stile/prova_stile.tscn` e `test/rifinitura/prova_stile.tscn` l'ambiente nei tre stili.
 - Le foto: `strumenti/foto.sh res://test/isometrica/foto_isometrica.tscn -- --velo [--stile cartone] [--senza-linee]
   [--tremano] [--qualita media] [--sequenza 12 --cammina 0.08]` (le sequenze: `foto/<prefisso>iso_<vista>_sNN.png`).
-  Prima e dopo con il velo: `foto/prima_iso_*.png` e `foto/dopo_iso_*.png` (cella da vicino a zoom 6, sala comune,
-  mensa nelle quattro viste e a zoom 6 e 30, cucina, officina, lavanderia, cortile, corridoi con le inferriate,
-  ballatoi, uffici, scala, cursore, la sagoma dietro il muro), al buio `foto/*_buio_iso_*.png`, senza linee
-  `foto/dopo_senzalinee_iso_*.png`; i confronti `foto/confronto_cella.png` (con `godot-1-cella.png` della prova di
-  stile), `confronto_sala_comune.png`, `confronto_lontano.png` (zoom 30), `confronto_buio_sagoma_cursore.png`; la
-  camminata `foto/cammina_iso_*_sNN.png`, il ribollio `foto/bolle_iso_*_sNN.png`.
 - Il costo: `misura_viste … --senza-linee`, `--stile cartone`, `--gemella`; lo sfarfallio: `foto_sfarfallio …
   --stile cartone`, `--senza-linee`.
