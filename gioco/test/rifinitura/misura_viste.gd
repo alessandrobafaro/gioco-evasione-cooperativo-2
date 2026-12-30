@@ -3,7 +3,7 @@ extends Node
 ## ne fa una fotografia. Va lanciata con lo schermo finto, perché senza schermo il disegno è finto e i contatori valgono 0:
 ##   strumenti/foto.sh res://test/rifinitura/misura_viste.tscn -- [--etichetta prima] [--senza-visibilita]
 ##        [--senza-occlusione] [--senza-unione] [--ferma] [--vista nome] [--qualita alta|media|bassa] [--ora 12:20]
-##        [--celle-aperte] [--isometrica [--zoom 12] [--quarto 0]] [--stile fumetto|cartone] [--senza-linee] [--gemella]
+##        [--celle-aperte] [--isometrica [--zoom 12] [--quarto 0]] [--stile plastica|fumetto|cartone] [--senza-linee] [--gemella]
 ## --vista prende anche più nomi separati da virgole. --stile e --senza-linee: le opzioni dello stile (non salvate);
 ## --gemella: il costo di una seconda telecamera che ridisegna la scena (vedi _gemella).
 ## --senza-visibilita spegne la regia della visibilità (Visibilita.attiva = false), --senza-occlusione l'occlusione di
@@ -15,6 +15,8 @@ extends Node
 ## isometrica del gioco con A messo in quel punto (il punto «occhio» della vista), con lo zoom e la vista (0–3) dati.
 ## Per ogni vista misura anche il tempo medio di un fotogramma (ms, su FOTOGRAMMI fotogrammi: con il disegno via
 ## software vale solo per confrontare due versioni sulla stessa macchina).
+## --stili: da ogni vista misura anche i tre stili, alternati nello stesso posto (_confronta_stili): così il confronto vale
+## anche con la macchina carica.
 ## Le foto vanno in foto/viste_<etichetta>_<vista>.png; in fondo stampa la tabella dei conteggi (anche in
 ## foto/viste_<etichetta>.txt). Esce con 0 se ha potuto misurare tutte le viste.
 
@@ -65,7 +67,7 @@ func _ready() -> void:
 	var opz: Node = Stile.get_node_or_null("Opzioni") if Stile.has_method("opzioni") else null
 	if opz and qualita != "":
 		opz.imposta("qualita", qualita, false)      # senza salvarla: le opzioni di chi gioca restano com'erano
-	# lo stile (ARCHITETTURA.md, «Lo stile fumetto»), senza salvarlo
+	# lo stile, senza salvarlo
 	if opz and _arg(a, "--stile", "") != "":
 		opz.imposta("stile", _arg(a, "--stile", ""), false)
 	if opz and a.has("--senza-linee"):
@@ -176,6 +178,8 @@ func _ready() -> void:
 			await RenderingServer.frame_post_draw
 		var ms := (Time.get_ticks_usec() - tf) / 1000.0 / FOTOGRAMMI
 		_righe.append([v[0], chiamate, primitive, oggetti, persone, ms])
+		if a.has("--stili"):
+			await _confronta_stili(v[0])
 	var testo := "viste (%s), qualità %s, renderer %s, argomenti %s\n" % [etichetta, qualita if qualita != "" else "predefinita",
 		RenderingServer.get_current_rendering_method(), " ".join(a)]
 	testo += "%-24s %9s %11s %9s %8s %9s\n" % ["vista", "chiamate", "primitive", "oggetti", "persone", "ms/fotog"]
@@ -209,6 +213,29 @@ func _gemella(vera: Camera3D) -> void:
 	add_child(sv)
 	_cam_vera = vera
 	_cam_gemella.make_current()
+
+
+## Il tempo di un fotogramma nei tre stili (il più breve di GIRI, alternandoli) e le chiamate di disegno.
+func _confronta_stili(nome: String) -> void:
+	const GIRI := 6
+	var prima := Stile.stile()
+	var tempi := {}
+	var chiamate := {}
+	for giro in GIRI:
+		for s in Stile.STILI:
+			Stile.imposta_stile(s)
+			for k in 2:
+				await RenderingServer.frame_post_draw
+			for k in 2:
+				var t := Time.get_ticks_usec()
+				await RenderingServer.frame_post_draw
+				tempi[s] = minf(tempi.get(s, INF), (Time.get_ticks_usec() - t) / 1000.0)
+			chiamate[s] = RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME)
+	Stile.imposta_stile(prima)
+	var riga := "stili %-24s" % nome
+	for s in Stile.STILI:
+		riga += "  %s %.0f ms, %d chiamate" % [s, tempi[s], chiamate[s]]
+	print(riga)
 
 
 func _process(_dt: float) -> void:

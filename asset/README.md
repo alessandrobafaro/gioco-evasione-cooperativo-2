@@ -27,12 +27,12 @@ leggano da lontano.
 | Cartella | Che cosa c'è |
 |---|---|
 | `anteprime/` | `tavola-A.png` … `tavola-R.png`: tutti gli oggetti di una categoria in un'immagine; `insieme.png`: porta, letto, telecamera e chiave accanto a una sagoma alta 1,75 m e ai personaggi. Le immagini dei singoli oggetti (`B1-letto-a-castello.png`…) non stanno nel repository: le rifà `genera.py`. |
-| `riferimenti/` | I due disegni da cui viene lo stile «fumetto all'italiana» del gioco. |
+| `riferimenti/` | Le immagini da cui vengono gli stili del gioco: `plastica-*.jpg` per la plastica lucida (il predefinito), `fumetto-*.png` per il fumetto. |
 | `modelli/` | Per ogni voce il `.blend` da aprire in Blender e il `.glb` (glTF 2.0) da importare nel motore di gioco. In `personaggi/` un `.fbx` per ogni personaggio, da dare all'auto-rig di Mixamo. |
 | `blender/` | Gli script che costruiscono gli oggetti, uno per voce; `comune.py` con la palette e gli attrezzi; `personaggi.py` con il corpo dei personaggi; `STILE.md` con le regole da seguire per farne di nuovi. |
 
 L'ombra a bande delle anteprime imita lo shader del gioco: nei `.glb` ci sono solo forme e colori, l'aspetto finale
-(fumetto o cartone) lo dà il motore, linee comprese. Le parti che si muovono (porte, ante, cassetti, sportelli, coperchi,
+(plastica lucida, fumetto o cartone) lo dà il motore, linee comprese. Le parti che si muovono (porte, ante, cassetti, sportelli, coperchi,
 leve, pulsanti, volantini, la testa delle telecamere e del faro) sono oggetti separati con il perno già al posto
 giusto, e dietro ogni anta c'è un vano vero; in testa a ogni script c'è scritto come si muovono. Lenzuola, coperte,
 asciugamani e divise sono oggetti separati che si possono prendere. I personaggi sono in T-pose, senza scheletro.

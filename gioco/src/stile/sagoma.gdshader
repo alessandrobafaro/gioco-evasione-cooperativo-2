@@ -10,6 +10,8 @@ shader_type spatial;
 render_mode unshaded, depth_test_disabled, depth_draw_never, blend_mix, cull_back, shadows_disabled, fog_disabled;
 stencil_mode read, compare_not_equal, 1;
 
+global uniform float stile_plastica;
+
 uniform vec4 colore : source_color = vec4(0.88, 0.35, 0.29, 1.0);
 uniform float opacita = 0.6;
 uniform bool attiva = true;
@@ -21,5 +23,9 @@ void fragment() {
 	// un po' più chiara dove la superficie guarda la telecamera: la sagoma non è una macchia piatta
 	float fronte = clamp(dot(NORMAL, VIEW), 0.0, 1.0);
 	ALBEDO = mix(colore.rgb * 0.7, colore.rgb, fronte);
+	if (stile_plastica > 0.5) {
+		// plastica lucida: una figura di plastica trasparente, con il filo di luce sul bordo
+		ALBEDO = mix(colore.rgb, vec3(1.0), 0.5 * pow(1.0 - fronte, 3.0));
+	}
 	ALPHA = opacita;
 }

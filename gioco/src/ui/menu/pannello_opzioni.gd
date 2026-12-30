@@ -11,10 +11,11 @@ const Tema := preload("res://src/ui/menu/tema_menu.gd")
 const QUALITA := ["alta", "media", "bassa"]
 const SCALE := [0.0, 1.0, 0.85, 0.7, 0.5]
 const SPIEGA_QUALITA := {
-	"alta": "Ombre del sole fino a 30 m, antialiasing MSAA 4×, risoluzione piena, linee d'inchiostro piene.",
-	"media": "Ombre del sole fino a 20 m, antialiasing FXAA, scena 3D all'85 %, oggetti lontani più semplici, linee d'inchiostro più sottili.",
-	"bassa": "Niente ombre del sole né antialiasing, scena 3D al 70 %, oggetti lontani molto semplici, linee d'inchiostro fini.",
+	"alta": "Ombre del sole fino a 30 m, antialiasing MSAA 4×, risoluzione piena.",
+	"media": "Ombre del sole fino a 20 m, antialiasing FXAA, scena 3D all'85 %, oggetti lontani più semplici.",
+	"bassa": "Niente ombre del sole né antialiasing, scena 3D al 70 %, oggetti lontani molto semplici.",
 }
+const SPIEGA_LINEE := {"alta": " Linee d'inchiostro piene.", "media": " Linee d'inchiostro più sottili.", "bassa": " Linee d'inchiostro fini."}
 const PAGINE := ["Grafica e comandi", "Suoni", "Crediti"]
 const VOLUMI := [["volume_generale", "Volume generale"], ["volume_effetti", "Effetti"],
 	["volume_ambiente", "Ambiente (macchine, acqua)"], ["volume_interfaccia", "Interfaccia"]]
@@ -29,6 +30,7 @@ const CREDITI := [
 var _stile: OptionButton
 var _linee: CheckButton
 var _linee_tremano: CheckButton
+var _solo_fumetto: Array[Control] = []       # le righe che contano solo nello stile fumetto: negli altri si nascondono
 var _qualita: OptionButton
 var _spiega: Label
 var _scala: OptionButton
@@ -66,18 +68,30 @@ func _ready() -> void:
 		pagina.add_theme_constant_override("separation", 14)
 		colonna.add_child(pagina)
 		_pagine[nome] = [bottone, pagina]
+	# «Chiudi» sta in alto, accanto alle pagine: la prima è alta quasi quanto lo schermo
+	var nota := _etichetta("Le scelte si salvano da sole.", "Piccolo")
+	nota.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	nota.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	schede.add_child(nota)
+	var chiudi := Button.new()
+	chiudi.name = "Chiudi"
+	chiudi.text = "Chiudi"
+	chiudi.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+	chiudi.pressed.connect(func() -> void: chiuso.emit())
+	schede.add_child(chiudi)
 	var griglia := _griglia(_pagine[PAGINE[0]][1])
 
-	# lo stile del disegno (ARCHITETTURA.md, «Lo stile fumetto»): le linee contano solo nel fumetto
+	# lo stile del disegno (ARCHITETTURA.md, «Lo stile plastica lucida» e «Lo stile fumetto»); le righe delle linee
+	# d'inchiostro si vedono solo nel fumetto
 	_stile = OptionButton.new()
 	for s in _Opz().STILI:
 		_stile.add_item(String(_Opz().NOMI_STILI[s]))
 	_stile.item_selected.connect(func(i: int) -> void: _imposta("stile", _Opz().STILI[i]))
 	_riga(griglia, "Stile", _stile)
-	_linee = _interruttore("I contorni e gli spigoli a inchiostro (nel fumetto)", "linee")
-	_riga(griglia, "Linee d'inchiostro", _linee)
+	_linee = _interruttore("I contorni e gli spigoli a inchiostro", "linee")
+	_solo_fumetto.append_array([_riga(griglia, "Linee d'inchiostro", _linee), _linee])
 	_linee_tremano = _interruttore("Le linee ribollono come in un cartone disegnato a mano", "linee_tremano")
-	_riga(griglia, "Linee che tremano", _linee_tremano)
+	_solo_fumetto.append_array([_riga(griglia, "Linee che tremano", _linee_tremano), _linee_tremano])
 
 	_qualita = OptionButton.new()
 	for q in QUALITA:
@@ -132,19 +146,6 @@ func _ready() -> void:
 	_pagina_suoni(_pagine[PAGINE[1]][1])
 	_pagina_crediti(_pagine[PAGINE[2]][1])
 	mostra_pagina(PAGINE[0])
-	colonna.add_child(_etichetta("Le scelte si salvano da sole.", "Piccolo"))
-	var fondo := HBoxContainer.new()
-	var spazio := Control.new()
-	spazio.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	fondo.add_child(spazio)
-	var chiudi := Button.new()
-	chiudi.name = "Chiudi"
-	chiudi.text = "Chiudi"
-	chiudi.theme_type_variation = "BottonePrincipale"
-	chiudi.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
-	chiudi.pressed.connect(func() -> void: chiuso.emit())
-	fondo.add_child(chiudi)
-	colonna.add_child(fondo)
 	aggiorna()
 	var o := _opzioni()
 	if o:
@@ -161,11 +162,12 @@ func aggiorna() -> void:
 	_stile.select(maxi(_Opz().STILI.find(stile), 0))
 	_linee.button_pressed = bool(o.valore("linee"))
 	_linee_tremano.button_pressed = bool(o.valore("linee_tremano"))
-	_linee.disabled = stile != "fumetto"
-	_linee_tremano.disabled = stile != "fumetto" or not bool(o.valore("linee"))
+	for c in _solo_fumetto:
+		c.visible = stile == "fumetto"
+	_linee_tremano.disabled = not bool(o.valore("linee"))
 	var q := String(o.valore("qualita"))
 	_qualita.select(maxi(QUALITA.find(q), 0))
-	_spiega.text = SPIEGA_QUALITA.get(q, "")
+	_spiega.text = SPIEGA_QUALITA.get(q, "") + (SPIEGA_LINEE.get(q, "") if stile == "fumetto" else "")
 	var s := float(o.valore("scala_3d"))
 	var migliore := 0
 	for i in SCALE.size():
@@ -232,7 +234,7 @@ func _griglia(dentro: Control) -> GridContainer:
 	var griglia := GridContainer.new()
 	griglia.columns = 2
 	griglia.add_theme_constant_override("h_separation", 24)
-	griglia.add_theme_constant_override("v_separation", 12)
+	griglia.add_theme_constant_override("v_separation", 6)
 	dentro.add_child(griglia)
 	return griglia
 
@@ -266,11 +268,13 @@ func _interruttore(testo: String, chiave: String) -> CheckButton:
 	return c
 
 
-func _riga(griglia: GridContainer, nome: String, controllo: Control) -> void:
+# Una riga della griglia; torna l'etichetta (per nasconderla insieme al controllo).
+func _riga(griglia: GridContainer, nome: String, controllo: Control) -> Label:
 	var l := _etichetta(nome, "")
 	l.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	griglia.add_child(l)
 	griglia.add_child(controllo)
+	return l
 
 
 func _etichetta(testo: String, variante: String) -> Label:

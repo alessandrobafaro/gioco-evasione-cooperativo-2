@@ -38,11 +38,15 @@
 // materiali (sul pavimento in ombra coincidono). Le righe sono a densità costante sullo schermo: quanto si sposta il
 // punto per un pixel lo dice la proiezione ortografica, come nei materiali (fumetto_passi_orto); con una telecamera
 // prospettica solo il tono. Stessi dati per istanza, stesso quadrato, stesso materiale.
+//
+// Nella plastica lucida (ARCHITETTURA.md, «Lo stile plastica lucida») resta la sfumatura morbida del cartone, più forte:
+// senza contorni sono queste ombre che appoggiano le cose a terra.
 shader_type spatial;
 render_mode unshaded, blend_mul, depth_draw_never, cull_disabled, shadows_disabled, fog_disabled, skip_vertex_transform;
 
 #include "res://src/stile/taglio.gdshaderinc"
 #include "res://src/stile/fumetto.gdshaderinc"
+#include "res://src/stile/plastica.gdshaderinc"
 
 // 1 di giorno, meno al buio (Stile.imposta_buio): le ombre restano, ma non diventano macchie nere
 uniform float intensita = 1.0;
@@ -58,6 +62,11 @@ const float TIRA_ORTO = 0.01;
 // fumetto: dove comincia la zona tratteggiata (la forza dopo la sfumatura) e quanto scuriscono le righe
 const float ZONA = 0.16;
 const float RIGHE = 0.2;
+
+// plastica lucida: il colore verso cui va l'ombra, e quanto è più forte che nel cartone
+const vec3 PLASTICA_OMBRA = vec3(0.36, 0.33, 0.38);
+const float PLASTICA_FORZA = 1.35;
+const float PLASTICA_MORBIDA = 0.45;
 
 varying vec2 misura;      // L, W del quadrato in metri
 varying vec4 dati;        // INSTANCE_CUSTOM
@@ -106,6 +115,11 @@ void fragment() {
 		float b = max(dati.y, 0.005);
 		vec2 h = max(meta - 2.0 * b, vec2(0.0));
 		float w = max(min(meta.x - h.x, meta.y - h.y), 0.001);
+		if (plastica_accesa() && dati.w < 1.5) {
+			// plastica lucida: sotto i mobili la macchia cala piano dal mezzo al bordo, come l'ombra di una luce larga
+			w = mix(w, min(meta.x, meta.y), PLASTICA_MORBIDA);
+			h = max(meta - w, vec2(0.0));
+		}
 		float d = length(max(q - h, vec2(0.0)));
 		if (dati.w > 2.5) {
 			w = max(min(meta.x, 2.0 * b), 0.001);
@@ -115,7 +129,10 @@ void fragment() {
 	}
 	a *= intensita * (1.0 - smoothstep(vicino, lontano, length(VERTEX)));
 	vec3 f = mix(vec3(1.0), tinta, clamp(a, 0.0, 1.0));
-	if (fumetto_acceso()) {
+	if (plastica_accesa()) {
+		// la sfumatura, più scura al contatto e un po' calda (la luce che rimbalza dal pavimento chiaro)
+		f = mix(vec3(1.0), PLASTICA_OMBRA, clamp(a * PLASTICA_FORZA, 0.0, 1.0));
+	} else if (fumetto_acceso()) {
 		// la zona: a due toni, con il bordo un poco mosso (attaccato al mondo, fermo)
 		float zona = smoothstep(ZONA - 0.03, ZONA + 0.03, a + (fumetto_rumore3(mondo * 5.0) - 0.5) * 0.08);
 		if (zona <= 0.0) {

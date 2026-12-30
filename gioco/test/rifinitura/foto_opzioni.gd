@@ -12,6 +12,11 @@ func _ready() -> void:
 		await get_tree().process_frame
 	menu.mostra_opzioni()
 	await _foto("opzioni_menu_iniziale")
+	# nel fumetto ci sono anche le righe delle linee d'inchiostro: la pagina più alta
+	var stile_prima: Variant = o.valore("stile")
+	o.imposta("stile", "fumetto", false)
+	await _foto("opzioni_menu_fumetto")
+	o.imposta("stile", stile_prima, false)
 	# le altre pagine del pannello: i volumi e i crediti
 	var pannello := _con_pagine(menu)
 	if pannello:

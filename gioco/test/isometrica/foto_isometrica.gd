@@ -14,7 +14,9 @@ extends Node
 ## --anticipa 6: prima delle foto la simulazione va 8 volte più veloce per tanti secondi (all'ora di pranzo, i vassoi
 ## posati in mensa). --senza-ombre-dettagli: senza le macchie delle cose posate (il «prima» dei confronti).
 ## --buio: con la luce saltata in tutto il carcere (Partita.imposta_buio).
-## --stile fumetto|cartone, --senza-linee, --tremano, --qualita alta|media|bassa: le opzioni dello stile (non salvate);
+## --svelta (con --fixed-fps 60 prima della scena): non disegna i fotogrammi che non servono, molto più in fretta.
+## --senza-hud: solo la scena, senza HUD, nomi e aloni.
+## --stile plastica|fumetto|cartone, --senza-linee, --tremano, --qualita alta|media|bassa: le opzioni dello stile (non salvate);
 ## --msaa 0–3 e --scala: l'antialiasing e la scala 3D della finestra. --sequenza N [--cammina m]: vedi _sequenza.
 ## --ferma: niente simulazione (niente persone). Le viste sono in VISTE: il posto, la vista (0–3) e lo zoom, e dove
 ## mettere B (per la sagoma dietro un muro) se serve; in fondo, se c'è, dove puntare il cursore del mouse (un id di
@@ -60,6 +62,10 @@ const VISTE := [
 	["officina", "pt", 19.5, 40.0, 90.0, 0, 12.0, []],
 	["cortile", "pt", 27.0, 23.0, 90.0, 0, 16.0, []],
 	["corridoio_ala_b", "pt", 11.8, 20.0, 90.0, 0, 12.0, []],
+	["infermeria", "pt", 46.2, 17.0, 90.0, 0, 12.0, []],
+	["officina_1", "pt", 19.5, 40.0, 90.0, 1, 12.0, []],
+	["officina_2", "pt", 19.5, 40.0, 90.0, 2, 12.0, []],
+	["officina_3", "pt", 19.5, 40.0, 90.0, 3, 12.0, []],
 	["lavanderia", "s", 5.3, 18.0, 90.0, 0, 12.0, []],
 	["corridoio_servizio", "s", 11.8, 10.0, 90.0, 0, 12.0, []],
 	["ballatoi", "p1", 25.0, 4.4, 0.0, 0, 14.0, []],
@@ -157,6 +163,8 @@ func _ready() -> void:
 		if al:
 			al.process_mode = Node.PROCESS_MODE_DISABLED
 			al.set("visible", false)
+	if args.has("--senza-hud"):
+		_togli_hud()
 	_fai_freccia()
 	rig = TelecameraGiocatore.di()
 	if rig == null:
@@ -188,6 +196,17 @@ func _ready() -> void:
 		if n_seq > 0:
 			await _sequenza(v[0], n_seq, float(_arg(args, "--cammina", "0")))
 	get_tree().quit()
+
+
+## (--senza-hud) Spegne tutto quello che sta sopra la scena, tranne la grana della carta del fumetto, e gli aloni.
+func _togli_hud() -> void:
+	for c: CanvasLayer in get_tree().root.find_children("*", "CanvasLayer", true, false):
+		if c.name != &"Carta":
+			c.visible = false
+	var al: Node = Gioco.interazioni.get_node_or_null("Aloni") if Gioco.interazioni else null
+	if al:
+		al.process_mode = Node.PROCESS_MODE_DISABLED
+		al.set("visible", false)
 
 
 ## --sequenza N [--cammina m]: dopo la foto della vista, N fotogrammi di fila (foto/<prefisso>iso_<vista>_sNN.png). Con
@@ -248,9 +267,15 @@ func _lungo(linea: PackedVector3Array, f: float) -> Array:
 	return [linea[linea.size() - 1], Vector3.FORWARD]
 
 
+## Aspetta n fotogrammi. Con --svelta si disegnano solo gli ultimi 5 (e tutti i quattro prima di una foto): con il disegno
+## via software quasi tutto il tempo va lì. Vuole --fixed-fps 60 sulla riga di comando (prima di --), o i fotogrammi non
+## disegnati durano niente e le cose che si muovono non arrivano al loro posto.
 func _fotogrammi(n: int) -> void:
+	var svelta := OS.get_cmdline_user_args().has("--svelta")
 	for k in n:
+		RenderingServer.render_loop_enabled = not svelta or k >= n - 5
 		await get_tree().process_frame
+	RenderingServer.render_loop_enabled = true
 
 
 ## La freccia del cursore, disegnata sopra tutto (xvfb non disegna il cursore del sistema).

@@ -2,8 +2,9 @@ extends Node
 ## Opzioni — le opzioni grafiche e di controllo, salvate in user://opzioni.cfg e applicate all'avvio. È un figlio
 ## dell'autoload Stile (Stile.opzioni()), così c'è da subito anche nel menu, prima della partita.
 ##
-##   stile            "fumetto" (il fumetto all'italiana: inchiostro, tratteggio, carta; ARCHITETTURA.md, «Lo stile
-##                    fumetto») | "cartone" (com'era: colori pieni e ombre a bande)
+##   stile            "plastica" (la plastica lucida, il predefinito: un diorama giocattolo; ARCHITETTURA.md, «Lo stile
+##                    plastica lucida») | "fumetto" (inchiostro, tratteggio, carta; «Lo stile fumetto») | "cartone"
+##                    (colori pieni e ombre a bande)
 ##   linee            true: le linee d'inchiostro del fumetto (la passata che legge la profondità, src/stile/linee.gd);
 ##                    false: il resto del fumetto resta, senza nessuna lettura dello schermo né della profondità
 ##   linee_tremano    true: le linee ribollono, come in un cartone animato disegnato a mano (8 volte al secondo)
@@ -26,14 +27,20 @@ extends Node
 ##                    l'autoload Suoni, src/suoni/suoni.gd, che all'avvio li legge da qui)
 ##   muto_senza_fuoco true: il gioco tace quando la finestra perde il fuoco
 ##
+## Il file porta la sua versione (VERSIONE). Un file di una versione più vecchia si aggiorna quando si legge (_aggiorna):
+## dalla 1 alla 2 il predefinito dello stile è passato da «fumetto» a «plastica», e chi aveva salvato «fumetto» senza
+## averlo scelto prende la plastica, una volta sola; se poi sceglie il fumetto, resta quello.
+##
 ## valore(chiave), imposta(chiave, valore, salva := true), salva(), carica(), applica_tutto(); segnale cambiate(chiave).
 
 signal cambiate(chiave: String)
 
 const FILE := "user://opzioni.cfg"
 const SEZIONE := "opzioni"
+## La versione del file (chiave «versione»; i file senza sono della 1).
+const VERSIONE := 2
 const PREDEFINITE := {
-	"stile": "fumetto",
+	"stile": "plastica",
 	"linee": true,
 	"linee_tremano": false,
 	"qualita": "alta",
@@ -63,8 +70,8 @@ const QUALITA := {
 	"media": {"ombre": 1, "msaa": 0, "fxaa": true, "scala": 0.85, "lod": 1.5, "linee": 1},
 	"bassa": {"ombre": 0, "msaa": 0, "fxaa": false, "scala": 0.7, "lod": 3.0, "linee": 0},
 }
-const STILI := ["fumetto", "cartone"]
-const NOMI_STILI := {"fumetto": "Fumetto", "cartone": "Cartone (com'era)"}
+const STILI := ["plastica", "fumetto", "cartone"]
+const NOMI_STILI := {"plastica": "Plastica lucida", "fumetto": "Fumetto", "cartone": "Cartone"}
 const NOMI_QUALITA := {"alta": "Alta", "media": "Media", "bassa": "Bassa"}
 ## L'antialiasing a schermo (FXAA) c'è solo nei renderer Forward+ e Mobile: chiederlo nel Compatibility fa scrivere a
 ## Godot un avviso e non fa niente. Lì una qualità con l'FXAA prende invece questo MSAA (che il Compatibility ha).
@@ -109,6 +116,7 @@ func imposta(chiave: String, v: Variant, salva_subito: bool = true) -> void:
 
 func salva() -> void:
 	var c := ConfigFile.new()
+	c.set_value(SEZIONE, "versione", VERSIONE)
 	for k in valori:
 		c.set_value(SEZIONE, k, valori[k])
 	c.save(file)
@@ -123,6 +131,14 @@ func carica() -> void:
 	for k in PREDEFINITE:
 		if c.has_section_key(SEZIONE, k):
 			valori[k] = _pulisci(k, c.get_value(SEZIONE, k))
+	_aggiorna(int(c.get_value(SEZIONE, "versione", 1)))
+
+
+# Porta alla versione di adesso i valori letti da un file più vecchio (il file si riscrive alla prossima scelta, con la
+# versione nuova).
+func _aggiorna(versione: int) -> void:
+	if versione < 2 and String(valori["stile"]) == "fumetto":
+		valori["stile"] = "plastica"
 
 
 func applica_tutto() -> void:
@@ -154,7 +170,7 @@ func _applica(chiave: String) -> void:
 			# le linee e la grana le accende e le spegne la telecamera della vista isometrica, che ascolta `cambiate`
 			var stile := get_parent()
 			if stile and stile.has_method("imposta_stile"):
-				stile.imposta_stile(String(valore("stile")) == "fumetto")
+				stile.imposta_stile(String(valore("stile")))
 		"qualita", "scala_3d", "occlusione_ambientale":
 			_applica_qualita()
 		"schermo_intero":
