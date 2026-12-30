@@ -28,7 +28,7 @@ window/stretch/aspect="expand"
 
 [evasione]
 
-rete/tramite=""
+rete/tramite="https://evasione-tramite.evasione-gioco.workers.dev"
 
 [input]
 
