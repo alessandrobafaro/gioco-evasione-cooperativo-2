@@ -4,7 +4,10 @@ Un programma piccolo che fa incontrare i giocatori quando i router di casa non l
 [Cloudflare Workers](https://workers.cloudflare.com) nel piano gratuito: non c'è un server da affittare o da tenere acceso.
 Passa i pacchetti da chi ospita agli amici e viceversa, senza guardarci dentro e senza conservarli.
 
-## Accenderlo (una volta sola)
+Quello del gioco è già acceso: `https://evasione-tramite.evasione-gioco.workers.dev` (in `gioco/project.godot`,
+`rete/tramite`). Non c'è niente da fare per giocare. Quello che segue serve a chi vuole il suo.
+
+## Accenderne un altro
 
 [![Deploy to Cloudflare](https://deploy.workers.cloudflare.com/button)](https://deploy.workers.cloudflare.com/?url=https://github.com/alessandrobafaro/gioco-evasione-cooperativo-2/tree/main/tramite)
 

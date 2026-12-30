@@ -22,10 +22,9 @@ Il disegno è nello stile «fumetto all'italiana» (linee d'inchiostro, ombre tr
 
 1. Apri Godot, **Importa**, scegli `gioco/project.godot`. La prima apertura importa i modelli e ci mette qualche minuto.
 2. Premi **F5** (o il triangolo in alto a destra) per avviare.
-3. Uno dei giocatori sceglie **Ospita**: il gioco prova ad aprire da solo la porta sul router (UPnP) e mostra un
-   **codice partita**. Gli altri scelgono **Entra** e scrivono il codice (oppure l'indirizzo IP di chi ospita).
-   Se il router non collabora, chi ospita deve aprire a mano la porta **UDP 24565**, oppure si usa una rete privata
-   virtuale tipo Tailscale o ZeroTier e ci si collega con l'indirizzo che dà quella.
+3. Uno dei giocatori sceglie **Ospita** e il gioco mostra un **codice** di sei caratteri, tipo `K7Q-2FM`. Gli altri scelgono
+   **Entra** e lo scrivono: vale da qualunque casa, senza aprire porte sul router né installare altro. Se il codice è
+   segnato in rosso vale solo nella rete di casa: manca il collegamento a internet, o il tramite non risponde.
 4. Quando ci sono tutti, chi ospita fa partire la partita. I personaggi sono quattro, A B C D: con meno di quattro
    giocatori quelli liberi restano fermi, e con `Tab` si passa da uno all'altro.
 
