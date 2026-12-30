@@ -1,5 +1,6 @@
 extends Node
-## Stile — l'aspetto di tutto il gioco: colori pieni, ombra a bande e ombre di contatto, senza contorni neri.
+## Stile — l'aspetto di tutto il gioco, in tre stili che si scelgono dalle opzioni (imposta_stile): la «plastica lucida»
+## (il predefinito: un diorama giocattolo, src/stile/plastica.gd), il «fumetto» (src/stile/fumetto.gd) e il «cartone».
 ##
 ## Contratto (ARCHITETTURA.md): chiunque aggiunga al mondo un modello 3D chiama Stile.applica(radice) una volta, dopo
 ## averlo istanziato (oppure usa Stile.modello(nome), che lo fa da sé). Chi genera geometria (i muri dell'Edificio)
@@ -7,7 +8,8 @@ extends Node
 ## e, all'aperto, Stile.sole().
 ##
 ## Come è fatto l'effetto:
-## - ombra a bande: uno shader con la sua funzione di luce (cartone.gdshaderinc). Luce ambiente piatta dall'Environment
+## - i tre stili sono tre rami degli stessi shader (cartone*.gdshader): si cambia un parametro globale, non i materiali;
+## - ombra a bande (il cartone): uno shader con la sua funzione di luce (cartone.gdshaderinc). Luce ambiente piatta dall'Environment
 ##   (il lato in ombra è il colore della palette scurito) più la luce diretta a bande nette; le luci non si sommano,
 ##   vince la più forte, così i colori non si bruciano dove le lampade si incrociano;
 ## - occlusione ambientale ferma, fatta di geometria (Stile.ombre_contatto(), src/stile/ombre.gd): fasce morbide lungo gli
@@ -64,6 +66,9 @@ const PALETTA := {
 ## intero).
 enum { BASE, SEZIONE, INTERO }
 
+## I tre stili (imposta_stile), il primo è il predefinito.
+const STILI := ["plastica", "fumetto", "cartone"]
+
 const _SHADER_OPACO := preload("res://src/stile/cartone.gdshader")
 const _SHADER_TRASPARENTE := preload("res://src/stile/cartone_trasparente.gdshader")
 const _SHADER_COLORI := preload("res://src/stile/cartone_colori.gdshader")
@@ -90,6 +95,7 @@ const TAGLIO_FILO := 0.00002
 ## La direzione del sole nel cartone (quella dell'anteprima di Blender): ferma nel mondo.
 const SOLE := Vector3(0.412, -0.743, -0.527)
 const _Fumetto := preload("res://src/stile/fumetto.gd")
+const _Plastica := preload("res://src/stile/plastica.gd")
 const _Unione := preload("res://src/stile/unione.gd")
 const _Opzioni := preload("res://src/stile/opzioni.gd")
 const _Ombre := preload("res://src/stile/ombre.gd")
@@ -113,7 +119,8 @@ var _livello_ombre := 2
 var _opzioni: Node
 var _maschera_ombre := 0xFFFFFFFF      # chi fa ombra al sole (Visibilita toglie i piani nascosti)
 var _senza_unione := OS.get_cmdline_user_args().has("--senza-unione")
-var _fumetto := true                   # lo stile (imposta_stile)
+var _stile := "plastica"               # lo stile (imposta_stile)
+var _classi: ImageTexture              # la tabella delle classi della plastica (plastica_classi); va tenuta viva
 var _imbardata_sole := NAN             # la vista per il sole del fumetto (orienta_sole); NAN: nessuna
 
 ## Lo stile è cambiato (imposta_stile): chi ha qualcosa che dipende dallo stile (le linee, la grana) lo rifà.
@@ -121,6 +128,8 @@ signal stile_cambiato
 
 
 func _ready() -> void:
+	_classi = _Plastica.tabella(PALETTA)
+	RenderingServer.global_shader_parameter_set("plastica_classi", _classi)
 	ombre_contatto()
 	_opzioni = _Opzioni.new()
 	_opzioni.name = "Opzioni"
@@ -485,7 +494,7 @@ func sole() -> DirectionalLight3D:
 	_soli.append(s)
 	_orienta(s)
 	s.tree_exiting.connect(_sole_uscito.bind(s))
-	s.tree_entered.connect(_aggiorna_globali_fumetto)
+	s.tree_entered.connect(_aggiorna_globali)
 	_imposta_ombre_sole(s)
 	_aggiorna_sole(s)
 	return s
@@ -493,7 +502,7 @@ func sole() -> DirectionalLight3D:
 
 func _sole_uscito(s: DirectionalLight3D) -> void:
 	_soli.erase(s)
-	_aggiorna_globali_fumetto.call_deferred()
+	_aggiorna_globali.call_deferred()
 
 
 ## Occlusione ambientale (dalle opzioni): 1 accesa (le ombre di contatto di Stile.ombre_contatto(): spigoli, mobili, persone),
@@ -513,7 +522,7 @@ func imposta_ombre(livello: int) -> void:
 	_livello_ombre = clampi(livello, 0, 2)
 	for s in _soli:
 		_imposta_ombre_sole(s)
-	_aggiorna_globali_fumetto()
+	_aggiorna_globali()
 
 
 func livello_ombre() -> int:
@@ -563,7 +572,7 @@ func imposta_buio(si: bool) -> void:
 		_aggiorna_ambiente(we)
 	for s in _soli:
 		_aggiorna_sole(s)
-	_aggiorna_globali_fumetto()
+	_aggiorna_globali()
 
 
 func buio() -> bool:
@@ -589,11 +598,12 @@ func _aggiorna_ambiente(we: WorldEnvironment) -> void:
 		env.ambient_light_color = Color(1, 1, 1)
 		env.ambient_light_energy = AMBIENTE_GIORNO
 		cielo.set_shader_parameter("energia", 1.0)
-	if _fumetto:
-		# nel fumetto il tono delle ombre lo fanno i materiali (fumetto_ombra): niente luce ambiente; lo sfondo è la carta
+	if _stile != "cartone":
+		# nella plastica e nel fumetto la luce la fanno i materiali: niente luce ambiente; lo sfondo è il piano del
+		# plastico o la carta
 		env.ambient_light_energy = 0.0
 		env.background_mode = Environment.BG_COLOR
-		env.background_color = _Fumetto.carta(_buio)
+		env.background_color = _Fumetto.carta(_buio) if _stile == "fumetto" else _Plastica.sfondo(_buio)
 	else:
 		env.background_mode = Environment.BG_SKY
 
@@ -601,51 +611,68 @@ func _aggiorna_ambiente(we: WorldEnvironment) -> void:
 func _aggiorna_sole(s: DirectionalLight3D) -> void:
 	s.light_energy = 0.0 if _buio else LUCE_PIENA
 	s.visible = not _buio
-	_aggiorna_globali_fumetto()
+	_aggiorna_globali()
 
 
-## Lo stile del gioco (dalle opzioni): true il fumetto all'italiana (il predefinito; ARCHITETTURA.md, «Lo stile
-## fumetto»), false il cartone di prima. Cambia un parametro globale degli shader (stile_fumetto: tutti i materiali di
-## Stile hanno i due rami), l'ambiente (niente luce ambiente e la carta come sfondo nel fumetto) e i parametri del
-## fumetto che dipendono dal buio. Le linee d'inchiostro e la grana della carta le mette TelecameraGiocatore.
-func imposta_stile(fumetto: bool) -> void:
-	_fumetto = fumetto
+## Lo stile del gioco (dalle opzioni), uno di STILI: "plastica" (il predefinito; ARCHITETTURA.md, «Lo stile plastica
+## lucida»), "fumetto" («Lo stile fumetto») o "cartone". Cambia due parametri globali degli shader (stile_plastica e
+## stile_fumetto: tutti i materiali di Stile hanno i tre rami), l'ambiente (niente luce ambiente e uno sfondo pieno nella
+## plastica e nel fumetto) e i parametri che dipendono dal buio. Le linee d'inchiostro e la grana della carta, che ci sono
+## solo nel fumetto, le mette TelecameraGiocatore.
+func imposta_stile(nome: String) -> void:
+	if not nome in STILI:
+		push_warning("Stile: lo stile %s non c'è" % nome)
+		return
+	_stile = nome
 	for we in _ambienti:
 		_aggiorna_ambiente(we)
 	for s in _soli:
 		_orienta(s)
-	_aggiorna_globali_fumetto()
+	_aggiorna_globali()
 	ombre_contatto()
 	stile_cambiato.emit()
 
 
+## Lo stile di adesso (uno di STILI).
+func stile() -> String:
+	return _stile
+
+
 ## true se il gioco è nello stile fumetto.
 func fumetto() -> bool:
-	return _fumetto
+	return _stile == "fumetto"
+
+
+## true se il gioco è nello stile plastica lucida.
+func plastica() -> bool:
+	return _stile == "plastica"
 
 
 ## La direzione della luce del sole nel fumetto, girata con la vista: `imbardata` (radianti) quella della telecamera
 ## isometrica. Nel fumetto la luce viene sempre dall'alto a sinistra, alle spalle di chi guarda, come in una vignetta:
 ## le facce che si vedono sono in luce e quelle di sotto e di dietro in ombra, in tutte e quattro le viste (con il
 ## sole fermo, in una vista su quattro le pareti che si vedono sarebbero tutte tratteggiate). La mette
-## TelecameraGiocatore; nel cartone il sole resta fermo.
+## TelecameraGiocatore; nel cartone il sole resta fermo, e la plastica non lo usa (ha il suo studio, plastica.gdshaderinc).
 func orienta_sole(imbardata: float) -> void:
 	_imbardata_sole = imbardata
 	for s in _soli:
 		_orienta(s)
-	_aggiorna_globali_fumetto()
+	_aggiorna_globali()
 
 
 func _orienta(s: DirectionalLight3D) -> void:
-	if _fumetto and not is_nan(_imbardata_sole):
+	if _stile == "fumetto" and not is_nan(_imbardata_sole):
 		s.basis = Basis(Vector3.UP, _imbardata_sole) * Basis.looking_at(_Fumetto.SOLE_VISTA.normalized(), Vector3.UP)
 	else:
 		s.basis = Basis.looking_at(SOLE.normalized(), Vector3.UP)
 
 
-# I parametri globali del fumetto che dipendono dal buio e dal sole.
-func _aggiorna_globali_fumetto() -> void:
-	RenderingServer.global_shader_parameter_set("stile_fumetto", 1.0 if _fumetto else 0.0)
+# I parametri globali degli stili che dipendono dallo stile scelto, dal buio e dal sole.
+func _aggiorna_globali() -> void:
+	RenderingServer.global_shader_parameter_set("stile_plastica", 1.0 if _stile == "plastica" else 0.0)
+	RenderingServer.global_shader_parameter_set("plastica_luce", _Plastica.luce(_buio))
+	RenderingServer.global_shader_parameter_set("plastica_velo", _Plastica.velo(_buio))
+	RenderingServer.global_shader_parameter_set("stile_fumetto", 1.0 if _stile == "fumetto" else 0.0)
 	RenderingServer.global_shader_parameter_set("fumetto_ombra", _Fumetto.ombra(_buio))
 	RenderingServer.global_shader_parameter_set("fumetto_velo", _Fumetto.velo(_buio))
 	# il sole che accende di sicuro le facce rivolte a lui (dove i materiali non calcolano il tratteggio); con le ombre

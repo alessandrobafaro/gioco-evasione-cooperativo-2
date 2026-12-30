@@ -84,7 +84,7 @@ taglio_mappa={
 }
 stile_fumetto={
 "type": "float",
-"value": 1.0
+"value": 0.0
 }
 fumetto_inchiostro={
 "type": "vec4",
@@ -133,4 +133,20 @@ fumetto_caldo={
 fumetto_velo={
 "type": "vec4",
 "value": Vector4(0.94902, 0.909804, 0.815686, 1)
+}
+stile_plastica={
+"type": "float",
+"value": 1.0
+}
+plastica_luce={
+"type": "vec4",
+"value": Vector4(1, 1, 1, 1)
+}
+plastica_velo={
+"type": "vec4",
+"value": Vector4(0.8, 0.81, 0.82, 1)
+}
+plastica_classi={
+"type": "sampler2D",
+"value": ""
 }

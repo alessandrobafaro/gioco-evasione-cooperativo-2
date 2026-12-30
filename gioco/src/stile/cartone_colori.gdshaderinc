@@ -21,6 +21,7 @@ void vertex() {
 	float g = floor((v - r * 65536.0) / 256.0);
 	float b = v - r * 65536.0 - g * 256.0;
 	colore_srgb = vec3(r, g, b) / 255.0;
+	CARTONE_PLASTICA_VERTICE(colore_srgb)
 	CARTONE_TESTA_AVANTI
 }
 
@@ -29,7 +30,9 @@ void fragment() {
 	CARTONE_DERIVATE
 	ROUGHNESS = 1.0;
 	SPECULAR = 0.0;
-	if (fumetto_acceso()) {
+	if (plastica_accesa()) {
+		CARTONE_PLASTICA(false)
+	} else if (fumetto_acceso()) {
 		CARTONE_FUMETTO(colore_srgb, false)
 	} else {
 #if CURRENT_RENDERER == RENDERER_COMPATIBILITY

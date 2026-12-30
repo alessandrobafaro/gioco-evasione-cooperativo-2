@@ -1,7 +1,11 @@
-// Ombreggiatura comune a tutti i materiali di Stile (opachi e trasparenti), nei due stili del gioco: il parametro
-// globale stile_fumetto (Stile.imposta_stile, opzione «stile») sceglie, in ogni pixel, l'uno o l'altro ramo.
+// Ombreggiatura comune a tutti i materiali di Stile (opachi e trasparenti), nei tre stili del gioco: i parametri
+// globali stile_plastica e stile_fumetto (Stile.imposta_stile, opzione «stile») scelgono, in ogni pixel, uno dei rami.
 //
-// Fumetto (il predefinito; ARCHITETTURA.md, «Lo stile fumetto»; le funzioni sono in fumetto.gdshaderinc): colori da
+// Plastica lucida (il predefinito; ARCHITETTURA.md, «Lo stile plastica lucida»; le funzioni sono in
+// plastica.gdshaderinc): il diorama giocattolo. Il colore, con la luce e i riflessi di uno studio, si calcola tutto in
+// fragment() e va in EMISSION; la classe del materiale (plastica, metallo, stoffa, muro…) si legge in vertex().
+//
+// Fumetto (ARCHITETTURA.md, «Lo stile fumetto»; le funzioni sono in fumetto.gdshaderinc): colori da
 // stampa, due toni (illuminato pieno, in ombra più scuro e tratteggiato a inchiostro), tratteggio semplice dove non
 // arriva una luce forte e incrociato dove non arriva nessuna luce, vetri a retino, teste dei pezzi tagliati scure e
 // tratteggiate fitte (cartone_testa_fumetto). Le linee d'inchiostro non sono qui: le fa la passata delle linee
@@ -34,6 +38,7 @@
 
 #include "res://src/stile/taglio.gdshaderinc"
 #include "res://src/stile/fumetto.gdshaderinc"
+#include "res://src/stile/plastica.gdshaderinc"
 
 uniform vec4 colore : source_color = vec4(1.0);
 uniform vec3 luce_propria = vec3(0.0);     // emissione, già in lineare e moltiplicata per l'energia
@@ -59,23 +64,33 @@ vec3 cartone_testa() {
 #endif
 }
 
+#ifdef SEZIONE
+// 1, o −1 per i pezzi specchiati (la base del nodo ha il determinante negativo: metà dei cancelli delle celle). Con
+// cull_disabled nessuno raddrizza il verso delle loro facce: FRONT_FACING dice «di dietro» per quelle davanti, e la
+// NORMAL di fragment() arriva rovesciata. Si scrive in vertex() (CARTONE_TESTA_AVANTI) e la usano CARTONE_DIETRO e
+// CARTONE_TAGLIA, che rimette dritta anche la normale.
+varying float cartone_verso;
+// La faccia è una di dietro (la testa del taglio)?
+#define CARTONE_DIETRO (FRONT_FACING != (cartone_verso > 0.0))
+#else
+#define CARTONE_DIETRO false
+#endif
+
 // In testa a fragment(): toglie quello che sta sopra il taglio (non nella mappa delle ombre, solo per la vista
 // isometrica).
 #ifdef INTERO
 #define CARTONE_TAGLIA
 #elif defined(SEZIONE)
-#define CARTONE_TAGLIA if (!IN_SHADOW_PASS) { if (!taglio_vista(PROJECTION_MATRIX)) { if (!FRONT_FACING) { discard; } } else if ((INV_VIEW_MATRIX * vec4(VERTEX, 1.0)).y > taglio_soglia((INV_VIEW_MATRIX * vec4(VERTEX, 1.0)).xyz)) { discard; } }
+#define CARTONE_TAGLIA NORMAL *= sign(cartone_verso); if (!IN_SHADOW_PASS) { if (!taglio_vista(PROJECTION_MATRIX)) { if (CARTONE_DIETRO) { discard; } } else if ((INV_VIEW_MATRIX * vec4(VERTEX, 1.0)).y > taglio_soglia((INV_VIEW_MATRIX * vec4(VERTEX, 1.0)).xyz)) { discard; } }
 #else
 #define CARTONE_TAGLIA if (!IN_SHADOW_PASS && taglio_vista(PROJECTION_MATRIX) && (INV_VIEW_MATRIX * vec4(VERTEX, 1.0)).y > taglio_soglia((INV_VIEW_MATRIX * vec4(VERTEX, 1.0)).xyz)) { discard; }
 #endif
 // In fondo a fragment(), dopo ALBEDO ed EMISSION: con SEZIONE, le facce di dietro sono la testa del taglio (nel
-// fumetto ci pensa CARTONE_FUMETTO). CARTONE_DIETRO: true per le facce che sono la testa del taglio.
+// fumetto ci pensa CARTONE_FUMETTO, nella plastica CARTONE_PLASTICA).
 #ifdef SEZIONE
-#define CARTONE_TESTA if (!FRONT_FACING) { ALBEDO = vec3(0.0); EMISSION = cartone_testa(); }
-#define CARTONE_DIETRO (!FRONT_FACING)
+#define CARTONE_TESTA if (CARTONE_DIETRO) { ALBEDO = vec3(0.0); EMISSION = cartone_testa(); }
 #else
 #define CARTONE_TESTA
-#define CARTONE_DIETRO false
 #endif
 
 // ---------------------------------------------------------------- lo stile fumetto
@@ -196,6 +211,79 @@ void cartone_fumetto(vec3 A_srgb, bool propria, bool dietro, vec3 vertice, vec3 
 #define CARTONE_DERIVATE vec3 f_p = (INV_VIEW_MATRIX * vec4(VERTEX, 1.0)).xyz; vec3 f_ddx = dFdx(f_p); vec3 f_ddy = dFdy(f_p);
 #define CARTONE_FUMETTO(A_SRGB, PROPRIA) { vec3 f_al; vec3 f_em; vec3 f_fo; vec3 f_de; float f_so; cartone_fumetto(A_SRGB, PROPRIA, CARTONE_DIETRO, VERTEX, NORMAL, INV_VIEW_MATRIX, PROJECTION_MATRIX, VIEWPORT_SIZE, MODEL_MATRIX, f_ddx, f_ddy, f_al, f_em, f_fo, f_de, f_so); ALBEDO = f_al; EMISSION = f_em; fumetto_forte = f_fo; fumetto_debole = f_de; fumetto_bordo = f_so; }
 
+// ---------------------------------------------------------------- lo stile plastica lucida
+#if defined(INTERO) && !defined(POSATO)
+#define PLASTICA_PERSONA true
+#else
+#define PLASTICA_PERSONA false
+#endif
+
+// Da vertex() a fragment(): il colore della superficie (lineare) e di che cosa è fatta (plastica_superficie). Uguali
+// su tutto un triangolo.
+varying vec3 plastica_a;
+varying vec4 plastica_che;
+
+// In vertex(): C_SRGB il colore della palette.
+#define CARTONE_PLASTICA_VERTICE(C_SRGB) if (plastica_accesa()) { vec4 p_che; plastica_a = plastica_superficie(C_SRGB, PLASTICA_PERSONA, p_che); plastica_che = p_che; }
+
+// La testa dei pezzi tagliati (lineare): un piano pieno e pulito, bianco come l'anima di forex di un plastico per i muri
+// e per quello che ha un colore spento (i telai e le porte di ferro: dove un telaio abbraccia il muro le due teste cadono
+// una dentro l'altra, e di due colori sembrerebbero una scatola vuota). Le cose colorate (un ripiano, i vestiti
+// nell'armadietto, un mobile giallo) sono invece plastica piena: la testa è del loro colore, un po' più chiaro.
+const vec3 PLASTICA_TESTA = vec3(0.90, 0.885, 0.85);
+// Il bordo della testa verso quello che c'è dietro: mezzo tono, per mezzo pixel (vedi cartone_plastica).
+const vec3 PLASTICA_BORDO = vec3(0.62, 0.61, 0.58);
+
+vec3 cartone_testa_plastica() {
+	float alto = max(plastica_a.r, max(plastica_a.g, plastica_a.b));
+	float basso = min(plastica_a.r, min(plastica_a.g, plastica_a.b));
+	float colorato = smoothstep(0.75, 0.88, (alto - basso) / max(alto, 0.001)) * step(plastica_che.z, 0.0);
+	return mix(mix(plastica_a, PLASTICA_TESTA, 0.9), plastica_a * 1.05 + 0.02, colorato);
+}
+
+void cartone_plastica(bool propria, bool dietro, vec3 vertice, vec3 normale, mat4 vista, mat4 inv_vista,
+		mat4 proiezione, vec2 schermo, out vec3 albedo, out vec3 emissione) {
+	albedo = vec3(0.0);
+	if (propria) {
+		emissione = fumetto_uscita(plastica_a);
+		return;
+	}
+	vec3 c;
+	vec3 p = (inv_vista * vec4(vertice, 1.0)).xyz;
+	float pixel = 2.0 / (abs(proiezione[1][1]) * max(schermo.y, 1.0));
+#ifdef SEZIONE
+	// Il taglio toglie pixel interi (discard), quindi l'antialiasing non sfuma il bordo della testa: senza le linee
+	// d'inchiostro resterebbe a scalini. Vicino alla quota si sfuma qui, secondo quanto il pixel sta sotto il taglio:
+	// la faccia davanti verso la testa, la testa verso un mezzo tono (quello che c'è dietro non si può sapere).
+	float copre = 1.0;
+	float manca = taglio_quota - TAGLIO_FILO - p.y;
+	if (taglio_vista(proiezione) && manca > -TAGLIO_FILO && manca < pixel * 2.0) {
+		vec3 dpx;
+		vec3 dpy;
+		fumetto_passi_orto(normalize(normale), pixel, inv_vista, dpx, dpy);
+		copre = clamp(manca / max(abs(dpx.y) + abs(dpy.y), 0.00001) + 0.5, 0.0, 1.0);
+	}
+#endif
+	if (dietro) {
+		c = cartone_testa_plastica();
+#ifdef SEZIONE
+		c = mix(PLASTICA_BORDO, c, copre);
+#endif
+		c *= plastica_luce.rgb;
+	} else {
+		c = plastica_colore(plastica_a, plastica_che, normalize(normale), plastica_verso_occhio(vertice, proiezione),
+				vista, inv_vista, p, plastica_alto(p), pixel, PLASTICA_PERSONA);
+#ifdef SEZIONE
+		c = mix(cartone_testa_plastica() * plastica_luce.rgb, c, copre);
+#endif
+		albedo = fumetto_uscita(plastica_a);     // per le lampade di emergenza (light(), solo al buio)
+	}
+	emissione = fumetto_uscita(plastica_sviluppa(c));
+}
+
+// In fragment(), dopo CARTONE_TAGLIA: il colore nello stile plastica lucida (PROPRIA: ha luce propria).
+#define CARTONE_PLASTICA(PROPRIA) { vec3 p_al; vec3 p_em; cartone_plastica(PROPRIA, CARTONE_DIETRO, VERTEX, NORMAL, VIEW_MATRIX, INV_VIEW_MATRIX, PROJECTION_MATRIX, VIEWPORT_SIZE, p_al, p_em); ALBEDO = p_al; EMISSION = p_em; }
+
 // Il retino dei vetri (fumetto_retino.gdshader della prova di stile): puntini in una griglia a 45° sul piano della
 // faccia, attaccati alla superficie, a densità costante sullo schermo (due griglie, una il doppio dell'altra, sfumate
 // fra loro). 0..1: quanto è coperto il pixel. `alfa` l'opacità del materiale: più è opaco, più grossi i puntini.
@@ -250,7 +338,7 @@ float cartone_retino(vec3 vertice, vec3 normale, mat4 inv_vista, mat4 proiezione
 // si vedrebbe la sua faccia di dietro (test/rifinitura/complanari.gd lo controlla).
 const float TESTA_AVANTI = 0.0001;   // metri: un decimo di millimetro, 14 gradini della profondità a 24 bit su 120 m
 #ifdef SEZIONE
-#define CARTONE_TESTA_AVANTI if (taglio_vista(PROJECTION_MATRIX) && (MODELVIEW_NORMAL_MATRIX * NORMAL).z < 0.0) { VERTEX += inverse(mat3(MODEL_MATRIX)) * (INV_VIEW_MATRIX[2].xyz * TESTA_AVANTI); }
+#define CARTONE_TESTA_AVANTI cartone_verso = determinant(mat3(MODEL_MATRIX)) < 0.0 ? -1.0 : 1.0; if (taglio_vista(PROJECTION_MATRIX) && (MODELVIEW_NORMAL_MATRIX * NORMAL).z < 0.0) { VERTEX += inverse(mat3(MODEL_MATRIX)) * (INV_VIEW_MATRIX[2].xyz * TESTA_AVANTI); }
 #else
 #define CARTONE_TESTA_AVANTI
 #endif
@@ -269,7 +357,9 @@ void light() {
 		// per il sole ATTENUATION è l'ombra: bordo netto
 		att = smoothstep(0.1, 0.9, att);
 	}
-	if (fumetto_acceso()) {
+	if (plastica_accesa()) {
+		DIFFUSE_LIGHT = plastica_lampada(DIFFUSE_LIGHT, NORMAL, LIGHT, ATTENUATION, LIGHT_COLOR, LIGHT_IS_DIRECTIONAL);
+	} else if (fumetto_acceso()) {
 		// due toni: la luce porta al colore illuminato (o, se è debole, toglie solo l'incrociato); vedi fumetto_toni
 		DIFFUSE_LIGHT = fumetto_luce(DIFFUSE_LIGHT, NORMAL, LIGHT, att, LIGHT_COLOR, LIGHT_IS_DIRECTIONAL,
 				fumetto_bordo, fumetto_forte, fumetto_debole);

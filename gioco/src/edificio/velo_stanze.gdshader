@@ -18,6 +18,8 @@ stencil_mode read, compare_not_equal, 1;
 
 global uniform float stile_fumetto;
 global uniform vec4 fumetto_velo;
+global uniform float stile_plastica;
+global uniform vec4 plastica_velo;
 
 uniform vec4 colore : source_color = vec4(0.82, 0.83, 0.85, 1.0);
 uniform float opacita = 0.72;
@@ -38,6 +40,13 @@ void fragment() {
 		ALBEDO = fumetto_velo.rgb;
 #else
 		ALBEDO = pow(fumetto_velo.rgb, vec3(2.2));
+#endif
+	}
+	if (stile_plastica > 0.5) {
+#if CURRENT_RENDERER == RENDERER_COMPATIBILITY
+		ALBEDO = plastica_velo.rgb;
+#else
+		ALBEDO = pow(plastica_velo.rgb, vec3(2.2));
 #endif
 	}
 	ALPHA = opacita * velato;
